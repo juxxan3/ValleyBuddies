@@ -2,6 +2,7 @@ namespace ValleyBuddies.AgencyCore;
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Microsoft.Xna.Framework;
 using StardewValley;
 
@@ -121,7 +122,7 @@ public sealed class PetAnimalsState : FarmWorkerStateBase, IPendingItemCarrierSt
     public int CollectedProductsCount { get; set; } = 0;
     public HashSet<string> PettedIds { get; } = new();
     public HashSet<string> VisitedAnimalHouses { get; } = new(StringComparer.OrdinalIgnoreCase);
-    public List<Vector2> FailedFloorProducts { get; } = new();
+    public HashSet<(string LocationName, Vector2 Tile)> FailedFloorProducts { get; } = new();
     public bool InsideAnimalBuilding { get; set; } = false;
     public Point? SubBuildingFarmDoorTile { get; set; } = null;
     public List<Item> PendingItems { get; } = new();
@@ -149,14 +150,46 @@ public sealed class MineNearbyRockState : FarmWorkerStateBase, IPendingItemCarri
 {
     public int MinedCount { get; set; } = 0;
     public int StoredStone { get; set; } = 0;
+    public Dictionary<string, int> PendingItemsByQid { get; } = new();
     public Vector2? TargetTile { get; set; } = null;
     public List<Vector2> FailedRocks { get; } = new();
     public bool DeliverToPlayerOnArrival { get; set; } = false;
 
+    public void AddPendingItem(string qid, int quantity = 1)
+    {
+        if (string.IsNullOrWhiteSpace(qid) || quantity <= 0) return;
+        PendingItemsByQid[qid] = PendingItemsByQid.TryGetValue(qid, out int cur) ? cur + quantity : quantity;
+        if (qid == "(O)390")
+            StoredStone += quantity;
+    }
+
+    public int TotalPendingItems => PendingItemsByQid.Count > 0 ? PendingItemsByQid.Values.Sum() : StoredStone;
+
     public bool DeliverPendingItems(NPC npc, Farmer player, IFarmWorldService world)
     {
         bool gaveAny = false;
-        if (StoredStone > 0)
+        if (PendingItemsByQid.Count > 0)
+        {
+            foreach (var kv in PendingItemsByQid.ToList())
+            {
+                int remaining = kv.Value;
+                while (remaining > 0)
+                {
+                    int chunk = Math.Min(remaining, 999);
+                    var item = ItemRegistry.Create(kv.Key, chunk, allowNull: true);
+                    if (item == null) break;
+                    int maxStack = Math.Max(1, item.maximumStackSize());
+                    if (item.Stack > maxStack) item.Stack = maxStack;
+                    int taken = item.Stack;
+                    world.GiveItemToFarmerDirectly(player, item);
+                    gaveAny = true;
+                    remaining -= taken;
+                }
+            }
+            PendingItemsByQid.Clear();
+            StoredStone = 0;
+        }
+        else if (StoredStone > 0)
         {
             world.GiveItemToFarmerDirectly(player, ItemRegistry.Create("(O)390", StoredStone));
             StoredStone = 0;
@@ -172,6 +205,7 @@ public sealed class ChopWoodState : FarmWorkerStateBase, IPendingItemCarrierStat
     public int GatheredWood { get; set; } = 0;
     public Vector2? WoodTile { get; set; } = null;
     public List<Vector2> FailedWood { get; } = new();
+    public HashSet<Vector2> ShakenTrees { get; } = new();
     public bool DeliverToPlayerOnArrival { get; set; } = false;
 
     public bool DeliverPendingItems(NPC npc, Farmer player, IFarmWorldService world)

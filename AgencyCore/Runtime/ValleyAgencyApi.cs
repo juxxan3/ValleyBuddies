@@ -10,7 +10,7 @@ using StardewValley;
 using StardewValley.Objects;
 using ValleyBuddies.Execution;
 
-public sealed class ValleyAgencyApi : IValleyAgencyApi
+public sealed class ValleyAgencyApi : IValleyAgencyApi, IValleyAgencyHouseholdApi
 {
     private readonly ConcurrentDictionary<string, NpcJob> _apiNavJobs = new(StringComparer.OrdinalIgnoreCase);
 
@@ -108,7 +108,7 @@ public sealed class ValleyAgencyApi : IValleyAgencyApi
                 Kind = initialKind,
                 FarmerId = owner.UniqueMultiplayerID,
                 FarmerName = owner.Name,
-                CreatedTick = Game1.ticks
+                CreatedTick = unchecked((int)ModEntry.CurrentTick)
             });
 
             if (Game1.IsMultiplayer)
@@ -207,7 +207,7 @@ public sealed class ValleyAgencyApi : IValleyAgencyApi
                 Kind = kind,
                 FarmerId = targetOwner?.UniqueMultiplayerID ?? 0L,
                 FarmerName = targetOwner?.Name ?? string.Empty,
-                CreatedTick = Game1.ticks
+                CreatedTick = unchecked((int)ModEntry.CurrentTick)
             };
 
             if (!string.IsNullOrWhiteSpace(extraParam))
@@ -282,13 +282,17 @@ public sealed class ValleyAgencyApi : IValleyAgencyApi
                 Kind = JobKind.ExternalTask,
                 FarmerId = targetOwner?.UniqueMultiplayerID ?? 0L,
                 FarmerName = targetOwner?.Name ?? string.Empty,
-                CreatedTick = Game1.ticks
+                CreatedTick = unchecked((int)ModEntry.CurrentTick)
             };
 
             job.Data["externalTaskId"] = taskId;
             job.Data["taskId"] = taskId;
 
             NpcActionExecutor.Instance.Enqueue(job);
+            if (Game1.IsMultiplayer && Context.IsMainPlayer)
+            {
+                ModEntry.BroadcastJob(npcName, JobKind.ExternalTask, targetOwner?.UniqueMultiplayerID ?? 0L, targetOwner?.Name ?? string.Empty, taskId);
+            }
             return true;
         }
         catch (Exception ex)
@@ -413,5 +417,27 @@ public sealed class ValleyAgencyApi : IValleyAgencyApi
         {
             ModEntry.ModMonitor?.Log($"[ValleyAgencyApi] Error showing companion bubble for {npc.Name}: {ex.Message}", LogLevel.Error);
         }
+    }
+
+    // ── Block 5: IValleyAgencyHouseholdApi (Pintail-compatible) ─────────
+
+    public bool TryRegisterPermanentHouseholdDependent(string dependentNpcId, Farmer owner, string guardianNpcId, string sourceEffectId)
+    {
+        if (string.IsNullOrWhiteSpace(dependentNpcId) || owner == null)
+            return false;
+
+        return Systems.GrownChildren.GrownChildRegistryService.Instance.TryRegisterExternalHouseholdDependent(
+            dependentNpcId,
+            owner.UniqueMultiplayerID,
+            guardianNpcId,
+            sourceEffectId);
+    }
+
+    public bool IsPermanentHouseholdDependent(string dependentNpcId, long ownerFarmerId)
+    {
+        if (string.IsNullOrWhiteSpace(dependentNpcId))
+            return false;
+
+        return Systems.GrownChildren.GrownChildRegistryService.Instance.IsPermanentHouseholdDependent(dependentNpcId, ownerFarmerId);
     }
 }

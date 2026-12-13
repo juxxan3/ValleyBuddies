@@ -65,27 +65,30 @@ public static class PreventObjectDestructionPatches
     {
         if (__instance == null) return true;
 
-        int rightPixel = Math.Max(rect.X, rect.Right - 1);
-        int bottomPixel = Math.Max(rect.Y, rect.Bottom - 1);
-        Point[] pointsToCheck = new[]
-        {
-            new Point(rect.X / 64, rect.Y / 64),
-            new Point(rightPixel / 64, rect.Y / 64),
-            new Point(rect.X / 64, bottomPixel / 64),
-            new Point(rightPixel / 64, bottomPixel / 64)
-        };
+        int leftTileX = rect.X / 64;
+        int topTileY = rect.Y / 64;
+        int rightTileX = Math.Max(rect.X, rect.Right - 1) / 64;
+        int bottomTileY = Math.Max(rect.Y, rect.Bottom - 1) / 64;
 
-        foreach (var p in pointsToCheck)
+        for (int corner = 0; corner < 4; corner++)
         {
-            Vector2 tile = new Vector2(p.X, p.Y);
+            int tx = (corner & 1) == 0 ? leftTileX : rightTileX;
+            int ty = (corner & 2) == 0 ? topTileY : bottomTileY;
+            Vector2 tile = new Vector2(tx, ty);
 
             // Protect all player-placed objects: chests, machines, sprinklers, torches, campfires, fences, scarecrows, etc.
             // Harmless wild weeds and wild debris (twigs, small stones) are allowed to be cleared so NPCs never freeze.
             if (__instance.objects.TryGetValue(tile, out var obj) && obj != null)
             {
+                if (ValleyBuddies.AgencyCore.FarmTaskHelper.IsProtectedPlayerObject(obj))
+                {
+                    __result = false;
+                    return false;
+                }
+
                 bool isWildDebris = obj.IsWeeds()
-                    || obj.ParentSheetIndex == 294 || obj.ParentSheetIndex == 295   // wild twigs
-                    || obj.ParentSheetIndex == 343 || obj.ParentSheetIndex == 450;  // wild stones
+                    || obj.IsTwig()
+                    || obj.QualifiedItemId is "(O)294" or "(O)295" or "(O)343" or "(O)450";
 
                 if (!isWildDebris)
                 {
@@ -94,12 +97,13 @@ public static class PreventObjectDestructionPatches
                 }
             }
 
-            // Protect player-grown crops, fruit trees, flooring/paths, and camping tents
+            // Protect player-grown crops, fruit trees, wild/planted trees, bushes, and camping tents
             if (__instance.terrainFeatures.TryGetValue(tile, out var tf) && tf != null)
             {
                 if ((tf is HoeDirt hd && hd.crop != null)
                     || tf is FruitTree
-                    || tf is Flooring
+                    || tf is Tree
+                    || tf is Bush
                     || tf.GetType().Name.Contains("Tent", StringComparison.OrdinalIgnoreCase))
                 {
                     __result = false;
@@ -121,9 +125,11 @@ public static class PreventObjectDestructionPatches
         {
             if ((tf is HoeDirt hd && hd.crop != null)
                 || tf is FruitTree
+                || tf is Tree
+                || tf is Bush
                 || tf.GetType().Name.Contains("Tent", StringComparison.OrdinalIgnoreCase))
             {
-                return false; // Never trample crops, fruit trees, or tents!
+                return false; // Never trample crops, fruit trees, trees, bushes, or tents!
             }
         }
         return true;

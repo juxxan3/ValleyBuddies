@@ -18,6 +18,7 @@ public sealed class RainyChillBreakEvent : ILivingEvent
         if (npc == null || owner == null) return;
 
         npc.shake(260);
+        LivingVisualFxService.SpawnRainSplashAndSteam(npc.currentLocation, npc.Position);
         try { npc.currentLocation?.playSound("waterSlosh"); } catch { }
         npc.doEmote(28);
 

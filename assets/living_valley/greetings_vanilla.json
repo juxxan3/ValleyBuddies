@@ -6,7 +6,7 @@
           "id": "v_abigail_birthday_1",
           "emote": 20,
           "en": "Birthday quartz crunch beats cake any day, {farmer}—okay maybe tied with blackberry cobbler!",
-          "es": "El cuarzo crujiente de cumpleanos le gana al pastel, {farmer}... bueno, empata con tarta de moras!"
+          "es": "El cuarzo crujiente de cumpleaños le gana al pastel, {farmer}... bueno, empata con tarta de moras!"
         }
       ],
       "green_rain": [
@@ -39,6 +39,12 @@
           "emote": 32,
           "en": "Rainy weather brings frogs right out along town paths, {farmer}! Keep an eye out!",
           "es": "La lluvia saca ranas justo por los senderos del pueblo, {farmer}! Mira donde pisas!"
+        },
+        {
+          "id": "v64_gr_abigail_rain_3",
+          "emote": 56,
+          "en": "Best weather in the valley, {farmer}! See any cool frogs yet?",
+          "es": "¡El mejor clima del valle, {farmer}! ¿Ya viste alguna rana genial?"
         }
       ],
       "spouse": [
@@ -53,6 +59,12 @@
           "emote": 20,
           "en": "Looking sharp today, {farmer}! Meet you home later for Praire King practice!",
           "es": "Que bien te ves hoy, {farmer}! Luego en casa practicamos Rey de la Pradera!"
+        },
+        {
+          "id": "v64_gr_abigail_spouse_2",
+          "emote": 20,
+          "en": "Hi love! Save me a spot on the couch back at {farm} tonight, okay?",
+          "es": "¡Hola amor! Guárdame lugar en el sillón allá en {farm} esta noche, ¿sí?"
         }
       ],
       "dating": [
@@ -61,6 +73,12 @@
           "emote": 20,
           "en": "Oh! Hey {farmer}... totally wasn't hoping you'd stroll down this exact street or anything!",
           "es": "Oh! Hola {farmer}... para nada estaba esperando que pasaras justo por esta calle!"
+        },
+        {
+          "id": "v64_gr_abigail_dating_1",
+          "emote": 20,
+          "en": "Hey {farmer}! Crossing paths with you just upgraded my whole day!",
+          "es": "¡Oye {farmer}! ¡Cruzarme contigo acaba de mejorar todo mi día!"
         }
       ],
       "close_friend": [
@@ -124,7 +142,7 @@
           "id": "v_abigail_morning_16",
           "emote": 32,
           "en": "Ugh, mornings came way too early after late arcade high-scores, {farmer}...",
-          "es": "Uf, la manana llego muy pronto tras jugar hasta tarde, {farmer}..."
+          "es": "Uf, la mañana llego muy pronto tras jugar hasta tarde, {farmer}..."
         }
       ],
       "afternoon": [
@@ -158,7 +176,7 @@
           "id": "v_alex_birthday_1",
           "emote": 20,
           "en": "Birthday pump-up day, {farmer}! Might set a new Gridball pushup record before dinner!",
-          "es": "Dia de entrenamiento de cumpleanos, {farmer}! Hoy rompo record de flexiones antes de cenar!"
+          "es": "Dia de entrenamiento de cumpleaños, {farmer}! Hoy rompo record de flexiones antes de cenar!"
         }
       ],
       "green_rain": [
@@ -183,6 +201,12 @@
           "emote": 32,
           "en": "Cold training keeps the blood pumping fast, {farmer}! Gotta keep those boots moving!",
           "es": "Entrenar en frio acelera el pulso, {farmer}! A no dejar de moverse!"
+        },
+        {
+          "id": "v64_gr_alex_snow_3",
+          "emote": 32,
+          "en": "Cold snow will not stop our grind, right {farmer}?",
+          "es": "La nieve fría no detiene nuestro ritmo, ¿verdad {farmer}?"
         }
       ],
       "rain": [
@@ -205,6 +229,12 @@
           "emote": 20,
           "en": "Seeing my favorite partner always puts me in top form, {farmer}!",
           "es": "Ver a mi pareja favorita siempre me pone en plena forma, {farmer}!"
+        },
+        {
+          "id": "v64_gr_alex_spouse_2",
+          "emote": 20,
+          "en": "Hey babe! Looking strong today - see you back at {farm} soon!",
+          "es": "¡Hola cariño! Qué bien te ves hoy, ¡nos vemos pronto en {farm}!"
         }
       ],
       "dating": [
@@ -213,6 +243,12 @@
           "emote": 20,
           "en": "Whoa—hey {farmer}! Wait, check the hair... alright, cool. Great running into you!",
           "es": "Uau, hola {farmer}! Espera, el pelo bien... listo. Que bueno toparte!"
+        },
+        {
+          "id": "v64_gr_alex_dating_1",
+          "emote": 20,
+          "en": "Hey {farmer}! Seeing you out here gives me twice the energy!",
+          "es": "¡Hey {farmer}! ¡Verte por aquí me da el doble de energía!"
         }
       ],
       "close_friend": [
@@ -260,7 +296,7 @@
           "id": "v_alex_fall_14",
           "emote": 32,
           "en": "Crisp autumn air makes deep lunges feel ten times easier, {farmer}!",
-          "es": "El aire fresco de otono facilita el entrenamiento diez veces mas, {farmer}!"
+          "es": "El aire fresco de otoño facilita el entrenamiento diez veces mas, {farmer}!"
         }
       ],
       "winter": [
@@ -300,7 +336,7 @@
           "id": "v_alex_night_19",
           "emote": 32,
           "en": "Late evening recovery starts with good sleep, {farmer}. Take it easy!",
-          "es": "La recuperacion nocturna pide buen sueno, {farmer}. Descanse bien!"
+          "es": "La recuperacion nocturna pide buen sueño, {farmer}. Descanse bien!"
         }
       ]
     },
@@ -310,7 +346,7 @@
           "id": "v_caroline_birthday_1",
           "emote": 20,
           "en": "Thank you for waving on my birthday, {farmer}! I brewed special green tea leaves for tonight.",
-          "es": "Gracias por saludar en mi cumpleanos, {farmer}! Prepare hojas especiales de te verde para hoy."
+          "es": "Gracias por saludar en mi cumpleaños, {farmer}! Prepare hojas especiales de te verde para hoy."
         }
       ],
       "green_rain": [
@@ -343,6 +379,12 @@
           "emote": 32,
           "en": "This steady rain saves me watering half my sun-room planters, {farmer}!",
           "es": "Esta lluvia constante me ahorra regar media jardinera, {farmer}!"
+        },
+        {
+          "id": "v64_gr_caroline_rain_2",
+          "emote": 20,
+          "en": "Keep warm in this rain, {farmer} - stop by for green tea anytime!",
+          "es": "Abrígate bien bajo esta lluvia, {farmer}; ¡pasa por té verde cuando gustes!"
         }
       ],
       "close_friend": [
@@ -359,6 +401,12 @@
           "emote": 32,
           "en": "Hello {farmer}! How are your fresh crops flourishing over at {farm}?",
           "es": "Hola {farmer}! Como crecen tus cultivos frescos alla en {farm}?"
+        },
+        {
+          "id": "v64_gr_caroline_friend_1",
+          "emote": 20,
+          "en": "Lovely seeing you out and about today, {farmer}!",
+          "es": "¡Qué gusto verte paseando por aquí hoy, {farmer}!"
         }
       ],
       "acquaintance": [
@@ -390,7 +438,7 @@
           "id": "v_caroline_fall_11",
           "emote": 32,
           "en": "Cranberries and autumn dahlias make every walk colorful, {farmer}.",
-          "es": "Arandanos y dalias de otono llenan de color cada paseo, {farmer}."
+          "es": "Arandanos y dalias de otoño llenan de color cada paseo, {farmer}."
         }
       ],
       "winter": [
@@ -440,7 +488,7 @@
           "id": "v_clint_birthday_1",
           "emote": 20,
           "en": "Heh... thanks for noticing my birthday, {farmer}. Better than staring alone at cold embers!",
-          "es": "Je... gracias por recordar mi cumpleanos, {farmer}. Mejor que mirar solo las brasas frias!"
+          "es": "Je... gracias por recordar mi cumpleaños, {farmer}. Mejor que mirar solo las brasas frias!"
         }
       ],
       "green_rain": [
@@ -457,6 +505,12 @@
           "emote": 32,
           "en": "Careful carrying iron picks when sky sparks like that, {farmer}!",
           "es": "Cuidado cargando picos de hierro cuando el cielo chispea asi, {farmer}!"
+        },
+        {
+          "id": "v64_gr_clint_storm_2",
+          "emote": 28,
+          "en": "Loud thunder out there, {farmer}! Makes even my anvil sound quiet.",
+          "es": "¡Vaya truenos allá afuera, {farmer}! Hacen que hasta mi yunque suene bajito."
         }
       ],
       "snow": [
@@ -464,7 +518,7 @@
           "id": "v_clint_snow_4",
           "emote": 32,
           "en": "At least my furnace keeps me toasty on snowy mornings like this, {farmer}!",
-          "es": "Al menos mi horno me mantiene calientito en mananas nevadas asi, {farmer}!"
+          "es": "Al menos mi horno me mantiene calientito en mañanas nevadas asi, {farmer}!"
         }
       ],
       "rain": [
@@ -481,6 +535,12 @@
           "emote": 20,
           "en": "Hey {farmer}! Any chunky geodes from the mines? Always glad giving an old friend top work!",
           "es": "Hey {farmer}! Traes geodas buenas? Siempre da gusto atender a un buen amigo!"
+        },
+        {
+          "id": "v64_gr_clint_close_friend_1",
+          "emote": 32,
+          "en": "Hey {farmer}! Need any tools tuned up or just enjoying the stroll?",
+          "es": "¡Hola {farmer}! ¿Necesitas ajustar alguna herramienta o solo paseas?"
         }
       ],
       "friend": [
@@ -520,7 +580,7 @@
           "id": "v_clint_fall_11",
           "emote": 32,
           "en": "Cool autumn breeze feels amazing after swinging a hammer all morning, {farmer}.",
-          "es": "La brisa fresca de otono sienta de lujo tras martillar toda la manana, {farmer}."
+          "es": "La brisa fresca de otoño sienta de lujo tras martillar toda la mañana, {farmer}."
         }
       ],
       "winter": [
@@ -603,6 +663,12 @@
           "emote": 32,
           "en": "Noticeable increase in amphibian acoustics after three hours of rainfall, {farmer}!",
           "es": "Notable aumento de acustica anfibia tras tres horas de lluvia, {farmer}!"
+        },
+        {
+          "id": "v64_gr_demetrius_rain_2",
+          "emote": 20,
+          "en": "Splendid precipitation today, {farmer} - nature's irrigation at peak efficiency!",
+          "es": "¡Espléndida precipitación hoy, {farmer}, riego natural en máxima eficiencia!"
         }
       ],
       "close_friend": [
@@ -619,6 +685,12 @@
           "emote": 32,
           "en": "Good day, {farmer}! Seeing healthy insect pollination across {farm} this week?",
           "es": "Buen dia, {farmer}! Observas buena polinizacion por {farm} esta semana?"
+        },
+        {
+          "id": "v64_gr_demetrius_friend_1",
+          "emote": 32,
+          "en": "Good day, {farmer}! How are the soil metrics over at {farm}?",
+          "es": "¡Buen día, {farmer}! ¿Cómo van las mediciones de suelo en {farm}?"
         }
       ],
       "acquaintance": [
@@ -650,7 +722,7 @@
           "id": "v_demetrius_fall_11",
           "emote": 32,
           "en": "Peak fungal diversity along woodland floor logs all autumn, {farmer}!",
-          "es": "Pico de diversidad fungica sobre troncos del bosque todo otono, {farmer}!"
+          "es": "Pico de diversidad fungica sobre troncos del bosque todo otoño, {farmer}!"
         }
       ],
       "winter": [
@@ -700,7 +772,7 @@
           "id": "v_dwarf_birthday_1",
           "emote": 20,
           "en": "Ooh, shiny day! Wait—you surface folks celebrate birthdays too, {farmer}? Yay!",
-          "es": "Oye, dia brillante! Ustedes los de arriba tambien celebran cumpleanos, {farmer}? Yuju!"
+          "es": "Oye, dia brillante! Ustedes los de arriba tambien celebran cumpleaños, {farmer}? Yuju!"
         }
       ],
       "green_rain": [
@@ -741,6 +813,12 @@
           "emote": 20,
           "en": "Favorite surface buddy {farmer}! Bring more sparkly dwarf scrolls anytime!",
           "es": "Mi amigo favorito de arriba, {farmer}! Trae mas pergaminos brillantes cuando quieras!"
+        },
+        {
+          "id": "v64_gr_dwarf_close_friend_2",
+          "emote": 20,
+          "en": "Always glad to see my favorite surface trader, {farmer}!",
+          "es": "¡Siempre me alegra ver a mi comerciante favorito de la superficie, {farmer}!"
         }
       ],
       "friend": [
@@ -749,6 +827,12 @@
           "emote": 32,
           "en": "Hi hi, {farmer}! Still finding tasty quartz crystals at {farm}?",
           "es": "Hola hola, {farmer}! Sigues hallando ricos cristales de cuarzo en {farm}?"
+        },
+        {
+          "id": "v64_gr_dwarf_friend_1",
+          "emote": 56,
+          "en": "Greetings, surface friend {farmer}! Find any shiny geodes today?",
+          "es": "¡Saludos, amigo de la superficie {farmer}! ¿Encontraste geodas brillantes hoy?"
         }
       ],
       "acquaintance": [
@@ -796,7 +880,7 @@
           "id": "v_dwarf_morning_13",
           "emote": 32,
           "en": "Morning? Night? Deep stones tell time by glowcap mushrooms, {farmer}!",
-          "es": "Manana? Noche? Aqui abajo medimos el tiempo con setas luminosas, {farmer}!"
+          "es": "Mañana? Noche? Aqui abajo medimos el tiempo con setas luminosas, {farmer}!"
         }
       ],
       "afternoon": [
@@ -830,7 +914,7 @@
           "id": "v_elliott_birthday_1",
           "emote": 20,
           "en": "Another gilded year upon Pelican Shores! Meeting a bright muse like you graces my day, {farmer}.",
-          "es": "Otro ano dorado junto a las costas de Pelicano! Encontrar una musa como tu engalana mi dia, {farmer}."
+          "es": "Otro año dorado junto a las costas de Pelicano! Encontrar una musa como tu engalana mi dia, {farmer}."
         }
       ],
       "green_rain": [
@@ -838,7 +922,7 @@
           "id": "v_elliott_green_rain_2",
           "emote": 32,
           "en": "A tempest painted in uncanny emerald hues! Truly a poet's dream phenomenon, {farmer}!",
-          "es": "Una tempestad tenida de esmeralda enigmatico! Un sueno para todo poeta, {farmer}!"
+          "es": "Una tempestad tenida de esmeralda enigmatico! Un sueño para todo poeta, {farmer}!"
         }
       ],
       "storm": [
@@ -847,6 +931,12 @@
           "emote": 32,
           "en": "Majestic thunder crashes like drums over foaming tides! Glorious drama, {farmer}!",
           "es": "Majestuosos truenos retumban sobre mareas espumosas! Glorioso drama, {farmer}!"
+        },
+        {
+          "id": "v64_gr_elliott_storm_3",
+          "emote": 56,
+          "en": "What dramatic thunder rolling off the waves, {farmer}! Pure poetry!",
+          "es": "¡Qué truenos tan dramáticos sobre las olas, {farmer}! ¡Pura poesía!"
         }
       ],
       "snow": [
@@ -877,6 +967,12 @@
           "emote": 20,
           "en": "Wait—let me admire that radiant stride just a moment longer, darling {farmer}!",
           "es": "Espera... dejame admirar ese paso radiante un instante mas, mi {farmer}!"
+        },
+        {
+          "id": "v64_gr_elliott_spouse_2",
+          "emote": 20,
+          "en": "My dearest {farmer}! Until we reunite by the hearth at {farm}!",
+          "es": "¡Mi querido {farmer}! ¡Hasta que nos reunamos junto al fuego en {farm}!"
         }
       ],
       "dating": [
@@ -885,6 +981,12 @@
           "emote": 20,
           "en": "Ah, {farmer}! My chest flutters like surf foam whenever our paths intertwine!",
           "es": "Ah, {farmer}! Mi pecho palpita como espuma marina cada vez que nuestros pasos coinciden!"
+        },
+        {
+          "id": "v64_gr_elliott_dating_1",
+          "emote": 20,
+          "en": "Ah, {farmer}! Even a fleeting glance of you brightens every page I write!",
+          "es": "¡Ah, {farmer}! ¡Incluso verte de paso ilumina cada página que escribo!"
         }
       ],
       "close_friend": [
@@ -940,7 +1042,7 @@
           "id": "v_elliott_winter_15",
           "emote": 32,
           "en": "Quiet winter waves murmur timeless sonnets against my floorboards, {farmer}.",
-          "es": "Olas tranquilas de invierno murmuran sonetos eternos bajo mi cabana, {farmer}."
+          "es": "Olas tranquilas de invierno murmuran sonetos eternos bajo mi cabaña, {farmer}."
         }
       ],
       "morning": [
@@ -1007,6 +1109,12 @@
           "emote": 32,
           "en": "Sparkling white crystals blanket our worries nice and quiet, {farmer}.",
           "es": "Cristales blancos brillan suavizando toda preocupacion en silencio, {farmer}."
+        },
+        {
+          "id": "v64_gr_emily_snow_3",
+          "emote": 56,
+          "en": "Snowflakes look like tiny crystal sequins today, right {farmer}?",
+          "es": "Los copos parecen lentejuelas de cristal hoy, ¿verdad {farmer}?"
         }
       ],
       "rain": [
@@ -1029,6 +1137,12 @@
           "emote": 20,
           "en": "See you home soon, love—stitched something bright just thinking of you!",
           "es": "Nos vemos pronto en casa, amor... cosi algo colorido pensando en ti!"
+        },
+        {
+          "id": "v64_gr_emily_spouse_2",
+          "emote": 20,
+          "en": "Hey sweetheart! Sending you sparkling good luck for everything on {farm} today!",
+          "es": "¡Hola amor! ¡Te mando buena suerte brillante para todo hoy en {farm}!"
         }
       ],
       "dating": [
@@ -1037,6 +1151,12 @@
           "emote": 20,
           "en": "Hehe, your aura literally glows rosy-pink when you walk up, {farmer}!",
           "es": "Jeje, tu aura brilla literalmente rosa cuando te acercas, {farmer}!"
+        },
+        {
+          "id": "v64_gr_emily_dating_1",
+          "emote": 20,
+          "en": "Ooh, hi {farmer}! Our paths crossing like this is totally written in the stars!",
+          "es": "¡Uy, hola {farmer}! ¡Que nuestros caminos se crucen así estaba escrito en las estrellas!"
         }
       ],
       "close_friend": [
@@ -1068,7 +1188,7 @@
           "id": "v_emily_spring_12",
           "emote": 32,
           "en": "Bright spring turquoise and daffodil yellow—best palette of the year, {farmer}!",
-          "es": "Turquesa brillante de primavera y amarillo narciso... la mejor paleta del ano, {farmer}!"
+          "es": "Turquesa brillante de primavera y amarillo narciso... la mejor paleta del año, {farmer}!"
         }
       ],
       "summer": [
@@ -1134,7 +1254,7 @@
           "id": "v_evelyn_birthday_1",
           "emote": 20,
           "en": "Oh my, bless your sweet heart waving on my birthday, {farmer}! Have a cookie smell from here!",
-          "es": "Ay cielo, bendito tu detalle al saludar en mi cumpleanos, {farmer}! Que lindura!"
+          "es": "Ay cielo, bendito tu detalle al saludar en mi cumpleaños, {farmer}! Que lindura!"
         }
       ],
       "green_rain": [
@@ -1159,6 +1279,12 @@
           "emote": 32,
           "en": "Bundle up warm around your neck out in snowy weather, {farmer} dear!",
           "es": "Abrigate bien el cuello con este clima nevado, {farmer}!"
+        },
+        {
+          "id": "v64_gr_evelyn_snow_2",
+          "emote": 20,
+          "en": "Oh my, keep your scarf snug in this snow, {farmer} sweetheart!",
+          "es": "¡Ay, mantén bien abrigada tu bufanda en esta nieve, cariño {farmer}!"
         }
       ],
       "rain": [
@@ -1175,6 +1301,12 @@
           "emote": 20,
           "en": "Oh {farmer}, seeing you always reminds me how bright Pelican Town feels with you at {farm}!",
           "es": "Oh {farmer}, verte siempre me recuerda lo alegre que luce Pueblo Pelicano contigo en {farm}!"
+        },
+        {
+          "id": "v64_gr_evelyn_close_friend_1",
+          "emote": 20,
+          "en": "Hello there, {farmer} dear! Always remember to take a little rest too!",
+          "es": "¡Hola, querido {farmer}! ¡Recuerda también tomarte un descansito!"
         }
       ],
       "friend": [
@@ -1214,7 +1346,7 @@
           "id": "v_evelyn_fall_11",
           "emote": 32,
           "en": "Nothing comforts cold joints like spiced pumpkin cookies baking in fall, {farmer}!",
-          "es": "Nada reconforta tanto como galletas especiadas de calabaza en otono, {farmer}!"
+          "es": "Nada reconforta tanto como galletas especiadas de calabaza en otoño, {farmer}!"
         }
       ],
       "winter": [
@@ -1230,7 +1362,7 @@
           "id": "v_evelyn_morning_13",
           "emote": 32,
           "en": "Lovely fresh morning, {farmer}! Just checking my corner flower boxes.",
-          "es": "Preciosa manana fresca, {farmer}! Revisando mis macetas de la esquina."
+          "es": "Preciosa mañana fresca, {farmer}! Revisando mis macetas de la esquina."
         }
       ],
       "afternoon": [
@@ -1264,7 +1396,7 @@
           "id": "v_george_birthday_1",
           "emote": 20,
           "en": "Hmph... yeah, another year piled on. Nice of you not to forget an old timer, {farmer}.",
-          "es": "Hmph... si, otro ano encima. Buen detalle no olvidar a este viejo, {farmer}."
+          "es": "Hmph... si, otro año encima. Buen detalle no olvidar a este viejo, {farmer}."
         }
       ],
       "green_rain": [
@@ -1304,7 +1436,13 @@
           "id": "v_george_close_friend_6",
           "emote": 20,
           "en": "Hmph—alright, you're good company, {farmer}. Keep {farm} sharper than my old legs!",
-          "es": "Hmph... bueno, eres buena compania, {farmer}. Cuida {farm} mejor que mis viejas piernas!"
+          "es": "Hmph... bueno, eres buena compañía, {farmer}. Cuida {farm} mejor que mis viejas piernas!"
+        },
+        {
+          "id": "v64_gr_george_close_friend_2",
+          "emote": 20,
+          "en": "Hey {farmer}! Good seeing somebody around here with real grit.",
+          "es": "¡Oye {farmer}! Da gusto ver por aquí a alguien con verdadero empeño."
         }
       ],
       "friend": [
@@ -1313,6 +1451,12 @@
           "emote": 32,
           "en": "Hey {farmer}. Not rushing around knocking folks over today, good.",
           "es": "Hey {farmer}. Sin correr tumbando gente hoy, asi me gusta."
+        },
+        {
+          "id": "v64_gr_george_friend_1",
+          "emote": 32,
+          "en": "Hmph. Morning, {farmer}. Keep up the good work on {farm}.",
+          "es": "Hmph. Buenos días, {farmer}. Sigue haciendo buen trabajo en {farm}."
         }
       ],
       "acquaintance": [
@@ -1394,7 +1538,7 @@
           "id": "v_gil_birthday_1",
           "emote": 20,
           "en": "Hmph! Celebrated eighty winters fighting slimes, {farmer}. Respect a sharp greeting!",
-          "es": "Hmph! Otro cumpleanos de veterano entre monstruos, {farmer}. Se agradece el saludo!"
+          "es": "Hmph! Otro cumpleaños de veterano entre monstruos, {farmer}. Se agradece el saludo!"
         }
       ],
       "green_rain": [
@@ -1411,6 +1555,12 @@
           "emote": 32,
           "en": "Good night for sharpening broadswords by lantern light, {farmer}.",
           "es": "Buena noche para afilar espadones a luz de farol, {farmer}."
+        },
+        {
+          "id": "v64_gr_gil_storm_2",
+          "emote": 32,
+          "en": "Stormy skies bring bold monsters out in the mines, {farmer}. Stay sharp.",
+          "es": "El cielo tormentoso agita a los monstruos en las minas, {farmer}. Estate atento."
         }
       ],
       "snow": [
@@ -1443,6 +1593,12 @@
           "emote": 32,
           "en": "Keep racking up those monster bounties, {farmer}!",
           "es": "Sigue sumando recompensas de monstruos, {farmer}!"
+        },
+        {
+          "id": "v64_gr_gil_friend_1",
+          "emote": 32,
+          "en": "Nod to ya, {farmer}. Keep that sword arm limber.",
+          "es": "Un saludo, {farmer}. Mantén firme ese brazo de espada."
         }
       ],
       "acquaintance": [
@@ -1506,7 +1662,7 @@
           "id": "v_gil_evening_15",
           "emote": 32,
           "en": "Shadows lengthen fast near mountain paths, {farmer}.",
-          "es": "Las sombras crecen rapido por la montana, {farmer}."
+          "es": "Las sombras crecen rapido por la montaña, {farmer}."
         }
       ],
       "night": [
@@ -1524,7 +1680,7 @@
           "id": "v_gus_birthday_1",
           "emote": 20,
           "en": "Happy birthday to the valley's favorite chef! Special stew simmering tonight, {farmer}!",
-          "es": "Feliz cumpleanos al cocinero del valle! Hoy hay guiso especial a fuego lento, {farmer}!"
+          "es": "Feliz cumpleaños al cocinero del valle! Hoy hay guiso especial a fuego lento, {farmer}!"
         }
       ],
       "green_rain": [
@@ -1557,6 +1713,12 @@
           "emote": 32,
           "en": "Rainy afternoons bring folks hungry for fresh pepper poppers, {farmer}!",
           "es": "Las tardes de lluvia traen hambre de aperitivos recien hechos, {farmer}!"
+        },
+        {
+          "id": "v64_gr_gus_rain_2",
+          "emote": 20,
+          "en": "Rainy days call for hot soup and warm bread, {farmer}!",
+          "es": "¡Los días de lluvia piden sopa caliente y pan recién hecho, {farmer}!"
         }
       ],
       "close_friend": [
@@ -1565,6 +1727,12 @@
           "emote": 20,
           "en": "My favorite regular from {farm}! Saving a prime warm plate if you swing by later, {farmer}!",
           "es": "Mi cliente favorito de {farm}! Te guardo plato recien salido si pasas luego, {farmer}!"
+        },
+        {
+          "id": "v64_gr_gus_close_friend_1",
+          "emote": 20,
+          "en": "Hey {farmer}! Swing by the Saloon later - I have got something tasty simmering!",
+          "es": "¡Hola {farmer}! Pasa luego por el Salón, ¡tengo algo delicioso cocinándose!"
         }
       ],
       "friend": [
@@ -1644,7 +1812,7 @@
           "id": "v_gus_night_16",
           "emote": 32,
           "en": "Always warm company around the Saloon till midnight, {farmer}!",
-          "es": "Siempre buena compania en la taberna hasta medianoche, {farmer}!"
+          "es": "Siempre buena compañía en la taberna hasta medianoche, {farmer}!"
         }
       ]
     },
@@ -1654,7 +1822,7 @@
           "id": "v_haley_birthday_1",
           "emote": 20,
           "en": "Birthday queen coming through! Wait—doesn't sunset lighting look flawless on me today, {farmer}?",
-          "es": "Reina del cumpleanos pasando! Oye... la luz del atardecer me queda perfecta hoy, {farmer}?"
+          "es": "Reina del cumpleaños pasando! Oye... la luz del atardecer me queda perfecta hoy, {farmer}?"
         }
       ],
       "green_rain": [
@@ -1687,6 +1855,12 @@
           "emote": 32,
           "en": "Ugh, mud spots on new boots! Careful stepping around town today, {farmer}.",
           "es": "Uf, salpicaduras de barro en botas nuevas! Pisa con cuidado hoy, {farmer}."
+        },
+        {
+          "id": "v64_gr_haley_rain_3",
+          "emote": 32,
+          "en": "Good thing we have cute umbrellas today, right {farmer}?",
+          "es": "Qué bueno que tenemos paraguas bonitos hoy, ¿verdad {farmer}?"
         }
       ],
       "spouse": [
@@ -1700,7 +1874,13 @@
           "id": "v_haley_spouse_7",
           "emote": 20,
           "en": "Wait—hold that smile one second for a mental snapshot, sweetheart!",
-          "es": "Espera... guarda esa sonrisa un segundo para mi foto mental, carino!"
+          "es": "Espera... guarda esa sonrisa un segundo para mi foto mental, cariño!"
+        },
+        {
+          "id": "v64_gr_haley_spouse_2",
+          "emote": 20,
+          "en": "Hey honey! Look at you glowing today - see you back at {farm}!",
+          "es": "¡Hola cariño! ¡Qué radiante te ves hoy, nos vemos de vuelta en {farm}!"
         }
       ],
       "dating": [
@@ -1709,6 +1889,12 @@
           "emote": 20,
           "en": "Oh! Hi {farmer}... hey, wanna shoot golden hour photos together behind {farm} sometime?",
           "es": "Oh! Hola {farmer}... oye, hacemos fotos de hora dorada detras de {farm} algun dia?"
+        },
+        {
+          "id": "v64_gr_haley_dating_1",
+          "emote": 20,
+          "en": "Oh, hey {farmer}! Funny bumping into my favorite person in town!",
+          "es": "¡Oh, hola {farmer}! ¡Qué casualidad toparme con mi persona favorita del pueblo!"
         }
       ],
       "close_friend": [
@@ -1756,7 +1942,7 @@
           "id": "v_haley_fall_14",
           "emote": 32,
           "en": "Autumn light makes golden hair shine effortlessly, {farmer}!",
-          "es": "La luz de otono hace brillar todo con tonos dorados, {farmer}!"
+          "es": "La luz de otoño hace brillar todo con tonos dorados, {farmer}!"
         }
       ],
       "winter": [
@@ -1806,7 +1992,7 @@
           "id": "v_harvey_birthday_1",
           "emote": 20,
           "en": "Thank you kindly for checking in on my birthday, {farmer}! Makes a doctor's week!",
-          "es": "Muchas gracias por saludar en mi cumpleanos, {farmer}! Me alegras la semana!"
+          "es": "Muchas gracias por saludar en mi cumpleaños, {farmer}! Me alegras la semana!"
         }
       ],
       "green_rain": [
@@ -1823,6 +2009,12 @@
           "emote": 32,
           "en": "Please step indoors if thunder gets close over open {farm} fields, {farmer}!",
           "es": "Por favor busca techo si los rayos caen cerca de {farm}, {farmer}!"
+        },
+        {
+          "id": "v64_gr_harvey_storm_3",
+          "emote": 28,
+          "en": "Careful of lightning out here, {farmer}! Safety first!",
+          "es": "¡Cuidado con los rayos aquí afuera, {farmer}! ¡La seguridad es primero!"
         }
       ],
       "snow": [
@@ -1853,6 +2045,12 @@
           "emote": 20,
           "en": "Remember not to skip lunch at {farm}, love—I care too much!",
           "es": "Recuerda no saltarte el almuerzo en {farm}, amor... me importas demasiado!"
+        },
+        {
+          "id": "v64_gr_harvey_spouse_2",
+          "emote": 20,
+          "en": "Hello love! Do not skip lunch while working on {farm} today, okay?",
+          "es": "¡Hola amor! No te saltes el almuerzo trabajando en {farm} hoy, ¿sí?"
         }
       ],
       "dating": [
@@ -1861,6 +2059,12 @@
           "emote": 20,
           "en": "Ah—{farmer}! My pulse just spiked slightly... purely benign, I assure you!",
           "es": "Ah, {farmer}! Mi pulso subio un poco... totalmente benigno, te lo aseguro!"
+        },
+        {
+          "id": "v64_gr_harvey_dating_1",
+          "emote": 20,
+          "en": "Oh, hi {farmer}! Seeing you always puts a big smile on my face!",
+          "es": "¡Oh, hola {farmer}! ¡Verte siempre me dibuja una gran sonrisa!"
         }
       ],
       "close_friend": [
@@ -1940,7 +2144,7 @@
           "id": "v_harvey_evening_18",
           "emote": 32,
           "en": "Wind down softly tonight, {farmer}—eight hours sleep heals wonders!",
-          "es": "Relajate con calma esta noche, {farmer}... ocho horas de sueno curan maravillas!"
+          "es": "Relajate con calma esta noche, {farmer}... ocho horas de sueño curan maravillas!"
         }
       ],
       "night": [
@@ -1958,7 +2162,7 @@
           "id": "v_jas_birthday_1",
           "emote": 20,
           "en": "Yay!! It's my birthday, {farmer}! Aunt Marnie promised extra chocolate frosting!",
-          "es": "Yuju!! Es mi cumpleanos, {farmer}! Tia Marnie prometio extra betun de chocolate!"
+          "es": "Yuju!! Es mi cumpleaños, {farmer}! Tia Marnie prometio extra betun de chocolate!"
         }
       ],
       "green_rain": [
@@ -1983,6 +2187,12 @@
           "emote": 32,
           "en": "Look! Flakes melt right on my nose when I tilt up, {farmer}!",
           "es": "Mira! Los copos se derriten en mi nariz cuando miro arriba, {farmer}!"
+        },
+        {
+          "id": "v64_gr_jas_snow_2",
+          "emote": 56,
+          "en": "Hi {farmer}! Want to build a tiny snow-chicken later?",
+          "es": "¡Hola {farmer}! ¿Quieres hacer una gallinita de nieve más tarde?"
         }
       ],
       "rain": [
@@ -2070,6 +2280,14 @@
           "en": "Moonlight peeking over trees looks super pretty, {farmer}!",
           "es": "La luna asomando sobre los arboles se ve re bonita, {farmer}!"
         }
+      ],
+      "friend": [
+        {
+          "id": "v64_gr_jas_friend_1",
+          "emote": 20,
+          "en": "Hi {farmer}! Look how fast I can spin around without getting dizzy!",
+          "es": "¡Hola {farmer}! ¡Mira qué rápido giro sin marearme!"
+        }
       ]
     },
     "Jodi": {
@@ -2078,7 +2296,7 @@
           "id": "v_jodi_birthday_1",
           "emote": 20,
           "en": "Thank you kindly for waving on my birthday, {farmer}! Hardly feels like another year flew by!",
-          "es": "Gracias por saludar en mi cumpleanos, {farmer}! Casi no senti pasar otro ano!"
+          "es": "Gracias por saludar en mi cumpleaños, {farmer}! Casi no senti pasar otro año!"
         }
       ],
       "green_rain": [
@@ -2102,7 +2320,7 @@
           "id": "v_jodi_snow_4",
           "emote": 32,
           "en": "Cold mornings smell like fresh oatmeal simmering on my stove, {farmer}.",
-          "es": "Las mananas frias huelen a avena caliente en mi cocina, {farmer}."
+          "es": "Las mañanas frias huelen a avena caliente en mi cocina, {farmer}."
         }
       ],
       "rain": [
@@ -2111,6 +2329,12 @@
           "emote": 32,
           "en": "Wet weather keeps boys tracking mud straight onto my clean rugs, {farmer}—haha!",
           "es": "La lluvia hace que mis chicos llenen de barro las alfombras, {farmer}... jaja!"
+        },
+        {
+          "id": "v64_gr_jodi_rain_2",
+          "emote": 20,
+          "en": "What a cozy rain today, {farmer} - perfect excuse for warm tea!",
+          "es": "¡Qué lluvia tan acogedora hoy, {farmer}, excusa perfecta para un té tibio!"
         }
       ],
       "close_friend": [
@@ -2119,6 +2343,12 @@
           "emote": 20,
           "en": "Always warm seeing you, {farmer}! Drop by for homemade fish casserole sometime!",
           "es": "Siempre da gusto verte, {farmer}! Ven a comer cazuela casera algun dia!"
+        },
+        {
+          "id": "v64_gr_jodi_close_friend_1",
+          "emote": 20,
+          "en": "Hi {farmer}! Hope your day on {farm} is going smoothly!",
+          "es": "¡Hola {farmer}! ¡Espero que tu día en {farm} marche de maravilla!"
         }
       ],
       "friend": [
@@ -2158,7 +2388,7 @@
           "id": "v_jodi_fall_11",
           "emote": 32,
           "en": "Cool autumn air puts real baking spirit back into my kitchen, {farmer}!",
-          "es": "El fresco de otono devuelve las ganas de hornear en cocina, {farmer}!"
+          "es": "El fresco de otoño devuelve las ganas de hornear en cocina, {farmer}!"
         }
       ],
       "winter": [
@@ -2208,7 +2438,7 @@
           "id": "v_kent_birthday_1",
           "emote": 20,
           "en": "Appreciated, {farmer}. Every quiet peaceful birthday back home means more than words can say.",
-          "es": "Se agradece, {farmer}. Cada cumpleanos tranquilo en casa vale mas de lo que dicen las palabras."
+          "es": "Se agradece, {farmer}. Cada cumpleaños tranquilo en casa vale mas de lo que dicen las palabras."
         }
       ],
       "green_rain": [
@@ -2249,6 +2479,12 @@
           "emote": 20,
           "en": "Good seeing an old friend holding steady, {farmer}. {farm} looks stronger every week.",
           "es": "Da gusto ver firme a un buen amigo, {farmer}. {farm} luce mas fuerte cada semana."
+        },
+        {
+          "id": "v64_gr_kent_close_friend_2",
+          "emote": 20,
+          "en": "Hey {farmer}, glad we have got neighbors like you watching over the town.",
+          "es": "Hola {farmer}, me alegra tener vecinos como tú cuidando del pueblo."
         }
       ],
       "friend": [
@@ -2257,6 +2493,12 @@
           "emote": 32,
           "en": "Morning/Afternoon nod, {farmer}. Hope the soil treats you fair.",
           "es": "Buen saludo, {farmer}. Espero la tierra te devuelva buen fruto."
+        },
+        {
+          "id": "v64_gr_kent_friend_1",
+          "emote": 32,
+          "en": "Good seeing you, {farmer}. Peace and quiet suits this valley.",
+          "es": "Qué gusto verte, {farmer}. La paz y la calma le sientan bien a este valle."
         }
       ],
       "acquaintance": [
@@ -2338,7 +2580,7 @@
           "id": "v_krobus_birthday_1",
           "emote": 20,
           "en": "Oh... human calendar birthday! Being greeted softly in shadow makes my day warm, {farmer}.",
-          "es": "Oh... cumpleanos humano! Ser saludado amablemente entre sombras abriga mi dia, {farmer}."
+          "es": "Oh... cumpleaños humano! Ser saludado amablemente entre sombras abriga mi dia, {farmer}."
         }
       ],
       "green_rain": [
@@ -2371,6 +2613,12 @@
           "emote": 32,
           "en": "Rainy puddles make damp stone paths feel wonderfully refreshing, {farmer}!",
           "es": "Los charcos hacen frescos los senderos de piedra, {farmer}!"
+        },
+        {
+          "id": "v64_gr_krobus_rain_3",
+          "emote": 56,
+          "en": "What marvelous cool rain today, {farmer}! Truly refreshing!",
+          "es": "¡Qué maravillosa lluvia fresca hoy, {farmer}! ¡Realmente refrescante!"
         }
       ],
       "spouse": [
@@ -2378,13 +2626,19 @@
           "id": "v_krobus_spouse_6",
           "emote": 20,
           "en": "Greetings, dear roommate {farmer}! Tidied dark corners back at {farm} while thinking of you!",
-          "es": "Saludos, querido companero {farmer}! Ordene rincones oscuros en {farm} pensando en ti!"
+          "es": "Saludos, querido compañero {farmer}! Ordene rincones oscuros en {farm} pensando en ti!"
         },
         {
           "id": "v_krobus_spouse_7",
           "emote": 20,
           "en": "Seeing you out softly brightens even cold shadows, {farmer}!",
           "es": "Verte pasar suavemente ilumina hasta sombras frias, {farmer}!"
+        },
+        {
+          "id": "v64_gr_krobus_spouse_2",
+          "emote": 20,
+          "en": "Hello, {farmer}! Our home on {farm} is tidy and cozy whenever you return!",
+          "es": "¡Hola, {farmer}! ¡Nuestro hogar en {farm} está ordenado y acogedor cuando regreses!"
         }
       ],
       "close_friend": [
@@ -2392,7 +2646,13 @@
           "id": "v_krobus_close_friend_8",
           "emote": 20,
           "en": "My kindest surface companion, {farmer}! May dark void shadows always shelter {farm}.",
-          "es": "Mi companero humano mas amable, {farmer}! Que sombras tranquilas siempre protejan {farm}."
+          "es": "Mi compañero humano mas amable, {farmer}! Que sombras tranquilas siempre protejan {farm}."
+        },
+        {
+          "id": "v64_gr_krobus_close_friend_1",
+          "emote": 20,
+          "en": "Hello, dear friend {farmer}! I hope the surface sunlight treats you kindly!",
+          "es": "¡Hola, querido amigo {farmer}! ¡Espero que el sol de la superficie te trate bien!"
         }
       ],
       "friend": [
@@ -2482,7 +2742,7 @@
           "id": "v_leah_birthday_1",
           "emote": 20,
           "en": "Thank you for waving on my birthday, {farmer}! Fresh cedarwood carvings are already calling my hands.",
-          "es": "Gracias por saludar en mi cumpleanos, {farmer}! Talla fresca de cedro ya llama mis manos."
+          "es": "Gracias por saludar en mi cumpleaños, {farmer}! Talla fresca de cedro ya llama mis manos."
         }
       ],
       "green_rain": [
@@ -2507,6 +2767,12 @@
           "emote": 32,
           "en": "Pure white frost highlights dark pine grain wonderfully, {farmer}.",
           "es": "La escarcha blanca resalta de maravilla la veta oscura del pino, {farmer}."
+        },
+        {
+          "id": "v64_gr_leah_snow_3",
+          "emote": 20,
+          "en": "Look how peaceful the snow makes every tree branch look, {farmer}!",
+          "es": "¡Mira qué serena hace la nieve cada rama de los árboles, {farmer}!"
         }
       ],
       "rain": [
@@ -2529,6 +2795,12 @@
           "emote": 20,
           "en": "My inspiration literally just strolled past—looking great, {farmer}!",
           "es": "Mi inspiracion acaba de pasar por aqui... te ves genial, {farmer}!"
+        },
+        {
+          "id": "v64_gr_leah_spouse_2",
+          "emote": 20,
+          "en": "Hi sweetheart! Save me a hug when we get back to {farm} tonight!",
+          "es": "¡Hola amor! ¡Guárdame un abrazo cuando volvamos a {farm} esta noche!"
         }
       ],
       "dating": [
@@ -2537,6 +2809,12 @@
           "emote": 20,
           "en": "Ooh, hi {farmer}! Funny, I was just carving curves matching your smile!",
           "es": "Ooh, hola {farmer}! Justo tallaba curvas suaves pensando en tu sonrisa!"
+        },
+        {
+          "id": "v64_gr_leah_dating_1",
+          "emote": 20,
+          "en": "Hey {farmer}! Seeing you always feels like a breath of fresh forest air!",
+          "es": "¡Hola {farmer}! ¡Verte siempre se siente como una brisa fresca del bosque!"
         }
       ],
       "close_friend": [
@@ -2634,7 +2912,7 @@
           "id": "v_leo_birthday_1",
           "emote": 20,
           "en": "Chirp! You remembered my hatch-day count, {farmer}! Golden walnuts feel lucky today!",
-          "es": "Pio! Recordaste mi dia de cumpleanos, {farmer}! Nueces doradas dan suerte hoy!"
+          "es": "Pio! Recordaste mi dia de cumpleaños, {farmer}! Nueces doradas dan suerte hoy!"
         }
       ],
       "green_rain": [
@@ -2746,6 +3024,22 @@
           "en": "Owls wake up sharp while trees whisper soft, {farmer}.",
           "es": "Los buhos despiertan atentos mientras susurran arboles, {farmer}."
         }
+      ],
+      "friend": [
+        {
+          "id": "v64_gr_leo_friend_1",
+          "emote": 56,
+          "en": "Hi {farmer}! The valley winds smell like fresh leaves today!",
+          "es": "¡Hola {farmer}! ¡Los vientos del valle huelen a hojas frescas hoy!"
+        }
+      ],
+      "close_friend": [
+        {
+          "id": "v64_gr_leo_close_friend_2",
+          "emote": 20,
+          "en": "Hey {farmer}! You are part of my flock too, you know!",
+          "es": "¡Hola {farmer}! ¡Tú también eres parte de mi bandada, sabes!"
+        }
       ]
     },
     "Lewis": {
@@ -2779,6 +3073,12 @@
           "emote": 32,
           "en": "Town cobblestone crews salted walkways early today—steady footing, {farmer}!",
           "es": "Despejamos temprano las calles hoy... pisa seguro, {farmer}!"
+        },
+        {
+          "id": "v64_gr_lewis_snow_2",
+          "emote": 32,
+          "en": "Crisp winter air today, {farmer}! Keeps the whole town wide awake!",
+          "es": "¡Aire fresco de invierno hoy, {farmer}! ¡Mantiene despierto a todo el pueblo!"
         }
       ],
       "rain": [
@@ -2803,6 +3103,12 @@
           "emote": 32,
           "en": "Fine morning rounds, {farmer}! Empty shipping crates tell a busy story!",
           "es": "Buen dia, {farmer}! Tus cajas de envio llenas hablan de gran esfuerzo!"
+        },
+        {
+          "id": "v64_gr_lewis_friend_1",
+          "emote": 32,
+          "en": "Splendid day to you, {farmer}! Everything blooming nicely on {farm}?",
+          "es": "¡Espléndido día, {farmer}! ¿Todo florece bien en {farm}?"
         }
       ],
       "acquaintance": [
@@ -2901,6 +3207,12 @@
           "emote": 32,
           "en": "Thunder shakes dry branches free for cozy morning kindling, {farmer}!",
           "es": "Los truenos sueltan ramas secas perfectas para leña, {farmer}!"
+        },
+        {
+          "id": "v64_gr_linus_storm_2",
+          "emote": 32,
+          "en": "Powerful sky today, {farmer}! Respect the thunder and stay dry.",
+          "es": "¡Cielo poderoso hoy, {farmer}! Respeta los truenos y mantente seco."
         }
       ],
       "snow": [
@@ -2908,7 +3220,7 @@
           "id": "v_linus_snow_4",
           "emote": 32,
           "en": "Snowflakes wrap mountain boulders like quiet white wool, {farmer}.",
-          "es": "La nieve envuelve las rocas de montana como lana blanca serena, {farmer}."
+          "es": "La nieve envuelve las rocas de montaña como lana blanca serena, {farmer}."
         }
       ],
       "rain": [
@@ -2925,6 +3237,12 @@
           "emote": 20,
           "en": "Peace upon your path today, kindred friend {farmer}. Never forget you always belong.",
           "es": "Paz en tu sendero hoy, querido amigo {farmer}. Nunca olvides que siempre perteneces aqui."
+        },
+        {
+          "id": "v64_gr_linus_close_friend_1",
+          "emote": 20,
+          "en": "Warm greetings, {farmer}! May the valley bring you peace and good fortune today.",
+          "es": "¡Cálidos saludos, {farmer}! Que el valle te traiga paz y buena fortuna hoy."
         }
       ],
       "friend": [
@@ -2964,7 +3282,7 @@
           "id": "v_linus_fall_11",
           "emote": 32,
           "en": "Hazelnuts, blackberries, wild plums—nature spoils honest hearts in autumn, {farmer}!",
-          "es": "Avellanas, moras y ciruelas... el otono consiente a corazones sencillos, {farmer}!"
+          "es": "Avellanas, moras y ciruelas... el otoño consiente a corazones sencillos, {farmer}!"
         }
       ],
       "winter": [
@@ -2980,7 +3298,7 @@
           "id": "v_linus_morning_13",
           "emote": 32,
           "en": "Fresh mountain air tastes crispest right before sunrise, {farmer}.",
-          "es": "El aire de montana sabe mas limpio justo antes del alba, {farmer}."
+          "es": "El aire de montaña sabe mas limpio justo antes del alba, {farmer}."
         }
       ],
       "afternoon": [
@@ -3014,7 +3332,7 @@
           "id": "v_marlon_birthday_1",
           "emote": 20,
           "en": "Appreciate the sharp nod, {farmer}. Another year guarding these mountain passes well!",
-          "es": "Se agradece el gesto, {farmer}. Otro ano protegiendo bien estos pasos de montana!"
+          "es": "Se agradece el gesto, {farmer}. Otro año protegiendo bien estos pasos de montaña!"
         }
       ],
       "green_rain": [
@@ -3055,6 +3373,12 @@
           "emote": 20,
           "en": "Fine steel in your grip, {farmer}. The Guild couldn't ask for a steadier ally!",
           "es": "Buen acero empuñas, {farmer}. El Gremio no podria pedir mejor aliado!"
+        },
+        {
+          "id": "v64_gr_marlon_close_friend_2",
+          "emote": 32,
+          "en": "Hey {farmer}! Finest explorer to walk these hills in a long while.",
+          "es": "¡Hola {farmer}! El mejor explorador que ha recorrido estas colinas en mucho tiempo."
         }
       ],
       "friend": [
@@ -3063,6 +3387,12 @@
           "emote": 32,
           "en": "Hey {farmer}. Blade sharp and healing tonics packed today?",
           "es": "Hey {farmer}. Espada afilada y pociones listas hoy?"
+        },
+        {
+          "id": "v64_gr_marlon_friend_1",
+          "emote": 32,
+          "en": "Good day, {farmer}. Stay ready if you head down toward the mines.",
+          "es": "Buen día, {farmer}. Mantente listo si bajas hacia las minas."
         }
       ],
       "acquaintance": [
@@ -3094,7 +3424,7 @@
           "id": "v_marlon_fall_11",
           "emote": 32,
           "en": "Spirit's Eve shadows always test rookie nerves, {farmer}.",
-          "es": "Las sombras de otono prueban nervios de novatos, {farmer}."
+          "es": "Las sombras de otoño prueban nervios de novatos, {farmer}."
         }
       ],
       "winter": [
@@ -3144,7 +3474,7 @@
           "id": "v_marnie_birthday_1",
           "emote": 20,
           "en": "Oh sweetie, waving on my birthday makes me beam, {farmer}! Even the cows mooed hello!",
-          "es": "Ay cielo, saludar en mi cumpleanos me llena de alegria, {farmer}! Hasta las vacas mugieron hoy!"
+          "es": "Ay cielo, saludar en mi cumpleaños me llena de alegria, {farmer}! Hasta las vacas mugieron hoy!"
         }
       ],
       "green_rain": [
@@ -3177,6 +3507,12 @@
           "emote": 32,
           "en": "Animals cozy indoors on rainy days, sipping warm clover snacks, {farmer}!",
           "es": "Animales contentos adentro en dias de lluvia masticando heno seco, {farmer}!"
+        },
+        {
+          "id": "v64_gr_marnie_rain_2",
+          "emote": 20,
+          "en": "Keep dry out there, {farmer}! At least the grass is loving this rain!",
+          "es": "¡Mantente seco ahí afuera, {farmer}! ¡Al menos el pasto ama esta lluvia!"
         }
       ],
       "close_friend": [
@@ -3185,6 +3521,12 @@
           "emote": 20,
           "en": "Bless you, {farmer}! Animals practically glow with happiness over at {farm}!",
           "es": "Bendiciones, {farmer}! Tus animalitos brillan de felicidad alla en {farm}!"
+        },
+        {
+          "id": "v64_gr_marnie_close_friend_1",
+          "emote": 20,
+          "en": "Hello, {farmer}! Give all those sweet animals on {farm} a pat from me!",
+          "es": "¡Hola, {farmer}! ¡Dale una caricia de mi parte a todos tus animalitos en {farm}!"
         }
       ],
       "friend": [
@@ -3274,7 +3616,7 @@
           "id": "v_maru_birthday_1",
           "emote": 20,
           "en": "Woo! Optimal orbital birthday alignment, {farmer}! Thanks for wishing me bright stars!",
-          "es": "Yuju! Alineacion orbital perfecta de cumpleanos, {farmer}! Gracias por tus buenos deseos!"
+          "es": "Yuju! Alineacion orbital perfecta de cumpleaños, {farmer}! Gracias por tus buenos deseos!"
         }
       ],
       "green_rain": [
@@ -3291,6 +3633,12 @@
           "emote": 32,
           "en": "Ooh, peak capacitor storm today! Lightning rods at {farm} must be humming, {farmer}!",
           "es": "Ooh, tormenta pico para condensadores! Tus pararrayos en {farm} deben zumbar, {farmer}!"
+        },
+        {
+          "id": "v64_gr_maru_storm_3",
+          "emote": 56,
+          "en": "Check out the lightning potential in those clouds, {farmer}! Battery packs ready!",
+          "es": "¡Mira el potencial eléctrico de esas nubes, {farmer}! ¡Baterías listas!"
         }
       ],
       "snow": [
@@ -3320,7 +3668,13 @@
           "id": "v_maru_spouse_7",
           "emote": 20,
           "en": "You keep my heart running smoother than clockwork, darling {farmer}!",
-          "es": "Haces latir mi corazon mas fino que un reloj suizo, carino {farmer}!"
+          "es": "Haces latir mi corazon mas fino que un reloj suizo, cariño {farmer}!"
+        },
+        {
+          "id": "v64_gr_maru_spouse_2",
+          "emote": 20,
+          "en": "Hi love! Let us stargaze together back at {farm} tonight!",
+          "es": "¡Hola amor! ¡Miremos las estrellas juntos en {farm} esta noche!"
         }
       ],
       "dating": [
@@ -3329,6 +3683,12 @@
           "emote": 20,
           "en": "Oh, hey {farmer}! My optic sensors detect... roughly one hundred percent cuteness right here!",
           "es": "Oh, hola {farmer}! Mis sensores detectan cien por ciento de encanto justo aqui!"
+        },
+        {
+          "id": "v64_gr_maru_dating_1",
+          "emote": 20,
+          "en": "Hey {farmer}! Seeing you just spiked my happiness readings off the charts!",
+          "es": "¡Hola {farmer}! ¡Verte acaba de disparar mis lecturas de felicidad al máximo!"
         }
       ],
       "close_friend": [
@@ -3376,7 +3736,7 @@
           "id": "v_maru_fall_14",
           "emote": 32,
           "en": "Crisp cool circuits never overheat during autumn tests, {farmer}!",
-          "es": "Circuitos frescos nunca se calientan en pruebas de otono, {farmer}!"
+          "es": "Circuitos frescos nunca se calientan en pruebas de otoño, {farmer}!"
         }
       ],
       "winter": [
@@ -3459,6 +3819,12 @@
           "emote": 32,
           "en": "Rainy roads call for steady hands on the wheel, {farmer}!",
           "es": "Carreteras mojadas piden pulso firme al volante, {farmer}!"
+        },
+        {
+          "id": "v64_gr_pam_rain_2",
+          "emote": 28,
+          "en": "Wet one today, {farmer}! Watch your boots in those puddles.",
+          "es": "¡Día mojado hoy, {farmer}! Cuida las botas en esos charcos."
         }
       ],
       "close_friend": [
@@ -3475,6 +3841,12 @@
           "emote": 32,
           "en": "Heya {farmer}! Keepin' pale ales flowing or haulin' crates to town?",
           "es": "Hola {farmer}! Mandando buenas cosechas o cajas al pueblo?"
+        },
+        {
+          "id": "v64_gr_pam_friend_1",
+          "emote": 32,
+          "en": "Heya {farmer}! Staying busy out on {farm} today?",
+          "es": "¡Qué hay, {farmer}! ¿Ocupado hoy allá en {farm}?"
         }
       ],
       "acquaintance": [
@@ -3514,7 +3886,7 @@
           "id": "v_pam_winter_12",
           "emote": 32,
           "en": "Frosty mornings—blast that bus heater full throttle, {farmer}!",
-          "es": "Mananas heladas... a darle a toda la calefaccion del bus, {farmer}!"
+          "es": "Mañanas heladas... a darle a toda la calefaccion del bus, {farmer}!"
         }
       ],
       "morning": [
@@ -3556,7 +3928,7 @@
           "id": "v_penny_birthday_1",
           "emote": 20,
           "en": "Oh, thank you for thinking of my birthday, {farmer}! Sweet gestures mean the world.",
-          "es": "Oh, gracias por acordarte de mi cumpleanos, {farmer}! Gestos asi valen el mundo entero."
+          "es": "Oh, gracias por acordarte de mi cumpleaños, {farmer}! Gestos asi valen el mundo entero."
         }
       ],
       "green_rain": [
@@ -3589,6 +3961,12 @@
           "emote": 32,
           "en": "Cozy rain tapping glass makes reading sessions twice as peaceful, {farmer}.",
           "es": "La lluvia suave en cristales hace dos veces mas tranquila la lectura, {farmer}."
+        },
+        {
+          "id": "v64_gr_penny_rain_3",
+          "emote": 20,
+          "en": "Such a gentle rain today, {farmer} - stay dry under your umbrella!",
+          "es": "Qué lluvia tan suave hoy, {farmer}, ¡cuídate bien bajo tu paraguas!"
         }
       ],
       "spouse": [
@@ -3602,7 +3980,13 @@
           "id": "v_penny_spouse_7",
           "emote": 20,
           "en": "Remember not to exhaust yourself at {farm}, sweetheart—come rest beside me tonight!",
-          "es": "No te agotes demasiado en {farm}, carino... ven a descansar conmigo esta noche!"
+          "es": "No te agotes demasiado en {farm}, cariño... ven a descansar conmigo esta noche!"
+        },
+        {
+          "id": "v64_gr_penny_spouse_2",
+          "emote": 20,
+          "en": "Hello darling! I cannot wait to curl up with a good book beside you at {farm}!",
+          "es": "¡Hola cariño! ¡No veo la hora de leer un buen libro a tu lado en {farm}!"
         }
       ],
       "dating": [
@@ -3611,6 +3995,12 @@
           "emote": 20,
           "en": "Oh—hi {farmer}! My page completely lost its place the moment you walked up...",
           "es": "Oh, hola {farmer}! Perdi la pagina del libro justo cuando pasaste por aqui..."
+        },
+        {
+          "id": "v64_gr_penny_dating_1",
+          "emote": 20,
+          "en": "Oh, hi {farmer}! Running into you always makes my heart flutter a little!",
+          "es": "¡Oh, hola {farmer}! ¡Encontrarme contigo siempre me acelera un poquito el corazón!"
         }
       ],
       "close_friend": [
@@ -3642,7 +4032,7 @@
           "id": "v_penny_spring_12",
           "emote": 32,
           "en": "Children learn plant names outdoors beside blooming clover every spring, {farmer}!",
-          "es": "Los ninos aprenden nombres de flores entre treboles cada primavera, {farmer}!"
+          "es": "Los niños aprenden nombres de flores entre treboles cada primavera, {farmer}!"
         }
       ],
       "summer": [
@@ -3708,7 +4098,7 @@
           "id": "v_pierre_birthday_1",
           "emote": 20,
           "en": "Hey, thanks for nodding on my birthday, {farmer}! Finest fresh produce keeps me young!",
-          "es": "Hey, gracias por saludar en mi cumpleanos, {farmer}! El mejor producto fresco me mantiene joven!"
+          "es": "Hey, gracias por saludar en mi cumpleaños, {farmer}! El mejor producto fresco me mantiene joven!"
         }
       ],
       "green_rain": [
@@ -3740,7 +4130,7 @@
           "id": "v_pierre_rain_5",
           "emote": 32,
           "en": "Rainy mornings remind folks to buy soup greens early, {farmer}!",
-          "es": "Mananas lluviosas recuerdan comprar verduras de sopa temprano, {farmer}!"
+          "es": "Mañanas lluviosas recuerdan comprar verduras de sopa temprano, {farmer}!"
         }
       ],
       "close_friend": [
@@ -3749,6 +4139,12 @@
           "emote": 20,
           "en": "{farm}'s top harvests practically carry Pelican Town's finest display shelf, {farmer}!",
           "es": "Las cosechas de {farm} mantienen brillando nuestro mejor mostrador, {farmer}!"
+        },
+        {
+          "id": "v64_gr_pierre_close_friend_2",
+          "emote": 20,
+          "en": "Hey {farmer}! Always wonderful seeing our valley's star grower!",
+          "es": "¡Hola {farmer}! ¡Siempre da gusto ver a la estrella agrícola de nuestro valle!"
         }
       ],
       "friend": [
@@ -3757,6 +4153,12 @@
           "emote": 32,
           "en": "Good day, {farmer}! Any iridium parsnips or crisp crops heading to shelves soon?",
           "es": "Buen dia, {farmer}! Traes chirivias o cosechas estelares pronto?"
+        },
+        {
+          "id": "v64_gr_pierre_friend_1",
+          "emote": 32,
+          "en": "Hello, {farmer}! Fresh seasonal seeds waiting whenever you swing by!",
+          "es": "¡Hola, {farmer}! ¡Semillas frescas de temporada listas cuando gustes pasar!"
         }
       ],
       "acquaintance": [
@@ -3804,7 +4206,7 @@
           "id": "v_pierre_morning_13",
           "emote": 32,
           "en": "Doors swinging open sharp at nine, {farmer}! Bright morning!",
-          "es": "Abriendo puertas puntual a las nueve, {farmer}! Gran manana!"
+          "es": "Abriendo puertas puntual a las nueve, {farmer}! Gran mañana!"
         }
       ],
       "afternoon": [
@@ -3828,7 +4230,7 @@
           "id": "v_pierre_night_16",
           "emote": 32,
           "en": "Don't forget tomorrow's seed orders before turning in, {farmer}!",
-          "es": "No olvides tu lista de semillas para manana antes de dormir, {farmer}!"
+          "es": "No olvides tu lista de semillas para mañana antes de dormir, {farmer}!"
         }
       ]
     },
@@ -3838,7 +4240,7 @@
           "id": "v_robin_birthday_1",
           "emote": 20,
           "en": "Thanks for the birthday wave, {farmer}! Best celebration is solid oak sawdust and good friends!",
-          "es": "Gracias por saludar en mi cumpleanos, {farmer}! Buena madera y amigos bastan!"
+          "es": "Gracias por saludar en mi cumpleaños, {farmer}! Buena madera y amigos bastan!"
         }
       ],
       "green_rain": [
@@ -3863,6 +4265,12 @@
           "emote": 32,
           "en": "Nothing stays warmer than solid hardwood framing and tight insulation, {farmer}!",
           "es": "Nada abriga mejor que buen marco de roble y aislamiento firme, {farmer}!"
+        },
+        {
+          "id": "v64_gr_robin_snow_2",
+          "emote": 32,
+          "en": "Snowy days are great for indoor woodworking, {farmer}! Stay warm!",
+          "es": "¡Los días de nieve son ideales para trabajar madera en casa, {farmer}! ¡Abrígate!"
         }
       ],
       "rain": [
@@ -3870,7 +4278,7 @@
           "id": "v_robin_rain_5",
           "emote": 32,
           "en": "Good timber seasons nicely after spring showers wash mountain bark clean, {farmer}!",
-          "es": "Buena madera cura estupendo tras lluvias limpias de montana, {farmer}!"
+          "es": "Buena madera cura estupendo tras lluvias limpias de montaña, {farmer}!"
         }
       ],
       "close_friend": [
@@ -3879,6 +4287,12 @@
           "emote": 20,
           "en": "Always thrilled building bigger barns for {farm}'s booming herd, {farmer}! You're my best client!",
           "es": "Siempre encantada ampliando establos en {farm}, {farmer}! Mi cliente estrella!"
+        },
+        {
+          "id": "v64_gr_robin_close_friend_1",
+          "emote": 20,
+          "en": "Hey {farmer}! Got any new building ideas brewing for {farm}?",
+          "es": "¡Hola {farmer}! ¿Tienes alguna nueva idea de construcción para {farm}?"
         }
       ],
       "friend": [
@@ -3968,7 +4382,7 @@
           "id": "v_sam_birthday_1",
           "emote": 20,
           "en": "Sick!! Birthday greetings from my cool buddy {farmer}! Tonight's jam session's gonna rock!",
-          "es": "Genial!! Saludo de cumpleanos de mi gran colega {farmer}! La sesion hoy va a rugir!"
+          "es": "Genial!! Saludo de cumpleaños de mi gran colega {farmer}! La sesion hoy va a rugir!"
         }
       ],
       "green_rain": [
@@ -3985,6 +4399,12 @@
           "emote": 32,
           "en": "Boom! Real thunder beats even heavy bass drums today, {farmer}!",
           "es": "Bum! Truenos reales superan hasta la bateria pesada hoy, {farmer}!"
+        },
+        {
+          "id": "v64_gr_sam_storm_3",
+          "emote": 32,
+          "en": "Whoa, crazy thunder out here, {farmer}! Sounds like a stadium drum solo!",
+          "es": "¡Guau, qué truenos tan locos, {farmer}! ¡Suenan como solo de batería en estadio!"
         }
       ],
       "snow": [
@@ -4015,6 +4435,12 @@
           "emote": 20,
           "en": "Catch you back at {farm} tonight—wrote two chord riffs for ya, {farmer}!",
           "es": "Nos vemos en {farm} esta noche... saque dos acordes pensando en ti, {farmer}!"
+        },
+        {
+          "id": "v64_gr_sam_spouse_2",
+          "emote": 20,
+          "en": "Hey babe! Save some energy for jamming back at {farm} tonight!",
+          "es": "¡Hola amor! ¡Guarda energía para tocar música hoy en {farm}!"
         }
       ],
       "dating": [
@@ -4023,6 +4449,12 @@
           "emote": 20,
           "en": "Yo {farmer}!! Totally missed a kickflip just looking over when you walked up—haha!",
           "es": "Ey {farmer}!! Casi fallo un salto en tabla solo por voltear a verte!"
+        },
+        {
+          "id": "v64_gr_sam_dating_1",
+          "emote": 56,
+          "en": "Yo {farmer}! Just seeing you makes the whole day feel like Friday!",
+          "es": "¡Oye {farmer}! ¡Solo verte hace que todo el día se sienta como viernes!"
         }
       ],
       "close_friend": [
@@ -4070,7 +4502,7 @@
           "id": "v_sam_fall_14",
           "emote": 32,
           "en": "Cool hoodies and crunchy leaves—top-tier autumn weather, {farmer}!",
-          "es": "Sudaderas comodas y hojas crujientes... clima top de otono, {farmer}!"
+          "es": "Sudaderas comodas y hojas crujientes... clima top de otoño, {farmer}!"
         }
       ],
       "winter": [
@@ -4120,7 +4552,7 @@
           "id": "v_sandy_birthday_1",
           "emote": 20,
           "en": "Aww, sweetie!! You crossed the dunes just to brighten my birthday, {farmer}?!",
-          "es": "Ay cielo!! Cruzaste todas las dunas solo para alegrar mi cumpleanos, {farmer}?!"
+          "es": "Ay cielo!! Cruzaste todas las dunas solo para alegrar mi cumpleaños, {farmer}?!"
         },
         {
           "id": "v_sandy_birthday_2",
@@ -4134,7 +4566,7 @@
           "id": "v_sandy_green_rain_3",
           "emote": 32,
           "en": "Weird shimmer across valley hills today, sugar? Out here skies shimmer bright!",
-          "es": "Dia raro de lluvia verde alla por tu valle, carino? Aqui todo brilla distinto!"
+          "es": "Dia raro de lluvia verde alla por tu valle, cariño? Aqui todo brilla distinto!"
         }
       ],
       "storm": [
@@ -4167,6 +4599,12 @@
           "emote": 20,
           "en": "My absolute favorite visitor in all Calico! Never stay away long, {farmer}!",
           "es": "Mi visita favorita de todo Calico! No tardes tanto en volver, {farmer}!"
+        },
+        {
+          "id": "v64_gr_sandy_close_friend_2",
+          "emote": 56,
+          "en": "Oh {farmer}, honey! Tell me all the juicy valley news next time we chat!",
+          "es": "¡Oh {farmer}, cariño! ¡Cuéntame todas las novedades del valle la próxima vez!"
         }
       ],
       "friend": [
@@ -4175,6 +4613,12 @@
           "emote": 32,
           "en": "Hi sweetie! Pick a sweet cactus flower or bright starfruit anytime, {farmer}!",
           "es": "Hola cielo! Llevate buena fruta estrella cuando gustes, {farmer}!"
+        },
+        {
+          "id": "v64_gr_sandy_friend_1",
+          "emote": 20,
+          "en": "Hiya {farmer}! Always a treat seeing your friendly face, sweetie!",
+          "es": "¡Hola {farmer}! ¡Siempre es un gusto ver tu cara amigable, cariño!"
         }
       ],
       "acquaintance": [
@@ -4280,7 +4724,7 @@
           "id": "v_sebastian_snow_4",
           "emote": 32,
           "en": "Quiet snow muffles engine rumble out along mountain curves, {farmer}.",
-          "es": "Nieve silenciosa apaga todo ruido por la carretera de montana, {farmer}."
+          "es": "Nieve silenciosa apaga todo ruido por la carretera de montaña, {farmer}."
         }
       ],
       "rain": [
@@ -4289,6 +4733,12 @@
           "emote": 32,
           "en": "Cool rain outside feels peaceful... makes frogs happy around {farm}, {farmer}.",
           "es": "Lluvia fresca afuera da mucha paz... a las ranas cerca de {farm} les encanta, {farmer}."
+        },
+        {
+          "id": "v64_gr_sebastian_rain_3",
+          "emote": 20,
+          "en": "Best weather of the week, {farmer}. Enjoy the quiet streets.",
+          "es": "El mejor clima de la semana, {farmer}. Disfruta las calles tranquilas."
         }
       ],
       "spouse": [
@@ -4303,6 +4753,12 @@
           "emote": 20,
           "en": "Thinking of adding an extra frog terrarium corner at {farm}—cool with you, {farmer}?",
           "es": "Pensaba poner otro terrario de ranas en {farm}... te parece bien, {farmer}?"
+        },
+        {
+          "id": "v64_gr_sebastian_spouse_2",
+          "emote": 20,
+          "en": "Hey love. Take it easy today - I will see you back home at {farm}.",
+          "es": "Hola amor. Tómalo con calma hoy; nos vemos de vuelta en casa en {farm}."
         }
       ],
       "dating": [
@@ -4311,6 +4767,12 @@
           "emote": 20,
           "en": "Hey, {farmer}... wait up a second. Seeing you beats staring at dark monitors any day.",
           "es": "Hey, {farmer}... espera un segundo. Verte le gana a mirar pantallas oscuras cualquier dia."
+        },
+        {
+          "id": "v64_gr_sebastian_dating_1",
+          "emote": 20,
+          "en": "Hey {farmer}... glad it was you I bumped into out here.",
+          "es": "Hola {farmer}... me alegra que hayas sido tú con quien me crucé por aquí."
         }
       ],
       "close_friend": [
@@ -4342,7 +4804,7 @@
           "id": "v_sebastian_spring_12",
           "emote": 32,
           "en": "Spring showers wake frogs right around dusk beside mountain water, {farmer}.",
-          "es": "Lluvias de primavera despiertan ranas junto al lago de montana, {farmer}."
+          "es": "Lluvias de primavera despiertan ranas junto al lago de montaña, {farmer}."
         }
       ],
       "summer": [
@@ -4408,7 +4870,7 @@
           "id": "v_shane_birthday_1",
           "emote": 20,
           "en": "Heh... thanks, {farmer}. Honest hello beats fake plastic gifts any birthday.",
-          "es": "Je... gracias, {farmer}. Un saludo sincero supera regalos vacios en cualquier cumpleanos."
+          "es": "Je... gracias, {farmer}. Un saludo sincero supera regalos vacios en cualquier cumpleaños."
         }
       ],
       "green_rain": [
@@ -4433,6 +4895,12 @@
           "emote": 32,
           "en": "Snowy air clears hangovers quick... mostly warm hot pepper poppers help, {farmer}.",
           "es": "Aire nevado despeja rapido... y aperitivos picantes ayudan mas, {farmer}."
+        },
+        {
+          "id": "v64_gr_shane_snow_3",
+          "emote": 32,
+          "en": "Freezing out here, {farmer}. Hot pepper poppers tonight?",
+          "es": "Hace un frío tremendo, {farmer}. ¿Chiles rellenos hoy por la noche?"
         }
       ],
       "rain": [
@@ -4455,6 +4923,12 @@
           "emote": 20,
           "en": "Brought extra pepper snacks home for you tonight, love. Take it slow!",
           "es": "Lleve bocadillos picantes a casa hoy, amor. Llevalo con calma!"
+        },
+        {
+          "id": "v64_gr_shane_spouse_2",
+          "emote": 20,
+          "en": "Hey love. Charlie and I are holding down the fort back at {farm}!",
+          "es": "Hola amor. ¡Charlie y yo cuidamos el fuerte allá en {farm}!"
         }
       ],
       "dating": [
@@ -4463,6 +4937,12 @@
           "emote": 20,
           "en": "Whoa—uh, hey {farmer}. Didn't realize smiling felt this easy lately.",
           "es": "Uau... eh, hola {farmer}. No sabia que sonreir salia tan facil ultimamente."
+        },
+        {
+          "id": "v64_gr_shane_dating_1",
+          "emote": 20,
+          "en": "Hey {farmer}... not gonna lie, running into you actually made my day better.",
+          "es": "Hola {farmer}... no voy a mentir, toparme contigo sí mejoró mi día."
         }
       ],
       "close_friend": [
@@ -4510,7 +4990,7 @@
           "id": "v_shane_fall_14",
           "emote": 32,
           "en": "Crisp autumn afternoons feel calmer once harvest wraps down, {farmer}.",
-          "es": "Tardes frescas de otono se sienten tranquilas al bajar ritmo, {farmer}."
+          "es": "Tardes frescas de otoño se sienten tranquilas al bajar ritmo, {farmer}."
         }
       ],
       "winter": [
@@ -4526,7 +5006,7 @@
           "id": "v_shane_morning_16",
           "emote": 32,
           "en": "Rough morning... fresh air still helps wake legs up, {farmer}.",
-          "es": "Manana pesada... igual el aire fresco ayuda a despertar, {farmer}."
+          "es": "Mañana pesada... igual el aire fresco ayuda a despertar, {farmer}."
         }
       ],
       "afternoon": [
@@ -4560,7 +5040,7 @@
           "id": "v_vincent_birthday_1",
           "emote": 20,
           "en": "YAY!! It's my birthday today, {farmer}!! Wanna see if there's pink cake sprinkles?!",
-          "es": "YUJU!! Hoy es mi cumpleanos, {farmer}!! Crees que habra pastel con chispitas rosas?!"
+          "es": "YUJU!! Hoy es mi cumpleaños, {farmer}!! Crees que habra pastel con chispitas rosas?!"
         }
       ],
       "green_rain": [
@@ -4593,6 +5073,12 @@
           "emote": 32,
           "en": "Worm hunting season after heavy rain—score, {farmer}!",
           "es": "Temporada de buscar lombrices despues de lluvia... genial, {farmer}!"
+        },
+        {
+          "id": "v64_gr_vincent_rain_2",
+          "emote": 20,
+          "en": "Hi {farmer}! Look at my giant rain boots!",
+          "es": "¡Hola {farmer}! ¡Mira mis botas gigantes de lluvia!"
         }
       ],
       "child": [
@@ -4672,6 +5158,14 @@
           "en": "Ooh fireflies or moonbeams—gotta race bed soon, {farmer}!",
           "es": "Ooh luciérnagas o luna... ya casi toca dormir, {farmer}!"
         }
+      ],
+      "friend": [
+        {
+          "id": "v64_gr_vincent_friend_1",
+          "emote": 56,
+          "en": "Hi {farmer}! Did you see any super fast frogs near the river?!",
+          "es": "¡Hola {farmer}! ¿Viste ranas súper rápidas cerca del río?"
+        }
       ]
     },
     "Willy": {
@@ -4680,7 +5174,7 @@
           "id": "v_willy_birthday_1",
           "emote": 20,
           "en": "Aye, much obliged fer mindin' an old sailor's birthday, {farmer}! Tight lines to ye!",
-          "es": "Ah, muy agradecido por recordar el cumpleanos de un viejo lobo de mar, {farmer}!"
+          "es": "Ah, muy agradecido por recordar el cumpleaños de un viejo lobo de mar, {farmer}!"
         }
       ],
       "green_rain": [
@@ -4688,7 +5182,7 @@
           "id": "v_willy_green_rain_2",
           "emote": 32,
           "en": "Strange green tide glowin' out past breakwaters today, {farmer}—never seen fish bite wilder!",
-          "es": "Marea verde extrana brillando mar adentro hoy, {farmer}... nunca picaron mas fuerte los peces!"
+          "es": "Marea verde extraña brillando mar adentro hoy, {farmer}... nunca picaron mas fuerte los peces!"
         }
       ],
       "storm": [
@@ -4713,6 +5207,12 @@
           "emote": 32,
           "en": "Grand rainy fishin' weather, {farmer}—river bass practically leap right to hooks!",
           "es": "Glorioso clima lluvioso de pesca, {farmer}... casi saltan solos al anzuelo!"
+        },
+        {
+          "id": "v64_gr_willy_rain_2",
+          "emote": 56,
+          "en": "Ahoy, {farmer}! Rain means the big ones are biting down by the river!",
+          "es": "¡Ahoy, {farmer}! ¡La lluvia significa que los grandes están picando en el río!"
         }
       ],
       "close_friend": [
@@ -4720,7 +5220,13 @@
           "id": "v_willy_close_friend_6",
           "emote": 20,
           "en": "Best angler mate east o' Ginger Island, {farmer}! Sea treats ye kindly!",
-          "es": "El mejor companero de pesca del valle, {farmer}! El mar te aprecia bien!"
+          "es": "El mejor compañero de pesca del valle, {farmer}! El mar te aprecia bien!"
+        },
+        {
+          "id": "v64_gr_willy_close_friend_1",
+          "emote": 20,
+          "en": "Ahoy, {farmer}! Fine tide today if ye fancy casting a line!",
+          "es": "¡Ahoy, {farmer}! ¡Buena marea hoy si te animas a lanzar la caña!"
         }
       ],
       "friend": [
@@ -4760,7 +5266,7 @@
           "id": "v_willy_fall_11",
           "emote": 32,
           "en": "Salmon leap fierce upstream every crisp autumn week, {farmer}!",
-          "es": "Salmones saltan rio arriba con fuerza todo otono, {farmer}!"
+          "es": "Salmones saltan rio arriba con fuerza todo otoño, {farmer}!"
         }
       ],
       "winter": [
@@ -4827,6 +5333,12 @@
           "emote": 32,
           "en": "Raw aether surges violently down crackling bolts today, {farmer}—exquisite elemental choir!",
           "es": "Eter puro desciende con fuerza en cada relampago hoy, {farmer}... exquisito coro elemental!"
+        },
+        {
+          "id": "v64_gr_wizard_storm_2",
+          "emote": 20,
+          "en": "Ah, {farmer}! Feel the arcane charge humming through this tempest!",
+          "es": "¡Ah, {farmer}! ¡Siente la carga arcana vibrando en esta tempestad!"
         }
       ],
       "snow": [
@@ -4851,6 +5363,12 @@
           "emote": 20,
           "en": "You carry rare harmony with the living spirit of {farm}, {farmer}. May arcane favor attend you.",
           "es": "Portas rara armonia con el espiritu vivo de {farm}, {farmer}. Que el favor arcano te acompane."
+        },
+        {
+          "id": "v64_gr_wizard_close_friend_1",
+          "emote": 32,
+          "en": "Well met, {farmer}. The elemental currents favor your path today.",
+          "es": "Bien hallado, {farmer}. Las corrientes elementales favorecen tu camino hoy."
         }
       ],
       "friend": [

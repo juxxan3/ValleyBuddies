@@ -19,6 +19,7 @@ public sealed class HouseBugScareEvent : ILivingEvent
         if (spouse == null || owner == null) return;
 
         NpcAnimationService.TryPlayEmotionGesture(spouse, "surprised");
+        LivingVisualFxService.SpawnScuttlingBug(spouse.currentLocation, spouse.Position);
 
         LivingEventManager.Instance.TriggerPrompt(
             Id,

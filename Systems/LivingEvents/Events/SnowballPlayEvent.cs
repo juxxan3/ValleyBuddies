@@ -16,7 +16,13 @@ public sealed class SnowballPlayEvent : ILivingEvent
     {
         if (npc == null || owner == null) return;
 
+        npc.faceGeneralDirection(owner.Position);
         npc.doEmote(32);
+        LivingVisualFxService.LaunchParabolicSnowball(
+            npc.currentLocation,
+            npc.getStandingPosition(),
+            owner.getStandingPosition(),
+            owner);
 
         LivingEventManager.Instance.TriggerPrompt(
             Id,
@@ -36,10 +42,13 @@ public sealed class SnowballPlayEvent : ILivingEvent
 
         if (choiceId.Equals("play", StringComparison.OrdinalIgnoreCase))
         {
-            try { npc.currentLocation?.playSound("throw"); } catch { }
+            LivingVisualFxService.LaunchParabolicSnowball(
+                npc.currentLocation,
+                owner.getStandingPosition(),
+                npc.getStandingPosition(),
+                npc,
+                spawnHeartLaugh: true);
             LivingEventManager.GrantBuffCoopSafe(owner, "snow_speed");
-            npc.jump();
-            npc.doEmote(32);
             owner.changeFriendship(25, npc);
             LivingEventManager.Instance.ShowReactionDialogue(npc, owner, "living.snowball.reply_play", "$h");
         }

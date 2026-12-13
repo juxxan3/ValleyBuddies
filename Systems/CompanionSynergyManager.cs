@@ -76,6 +76,20 @@ public sealed class CompanionSynergyManager
         _dailyWorkUnits.Clear();
     }
 
+    public void CancelIfDisabled(Config.ActionsConfig? cfg)
+    {
+        if (cfg != null && cfg.EnableMod && cfg.EnableCompanionBuffs)
+            return;
+        try
+        {
+            foreach (var f in Game1.getOnlineFarmers())
+            {
+                if (f != null) ClearAllAuras(f);
+            }
+        }
+        catch { }
+    }
+
     public bool TryRelieveFatigueWithGift(NPC npc, Item item, out string reply)
     {
         reply = string.Empty;

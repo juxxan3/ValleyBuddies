@@ -58,7 +58,9 @@ public sealed class ClearDebrisHandler : INpcJobHandler
             if (state.TargetTile.HasValue)
             {
                 Vector2 targetTile = state.TargetTile.Value;
-                if (loc.objects.TryGetValue(targetTile, out var currentDebris) && IsNaturalDebris(currentDebris))
+                if (loc.objects.TryGetValue(targetTile, out var currentDebris)
+                    && IsNaturalDebris(currentDebris)
+                    && FarmTaskHelper.CanCompanionAlterWorldTile(loc, targetTile, FarmTaskHelper.FarmWorldActionKind.ClearDebris, isAutonomousOrMimic: false))
                 {
                     float dist = Vector2.Distance(ctx.Npc.Tile, targetTile);
                     if (dist > 2.2f)
@@ -140,6 +142,7 @@ public sealed class ClearDebrisHandler : INpcJobHandler
                         }
 
                         loc.objects.Remove(targetTile);
+                        Execution.NpcActionExecutor.InvalidateWalkabilityTile(loc, new Point((int)targetTile.X, (int)targetTile.Y));
                         state.ClearedCount++;
                         state.TargetTile = null;
                         state.WorkTimer = 0;
@@ -162,7 +165,8 @@ public sealed class ClearDebrisHandler : INpcJobHandler
 
             var debrisCandidates = loc.objects.Pairs
                 .Where(p => IsNaturalDebris(p.Value)
-                         && (loc is not Farm || ctx.World.IsSafePlayableFarmTile(loc, p.Key, ctx.Npc))
+                         && FarmTaskHelper.CanCompanionAlterWorldTile(loc, p.Key, FarmTaskHelper.FarmWorldActionKind.ClearDebris, isAutonomousOrMimic: false)
+                         && (!FarmTaskHelper.IsProtectedFarmLocation(loc) || ctx.World.IsSafePlayableFarmTile(loc, p.Key, ctx.Npc))
                          && !state.FailedDebris.Contains(p.Key))
                 .Select(p => p.Key)
                 .ToList();
@@ -171,6 +175,14 @@ public sealed class ClearDebrisHandler : INpcJobHandler
             {
                 state.TaskDispatchedLogged = true;
                 ModEntry.ModMonitor?.Log($"[TaskDispatch] {ctx.Npc.Name} job=ClearDebris loc={loc.NameOrUniqueName} candidates={debrisCandidates.Count} reason={(debrisCandidates.Count > 0 ? "found_targets" : "no_debris_found")}", LogLevel.Debug);
+            }
+
+            if (debrisCandidates.Count == 0 && state.ClearedCount == 0 && FarmTaskHelper.IsFarmProtectionActive(loc))
+            {
+                ctx.Npc.showTextAboveHead(Utilities.I18n.Get("bubble.farm_protected"), duration: 3200);
+                ctx.Npc.doEmote(32);
+                ctx.Job.Done = true;
+                return;
             }
 
             var selectedDebris = FarmTaskHelper.SelectBestReachableTarget(ctx, state, loc, debrisCandidates, state.FailedDebris, player, out bool allBlocked);
@@ -247,7 +259,7 @@ public sealed class ClearDebrisHandler : INpcJobHandler
                         if (item != null)
                         {
                             if (ctx.World.AddItemToChest(chest, item))
-                                ctx.RecordDepositedItem(ctx.Npc.Name, "(O)388", "Madera", state.StoredWood, new Point((int)chestTile.X, (int)chestTile.Y));
+                                ctx.RecordDepositedItem(ctx.Npc.Name, "(O)388", item.DisplayName, state.StoredWood, new Point((int)chestTile.X, (int)chestTile.Y));
                             else if (player != null)
                                 FarmTaskHelper.DeliverItemCoopSafe(ctx, player, item);
                         }
@@ -258,7 +270,7 @@ public sealed class ClearDebrisHandler : INpcJobHandler
                         if (item != null)
                         {
                             if (ctx.World.AddItemToChest(chest, item))
-                                ctx.RecordDepositedItem(ctx.Npc.Name, "(O)390", "Piedra", state.StoredStone, new Point((int)chestTile.X, (int)chestTile.Y));
+                                ctx.RecordDepositedItem(ctx.Npc.Name, "(O)390", item.DisplayName, state.StoredStone, new Point((int)chestTile.X, (int)chestTile.Y));
                             else if (player != null)
                                 FarmTaskHelper.DeliverItemCoopSafe(ctx, player, item);
                         }
@@ -269,7 +281,7 @@ public sealed class ClearDebrisHandler : INpcJobHandler
                         if (item != null)
                         {
                             if (ctx.World.AddItemToChest(chest, item))
-                                ctx.RecordDepositedItem(ctx.Npc.Name, "(O)771", "Fibra", state.StoredFiber, new Point((int)chestTile.X, (int)chestTile.Y));
+                                ctx.RecordDepositedItem(ctx.Npc.Name, "(O)771", item.DisplayName, state.StoredFiber, new Point((int)chestTile.X, (int)chestTile.Y));
                             else if (player != null)
                                 FarmTaskHelper.DeliverItemCoopSafe(ctx, player, item);
                         }

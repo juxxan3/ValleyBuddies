@@ -3,6 +3,7 @@ namespace ValleyBuddies.Systems.LivingEvents.Events;
 using System;
 using StardewValley;
 using ValleyBuddies.Systems;
+using ValleyBuddies.Utilities;
 
 /// <summary>
 /// Micro-evento interactivo: Antojo espontáneo en el pueblo, Saloon o playa.
@@ -19,6 +20,7 @@ public sealed class TownCravingEvent : ILivingEvent
         if (npc == null || owner == null) return;
 
         npc.faceGeneralDirection(owner.Position);
+        LivingVisualFxService.SpawnWarmSteam(npc.currentLocation, npc.Position);
         npc.doEmote(32);
 
         LivingEventManager.Instance.TriggerPrompt(
@@ -39,15 +41,14 @@ public sealed class TownCravingEvent : ILivingEvent
 
         if (choiceId.Equals("treat", StringComparison.OrdinalIgnoreCase))
         {
-            if (owner.Money < 50)
+            const int cost = 50;
+            if (!CoopWalletHelper.TrySpendFarmerMoney(owner, cost))
             {
                 npc.doEmote(32);
                 owner.changeFriendship(10, npc);
                 LivingEventManager.Instance.ShowReactionDialogue(npc, owner, "living.town_craving.reply_later", "$h");
                 return;
             }
-
-            owner.Money -= 50;
 
             try
             {

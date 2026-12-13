@@ -181,6 +181,11 @@ public sealed class CompanionState
     public bool DidSunsetMomentToday { get; set; } = false;
     public bool   DidWeatherCozyToday { get; set; } = false;
     public bool   DidNightWarmDrinkTonight { get; set; } = false;
+    public bool   DidNightGlowTonight { get; set; } = false;
+    public bool   DidFlowerHeldToday { get; set; } = false;
+    public int    MarriedWalkLinesToday { get; set; } = 0;
+    public int    NightGlowStillTicks { get; set; } = 0;
+    public Vector2 LastNightGlowStillPos { get; set; } = Vector2.Zero;
     public Vector2 LastSunsetStillPos { get; set; } = Vector2.Zero;
     public Vector2 LastScenicStillPos { get; set; } = Vector2.Zero;
     public int PlayerStillTicks { get; set; } = 0;
@@ -201,6 +206,7 @@ public sealed class CompanionState
     public Point FishingStandTile { get; set; } = Point.Zero;
     public Point FishingWaterTile { get; set; } = Point.Zero;
     public int OwnerNotFishingGraceTicks { get; set; } = 0;
+    public ulong FishingCooldownUntilTick { get; set; } = 0;
     public bool ShownFishingStartBubble { get; set; } = false;
     public ulong FishingCastTick { get; set; } = 0;
     public bool WasOwnerFishCaughtLastTick { get; set; } = false;
@@ -218,6 +224,23 @@ public sealed class CompanionState
     public int BondingTiersPaidToday { get; set; } = 0;
     public Dictionary<string, int> KnownRareItemCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
     public HashSet<string> ReactedRareCategoriesToday { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    // ── v7.2.0 Autonomía y Mimicking (Axe, Idle Fishing, Quarry Mining, Foraging) ──
+    public Vector2 LastOwnerIdleCheckPos { get; set; } = Vector2.Zero;
+    public int OwnerIdleTicks { get; set; } = 0;
+    public bool IsAutonomousIdleFishing { get; set; } = false;
+
+    public Vector2? ActiveMimicTreeTile { get; set; } = null;
+    public string? ActiveMimicTreeLocation { get; set; } = null;
+    public ulong LastMimicAxeSwingTick { get; set; } = 0;
+    public Vector2? LastOwnerAxeTargetTile { get; set; } = null;
+    public float LastOwnerAxeTreeHealth { get; set; } = -1f;
+
+    public Vector2? AutonomousForageTarget { get; set; } = null;
+    public ulong AutonomousForageCooldownUntilTick { get; set; } = 0;
+
+    public Vector2? AutonomousQuarryRockTarget { get; set; } = null;
+    public ulong AutonomousQuarryCooldownUntilTick { get; set; } = 0;
 }
 
 public sealed class OvernightGuestInfo

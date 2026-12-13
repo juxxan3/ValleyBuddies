@@ -116,8 +116,11 @@ public sealed class SpouseHomeState
     public List<Item> PendingHarvestItems => HarvestBasket;
     public bool HasPendingHarvestForOwner { get; set; } = false;
     public bool IsDeliveringPendingHarvest { get; set; } = false;
+    public ulong PendingDeliveryStartTick { get; set; } = 0;
+    public ulong PendingDeliveryCooldownUntilTick { get; set; } = 0;
     public int WateredCount { get; set; } = 0;
     public int PettedCount { get; set; } = 0;
+    public int CollectedAnimalProductsCount { get; set; } = 0;
     public int HarvestedCount { get; set; } = 0;
     public ulong NextActionTick { get; set; } = 0;
     public ulong StepStartedTick { get; set; } = 0;
@@ -133,6 +136,9 @@ public sealed class SpouseHomeState
     public bool CheckedTownOutingToday { get; set; } = false;
     public bool HasTownOutingToday { get; set; } = false;
     public int TownOutingStartTime { get; set; } = 0;
+    public bool HasCompletedTownOutingToday { get; set; } = false;
+    public int LastCompletedOutingTime { get; set; } = -1;
+    public ulong NextAllowedOutingTransitionTick { get; set; } = 0UL;
     public bool AnnouncedWorkDayToday { get; set; } = false;
     public bool YieldedToTownScheduleToday { get; set; } = false;
     public bool WateringDispatchLogged { get; set; } = false;
@@ -167,6 +173,15 @@ public sealed partial class NpcActionExecutor
         foreach (var k in bKeys) _claimedAnimalHouses.Remove(k);
     }
 
+    private static void ReleaseAnimalClaimIfOwned(long animalId, string spouseName)
+    {
+        if (_claimedAnimalIds.TryGetValue(animalId, out var claimer)
+            && string.Equals(claimer, spouseName, StringComparison.OrdinalIgnoreCase))
+        {
+            _claimedAnimalIds.Remove(animalId);
+        }
+    }
+
     public void ResetSpouseHomeStatesDaily()
     {
         _claimedWaterTiles.Clear();
@@ -197,6 +212,9 @@ public sealed partial class NpcActionExecutor
             s.CheckedTownOutingToday = false;
             s.HasTownOutingToday = false;
             s.TownOutingStartTime = 0;
+            s.HasCompletedTownOutingToday = false;
+            s.LastCompletedOutingTime = -1;
+            s.NextAllowedOutingTransitionTick = 0UL;
             s.AnnouncedWorkDayToday = false;
             s.YieldedToTownScheduleToday = false;
             s.PhaseStartedTick = 0;
@@ -224,8 +242,11 @@ public sealed partial class NpcActionExecutor
             s.HarvestBasket.Clear();
             s.HasPendingHarvestForOwner = false;
             s.IsDeliveringPendingHarvest = false;
+            s.PendingDeliveryStartTick = 0;
+            s.PendingDeliveryCooldownUntilTick = 0;
             s.WateredCount = 0;
             s.PettedCount = 0;
+            s.CollectedAnimalProductsCount = 0;
             s.HarvestedCount = 0;
             s.CurrentTargetTile = Point.Zero;
             s.CurrentWaypoint = null;
@@ -298,12 +319,87 @@ public sealed partial class NpcActionExecutor
                 {
                     foreach (var item in state.HarvestBasket.ToList())
                     {
-                        if (fridge.addItem(item) == null)
+                        Item? rem = fridge.addItem(item);
+                        if (rem == null)
                         {
                             state.HarvestBasket.Remove(item);
                         }
+                        else
+                        {
+                            item.Stack = rem.Stack;
+                        }
                     }
                     ModEntry.ModMonitor?.Log($"[SpouseHome] Deposited leftover harvest for {kvp.Key} into fridge before save.", LogLevel.Debug);
+                }
+
+                // Fallback 1: normal player storage chests on Farm (NEVER Mini-Shipping Bin or Hopper)
+                if (state.HarvestBasket.Count > 0)
+                {
+                    var farm = Game1.getFarm();
+                    if (farm?.objects != null)
+                    {
+                        var normalChests = farm.objects.Pairs
+                            .Where(p => p.Value is StardewValley.Objects.Chest c
+                                && c.playerChest.Value
+                                && (c.SpecialChestType == StardewValley.Objects.Chest.SpecialChestTypes.None
+                                    || c.SpecialChestType == StardewValley.Objects.Chest.SpecialChestTypes.BigChest))
+                            .OrderBy(p => Vector2.DistanceSquared(p.Key, farm.GetMainFarmHouseEntry().ToVector2()))
+                            .Select(p => (StardewValley.Objects.Chest)p.Value)
+                            .ToList();
+
+                        foreach (var item in state.HarvestBasket.ToList())
+                        {
+                            Item? rem = item;
+                            foreach (var chest in normalChests)
+                            {
+                                rem = chest.addItem(rem);
+                                if (rem == null) break;
+                            }
+                            if (rem == null)
+                                state.HarvestBasket.Remove(item);
+                            else
+                                item.Stack = rem.Stack;
+                        }
+                    }
+                }
+
+                // Fallback 2: direct owner inventory / online farmhand gift sync / Mayor Lewis Lost & Found
+                if (state.HarvestBasket.Count > 0)
+                {
+                    foreach (var item in state.HarvestBasket.ToList())
+                    {
+                        Item? rem = item;
+                        if (owner != null)
+                        {
+                            if (owner.UniqueMultiplayerID == Game1.player?.UniqueMultiplayerID)
+                            {
+                                rem = owner.addItemToInventory(rem);
+                            }
+                            else if (ValleyBuddies.AgencyCore.FarmTaskHelper.IsSimpleObjectSafeForGiftSync(rem)
+                                && _multiplayerSync != null
+                                && Game1.GetPlayer(owner.UniqueMultiplayerID, onlyOnline: true) != null)
+                            {
+                                _multiplayerSync.SendSpouseGift(owner.UniqueMultiplayerID, rem.QualifiedItemId, rem.Stack, kvp.Key, rem.Quality);
+                                rem = null;
+                            }
+                        }
+
+                        if (rem != null)
+                        {
+                            try
+                            {
+                                var team = owner?.team ?? Game1.MasterPlayer?.team;
+                                team?.returnedDonations?.Add(rem);
+                                rem = null;
+                            }
+                            catch { }
+                        }
+
+                        if (rem == null)
+                            state.HarvestBasket.Remove(item);
+                        else
+                            item.Stack = rem.Stack;
+                    }
                 }
             }
             state.HasPendingHarvestForOwner = false;
@@ -321,9 +417,11 @@ public sealed partial class NpcActionExecutor
         {
             if (owner.UniqueMultiplayerID != Game1.player.UniqueMultiplayerID)
             {
-                if (item.GetType() == typeof(StardewValley.Object) && item.Quality == 0 && _multiplayerSync != null)
+                if (ValleyBuddies.AgencyCore.FarmTaskHelper.IsSimpleObjectSafeForGiftSync(item)
+                    && _multiplayerSync != null
+                    && Game1.GetPlayer(owner.UniqueMultiplayerID, onlyOnline: true) != null)
                 {
-                    _multiplayerSync.SendSpouseGift(owner.UniqueMultiplayerID, item.QualifiedItemId, item.Stack, spouse.Name);
+                    _multiplayerSync.SendSpouseGift(owner.UniqueMultiplayerID, item.QualifiedItemId, item.Stack, spouse.Name, item.Quality);
                     state.HarvestBasket.Remove(item);
                 }
                 else

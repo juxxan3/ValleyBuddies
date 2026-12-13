@@ -93,7 +93,7 @@ public static class EasterEggEngine
         if (!TryUseDaily($"Easy_LovedGift_{npc.Name}")) return false;
 
         npc.faceGeneralDirection(player.Position);
-        SpeakEasterEgg(npc, "easter_egg.loved_gift", emote: 20, tokens: new { itemName = item.DisplayName, playerName = player.displayName });
+        SpeakEasterEgg(npc, "easter_egg.loved_gift", emote: 20, tokens: new { itemName = item.DisplayName, playerName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, player) });
         return true;
     }
 
@@ -111,7 +111,7 @@ public static class EasterEggEngine
         else if (npc.Name.Equals("Sebastian", StringComparison.OrdinalIgnoreCase))
             SpeakEasterEgg(npc, "easter_egg.morning_coffee_sebastian", emote: 32);
         else
-            SpeakEasterEgg(npc, "easter_egg.morning_coffee_general", emote: 32, tokens: new { playerName = player.displayName });
+            SpeakEasterEgg(npc, "easter_egg.morning_coffee_general", emote: 32, tokens: new { playerName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, player) });
         return true;
     }
 
@@ -145,7 +145,7 @@ public static class EasterEggEngine
         }
         catch { }
 
-        SpeakEasterEgg(npc, "easter_egg.town_fountain", emote: 20, tokens: new { playerName = player.displayName });
+        SpeakEasterEgg(npc, "easter_egg.town_fountain", emote: 20, tokens: new { playerName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, player) });
         return true;
     }
 
@@ -159,7 +159,7 @@ public static class EasterEggEngine
         if (!TryUseDaily($"Easy_GraveyardNight_{npc.Name}")) return false;
 
         bool brave = npc.Name is "Abigail" or "Sebastian" or "Krobus" or "Wizard";
-        SpeakEasterEgg(npc, brave ? "easter_egg.graveyard_brave" : "easter_egg.graveyard_nervous", emote: brave ? 32 : 16, tokens: new { playerName = player.displayName });
+        SpeakEasterEgg(npc, brave ? "easter_egg.graveyard_brave" : "easter_egg.graveyard_nervous", emote: brave ? 32 : 16, tokens: new { playerName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, player) });
         return true;
     }
 
@@ -196,7 +196,7 @@ public static class EasterEggEngine
         if (!TryUseDaily($"Easy_CommunityCenter_{npc.Name}")) return false;
 
         try { player.changeFriendship(15, npc); } catch { }
-        SpeakEasterEgg(npc, "easter_egg.community_center", emote: 20, tokens: new { playerName = player.displayName });
+        SpeakEasterEgg(npc, "easter_egg.community_center", emote: 20, tokens: new { playerName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, player) });
         return true;
     }
 
@@ -227,7 +227,7 @@ public static class EasterEggEngine
         }
         catch { }
 
-        SpeakEasterEgg(npc, "easter_egg.birthday_walk", emote: 20, tokens: new { playerName = player.displayName });
+        SpeakEasterEgg(npc, "easter_egg.birthday_walk", emote: 20, tokens: new { playerName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, player) });
         return true;
     }
 
@@ -260,12 +260,12 @@ public static class EasterEggEngine
         switch (eggId.Trim().ToLowerInvariant())
         {
             case "loved_gift":
-                SpeakEasterEgg(npc, "easter_egg.loved_gift", emote: 20, tokens: new { itemName = player.ActiveItem?.DisplayName ?? "Gift", playerName = player.displayName });
+                SpeakEasterEgg(npc, "easter_egg.loved_gift", emote: 20, tokens: new { itemName = player.ActiveItem?.DisplayName ?? "Gift", playerName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, player) });
                 break;
             case "morning_coffee":
                 string cKey = npc.Name.Equals("Harvey", StringComparison.OrdinalIgnoreCase) ? "easter_egg.morning_coffee_harvey"
                     : (npc.Name.Equals("Sebastian", StringComparison.OrdinalIgnoreCase) ? "easter_egg.morning_coffee_sebastian" : "easter_egg.morning_coffee_general");
-                SpeakEasterEgg(npc, cKey, emote: 32, tokens: new { playerName = player.displayName });
+                SpeakEasterEgg(npc, cKey, emote: 32, tokens: new { playerName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, player) });
                 break;
             case "holding_fish":
                 bool angler = npc.Name is "Willy" or "Elliott";
@@ -273,11 +273,11 @@ public static class EasterEggEngine
                 break;
             case "town_fountain":
                 try { loc.playSound("coin"); loc.playSound("waterSlosh"); } catch { }
-                SpeakEasterEgg(npc, "easter_egg.town_fountain", emote: 20, tokens: new { playerName = player.displayName });
+                SpeakEasterEgg(npc, "easter_egg.town_fountain", emote: 20, tokens: new { playerName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, player) });
                 break;
             case "graveyard_night":
                 bool brave = npc.Name is "Abigail" or "Sebastian" or "Krobus" or "Wizard";
-                SpeakEasterEgg(npc, brave ? "easter_egg.graveyard_brave" : "easter_egg.graveyard_nervous", emote: brave ? 32 : 16, tokens: new { playerName = player.displayName });
+                SpeakEasterEgg(npc, brave ? "easter_egg.graveyard_brave" : "easter_egg.graveyard_nervous", emote: brave ? 32 : 16, tokens: new { playerName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, player) });
                 break;
             case "saloon_jukebox":
                 SpeakEasterEgg(npc, "easter_egg.saloon_jukebox", emote: 56);
@@ -287,14 +287,14 @@ public static class EasterEggEngine
                 break;
             case "community_center":
                 try { player.changeFriendship(15, npc); } catch { }
-                SpeakEasterEgg(npc, "easter_egg.community_center", emote: 20, tokens: new { playerName = player.displayName });
+                SpeakEasterEgg(npc, "easter_egg.community_center", emote: 20, tokens: new { playerName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, player) });
                 break;
             case "greet_pet":
                 SpeakEasterEgg(npc, "easter_egg.greet_pet", emote: 20, tokens: new { petName = loc.characters.OfType<Pet>().FirstOrDefault()?.displayName ?? "Buddy" });
                 break;
             case "birthday_walk":
                 try { loc.playSound("yoba"); player.changeFriendship(30, npc); } catch { }
-                SpeakEasterEgg(npc, "easter_egg.birthday_walk", emote: 20, tokens: new { playerName = player.displayName });
+                SpeakEasterEgg(npc, "easter_egg.birthday_walk", emote: 20, tokens: new { playerName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, player) });
                 break;
             default:
                 report = $"Unknown Easter Egg '{eggId}'. Valid: {string.Join(", ", SupportedEasyEasterEggIds)}";
@@ -344,7 +344,7 @@ public static class EasterEggEngine
     public static bool CheckSebastianFrogs(NPC npc, GameLocation loc)
     {
         if (!npc.Name.Equals("Sebastian", StringComparison.OrdinalIgnoreCase)) return false;
-        if (!Game1.IsRainingHere(loc)) return false;
+        if (!Utilities.LocationClimateHelper.IsRainingEffectively(loc)) return false;
         if (!TryUseDaily("SebastianFrogs")) return false;
 
         loc.playSound("frog_slap");
@@ -393,7 +393,7 @@ public static class EasterEggEngine
     public static bool CheckHaleyGoldenHour(NPC npc, GameLocation loc, Farmer player)
     {
         if (!npc.Name.Equals("Haley", StringComparison.OrdinalIgnoreCase)) return false;
-        if (Game1.timeOfDay is >= 1700 and <= 1930 && !Game1.IsRainingHere(loc) && loc.IsOutdoors)
+        if (Game1.timeOfDay is >= 1700 and <= 1930 && !Utilities.LocationClimateHelper.IsRainingEffectively(loc) && loc.IsOutdoors)
         {
             if (!TryUseDaily("HaleyGoldenHour")) return false;
             loc.playSound("cameraNoise");
@@ -440,7 +440,7 @@ public static class EasterEggEngine
         if (!npc.Name.Equals("Harvey", StringComparison.OrdinalIgnoreCase)) return false;
         if (!TryUseDaily("HarveyBreak")) return false;
 
-        if (Game1.timeOfDay is >= 1200 and <= 1700 && !Game1.IsRainingHere(loc) && loc.IsOutdoors)
+        if (Game1.timeOfDay is >= 1200 and <= 1700 && !Utilities.LocationClimateHelper.IsRainingEffectively(loc) && loc.IsOutdoors)
         {
             npc.faceDirection(0); // look north at sky
             npc.doEmote(32);

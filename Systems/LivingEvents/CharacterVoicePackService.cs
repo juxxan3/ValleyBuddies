@@ -25,7 +25,7 @@ public sealed class CharacterCinematicVoice
 
 /// <summary>
 /// Servicio modular que carga paquetes de voces cinemáticas (assets/cinematics/*.json)
-/// bajo demanda según los mods instalados (Vanilla, SVE, Ridgeside Village y packs custom_*).
+/// bajo demanda según los mods instalados (Vanilla, SVE y packs custom_*).
 /// </summary>
 public sealed class CharacterVoicePackService
 {
@@ -42,10 +42,8 @@ public sealed class CharacterVoicePackService
 
     public int VanillaLoadedCount { get; private set; }
     public int SveLoadedCount { get; private set; }
-    public int RsvLoadedCount { get; private set; }
     public int CustomLoadedCount { get; private set; }
     public bool IsSveDetected { get; private set; }
-    public bool IsRsvDetected { get; private set; }
     public int TotalLoadedCount => _voices.Count;
 
     public void Initialize(IModHelper helper, IMonitor monitor)
@@ -53,7 +51,6 @@ public sealed class CharacterVoicePackService
         _voices.Clear();
         VanillaLoadedCount = 0;
         SveLoadedCount = 0;
-        RsvLoadedCount = 0;
         CustomLoadedCount = 0;
 
         if (helper == null) return;
@@ -76,15 +73,7 @@ public sealed class CharacterVoicePackService
             SveLoadedCount = LoadPackFile(Path.Combine(cinematicsDir, "sve_voices.json"), monitor);
         }
 
-        // 3. Ridgeside Village bajo demanda
-        IsRsvDetected = helper.ModRegistry.IsLoaded("Rafseazz.RidgesideVillage") ||
-                        helper.ModRegistry.IsLoaded("Rafseazz.RSVCP");
-        if (IsRsvDetected)
-        {
-            RsvLoadedCount = LoadPackFile(Path.Combine(cinematicsDir, "rsv_voices.json"), monitor);
-        }
-
-        // 4. Packs custom futuros (custom_*.json)
+        // 3. Packs custom futuros (custom_*.json)
         try
         {
             foreach (string customFile in Directory.GetFiles(cinematicsDir, "custom_*.json"))
@@ -95,7 +84,7 @@ public sealed class CharacterVoicePackService
         catch { }
 
         monitor?.Log(
-            $"[VoicePacks] Loaded {_voices.Count} cinematic character voices (Vanilla={VanillaLoadedCount}, SVE={SveLoadedCount} [installed={IsSveDetected}], RSV={RsvLoadedCount} [installed={IsRsvDetected}], Custom={CustomLoadedCount}).",
+            $"[VoicePacks] Loaded {_voices.Count} cinematic character voices (Vanilla={VanillaLoadedCount}, SVE={SveLoadedCount} [installed={IsSveDetected}], Custom={CustomLoadedCount}).",
             LogLevel.Info);
     }
 
@@ -138,25 +127,10 @@ public sealed class CharacterVoicePackService
 
     public string? ResolveLocalized(Dictionary<string, string>? map, Farmer? owner, NPC? npc)
     {
-        if (map == null || map.Count == 0) return null;
-
-        bool isSpanish = LocalizedContentManager.CurrentLanguageCode == LocalizedContentManager.LanguageCode.es;
-        string? raw = null;
-
-        if (isSpanish)
-        {
-            if (!map.TryGetValue("es", out raw) || string.IsNullOrWhiteSpace(raw))
-                map.TryGetValue("en", out raw);
-        }
-        else
-        {
-            if (!map.TryGetValue("en", out raw) || string.IsNullOrWhiteSpace(raw))
-                map.TryGetValue("es", out raw);
-        }
-
+        string? raw = ValleyBuddies.Utilities.AssetLocalizationService.ResolveChoice(map);
         if (string.IsNullOrWhiteSpace(raw)) return null;
 
-        string playerName = owner?.displayName ?? owner?.Name ?? "Farmer";
+        string playerName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, owner);
         string npcDisplay = npc?.displayName ?? npc?.Name ?? string.Empty;
 
         return raw.Replace("{{playerName}}", playerName, StringComparison.OrdinalIgnoreCase)

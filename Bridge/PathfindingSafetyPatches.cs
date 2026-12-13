@@ -18,13 +18,14 @@ public static class PathfindingSafetyPatches
     private static IMonitor? _monitor;
 
     // Diccionario thread-safe para BedExitNoClip por NPC
-    private static readonly ConcurrentDictionary<string, int> _bedExitNoClipUntilTick = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly ConcurrentDictionary<string, ulong> _bedExitNoClipUntilTick = new(StringComparer.OrdinalIgnoreCase);
 
     public static void EnableBedExitNoClip(string npcName, int durationTicks = 240)
     {
         if (string.IsNullOrWhiteSpace(npcName)) return;
-        int targetUntil = Game1.ticks + durationTicks;
-        if (_bedExitNoClipUntilTick.TryGetValue(npcName, out int existingUntil) && existingUntil > Game1.ticks + 30)
+        ulong now = ModEntry.CurrentTick;
+        ulong targetUntil = now + (ulong)Math.Max(0, durationTicks);
+        if (_bedExitNoClipUntilTick.TryGetValue(npcName, out ulong existingUntil) && existingUntil > now + 30UL)
         {
             if (targetUntil > existingUntil)
             {
@@ -51,7 +52,7 @@ public static class PathfindingSafetyPatches
     public static bool IsBedExitNoClipActive(string npcName)
     {
         if (string.IsNullOrWhiteSpace(npcName)) return false;
-        return _bedExitNoClipUntilTick.TryGetValue(npcName, out int until) && Game1.ticks < until;
+        return _bedExitNoClipUntilTick.TryGetValue(npcName, out ulong until) && ModEntry.CurrentTick < until;
     }
 
     public static void Apply(Harmony harmony, IMonitor? monitor = null)
@@ -205,23 +206,28 @@ public static class PathfindingSafetyPatches
         GameLocation __instance,
         Rectangle position,
         Character? character,
-        ref (bool wasEventActor, bool wasFarmerPasses) __state)
+        ref (bool wasEventActor, bool wasFarmerPasses, bool isManagedOrSpouse, bool hasActiveOuting, bool isHomeResident) __state)
     {
-        __state = (false, false);
+        __state = (false, false, false, false, false);
         try
         {
             if (character is NPC npc)
             {
-                bool isManaged = NpcActionExecutor.Instance?.IsManagedCompanion(npc.Name) == true;
-                bool isSpouseRoutine = NpcActionExecutor.Instance?.IsSpouseInHomeRoutine(npc.Name) == true;
+                var exec = NpcActionExecutor.Instance;
+                bool isManagedOrSpouse = exec != null && (exec.IsManagedCompanion(npc.Name) || exec.IsSpouseInHomeRoutine(npc.Name));
                 bool hasActiveOuting = ValleyBuddies.Systems.LivingEvents.NpcOutingInvitationService.Instance.HasActiveOutingForNpc(npc.Name);
+                bool isHomeResident = ValleyBuddies.Systems.GrownChildren.GrownChildRegistryService.Instance.IsLivingOnPlayerFarm(npc);
+                __state.isManagedOrSpouse = isManagedOrSpouse;
+                __state.hasActiveOuting = hasActiveOuting;
+                __state.isHomeResident = isHomeResident;
 
-                if (isManaged || isSpouseRoutine || hasActiveOuting)
+                if (isManagedOrSpouse || hasActiveOuting || isHomeResident)
                 {
-                    // Exempt Back-layer NPCBarrier tiles across the entire Farm (including stairs/bridges below Y=12)
-                    // ONLY when touching an NPCBarrier tile or the north Farm entrance corridor.
-                    // Never exempt in FarmHouse/Cabin, and walls/cliffs/water still collide normally.
-                    if (__instance is Farm && (position.Y <= 12 * 64 || DoesRectTouchNpcBarrier(__instance, position)))
+                    // Exempt Back-layer NPCBarrier tiles across Farm ONLY when the target rect is statically walkable
+                    // (NEVER activate EventActor over cliff walls, Buildings/Buildings2, Water, Back Passable=F, or solid non-gate objects!).
+                    if (__instance is Farm
+                        && (position.Y <= 12 * 64 || DoesRectTouchNpcBarrier(__instance, position))
+                        && !DoesRectTouchSolidFarmTerrain(__instance, position))
                     {
                         if (!character.EventActor)
                         {
@@ -230,7 +236,11 @@ public static class PathfindingSafetyPatches
                         }
                     }
 
-                    if (__instance is FarmHouse || (__instance != null && __instance.NameOrUniqueName.Contains("Cabin", StringComparison.OrdinalIgnoreCase)))
+                    if (__instance != null
+                        && (__instance is FarmHouse
+                            || (!__instance.IsOutdoors
+                                && (__instance.NameOrUniqueName.Contains("Cabin", StringComparison.OrdinalIgnoreCase)
+                                    || ValleyBuddies.Systems.GrownChildren.GrownChildRegistryService.Instance.IsChildCottageLocation(__instance)))))
                     {
                         if (IsBedExitNoClipActive(npc.Name) || IsOverlappingAnyBed(__instance, npc.GetBoundingBox()))
                         {
@@ -241,6 +251,14 @@ public static class PathfindingSafetyPatches
                             }
                         }
                     }
+                    else if (__instance is AnimalHouse)
+                    {
+                        if (!character.farmerPassesThrough)
+                        {
+                            character.farmerPassesThrough = true;
+                            __state.wasFarmerPasses = true;
+                        }
+                    }
                 }
             }
         }
@@ -249,7 +267,7 @@ public static class PathfindingSafetyPatches
 
     internal static void IsCollidingPosition_Finalizer(
         Character? character,
-        (bool wasEventActor, bool wasFarmerPasses) __state)
+        (bool wasEventActor, bool wasFarmerPasses, bool isManagedOrSpouse, bool hasActiveOuting, bool isHomeResident) __state)
     {
         if (character == null) return;
         if (__state.wasEventActor)
@@ -262,7 +280,7 @@ public static class PathfindingSafetyPatches
         GameLocation __instance,
         Rectangle position,
         Character? character,
-        (bool wasEventActor, bool wasFarmerPasses) __state,
+        (bool wasEventActor, bool wasFarmerPasses, bool isManagedOrSpouse, bool hasActiveOuting, bool isHomeResident) __state,
         ref bool __result)
     {
         try
@@ -276,31 +294,36 @@ public static class PathfindingSafetyPatches
                 character.farmerPassesThrough = false;
             }
 
+            if (!__result || __instance == null || character is not NPC npc)
+                return;
+
+            // Fast exit for ordinary villagers not managed by Valley Buddies (zero extra checks per collision!)
+            if (!__state.isManagedOrSpouse && !__state.hasActiveOuting && !__state.isHomeResident)
+                return;
+
             // BedExitNoClip Hook: si hay colisión reportada pero el NPC está saliendo de la cama
-            if (__result && character is NPC npc && (__instance is FarmHouse || (__instance != null && __instance.NameOrUniqueName.Contains("Cabin", StringComparison.OrdinalIgnoreCase))))
+            if ((__state.isManagedOrSpouse || __state.isHomeResident)
+                && (__instance is FarmHouse
+                    || (!__instance.IsOutdoors
+                        && (__instance.NameOrUniqueName.Contains("Cabin", StringComparison.OrdinalIgnoreCase)
+                            || ValleyBuddies.Systems.GrownChildren.GrownChildRegistryService.Instance.IsChildCottageLocation(__instance)))))
             {
-                bool isManaged = NpcActionExecutor.Instance?.IsManagedCompanion(npc.Name) == true;
-                bool isSpouseRoutine = NpcActionExecutor.Instance?.IsSpouseInHomeRoutine(npc.Name) == true;
+                bool activeNoClip = IsBedExitNoClipActive(npc.Name);
+                bool inBed = IsOverlappingAnyBed(__instance, npc.GetBoundingBox());
 
-                if (isManaged || isSpouseRoutine)
+                if (activeNoClip || inBed)
                 {
-                    bool activeNoClip = IsBedExitNoClipActive(npc.Name);
-                    bool inBed = IsOverlappingAnyBed(__instance, npc.GetBoundingBox());
-
-                    if (activeNoClip || inBed)
+                    // Prohibido atravesar la pared norte o salirse de los límites del mapa.
+                    // La almohada superior cae en Y >= bed.TileLocation.Y * 64 - 24 (~224-240px)
+                    int minY = GetBedExitMinY(__instance, position);
+                    if (position.Y >= minY && position.X >= 0)
                     {
-                        // Prohibido atravesar la pared norte o salirse de los límites del mapa.
-                        // La almohada superior cae en Y >= bed.TileLocation.Y * 64 - 24 (~224-240px)
-                        int minY = GetBedExitMinY(__instance, position);
-                        if (position.Y >= minY && position.X >= 0)
+                        var backLayer = __instance.map?.GetLayer("Back") ?? __instance.map?.Layers[0];
+                        if (backLayer != null && position.X + position.Width <= backLayer.LayerWidth * 64 && position.Y + position.Height <= backLayer.LayerHeight * 64)
                         {
-                            var backLayer = __instance.map?.GetLayer("Back") ?? __instance.map?.Layers[0];
-                            if (backLayer != null && position.X + position.Width <= backLayer.LayerWidth * 64 && position.Y + position.Height <= backLayer.LayerHeight * 64)
+                            if (IsOnlyBedOrBedsideCollision(__instance, position, minY))
                             {
-                                if (IsOnlyBedOrBedsideCollision(__instance, position, minY))
-                                {
-                                    __result = false;
-                                }
+                                __result = false;
                             }
                         }
                     }
@@ -308,46 +331,35 @@ public static class PathfindingSafetyPatches
             }
 
             // Gate NoClip Hook: si hay colisión reportada pero el NPC está cruzando una puerta de valla abierta
-            if (__result && character is NPC gateNpc && __instance != null)
+            if (__result && __state.isManagedOrSpouse)
             {
-                bool isManaged = NpcActionExecutor.Instance?.IsManagedCompanion(gateNpc.Name) == true;
-                bool isSpouseRoutine = NpcActionExecutor.Instance?.IsSpouseInHomeRoutine(gateNpc.Name) == true;
-
-                if (isManaged || isSpouseRoutine)
+                Point centerTile = new Point(position.Center.X / 64, position.Center.Y / 64);
+                Vector2 tileVec = new Vector2(centerTile.X, centerTile.Y);
+                Vector2 npcTileVec = npc.Tile;
+                if (__instance.Objects != null
+                    && ((__instance.Objects.TryGetValue(tileVec, out var obj) && obj is Fence fence && fence.isGate.Value && fence.gatePosition.Value >= Fence.gateOpenedPosition)
+                        || (npcTileVec != tileVec && __instance.Objects.TryGetValue(npcTileVec, out var npcObj) && npcObj is Fence npcFence && npcFence.isGate.Value && npcFence.gatePosition.Value >= Fence.gateOpenedPosition)))
                 {
-                    Point centerTile = new Point(position.Center.X / 64, position.Center.Y / 64);
-                    Vector2 tileVec = new Vector2(centerTile.X, centerTile.Y);
-                    if (__instance.Objects != null && __instance.Objects.TryGetValue(tileVec, out var obj) && obj is Fence fence && fence.isGate.Value && fence.gatePosition.Value >= Fence.gateOpenedPosition)
-                    {
-                        __result = false;
-                    }
+                    __result = false;
                 }
             }
 
             // BathHousePool Swimming Water Passage: acompañante en traje de baño caminando/nadando en el agua de la piscina
-            if (__result && character is NPC poolNpc && __instance is BathHousePool poolLoc)
+            if (__result && __instance is BathHousePool poolLoc && __state.isManagedOrSpouse)
             {
-                if (NpcActionExecutor.Instance?.IsCompanionWearingBeachOutfit(poolNpc.Name) == true || NpcActionExecutor.Instance?.IsManagedCompanion(poolNpc.Name) == true)
+                int cx = position.Center.X / 64;
+                int cy = position.Center.Y / 64;
+                if (IsTileInBathHousePoolWater(poolLoc, new Point(cx, cy)))
                 {
-                    int cx = position.Center.X / 64;
-                    int cy = position.Center.Y / 64;
-                    if (IsTileInBathHousePoolWater(poolLoc, new Point(cx, cy)))
-                    {
-                        __result = false;
-                    }
+                    __result = false;
                 }
             }
 
             // Animal & Pet Passthrough: acompañantes, rutinas de cónyuge y salidas activas pueden cruzar junto a animales y mascotas
-            if (__result && character is NPC animalNpc && __instance != null && IsAnimalPassthroughLocation(__instance))
+            if (__result && (__state.isManagedOrSpouse || __state.hasActiveOuting) && IsAnimalPassthroughLocation(__instance))
             {
-                bool isManaged = NpcActionExecutor.Instance?.IsManagedCompanion(animalNpc.Name) == true;
-                bool isSpouseRoutine = NpcActionExecutor.Instance?.IsSpouseInHomeRoutine(animalNpc.Name) == true;
-                bool hasActiveOuting = ValleyBuddies.Systems.LivingEvents.NpcOutingInvitationService.Instance.HasActiveOutingForNpc(animalNpc.Name);
-
-                if ((isManaged || isSpouseRoutine || hasActiveOuting)
-                    && IntersectsAnimalOrPet(__instance, position)
-                    && AreRectCornersStaticallyWalkable(__instance, position, animalNpc))
+                if (IntersectsAnimalOrPet(__instance, position)
+                    && AreRectCornersStaticallyWalkable(__instance, position, npc))
                 {
                     __result = false;
                 }
@@ -622,18 +634,100 @@ public static class PathfindingSafetyPatches
         var backLayer = loc.map?.GetLayer("Back");
         if (backLayer == null) return false;
 
-        int minX = Math.Max(0, rect.Left / 64);
-        int maxX = Math.Max(minX, Math.Min(backLayer.LayerWidth - 1, (rect.Right - 1) / 64));
-        int minY = Math.Max(0, rect.Top / 64);
-        int maxY = Math.Max(minY, Math.Min(backLayer.LayerHeight - 1, (rect.Bottom - 1) / 64));
+        int minX = Math.Clamp(rect.Left / 64, 0, backLayer.LayerWidth - 1);
+        int maxX = Math.Clamp((rect.Right - 1) / 64, minX, backLayer.LayerWidth - 1);
+        int minY = Math.Clamp(rect.Top / 64, 0, backLayer.LayerHeight - 1);
+        int maxY = Math.Clamp((rect.Bottom - 1) / 64, minY, backLayer.LayerHeight - 1);
 
         for (int tx = minX; tx <= maxX; tx++)
         {
             for (int ty = minY; ty <= maxY; ty++)
             {
                 var tile = backLayer.Tiles[tx, ty];
-                if (tile != null && tile.Properties.ContainsKey("NPCBarrier"))
+                if (tile != null && (tile.Properties.ContainsKey("NPCBarrier") || tile.TileIndexProperties.ContainsKey("NPCBarrier")))
                     return true;
+            }
+        }
+        return false;
+    }
+
+    private static bool DoesRectTouchSolidFarmTerrain(GameLocation loc, Rectangle rect)
+    {
+        var backLayer = loc.map?.GetLayer("Back");
+        if (backLayer == null) return false;
+
+        var bLayer = loc.map?.GetLayer("Buildings");
+        var b2Layer = loc.map?.GetLayer("Buildings2");
+
+        int minX = Math.Clamp(rect.Left / 64, 0, backLayer.LayerWidth - 1);
+        int maxX = Math.Clamp((rect.Right - 1) / 64, minX, backLayer.LayerWidth - 1);
+        int minY = Math.Clamp(rect.Top / 64, 0, backLayer.LayerHeight - 1);
+        int maxY = Math.Clamp((rect.Bottom - 1) / 64, minY, backLayer.LayerHeight - 1);
+
+        for (int tx = minX; tx <= maxX; tx++)
+        {
+            for (int ty = minY; ty <= maxY; ty++)
+            {
+                var bt = backLayer.Tiles[tx, ty];
+                if (bt == null)
+                    return true;
+
+                // Check Buildings bridge Passable=T override first
+                bool isBridge = false;
+                if (bLayer != null && tx < bLayer.LayerWidth && ty < bLayer.LayerHeight)
+                {
+                    var bTile = bLayer.Tiles[tx, ty];
+                    if (bTile != null)
+                    {
+                        bool bPassable = (bTile.Properties.TryGetValue("Passable", out var bp1) && !string.Equals(bp1?.ToString(), "F", StringComparison.OrdinalIgnoreCase))
+                            || (bTile.TileIndexProperties.TryGetValue("Passable", out var bp2) && !string.Equals(bp2?.ToString(), "F", StringComparison.OrdinalIgnoreCase));
+                        if (bPassable)
+                        {
+                            isBridge = true;
+                        }
+                        else if (!bTile.Properties.ContainsKey("Shadow")
+                            && !bTile.TileIndexProperties.ContainsKey("Shadow")
+                            && !bTile.Properties.ContainsKey("NPCPassable")
+                            && !bTile.TileIndexProperties.ContainsKey("NPCPassable"))
+                        {
+                            return true; // Solid cliff / wall / fence on Buildings layer!
+                        }
+                    }
+                }
+
+                if (!isBridge && b2Layer != null && tx < b2Layer.LayerWidth && ty < b2Layer.LayerHeight)
+                {
+                    var b2Tile = b2Layer.Tiles[tx, ty];
+                    if (b2Tile != null)
+                    {
+                        bool b2Passable = (b2Tile.Properties.TryGetValue("Passable", out var bp21) && !string.Equals(bp21?.ToString(), "F", StringComparison.OrdinalIgnoreCase))
+                            || (b2Tile.TileIndexProperties.TryGetValue("Passable", out var bp22) && !string.Equals(bp22?.ToString(), "F", StringComparison.OrdinalIgnoreCase))
+                            || b2Tile.Properties.ContainsKey("Shadow")
+                            || b2Tile.TileIndexProperties.ContainsKey("Shadow")
+                            || b2Tile.Properties.ContainsKey("NPCPassable")
+                            || b2Tile.TileIndexProperties.ContainsKey("NPCPassable");
+                        if (!b2Passable)
+                            return true; // Solid cliff / wall on Buildings2 layer!
+                    }
+                }
+
+                if (!isBridge)
+                {
+                    if (loc.isWaterTile(tx, ty)
+                        || bt.Properties.ContainsKey("Water")
+                        || bt.TileIndexProperties.ContainsKey("Water")
+                        || bt.Properties.ContainsKey("Passable")
+                        || bt.TileIndexProperties.ContainsKey("Passable"))
+                    {
+                        return true;
+                    }
+                }
+
+                if (loc.Objects != null && loc.Objects.TryGetValue(new Vector2(tx, ty), out var obj) && obj != null && !obj.isPassable())
+                {
+                    if (!(obj is Fence f && f.isGate.Value))
+                        return true; // Solid player fence / machine / object
+                }
             }
         }
         return false;
@@ -673,11 +767,13 @@ public static class PathfindingSafetyPatches
 
             var outingService = ValleyBuddies.Systems.LivingEvents.NpcOutingInvitationService.Instance;
             var executor = NpcActionExecutor.Instance;
-            if ((executor != null && (executor.IsManagedCompanion(__instance.Name) || executor.IsSpouseInHomeRoutine(__instance.Name)))
+            bool isGrownChild = ValleyBuddies.Systems.GrownChildren.GrownChildRegistryService.Instance.TryGetProfile(__instance.Name, out _);
+            if (isGrownChild
+                || (executor != null && (executor.IsManagedCompanion(__instance.Name) || executor.IsSpouseInHomeRoutine(__instance.Name)))
                 || outingService.IsNpcWaitingAtDoor(__instance.Name)
                 || outingService.HasActiveOutingForNpc(__instance.Name))
             {
-                return false; // Suprime warps y rutas programadas mientras Valley Buddies gestiona al NPC
+                return false; // Suprime warps y rutas programadas mientras Valley Buddies gestiona al NPC o hijo crecido
             }
         }
         catch (Exception ex)
@@ -694,11 +790,12 @@ public static class PathfindingSafetyPatches
             if (!Context.IsWorldReady || ___character is not NPC npc)
                 return true;
 
+            bool isGrownChild = ValleyBuddies.Systems.GrownChildren.GrownChildRegistryService.Instance.TryGetProfile(npc.Name, out _);
             var executor = NpcActionExecutor.Instance;
-            if (executor == null || (!executor.IsManagedCompanion(npc.Name) && !executor.IsSpouseInHomeRoutine(npc.Name)))
+            if (!isGrownChild && (executor == null || (!executor.IsManagedCompanion(npc.Name) && !executor.IsSpouseInHomeRoutine(npc.Name))))
                 return true;
 
-            if (executor.IsIntentionalWarpAllowed(npc.Name))
+            if (!isGrownChild && executor != null && executor.IsIntentionalWarpAllowed(npc.Name))
                 return true;
 
             return false;
@@ -717,12 +814,13 @@ public static class PathfindingSafetyPatches
             if (!Context.IsWorldReady || ___character is not NPC npc)
                 return;
 
+            bool isGrownChild = ValleyBuddies.Systems.GrownChildren.GrownChildRegistryService.Instance.TryGetProfile(npc.Name, out _);
             var executor = NpcActionExecutor.Instance;
-            if (executor != null && (executor.IsManagedCompanion(npc.Name) || executor.IsSpouseInHomeRoutine(npc.Name)))
+            if (isGrownChild || (executor != null && (executor.IsManagedCompanion(npc.Name) || executor.IsSpouseInHomeRoutine(npc.Name))))
             {
-                // Al forzar __result = true, PathFindController.update salta la rama if (!NPCSchedule && !isPlayerPresent() ...)
-                // evitando el salto forzado de posición (línea 154) y ejecutando el avance tile-por-tile con moveCharacter(time)
-                // incluso cuando el jugador se encuentra fuera del mapa (AnimalHouse, Greenhouse, Farm, etc.).
+                // v8.9.4 Al forzar __result = true también para hijos crecidos, PathFindController.update salta la rama
+                // if (!NPCSchedule && !isPlayerPresent() ...) evitando el teletransporte instantáneo de 1 frame en mapas
+                // desatendidos (BusStop, Town, Backwoods, Mountain, Forest, ScienceHouse, etc.) y permitiendo caminar tile a tile.
                 __result = true;
             }
         }
@@ -771,7 +869,7 @@ public static class PathfindingSafetyPatches
 
     private static Texture2D? GetSwimShadowTexture()
     {
-        if (_swimShadowTexture == null)
+        if (_swimShadowTexture == null || _swimShadowTexture.IsDisposed)
         {
             try
             {
@@ -810,13 +908,12 @@ public static class PathfindingSafetyPatches
             if (__instance != null && __instance.Sprite != null)
             {
                 var loc = __instance.currentLocation;
-                if (loc != null)
+                if (loc != null && !loc.IsOutdoors)
                 {
-                    bool isSpaPool = loc is BathHousePool 
+                    bool isSpaPool = loc is BathHousePool
                                   || loc.NameOrUniqueName.Contains("BathHouse_Pool", StringComparison.OrdinalIgnoreCase);
 
-                    Point tile = __instance.TilePoint;
-                    if (isSpaPool && (IsTileInBathHousePoolWater(loc, tile) || __instance.swimming.Value))
+                    if (isSpaPool && (IsTileInBathHousePoolWater(loc, __instance.TilePoint) || __instance.swimming.Value))
                     {
                         _isSubmergedDrawing = true;
                         Rectangle origRect = __instance.Sprite.SourceRect;

@@ -19,6 +19,7 @@ public sealed class HomeSnackCravingEvent : ILivingEvent
         if (spouse == null || owner == null) return;
 
         spouse.faceGeneralDirection(owner.Position);
+        LivingVisualFxService.SpawnWarmSteam(spouse.currentLocation, spouse.Position);
         spouse.doEmote(32);
 
         LivingEventManager.Instance.TriggerPrompt(

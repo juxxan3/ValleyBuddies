@@ -19,7 +19,8 @@ public sealed class TrailStumbleEvent : ILivingEvent
 
         npc.jumpWithoutSound(2.5f);
         npc.shake(260);
-        npc.doEmote(28);
+        LivingVisualFxService.SpawnDustPuff(npc.currentLocation, npc.Position);
+        npc.doEmote(16);
 
         LivingEventManager.Instance.TriggerPrompt(
             Id,

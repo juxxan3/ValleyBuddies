@@ -29,6 +29,8 @@ public sealed class HarvestForageHandler : INpcJobHandler
         var nearest = loc.objects.Pairs
             .Where(p => p.Value != null
                      && p.Value.isForage()
+                     && !FarmTaskHelper.IsProtectedPlayerObject(p.Value)
+                     && FarmTaskHelper.CanCompanionAlterWorldTile(loc, p.Key, FarmTaskHelper.FarmWorldActionKind.HarvestForage, isAutonomousOrMimic: false)
                      && !state.FailedForage.Contains(p.Key))
             .OrderBy(p => Vector2.Distance(ctx.Npc.Tile, p.Key))
             .FirstOrDefault();
@@ -73,6 +75,10 @@ public sealed class HarvestForageHandler : INpcJobHandler
             bool storeInChests = ModEntry.Config?.StoreHarvestInChests != false;
             var chest = storeInChests ? ctx.World.FindNearestChest(loc, forageTile, 25) : null;
             var targetFarmer = ctx.Owner ?? Game1.player;
+            if (targetFarmer != null && targetFarmer.professions.Contains(Farmer.botanist))
+            {
+                forage.Quality = StardewValley.Object.bestQuality;
+            }
             if (chest != null)
             {
                 if (!ctx.World.AddItemToChest(chest, forage) && targetFarmer != null)

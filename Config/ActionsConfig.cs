@@ -5,13 +5,15 @@ namespace ValleyBuddies.Config;
 public sealed class ActionsConfig
 {
     // ── Master toggle ──────────────────────────────────────────────
-    public bool EnableMod { get; set; } = true;
+    public bool   EnableMod        { get; set; } = true;
+    public string LanguageOverride { get; set; } = "auto";
 
     // ── Offline / Standalone Mode v4.0 ────────────────────────────
     public bool ForceOfflineMode { get; set; } = false;
     public bool EnablePostDialogueInvitePrompt { get; set; } = true;
     public KeybindList OfflineCompanionMenuKey { get; set; } = KeybindList.Parse("LeftShift + E");
     public bool AllowRecruitingChildren { get; set; } = false;
+    public bool AllowAiChatRecruitment { get; set; } = true;
     public string ExcludedNpcNames { get; set; } = "";
 
     // ── UI ────────────────────────────────────────────────────────
@@ -45,6 +47,8 @@ public sealed class ActionsConfig
     public int  MaxCropsPerWaterJob         { get; set; } = 200;
     /// <summary>Protect flowers within 5 tiles of bee houses so honey flavor is preserved.</summary>
     public bool ProtectFlowersNearBeeHouses { get; set; } = true;
+    /// <summary>Protect trees, rocks, and decorations on Farm and Ginger Island Farm (still allows assisting on the exact tree the player strikes).</summary>
+    public bool ProtectFarmFromCompanion    { get; set; } = true;
     /// <summary>Store harvested crops directly into the nearest farm chest.</summary>
     public bool StoreHarvestInChests        { get; set; } = true;
 
@@ -64,10 +68,18 @@ public sealed class ActionsConfig
     public bool   SaveRealPhotoScreenshots      { get; set; } = false;
 
     // ── Systems & Sinergias v2.0 ──────────────────────────────────
-    public bool EnableCompanionBuffs  { get; set; } = true;
-    public bool EnableCompanionCombat { get; set; } = true;
-    public bool EnableFatigueSystem   { get; set; } = true;
-    public bool EnableEasterEggs      { get; set; } = true;
+    public bool   EnableCompanionBuffs        { get; set; } = true;
+    public bool   EnableCompanionCombat       { get; set; } = true;
+    public bool   ScaleCompanionGearFromOwner { get; set; } = true;
+    public int    CompanionWeaponDamagePercent { get; set; } = 75;
+    public bool   DisableCompanionMenuInMines { get; set; } = true;
+    public string CaveLootMode                { get; set; } = "CompanionBackpack";
+    public bool   WalkThroughCompanions       { get; set; } = false;
+    public bool   EnableAutonomousIdleFishing { get; set; } = false;
+    public bool   EnableAutonomousQuarryMining { get; set; } = false;
+    public bool   EnableAutonomousForaging    { get; set; } = false;
+    public bool   EnableFatigueSystem         { get; set; } = true;
+    public bool   EnableEasterEggs            { get; set; } = true;
 
     // ── Vida Hogareña y Correo v3.0 ──────────────────────────────
     public bool EnableCozyIndoorEvening       { get; set; } = true;
@@ -96,27 +108,105 @@ public sealed class ActionsConfig
     public int    BubbleMaxWidthPx             { get; set; } = 200;
     public float  BubbleTextScale              { get; set; } = 0.85f;
     public float  BubbleDurationMultiplier     { get; set; } = 1.2f;
+    public int    BubbleOpacityPercent         { get; set; } = 95;
+    public string BubbleDisplayMode            { get; set; } = "OverheadAndChat";
+    public string BubbleStyle                  { get; set; } = "VanillaCloud";
     public bool   EnableNpcOutingInvitations   { get; set; } = true;
     public int    NpcOutingInviteChancePercent { get; set; } = 20;
-    public int    NpcOutingCooldownDays        { get; set; } = 4;
+    public int    NpcOutingCooldownDays        { get; set; } = 7;
     public bool   EnableCinematicOutings       { get; set; } = true;
     public string LivingPacingPreset           { get; set; } = "Balanced";
+    public int    AmbientBubbleMinGapSeconds   { get; set; } = 16;
     public bool   EnableSpouseSurpriseDates    { get; set; } = true;
+    public bool   EnableSpouseEmotionalMoments { get; set; } = true;
+    public bool   EnableSpousePlayfulMoments   { get; set; } = true;
+    public bool   EnableSpouseCutscenes        { get; set; } = true;
+    public int    SpouseCinematicCooldownDays  { get; set; } = 7;
+    public bool   EnableJealousySystem         { get; set; } = true;
+    public int    JealousyCooldownDays         { get; set; } = 7;
+    public string JealousyIntensity            { get; set; } = "Balanced";
+    public bool   PolyamoryNoCoSpouseJealousy       { get; set; } = true;
+    public bool   EnableJealousyThirdPartyReactions { get; set; } = true;
+    public bool   EnableSharedHouseholdLife         { get; set; } = true;
+    public bool   EnableSharedHouseholdChoreSplit   { get; set; } = true;
+    public string SharedHouseholdDynamic            { get; set; } = "Harmony";
     public bool   EnableFavoriteSpotPrompts    { get; set; } = true;
 
     // ── Pueblo Vivo & Eco al Chat v5.4.0+ ─────────────────────────
     public bool   EnableAmbientTownConversations   { get; set; } = true;
+    public bool   EnableGroupTownConversations     { get; set; } = true;
     public int    AmbientTownBanterCooldownSeconds { get; set; } = 25;
     public bool   EchoNpcConversationsToChat         { get; set; } = true;
     public bool   EnableCharacterAmbientChatter      { get; set; } = true;
     public bool   EnablePassByGreetings            { get; set; } = true;
     public bool   EnableLivingTownVignettes          { get; set; } = true;
     public int    LivingTownVignetteCooldownSeconds  { get; set; } = 45;
+    public bool   EnableValleyGossip                 { get; set; } = true;
+    public string ValleyGossipFrequency              { get; set; } = "Balanced";
+    public bool   EnableSocialCircleReactions        { get; set; } = true;
 
     // ── Ambient Cutscenes (v5.7.0) ────────────────────────────────────────────
     public bool EnableAmbientCutscenes         { get; set; } = true;
     public int  AmbientCutsceneChancePercent   { get; set; } = 25;
     public int  MaxAmbientCutscenesPerDay      { get; set; } = 2;
+
+    // ── Cumpleaños del Jugador, Acciones Estacionales y Actuaciones (v5.8.0) ─
+    public bool   EnablePlayerBirthdayCelebrations   { get; set; } = true;
+    public string PlayerBirthdaySeason               { get; set; } = "spring";
+    public int    PlayerBirthdayDay                  { get; set; } = 0;
+    public int    BirthdayGiftApproachChancePercent  { get; set; } = 45;
+    public int    FavoriteSpotPromptChancePercent    { get; set; } = 10;
+    public bool   EnableSeasonalActivities           { get; set; } = true;
+    public bool   EnableTownMusicalPerformances      { get; set; } = true;
+    public bool   EnableLivingWorldReactions         { get; set; } = true;
+
+    // ── Calidad de Vida, Interfaz y Rendimiento (v6.1.0) ──────────────────
+    public bool        UseElegantBubbleFont     { get; set; } = true;
+    public bool        ShowCompanionMiniHud     { get; set; } = true;
+    public bool        ShowCompanionRadarArrow  { get; set; } = true;
+    public bool        QuietPhotoMode           { get; set; } = false;
+    public string      QuickProfilePreset       { get; set; } = "Custom";
+    public KeybindList RegroupWhistleKey        { get; set; } = KeybindList.Parse("None");
+    public KeybindList CompanionQuickBarKey     { get; set; } = KeybindList.Parse("None");
+    public KeybindList QuietPhotoModeKey        { get; set; } = KeybindList.Parse("None");
+
+    // ── Regalos de Artefactos Faltantes del Museo (v5.8.1) ──────────────────
+    public bool   EnableMissingMuseumGifts           { get; set; } = true;
+    public int    MissingMuseumGiftChancePercent     { get; set; } = 25;
+    public int    MissingMuseumGiftCooldownDays      { get; set; } = 4;
+
+    // ── Paraguas en Lluvia y Reacciones a Regalos (v6.4.0) ──────────────────
+    public bool   EnableCompanionUmbrellas           { get; set; } = true;
+    public bool   EnableOtherNpcGiftReactions        { get; set; } = true;
+
+    // ── Mochila Temporal y Cartas Espontáneas (v6.6.0) ──────────────────────
+    public bool   EnableCompanionBackpack            { get; set; } = true;
+    public bool   EnableSpontaneousLetters           { get; set; } = true;
+
+    // ── Pulido UI/UX y QoL (v6.7.0) ─────────────────────────────────────────
+    public string      MiniHudPosition               { get; set; } = "TopLeft";
+    public KeybindList CompanionJournalKey           { get; set; } = KeybindList.Parse("None");
+    public KeybindList CompanionBackpackKey          { get; set; } = KeybindList.Parse("None");
+    public bool        EnableMorningValleySummary    { get; set; } = true;
+
+    // ── Hijos Crecidos y Dependientes del Hogar (v8.0.0–v8.4.0) ─────────────
+    public bool   EnableGrownChildren                { get; set; } = true;
+    public int    DaysAsToddlerBeforeGrowth          { get; set; } = 56;
+    public bool   AllowGrownChildCaveCombat          { get; set; } = true;
+    public int    DaysBeforeIndependenceRequest      { get; set; } = 56;
+    public bool   EnableIndependentChildMiniFarm     { get; set; } = true;
+    public bool   EnableIndependentChildFarmHelp     { get; set; } = true;
+    public bool   EnableChildAutonomousEconomy       { get; set; } = true;
+    public int    ChildBigCottageSavingsGoal         { get; set; } = 10000;
+    public bool   AllowGrownChildClearBlockingDebris { get; set; } = true;
+    public bool   EnableVillagerChildRecognition     { get; set; } = true;
+    public bool   EnableGrownChildMarriage           { get; set; } = true;
+    public bool   EnableGrownChildSiblingLife        { get; set; } = true;
+    public bool   EnableChildFullHomeDecoration      { get; set; } = true;
+    public bool   NotifyParentOnChildSales           { get; set; } = true;
+    public bool   ShowFamilyHudButton                { get; set; } = true;
+    public bool   EnableChildMorningDigest           { get; set; } = true;
+    public KeybindList ChildLedgerKey                { get; set; } = KeybindList.Parse("None");
 
     // ── Hearts requirements (defaults to 0 so the AI's free will governs acceptance) ─
     public int MinHeartsFollow      { get; set; } = 0;

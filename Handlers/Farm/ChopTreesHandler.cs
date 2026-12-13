@@ -64,8 +64,8 @@ public sealed class ChopTreesHandler : INpcJobHandler
             if (state.TreeTile.HasValue
                 && loc.terrainFeatures.TryGetValue(state.TreeTile.Value, out var existingTf)
                 && existingTf is StardewValley.TerrainFeatures.Tree lockedTree
-                && !lockedTree.tapped.Value
-                && (lockedTree.growthStage.Value >= 5 || lockedTree.stump.Value))
+                && !FarmTaskHelper.IsProtectedTree(loc, state.TreeTile.Value, lockedTree)
+                && FarmTaskHelper.CanCompanionAlterWorldTile(loc, state.TreeTile.Value, FarmTaskHelper.FarmWorldActionKind.ChopTree, isAutonomousOrMimic: false))
             {
                 tree = lockedTree;
             }
@@ -73,11 +73,11 @@ public sealed class ChopTreesHandler : INpcJobHandler
             {
                 state.TreeTile = null;
                 var treeCandidates = loc.terrainFeatures.Pairs
-                    .Where(p => (loc is not Farm || ctx.World.IsSafePlayableFarmTile(loc, p.Key, ctx.Npc))
+                    .Where(p => (!FarmTaskHelper.IsProtectedFarmLocation(loc) || ctx.World.IsSafePlayableFarmTile(loc, p.Key, ctx.Npc))
                              && !state.FailedTrees.Contains(p.Key)
                              && p.Value is StardewValley.TerrainFeatures.Tree t
-                             && !t.tapped.Value
-                             && (t.growthStage.Value >= 5 || t.stump.Value)
+                             && !FarmTaskHelper.IsProtectedTree(loc, p.Key, t)
+                             && FarmTaskHelper.CanCompanionAlterWorldTile(loc, p.Key, FarmTaskHelper.FarmWorldActionKind.ChopTree, isAutonomousOrMimic: false)
                              && FarmTaskHelper.MatchesTreeFilter(t, state.TreeFilter))
                     .Select(p => p.Key)
                     .ToList();
@@ -86,6 +86,14 @@ public sealed class ChopTreesHandler : INpcJobHandler
                 {
                     state.TaskDispatchedLogged = true;
                     ModEntry.ModMonitor?.Log($"[TaskDispatch] {ctx.Npc.Name} job=ChopTrees loc={loc.NameOrUniqueName} candidates={treeCandidates.Count} reason={(treeCandidates.Count > 0 ? "found_targets" : "no_matching_trees")}", LogLevel.Debug);
+                }
+
+                if (treeCandidates.Count == 0 && state.ChoppedCount == 0 && FarmTaskHelper.IsFarmProtectionActive(loc))
+                {
+                    ctx.Npc.showTextAboveHead(Utilities.I18n.Get("bubble.farm_protected"), duration: 3200);
+                    ctx.Npc.doEmote(32);
+                    ctx.Job.Done = true;
+                    return;
                 }
 
                 var selectedTree = FarmTaskHelper.SelectBestReachableTarget(ctx, state, loc, treeCandidates, state.FailedTrees, player, out bool allBlocked);
@@ -139,21 +147,25 @@ public sealed class ChopTreesHandler : INpcJobHandler
                 ctx.Navigator.StopCleanly(ctx.Npc);
                 ctx.Npc.faceGeneralDirection(treeTile * 64f);
 
-                if (state.WorkTimer == 0)
-                    state.WorkTimer = 60;
+                var gear = Systems.CompanionGearResolver.Resolve(ctx.Npc.Name, ctx.Owner);
+                int axeLvl = gear.HasAxe ? gear.AxeUpgradeLevel : 0;
+                int startTimer = axeLvl >= 3 ? 30 : 60;
 
-                if (state.WorkTimer == 60)
+                if (state.WorkTimer == 0)
+                    state.WorkTimer = startTimer;
+
+                if (state.WorkTimer == startTimer)
                 {
                     loc.playSound("axchop");
                     tree.shake(treeTile, true);
                     ctx.Npc.doEmote(28);
-                    Systems.ToolAnimationService.PlayAxeSwing(loc, ctx.Npc, new Point((int)treeTile.X, (int)treeTile.Y), playSound: false);
+                    Systems.ToolAnimationService.PlayAxeSwing(loc, ctx.Npc, new Point((int)treeTile.X, (int)treeTile.Y), playSound: false, toolItemId: gear.AxeItemId);
                 }
                 else if (state.WorkTimer == 30)
                 {
                     loc.playSound("axchop");
                     tree.shake(treeTile, true);
-                    Systems.ToolAnimationService.PlayAxeSwing(loc, ctx.Npc, new Point((int)treeTile.X, (int)treeTile.Y), playSound: false);
+                    Systems.ToolAnimationService.PlayAxeSwing(loc, ctx.Npc, new Point((int)treeTile.X, (int)treeTile.Y), playSound: false, toolItemId: gear.AxeItemId);
                 }
 
                 state.WorkTimer -= 15;
@@ -179,6 +191,7 @@ public sealed class ChopTreesHandler : INpcJobHandler
                     else
                     {
                         loc.terrainFeatures.Remove(treeTile);
+                        Execution.NpcActionExecutor.InvalidateWalkabilityTile(loc, new Point((int)treeTile.X, (int)treeTile.Y));
                         state.TreeTile = null;
                         loc.playSound("woodWhack");
                         loc.playSound("stumpCrack");
@@ -268,7 +281,7 @@ public sealed class ChopTreesHandler : INpcJobHandler
                         if (woodItem != null)
                         {
                             if (ctx.World.AddItemToChest(chest, woodItem))
-                                ctx.RecordDepositedItem(ctx.Npc.Name, "(O)388", "Madera", state.GatheredWood, new Point((int)chestTile.X, (int)chestTile.Y));
+                                ctx.RecordDepositedItem(ctx.Npc.Name, "(O)388", woodItem.DisplayName, state.GatheredWood, new Point((int)chestTile.X, (int)chestTile.Y));
                             else if (player != null)
                                 FarmTaskHelper.DeliverItemCoopSafe(ctx, player, woodItem);
                         }
@@ -279,7 +292,7 @@ public sealed class ChopTreesHandler : INpcJobHandler
                         if (hwItem != null)
                         {
                             if (ctx.World.AddItemToChest(chest, hwItem))
-                                ctx.RecordDepositedItem(ctx.Npc.Name, "(O)709", "Madera noble", state.GatheredHardwood, new Point((int)chestTile.X, (int)chestTile.Y));
+                                ctx.RecordDepositedItem(ctx.Npc.Name, "(O)709", hwItem.DisplayName, state.GatheredHardwood, new Point((int)chestTile.X, (int)chestTile.Y));
                             else if (player != null)
                                 FarmTaskHelper.DeliverItemCoopSafe(ctx, player, hwItem);
                         }

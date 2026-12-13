@@ -156,6 +156,30 @@ public sealed class PicnicSceneService
     }
 
     /// <summary>
+    /// Concluye todos los picnics activos pertenecientes a un granjero (p.ej. al desconectarse en Co-op).
+    /// </summary>
+    public void EndPicnicsForFarmer(long farmerId)
+    {
+        if (farmerId == 0 || _activeSessions.Count == 0) return;
+
+        List<string>? toEnd = null;
+        foreach (var kv in _activeSessions)
+        {
+            if (kv.Value != null && kv.Value.OwnerFarmerId == farmerId)
+            {
+                toEnd ??= new List<string>();
+                toEnd.Add(kv.Key);
+            }
+        }
+
+        if (toEnd == null) return;
+        foreach (var npcName in toEnd)
+        {
+            EndPicnic(npcName);
+        }
+    }
+
+    /// <summary>
     /// Aplica mensaje de sincronización recibido en multijugador.
     /// </summary>
     public void ApplyRemoteSync(PicnicSceneSyncMessage msg)

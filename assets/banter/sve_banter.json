@@ -12,7 +12,7 @@
               "speaker": "A",
               "emote": 32,
               "en": "Did you rest your eyes from those engineering schematics today, sweetheart?",
-              "es": "Descansaste la vista de esos planos de ingenieria hoy, carino?"
+              "es": "Descansaste la vista de esos planos de ingenieria hoy, cariño?"
             },
             {
               "speaker": "B",
@@ -43,6 +43,30 @@
               "emote": 20,
               "en": "Yes! Moving here from the capital turned out wonderfully after all.",
               "es": "Si! Mudarnos aqui desde la capital resulto maravilloso despues de todo."
+            }
+          ]
+        },
+        {
+          "id": "v59_sve_olivia_victor_1",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Victor, darling, you have ink on your chin again. Bridge trusses?",
+              "es": "Victor, cariño, traes tinta en la barbilla otra vez. ¿Planos de puentes?"
+            },
+            {
+              "speaker": "B",
+              "emote": 28,
+              "en": "Arch load equations, Mom. They were winning until my second espresso.",
+              "es": "Ecuaciones de carga en arcos, mamá. Me iban ganando hasta el segundo espresso."
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "My brilliant engineer. Come walk the square with me before you turn into a blueprint.",
+              "es": "Mi brillante ingeniero. Camina conmigo antes de convertirte en un plano."
             }
           ]
         }
@@ -168,7 +192,7 @@
               "speaker": "B",
               "emote": 32,
               "en": "Always save me two cases before autumn festivals kick off!",
-              "es": "Guardame siempre dos cajas antes de que empiecen las fiestas de otono!"
+              "es": "Guardame siempre dos cajas antes de que empiecen las fiestas de otoño!"
             }
           ]
         },
@@ -186,7 +210,7 @@
               "speaker": "B",
               "emote": 32,
               "en": "Adding a touch of mountain honey this Friday!",
-              "es": "Anadiendo un toque de miel de montana este viernes!"
+              "es": "Añadiendo un toque de miel de montaña este viernes!"
             }
           ]
         }
@@ -204,7 +228,7 @@
               "speaker": "A",
               "emote": 28,
               "en": "Morning shift flew by today—did register three still stick?",
-              "es": "El turno de la manana volo hoy—se atoro la caja tres otra vez?"
+              "es": "El turno de la mañana volo hoy—se atoro la caja tres otra vez?"
             },
             {
               "speaker": "B",
@@ -306,7 +330,7 @@
               "speaker": "B",
               "emote": 32,
               "en": "All filed away neatly, Andy! Fairhaven soils looking greener this year too.",
-              "es": "Todo archivado en orden, Andy! Sus tierras en Fairhaven lucen mas verdes este ano."
+              "es": "Todo archivado en orden, Andy! Sus tierras en Fairhaven lucen mas verdes este año."
             },
             {
               "speaker": "A",
@@ -774,7 +798,7 @@
               "speaker": "A",
               "emote": 20,
               "en": "Should strange monsters stir near highlands mist, alert the Guild immediately.",
-              "es": "Si notas criaturas extranas cerca de la niebla alta, avisa al gremio enseguida."
+              "es": "Si notas criaturas extrañas cerca de la niebla alta, avisa al gremio enseguida."
             },
             {
               "speaker": "B",
@@ -966,7 +990,7 @@
               "speaker": "A",
               "emote": 20,
               "en": "Starfruit chirps greet small forest friend!",
-              "es": "Saludos chirriantes de fruta estelar para el pequeno amigo del bosque!"
+              "es": "Saludos chirriantes de fruta estelar para el pequeño amigo del bosque!"
             },
             {
               "speaker": "B",
@@ -1056,7 +1080,7 @@
               "speaker": "B",
               "emote": 20,
               "en": "Happy helping preserve valley stories right where young eyes shine!",
-              "es": "Encantada de cuidar las historias del valle donde brillan los ojos pequenos!"
+              "es": "Encantada de cuidar las historias del valle donde brillan los ojos pequeños!"
             }
           ]
         },
@@ -1079,7 +1103,247 @@
           ]
         }
       ]
+    },
+    {
+      "npcA": "Sophia",
+      "npcB": "Scarlett",
+      "conversations": [
+        {
+          "id": "v59_sve_sophia_scarlett_1",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Sophia, be honest... did you stay up till 2 AM sewing tiny cape buttons again?",
+              "es": "Sophia, di la verdad... ¿te quedaste hasta las 2 AM cosiendo botones otra vez?"
+            },
+            {
+              "speaker": "A",
+              "emote": 28,
+              "en": "Only till 1:45! And it is screen-accurate, Scarlett, you cannot rush art!",
+              "es": "¡Solo hasta la 1:45! ¡Y es fiel al anime, Scarlett, el arte no se apura!"
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Fine, fine! Grab your sweater, I am buying you the biggest pastry in town.",
+              "es": "¡Está bien! Ponte tu suéter, te invito el pan dulce más grande del pueblo."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "npcA": "Andy",
+      "npcB": "Susan",
+      "conversations": [
+        {
+          "id": "v59_sve_andy_susan_1",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Susan, your strawberry jam put my store-bought toast to shame this morning.",
+              "es": "Susan, tu mermelada de fresa dejo en ridiculo mi pan de tienda esta mañana."
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Ha! Bring me a basket of your sweet berries next harvest and I will jar you three.",
+              "es": "¡Ja! Tráeme una canasta en la próxima cosecha y te envaso tres frascos."
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Deal! Best neighbor up by the tracks, hands down.",
+              "es": "¡Trato hecho! La mejor vecina de toda la zona, sin duda."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "npcA": "Lance",
+      "npcB": "MarlonFay",
+      "conversations": [
+        {
+          "id": "v59_sve_lance_marlon_1",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "You look rested, Lance. Quiet week over on Ginger Island?",
+              "es": "Te ves descansado, Lance. ¿Semana tranquila por Isla Jengibre?"
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Mostly magma sprites testing my patience, plus one very territorial parrot.",
+              "es": "Sobre todo duendes de magma probando mi paciencia, y un loro muy territorial."
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Heh. Good to know the island keeps even First Slash veterans sharp.",
+              "es": "Je. Bueno saber que la isla mantiene alertas hasta a los veteranos."
+            }
+          ]
+        }
+      ]
     }
   ],
-  "pools": {}
+  "pools": {},
+  "groups": [
+    {
+      "npcA": "Sophia",
+      "npcB": "Andy",
+      "npcC": "Olivia",
+      "conversations": [
+        {
+          "id": "v64_sve_grp_vineyard_chat",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Mr. Andy, Miss Olivia! My latest Blue Moon vintage is finally aging nicely!",
+              "es": "¡Señor Andy, señorita Olivia! ¡Mi cosecha reciente de Luna Azul por fin madura muy bien!"
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Good on ya, kid! Takes real grit to keep a vineyard standing proud.",
+              "es": "¡Bien hecho, muchacha! Hace falta verdadero temple para sacar adelante un viñedo."
+            },
+            {
+              "speaker": "C",
+              "emote": 20,
+              "en": "You must save a bottle for the manor, Sophia - your craftsmanship rivals the city cellars.",
+              "es": "Debes guardarme una botella para la mansión, Sophia; tu oficio compite con las bodegas de la ciudad."
+            },
+            {
+              "speaker": "A",
+              "emote": 56,
+              "en": "Ehehe, I will! Maybe {farmer} can join us for a tasting too!",
+              "es": "¡Jejeje, lo haré! ¡Quizá {farmer} también pueda acompañarnos a probarlo!"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "npcA": "Victor",
+      "npcB": "Olivia",
+      "npcC": "Elliott",
+      "conversations": [
+        {
+          "id": "v64_sve_grp_arts_evening",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "C",
+              "emote": 56,
+              "en": "Ah, music, bridge engineering, and fine prose - what refined company today!",
+              "es": "¡Ah, música, ingeniería de puentes y buena prosa: qué distinguida compañía hoy!"
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "We do try to keep the valley's cultural standards delightfully high, Elliott.",
+              "es": "Procuramos mantener muy alto el nivel cultural del valle, Elliott."
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Haha, Mom, do not embarrass me! Though Elliott's latest draft really is captivating.",
+              "es": "¡Jaja, mamá, no me avergüences! Aunque el último borrador de Elliott sí es fascinante."
+            },
+            {
+              "speaker": "C",
+              "emote": 20,
+              "en": "You flatter a humble writer, Victor! A toast over espresso soon!",
+              "es": "¡Halagas a un humilde escritor, Victor! ¡Brindaremos pronto con un buen café!"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "npcA": "Lance",
+      "npcB": "MarlonFay",
+      "npcC": "Abigail",
+      "conversations": [
+        {
+          "id": "v64_sve_grp_guild_blades",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "C",
+              "emote": 56,
+              "en": "Wait, Lance - did you really fight monsters out past the Highlands?!",
+              "es": "Espera, Lance, ¿de verdad luchaste contra monstruos más allá de las Tierras Altas?"
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Indeed. Out there, footwork and discipline matter more than the sharpest steel.",
+              "es": "En efecto. Allá afuera, el juego de pies y la disciplina importan más que el acero más afilado."
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Listen closely to him, Abigail. A steady guard keeps you alive far longer than bravado.",
+              "es": "Escúchalo bien, Abigail. Una guardia firme te mantiene viva mucho más tiempo que la temeridad."
+            },
+            {
+              "speaker": "C",
+              "emote": 20,
+              "en": "Noted! Next time {farmer} and I hit the caves, we will put that into practice!",
+              "es": "¡Anotado! ¡La próxima vez que {farmer} y yo bajemos a las cuevas lo pondremos en práctica!"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "npcA": "Claire",
+      "npcB": "Martin",
+      "npcC": "Shane",
+      "conversations": [
+        {
+          "id": "v64_sve_grp_joja_break",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 28,
+              "en": "Long shift today... my feet are ready to clock out before the bus even gets here.",
+              "es": "Turno largo hoy... mis pies ya quieren descansar antes de que llegue el autobús."
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Tell me about it! At least restocking aisle three went faster with all of us helping.",
+              "es": "¡Ni me lo digas! Al menos reponer el pasillo tres fue más rápido ayudándonos entre todos."
+            },
+            {
+              "speaker": "C",
+              "emote": 32,
+              "en": "Heh, hang in there, you two. Fresh valley air outside beats fluorescent lights any day.",
+              "es": "Je, aguanten un poco, chicos. El aire fresco del valle afuera le gana siempre a las luces fluorescentes."
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "True that, Shane. Grabbing a warm meal after work sounds amazing right now.",
+              "es": "Toda la razón, Shane. Cenar algo calientito al salir suena maravilloso ahora mismo."
+            }
+          ]
+        }
+      ]
+    }
+  ]
 }

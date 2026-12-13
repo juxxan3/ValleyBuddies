@@ -36,7 +36,7 @@ public sealed partial class NpcActionExecutor
         // 1. Chequeo atómico: ¿ya está con otro granjero?
         if (TryGetCompanionInfo(npcName, out var compInfo) && compInfo.FarmerId != 0 && compInfo.FarmerId != requesterId)
         {
-            string otherPlayerName = !string.IsNullOrWhiteSpace(compInfo.FarmerName) ? compInfo.FarmerName : "otro granjero";
+            string otherPlayerName = !string.IsNullOrWhiteSpace(compInfo.FarmerName) ? compInfo.FarmerName : Utilities.I18n.Get("common.other_farmer");
             if (requesterId == Game1.player.UniqueMultiplayerID)
             {
                 Game1.showRedMessage(Utilities.I18n.Get("mp.invite.already_following_other", new { npcName = npcDisplayName, ownerName = otherPlayerName }));
@@ -64,7 +64,7 @@ public sealed partial class NpcActionExecutor
             Kind = JobKind.Follow,
             FarmerId = requesterId,
             FarmerName = requesterName,
-            CreatedTick = Game1.ticks
+            CreatedTick = unchecked((int)ModEntry.CurrentTick)
         });
 
         // 3. Notificar a todos los peers
@@ -77,13 +77,26 @@ public sealed partial class NpcActionExecutor
         if (requesterId == Game1.player.UniqueMultiplayerID)
         {
             Game1.addHUDMessage(new HUDMessage(Utilities.I18n.Get("offline.invite.recruited", new { npcName = npcDisplayName }), HUDMessage.newQuest_type));
-            npc?.doEmote(20);
+            if (npc != null)
+            {
+                npc.farmerPassesThrough = true;
+                npc.doEmote(20);
+            }
             if (npc != null && requester != null)
             {
                 DelayedAction.functionAfterDelay(() =>
                 {
-                    ShowFollowerActionMenu(npc, requester);
-                }, 200);
+                    if (!Context.IsWorldReady || Game1.eventUp)
+                        return;
+                    if (Game1.activeClickableMenu is StardewValley.Menus.DialogueBox db && db.isQuestion)
+                    {
+                        PrepareTransitionFromQuestionDialogue(requester, Game1.currentLocation);
+                    }
+                    if (Game1.activeClickableMenu == null && !Game1.dialogueUp)
+                        ShowFollowerActionMenu(npc, requester);
+                    else
+                        EnsurePlayerControlReleased(requester, Game1.currentLocation);
+                }, 260);
             }
         }
         else
@@ -114,16 +127,26 @@ public sealed partial class NpcActionExecutor
             Game1.addHUDMessage(new HUDMessage(Utilities.I18n.Get("offline.invite.recruited", new { npcName = npcDisplayName }), HUDMessage.newQuest_type));
             if (npc != null && npc.currentLocation == Game1.currentLocation)
             {
+                npc.farmerPassesThrough = true;
                 npc.doEmote(20);
                 DelayedAction.functionAfterDelay(() =>
                 {
-                    ShowFollowerActionMenu(npc, Game1.player);
-                }, 200);
+                    if (!Context.IsWorldReady || Game1.eventUp)
+                        return;
+                    if (Game1.activeClickableMenu is StardewValley.Menus.DialogueBox db && db.isQuestion)
+                    {
+                        PrepareTransitionFromQuestionDialogue(Game1.player, Game1.currentLocation);
+                    }
+                    if (Game1.activeClickableMenu == null && !Game1.dialogueUp)
+                        ShowFollowerActionMenu(npc, Game1.player);
+                    else
+                        EnsurePlayerControlReleased(Game1.player, Game1.currentLocation);
+                }, 260);
             }
         }
         else
         {
-            string ownerName = !string.IsNullOrWhiteSpace(msg.OwnerFarmerName) ? msg.OwnerFarmerName : "otro granjero";
+            string ownerName = !string.IsNullOrWhiteSpace(msg.OwnerFarmerName) ? msg.OwnerFarmerName : Utilities.I18n.Get("common.other_farmer");
             string reasonKey = !string.IsNullOrWhiteSpace(msg.ReasonKey) ? msg.ReasonKey : "mp.invite.already_following_other";
             Game1.showRedMessage(Utilities.I18n.Get(reasonKey, new { npcName = npcDisplayName, ownerName = ownerName }));
         }
@@ -144,6 +167,8 @@ public sealed partial class NpcActionExecutor
         {
             case "stay_in_house":
             case "sleep_in":
+                if (TryHandleSpouseSleepoverJoke(npc, requester))
+                    break;
                 SetEveningResolution(npc.Name, EveningResolutionState.StayingInHouse);
                 ExecuteSleepoverEvent(npc, requester);
                 ValleyBuddies.ModEntry.BroadcastJob(npc.Name, JobKind.Sleepover, requesterId, requester.Name);
@@ -152,6 +177,7 @@ public sealed partial class NpcActionExecutor
 
             case "setup_camp":
                 ExecuteCampfireEvent(npc, requester);
+                ValleyBuddies.ModEntry.BroadcastJob(npc.Name, JobKind.Campfire, requesterId, requester.Name);
                 BroadcastNightStateSync(npc.Name);
                 break;
 
@@ -167,9 +193,10 @@ public sealed partial class NpcActionExecutor
                     WakeAndExtractNpcFromBed(npc, npc.currentLocation, null, requester);
                 }
                 SetEveningResolution(npc.Name, EveningResolutionState.Leaving);
-                var leavePlayerName = requester?.Name ?? "Player";
+                var leavePlayerName = ValleyBuddies.Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, requester);
                 SpeakNonRepeating(npc, "night.menu.leave_night_bye", new { playerName = leavePlayerName, npcName = npc.displayName, farmerName = leavePlayerName });
                 DismissCompanion(npc.Name);
+                ValleyBuddies.ModEntry.BroadcastJob(npc.Name, JobKind.Done, requesterId, requester?.Name ?? "Player");
                 BroadcastNightStateSync(npc.Name);
                 break;
         }
@@ -184,6 +211,7 @@ public sealed partial class NpcActionExecutor
         if (npc == null)
             npc = Game1.getCharacterFromName(npcName);
 
+        bool isFishing = comp?.IsFishingTogether == true && comp.FishingWaterTile != Point.Zero;
         var msg = new Multiplayer.NightStateSyncMessage
         {
             NpcName = npcName,
@@ -198,7 +226,12 @@ public sealed partial class NpcActionExecutor
             BedTileX = comp?.AssignedBedSpot?.X ?? 0,
             BedTileY = comp?.AssignedBedSpot?.Y ?? 0,
             FrozenHousePosition = comp?.FrozenHousePosition,
-            HasActiveTempCamp = _overnightGuests.ContainsKey(npcName)
+            HasActiveTempCamp = _overnightGuests.ContainsKey(npcName),
+            IsFishingTogether = isFishing,
+            FishingWaterTileX = isFishing ? comp!.FishingWaterTile.X : 0,
+            FishingWaterTileY = isFishing ? comp!.FishingWaterTile.Y : 0,
+            FishingLocationName = isFishing ? (npc?.currentLocation?.NameOrUniqueName ?? string.Empty) : string.Empty,
+            FishingIsExpert = isFishing && (npcName is "Willy" or "Elliott" or "Pam" or "Linus" or "Leo")
         };
 
         _multiplayerSync?.BroadcastNightState(msg, specificPeerId);
@@ -207,6 +240,20 @@ public sealed partial class NpcActionExecutor
     public void ApplyNightStateSync(Multiplayer.NightStateSyncMessage msg)
     {
         if (msg == null || string.IsNullOrWhiteSpace(msg.NpcName)) return;
+
+        // If Host cleared/dismissed this companion, remove any client shadow entry instead of resurrecting a zombie state
+        if (msg.OwnerFarmerId == 0 && (NightLifecycleState)msg.NightState == NightLifecycleState.DaytimeActive && !msg.IsSleepingInBed)
+        {
+            _companions.TryRemove(msg.NpcName, out _);
+            Systems.ToolAnimationService.SyncRemoteFishingState(msg.NpcName, false, null, Point.Zero, false);
+            var wakeNpc = Game1.getCharacterFromName(msg.NpcName);
+            if (wakeNpc != null && wakeNpc.isSleeping.Value)
+            {
+                wakeNpc.isSleeping.Value = false;
+                wakeNpc.drawOffset = Vector2.Zero;
+            }
+            return;
+        }
 
         if (!_companions.TryGetValue(msg.NpcName, out var comp))
         {
@@ -223,6 +270,13 @@ public sealed partial class NpcActionExecutor
         comp.IsRestingInPlace = msg.IsRestingInPlace;
         comp.IsSettledInsideHouseForNight = msg.IsSettledInsideHouseForNight;
         comp.FrozenHousePosition = msg.FrozenHousePosition;
+
+        Systems.ToolAnimationService.SyncRemoteFishingState(
+            msg.NpcName,
+            msg.IsFishingTogether,
+            !string.IsNullOrWhiteSpace(msg.FishingLocationName) ? msg.FishingLocationName : msg.LocationName,
+            new Point(msg.FishingWaterTileX, msg.FishingWaterTileY),
+            msg.FishingIsExpert);
 
         var npc = Game1.getCharacterFromName(msg.NpcName);
         if (npc == null) return;
@@ -286,6 +340,9 @@ public sealed partial class NpcActionExecutor
 
         foreach (var npcName in npcsToClean)
         {
+            ValleyBuddies.Systems.CompanionBackpackService.Instance.RescueBackpackForNpc(
+                npcName,
+                Game1.GetPlayer(disconnectedPlayerId, onlyOnline: false) ?? Game1.MasterPlayer);
             var npc = Game1.getCharacterFromName(npcName);
             if (_companions.TryGetValue(npcName, out var comp))
             {
@@ -318,6 +375,8 @@ public sealed partial class NpcActionExecutor
                 AbortCurrentJob(npcName);
                 if (npc != null)
                 {
+                    if (!ValleyBuddies.Systems.NpcScheduleResumeService.Instance.IsNpcResuming(npc.Name))
+                        npc.farmerPassesThrough = false;
                     RestoreNpcToVanillaState(npc, disconnectedPlayerId, resumeSchedule: true);
                 }
 
@@ -352,7 +411,8 @@ public sealed partial class NpcActionExecutor
         if (Game1.IsMasterGame && _companions.TryGetValue(npcName, out var existingComp) && existingComp.FarmerId != 0 && farmerId != 0 && existingComp.FarmerId != farmerId)
         {
             var originalOwner = Game1.GetPlayer(existingComp.FarmerId, onlyOnline: true);
-            if (originalOwner != null && _config?.AllowHostOverrideCompanion != true)
+            bool isMasterOverride = _config?.AllowHostOverrideCompanion == true && farmerId == Game1.MasterPlayer.UniqueMultiplayerID;
+            if (originalOwner != null && !isMasterOverride)
             {
                 var targetNpc = FindNpc(npcName);
                 string npcDisplay = targetNpc?.displayName ?? npcName;
@@ -423,7 +483,7 @@ public sealed partial class NpcActionExecutor
                 Kind = kind,
                 FarmerId = farmerId,
                 FarmerName = farmerName,
-                CreatedTick = Game1.ticks
+                CreatedTick = unchecked((int)ModEntry.CurrentTick)
             };
             if ((kind == JobKind.Campfire || kind == JobKind.CampSleepTogether) && _overnightGuests.TryGetValue(npcName, out var savedCamp))
             {
@@ -462,7 +522,7 @@ public sealed partial class NpcActionExecutor
                     cCamp.IsRestingInPlace = true;
                 }
                 SetEveningResolution(npcName, EveningResolutionState.Camping);
-                _active[npcName] = new NpcJob { NpcName = npcName, Kind = JobKind.Campfire, FarmerId = farmerId, FarmerName = farmerName, CreatedTick = Game1.ticks };
+                _active[npcName] = new NpcJob { NpcName = npcName, Kind = JobKind.Campfire, FarmerId = farmerId, FarmerName = farmerName, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
             }
             return true;
         }
@@ -485,7 +545,7 @@ public sealed partial class NpcActionExecutor
                     cTent.IsRestingInPlace = true;
                 }
                 SetEveningResolution(npcName, EveningResolutionState.Camping);
-                _active[npcName] = new NpcJob { NpcName = npcName, Kind = JobKind.CampSleepTogether, FarmerId = farmerId, FarmerName = farmerName, CreatedTick = Game1.ticks };
+                _active[npcName] = new NpcJob { NpcName = npcName, Kind = JobKind.CampSleepTogether, FarmerId = farmerId, FarmerName = farmerName, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
             }
             return true;
         }
@@ -506,14 +566,14 @@ public sealed partial class NpcActionExecutor
                     cSleep.EveningResolution = EveningResolutionState.StayingInHouse;
                 }
                 SetEveningResolution(npcName, EveningResolutionState.StayingInHouse);
-                _active[npcName] = new NpcJob { NpcName = npcName, Kind = JobKind.Sleepover, FarmerId = farmerId, FarmerName = farmerName, CreatedTick = Game1.ticks };
+                _active[npcName] = new NpcJob { NpcName = npcName, Kind = JobKind.Sleepover, FarmerId = farmerId, FarmerName = farmerName, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
             }
             return true;
         }
 
         var targetFarmer = (farmerId != 0) ? Game1.GetPlayer(farmerId, true) : Game1.player;
         var npc = FindNpc(npcName);
-        string displayName = !string.IsNullOrWhiteSpace(farmerName) ? farmerName : (targetFarmer?.Name ?? "amigo");
+        string displayName = !string.IsNullOrWhiteSpace(farmerName) ? farmerName : (targetFarmer?.Name ?? Utilities.I18n.Get("common.friend"));
 
         if (kind == JobKind.Follow)
         {
@@ -646,7 +706,7 @@ public sealed partial class NpcActionExecutor
                         else
                         {
                             Point entry = targetMap.warps.Count > 0
-                                ? new Point(targetMap.warps[0].TargetX, targetMap.warps[0].TargetY)
+                                ? new Point(targetMap.warps[0].X, targetMap.warps[0].Y)
                                 : targetMap.getRandomTile().ToPoint();
                             if (entry == Point.Zero) entry = new Point(10, 10);
                             spawn = GetAdjacentWalkableTile(targetMap, entry, entry, npc);
@@ -672,7 +732,7 @@ public sealed partial class NpcActionExecutor
             Kind = kind,
             FarmerId = farmerId,
             FarmerName = farmerName,
-            CreatedTick = Game1.ticks
+            CreatedTick = unchecked((int)ModEntry.CurrentTick)
         };
         if (!string.IsNullOrEmpty(extra))
         {

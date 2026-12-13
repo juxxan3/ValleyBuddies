@@ -65,7 +65,7 @@ public sealed partial class NpcActionExecutor
             if (tokens == null)
             {
                 var owner = GetCompanionOwner(npc.Name) ?? Game1.player;
-                string pName = owner?.Name ?? "Player";
+                string pName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, owner);
                 tokens = new { playerName = pName, npcName = npc.displayName, farmerName = pName, ownerName = pName };
             }
             string text = tokens != null ? I18n.Get(key, tokens) : I18n.Get(key);
@@ -428,10 +428,12 @@ public sealed partial class NpcActionExecutor
                 npc.doEmote(24); // Yawn
 
                 string bedGoingKey = Game1.random.NextDouble() < 0.5 ? "night.bed.going.v1" : "night.bed.going.v2";
-                SpeakNonRepeating(npc, bedGoingKey, new { npcName = npc.displayName, playerName = owner.displayName ?? owner.Name });
+                SpeakNonRepeating(npc, bedGoingKey, new { npcName = npc.displayName, playerName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, owner) });
 
                 bool isNotSpouse = owner.spouse == null || !owner.spouse.Equals(npc.Name, StringComparison.OrdinalIgnoreCase);
-                if (isNotSpouse && (_config == null || _config.EnableSleepoverCoffeeLetter))
+                bool isResidentOrChild = Systems.GrownChildren.GrownChildRegistryService.Instance.IsPlayerChildOrNonRomanticDependent(npc)
+                    || Systems.GrownChildren.GrownChildRegistryService.Instance.IsResidentInFarmerHome(npc);
+                if (isNotSpouse && !isResidentOrChild && (_config == null || _config.EnableSleepoverCoffeeLetter))
                 {
                     _activeSleepoverGuests[npc.Name] = owner.UniqueMultiplayerID;
                     _mailService?.ScheduleSingleSleepoverLetter(npc.Name, owner.UniqueMultiplayerID, _multiplayerSync);
@@ -476,7 +478,9 @@ public sealed partial class NpcActionExecutor
             if (npc?.currentLocation is not FarmHouse || owner == null) continue;
 
             bool isNotSpouse = owner.spouse == null || !owner.spouse.Equals(npc.Name, StringComparison.OrdinalIgnoreCase);
-            if (isNotSpouse && !_activeSleepoverGuests.ContainsKey(npc.Name))
+            bool isResidentOrChild = Systems.GrownChildren.GrownChildRegistryService.Instance.IsPlayerChildOrNonRomanticDependent(npc)
+                || Systems.GrownChildren.GrownChildRegistryService.Instance.IsResidentInFarmerHome(npc);
+            if (isNotSpouse && !isResidentOrChild && !_activeSleepoverGuests.ContainsKey(npc.Name))
                 _activeSleepoverGuests[npc.Name] = owner.UniqueMultiplayerID;
         }
     }
@@ -490,9 +494,13 @@ public sealed partial class NpcActionExecutor
 
         var beds = house.furniture?.OfType<BedFurniture>().ToList() ?? new List<BedFurniture>();
         BedFurniture? ownerBed = house.GetPlayerBed();
+        bool forbidDoubleBed = Systems.GrownChildren.GrownChildRegistryService.Instance.IsPlayerChildOrNonRomanticDependent(npc)
+            || npc.Age == NPC.child;
 
-        // 1. Cama doble (BedType.Double)
-        var doubleBed = beds.FirstOrDefault(b => b.bedType == BedFurniture.BedType.Double) ?? (ownerBed?.bedType == BedFurniture.BedType.Double ? ownerBed : null);
+        // 1. Cama doble (BedType.Double) — estrictamente prohibida para hijos crecidos / dependientes
+        var doubleBed = forbidDoubleBed
+            ? null
+            : (beds.FirstOrDefault(b => b.bedType == BedFurniture.BedType.Double) ?? (ownerBed?.bedType == BedFurniture.BedType.Double ? ownerBed : null));
         if (doubleBed != null)
         {
             Point primarySpot = doubleBed.GetBedSpot();
@@ -519,8 +527,11 @@ public sealed partial class NpcActionExecutor
             return chosen;
         }
 
-        // 2. Camas individuales libres (BedType.Single)
-        foreach (var bed in beds.Where(b => b.bedType == BedFurniture.BedType.Single))
+        // 2. Camas individuales libres (BedType.Single), y para hijos/dependientes también BedType.Child
+        var nonDoubleBeds = beds.Where(b => b.bedType == BedFurniture.BedType.Single)
+            .Concat(forbidDoubleBed ? beds.Where(b => b.bedType == BedFurniture.BedType.Child) : Enumerable.Empty<BedFurniture>());
+
+        foreach (var bed in nonDoubleBeds)
         {
             Point spot = bed.GetBedSpot();
             bool occupiedByOwner = (owner.isInBed.Value && owner.TilePoint == spot) || owner.TilePoint == spot;
@@ -532,7 +543,17 @@ public sealed partial class NpcActionExecutor
             }
         }
 
-        // 3. Fallback en Casa Nivel 0 (cama individual única ya ocupada):
+        // 3. Fallback seguro:
+        // Si forbidDoubleBed es true (hijos crecidos / dependientes), JAMÁS devolver la cama doble del jugador.
+        if (forbidDoubleBed)
+        {
+            Point safeEntry = house.getEntryLocation();
+            Point safeRestTile = FindBestWalkableIndoorStandTile(house, new Point(safeEntry.X, Math.Max(4, safeEntry.Y - 3)), maxRadius: 3);
+            comp.AssignedBedSpot = safeRestTile;
+            return safeRestTile;
+        }
+
+        // Fallback en Casa Nivel 0 (cama individual única ya ocupada):
         // Asignar casilla segura adyacente para no encimar sprites
         if (ownerBed != null)
         {
@@ -646,12 +667,27 @@ public sealed partial class NpcActionExecutor
     {
         npc.addedSpeed = 0;
         Point targetBedSpot = ResolveTargetBedSlot(house, owner, npc, comp);
+        bool forbidDouble = Systems.GrownChildren.GrownChildRegistryService.Instance.IsPlayerChildOrNonRomanticDependent(npc)
+            || npc.Age == NPC.child;
         var beds = house.furniture?.OfType<BedFurniture>().ToList() ?? new List<BedFurniture>();
         BedFurniture? targetBed = beds.FirstOrDefault(b =>
         {
+            if (forbidDouble && b.bedType == BedFurniture.BedType.Double)
+                return false;
             Rectangle r = new Rectangle((int)b.TileLocation.X, (int)b.TileLocation.Y, b.getTilesWide(), b.getTilesHigh());
             return r.Contains(targetBedSpot.X, targetBedSpot.Y);
-        }) ?? house.GetPlayerBed();
+        });
+        if (targetBed == null && !forbidDouble)
+            targetBed = house.GetPlayerBed();
+        if (targetBed == null && forbidDouble)
+        {
+            // Sin cama Single/Child libre: descansar tranquilamente en el salón sin usar jamás la cama doble
+            comp.NightState = NightLifecycleState.IndoorResting;
+            npc.controller = null;
+            npc.Halt();
+            npc.doEmote(24);
+            return;
+        }
 
         List<Point> perimeter = targetBed != null
             ? GetBedPerimeterCandidates(house, targetBed, npc)
@@ -732,7 +768,7 @@ public sealed partial class NpcActionExecutor
         }
 
         // Desplazamiento hacia el perímetro
-        HumanNavigateToTarget(job, npc, house, targetPerimeter, gameTick, arrivalChebyshev: 0, maxStuckTicks: 180, tickStep: 6);
+        HumanNavigateToTarget(job, npc, house, targetPerimeter, gameTick, arrivalChebyshev: 0, maxStuckTicks: 180, tickStep: 1);
     }
 
     // ─────────────────── FASE 2.4: COLOCACIÓN BAJO LA SÁBANA, ANIMACIÓN DE SUEÑO Y Zzz ───────────────────
@@ -780,9 +816,14 @@ public sealed partial class NpcActionExecutor
                     string[] parts = rawDesc.Split('/');
                     string[] tokens = parts[0].Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
                     var frames = new List<FarmerSprite.AnimationFrame>();
+                    int totalFrames = 16;
+                    if (npc.Sprite?.Texture != null && npc.Sprite.SpriteWidth > 0 && npc.Sprite.SpriteHeight > 0)
+                    {
+                        totalFrames = Math.Max(1, (npc.Sprite.Texture.Width / npc.Sprite.SpriteWidth) * (npc.Sprite.Texture.Height / npc.Sprite.SpriteHeight));
+                    }
                     foreach (var tok in tokens)
                     {
-                        if (int.TryParse(tok, out int fNum))
+                        if (int.TryParse(tok, out int fNum) && fNum >= 0 && fNum < totalFrames)
                             frames.Add(new FarmerSprite.AnimationFrame(fNum, 100, false, false));
                     }
                     if (frames.Count > 0)
@@ -910,7 +951,7 @@ public sealed partial class NpcActionExecutor
         }
 
         var poi = currentPoi.Value;
-        var nav = HumanNavigateToTarget(job, npc, house, poi.StandTile, gameTick, arrivalChebyshev: 0, maxStuckTicks: 180, tickStep: 6);
+        var nav = HumanNavigateToTarget(job, npc, house, poi.StandTile, gameTick, arrivalChebyshev: 0, maxStuckTicks: 180, tickStep: 1);
 
         if (nav == HumanNavResult.Unreachable)
         {
@@ -1070,7 +1111,7 @@ public sealed partial class NpcActionExecutor
     private void PerformOrganicPoiInteraction(NpcJob job, NPC npc, FarmHouse house, Farmer owner, HousePoi poi, ulong gameTick, CompanionState? comp = null)
     {
         bool isRaining = house.GetWeather().IsRaining || Game1.isRaining;
-        string ownerName = owner.displayName ?? owner.Name;
+        string ownerName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, owner);
 
         bool canEmote = comp == null || (!comp.HasEmotedAtCurrentPoi && gameTick >= comp.NextAllowedIndoorEmoteTick);
         if (canEmote && comp != null)

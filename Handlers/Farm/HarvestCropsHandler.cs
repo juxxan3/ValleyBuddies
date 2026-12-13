@@ -13,6 +13,9 @@ public sealed class HarvestCropsHandler : INpcJobHandler
 
     public void Tick(JobExecutionContext ctx)
     {
+        if (ctx.Npc.currentLocation != null && ctx.Npc.currentLocation.IsGreenhouse)
+            ctx.Navigator.StepControllerIfLocationUnattended(ctx.Npc, ctx.Npc.currentLocation);
+
         if (ctx.GameTick % 15 != 0) return;
 
         var state = ctx.Job.GetOrCreateState<HarvestCropsState>();
@@ -410,8 +413,37 @@ public sealed class HarvestCropsHandler : INpcJobHandler
                 if (crop != null && hoeDirt.readyForHarvest())
                 {
                     var cropData = crop.GetData();
-                    string harvestId = cropData?.HarvestItemId ?? crop.indexOfHarvest.Value;
-                    if (string.IsNullOrWhiteSpace(harvestId)) harvestId = crop.indexOfHarvest.Value;
+                    string? harvestId;
+                    if (crop.forageCrop.Value)
+                    {
+                        harvestId = crop.whichForageCrop.Value switch
+                        {
+                            "1" => "(O)399", // Spring Onion
+                            "2" => "(O)829", // Ginger
+                            _ => crop.indexOfHarvest.Value
+                        };
+                    }
+                    else if (crop.isWildSeedCrop())
+                    {
+                        harvestId = !string.IsNullOrWhiteSpace(crop.indexOfHarvest.Value)
+                            ? crop.indexOfHarvest.Value
+                            : crop.getRandomWildCropForSeason();
+                    }
+                    else
+                    {
+                        harvestId = !string.IsNullOrWhiteSpace(cropData?.HarvestItemId)
+                            ? cropData.HarvestItemId
+                            : crop.indexOfHarvest.Value;
+                    }
+                    if (string.IsNullOrWhiteSpace(harvestId))
+                        harvestId = crop.indexOfHarvest.Value;
+                    if (string.IsNullOrWhiteSpace(harvestId))
+                    {
+                        if (!state.FailedCrops.Contains(cropPos))
+                            state.FailedCrops.Add(cropPos);
+                        state.WorkTimer = 0;
+                        return;
+                    }
 
                     int minStack = cropData?.HarvestMinStack ?? 1;
                     int maxStack = cropData?.HarvestMaxStack ?? 1;
@@ -427,7 +459,9 @@ public sealed class HarvestCropsHandler : INpcJobHandler
 
                     string qid = harvestId.StartsWith("(") ? harvestId : $"(O){harvestId}";
                     var harvestItemData = ItemRegistry.GetData(qid);
-                    bool isColoredFlower = crop.tintColor.Value != Color.White
+                    bool isColoredFlower = crop.programColored.Value
+                        && crop.tintColor.Value != Color.White
+                        && crop.tintColor.Value != Color.Transparent
                         && harvestItemData?.Category == StardewValley.Object.flowersCategory;
 
                     if (isColoredFlower)
@@ -545,16 +579,23 @@ public sealed class HarvestCropsHandler : INpcJobHandler
                     foreach (var kv in state.PendingItemsByQid.ToList())
                     {
                         string id = kv.Key;
-                        int qty = kv.Value;
-                        if (qty > 0)
+                        int remaining = kv.Value;
+                        if (remaining > 0)
                         {
-                            var item = ItemRegistry.Create(id, qty);
-                            if (item != null)
+                            var probe = ItemRegistry.Create(id, 1);
+                            int maxStack = Math.Max(1, Math.Min(999, probe?.maximumStackSize() ?? 999));
+                            while (remaining > 0)
                             {
-                                if (ctx.World.AddItemToChest(chest, item))
-                                    ctx.RecordDepositedItem(ctx.Npc.Name, id, item.DisplayName ?? "Cultivo", qty, new Point((int)chestTile.X, (int)chestTile.Y));
-                                else if (player != null)
-                                    FarmTaskHelper.DeliverItemCoopSafe(ctx, player, item);
+                                int chunk = Math.Min(remaining, maxStack);
+                                remaining -= chunk;
+                                var item = ItemRegistry.Create(id, chunk);
+                                if (item != null)
+                                {
+                                    if (ctx.World.AddItemToChest(chest, item))
+                                        ctx.RecordDepositedItem(ctx.Npc.Name, id, item.DisplayName ?? "Cultivo", chunk, new Point((int)chestTile.X, (int)chestTile.Y));
+                                    else if (player != null)
+                                        FarmTaskHelper.DeliverItemCoopSafe(ctx, player, item);
+                                }
                             }
                         }
                     }

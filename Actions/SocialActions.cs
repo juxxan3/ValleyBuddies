@@ -47,7 +47,7 @@ public sealed class GiveItemToPlayerAction : IPhysicalAction
         string qualifiedId = SafeItemResolver.ResolveObjectQualifiedId(item) ?? "(O)18";
         int qty = Math.Clamp(req.GetInt("quantity", 1), 1, ctx.Config.MaxGiftQuantity);
 
-        var job = new NpcJob { NpcName = req.NpcName, Kind = JobKind.GiveItem, CreatedTick = Game1.ticks };
+        var job = new NpcJob { NpcName = req.NpcName, Kind = JobKind.GiveItem, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
         job.Data["itemName"]    = item;
         job.Data["qualifiedId"] = qualifiedId;
         job.Data["qty"]         = qty;
@@ -95,7 +95,7 @@ public sealed class ShowEmoteAction : IPhysicalAction
             _ => 20
         };
 
-        var job = new NpcJob { NpcName = req.NpcName, Kind = JobKind.ShowEmote, CreatedTick = Game1.ticks };
+        var job = new NpcJob { NpcName = req.NpcName, Kind = JobKind.ShowEmote, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
         job.Data["emoteId"] = emoteId;
         return job;
     }
@@ -112,7 +112,7 @@ public sealed class FacePlayerAction : IPhysicalAction
     public bool IsEnabled(ActionContext ctx) => ctx.Config.EnableMod;
     public ActionResult Validate(ActionRequest r, ActionContext c, int h) => ActionResult.Ok("facing player");
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
-        new() { NpcName = req.NpcName, Kind = JobKind.FacePlayer, CreatedTick = Game1.ticks };
+        new() { NpcName = req.NpcName, Kind = JobKind.FacePlayer, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
 }
 
 public sealed class DoAnimationAction : IPhysicalAction
@@ -130,7 +130,7 @@ public sealed class DoAnimationAction : IPhysicalAction
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx)
     {
-        var job = new NpcJob { NpcName = req.NpcName, Kind = JobKind.DoAnimation, CreatedTick = Game1.ticks };
+        var job = new NpcJob { NpcName = req.NpcName, Kind = JobKind.DoAnimation, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
         job.Data["anim"] = req.GetString("animation") ?? "laugh";
         return job;
     }
@@ -157,7 +157,7 @@ public sealed class HugOrCelebrateAction : IPhysicalAction
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
-        new() { NpcName = req.NpcName, Kind = JobKind.HugOrCelebrate, CreatedTick = Game1.ticks };
+        new() { NpcName = req.NpcName, Kind = JobKind.HugOrCelebrate, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
 }
 
 public sealed class MeetAtTimeAction : IPhysicalAction
@@ -210,7 +210,7 @@ public sealed class MeetAtTimeAction : IPhysicalAction
         string loc = req.GetString("location") ?? "Town";
         var resolvedLoc = LocationResolver.Resolve(loc);
 
-        var job = new NpcJob { NpcName = req.NpcName, Kind = JobKind.MeetAtTime, CreatedTick = Game1.ticks };
+        var job = new NpcJob { NpcName = req.NpcName, Kind = JobKind.MeetAtTime, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
         job.Data["meetTime"]     = time;
         job.Data["locationName"] = resolvedLoc?.NameOrUniqueName ?? "Town";
         return job;
@@ -232,7 +232,7 @@ public sealed class TakeBreakAction : IPhysicalAction
             .WithHud("hud.take-break", new { name = req.NpcName });
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
-        new() { NpcName = req.NpcName, Kind = JobKind.TakeBreak, CreatedTick = Game1.ticks };
+        new() { NpcName = req.NpcName, Kind = JobKind.TakeBreak, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
 }
 
 public sealed class TakePhotoAction : IPhysicalAction
@@ -250,7 +250,7 @@ public sealed class TakePhotoAction : IPhysicalAction
             .WithHud("hud.take-photo", new { name = req.NpcName });
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
-        new() { NpcName = req.NpcName, Kind = JobKind.TakePhoto, CreatedTick = Game1.ticks };
+        new() { NpcName = req.NpcName, Kind = JobKind.TakePhoto, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
 }
 
 public sealed class PicnicAction : IPhysicalAction
@@ -268,7 +268,7 @@ public sealed class PicnicAction : IPhysicalAction
             .WithHud("hud.picnic", new { name = req.NpcName });
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
-        new() { NpcName = req.NpcName, Kind = JobKind.Picnic, CreatedTick = Game1.ticks };
+        new() { NpcName = req.NpcName, Kind = JobKind.Picnic, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
 }
 
 public sealed class AdmireFarmAction : IPhysicalAction
@@ -286,7 +286,7 @@ public sealed class AdmireFarmAction : IPhysicalAction
             .WithHud("hud.admire", new { name = req.NpcName });
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
-        new() { NpcName = req.NpcName, Kind = JobKind.AdmireFarm, CreatedTick = Game1.ticks };
+        new() { NpcName = req.NpcName, Kind = JobKind.AdmireFarm, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -308,7 +308,7 @@ public sealed class PlayMusicAction : IPhysicalAction
             .WithHud("hud.play-music", new { name = req.NpcName });
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
-        new() { NpcName = req.NpcName, Kind = JobKind.PlayMusic, CreatedTick = Game1.ticks };
+        new() { NpcName = req.NpcName, Kind = JobKind.PlayMusic, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
 }
 
 public sealed class DanceTogetherAction : IPhysicalAction
@@ -326,7 +326,7 @@ public sealed class DanceTogetherAction : IPhysicalAction
             .WithHud("hud.dance-together", new { name = req.NpcName });
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
-        new() { NpcName = req.NpcName, Kind = JobKind.DanceTogether, CreatedTick = Game1.ticks };
+        new() { NpcName = req.NpcName, Kind = JobKind.DanceTogether, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
 }
 
 public sealed class StargazeAction : IPhysicalAction
@@ -344,7 +344,7 @@ public sealed class StargazeAction : IPhysicalAction
             .WithHud("hud.stargaze", new { name = req.NpcName });
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
-        new() { NpcName = req.NpcName, Kind = JobKind.Stargaze, CreatedTick = Game1.ticks };
+        new() { NpcName = req.NpcName, Kind = JobKind.Stargaze, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
 }
 
 public sealed class SendLetterAction : IPhysicalAction
@@ -378,7 +378,7 @@ public sealed class SendLetterAction : IPhysicalAction
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx)
     {
-        var job = new NpcJob { NpcName = req.NpcName, Kind = JobKind.SendLetterTomorrow, CreatedTick = Game1.ticks };
+        var job = new NpcJob { NpcName = req.NpcName, Kind = JobKind.SendLetterTomorrow, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
         job.Data["title"]   = req.GetStringAny("title", "subject", "titulo") ?? "A letter for you";
         job.Data["message"] = req.GetStringAny("message", "content", "texto") ?? "...";
         string? item = req.GetString("item");

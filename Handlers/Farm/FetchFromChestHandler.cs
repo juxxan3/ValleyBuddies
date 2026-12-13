@@ -19,9 +19,14 @@ public sealed class FetchFromChestHandler : INpcJobHandler
 
         var farm = Game1.getFarm();
         var loc = ctx.Npc.currentLocation;
-        if (loc == null || farm == null) { ctx.Job.Done = true; return; }
-
         var state = ctx.Job.GetOrCreateState<FetchFromChestState>();
+        if (loc == null || farm == null)
+        {
+            RescueRetrievedItems(ctx, state);
+            ctx.Job.Done = true;
+            return;
+        }
+
         var player = ctx.Owner ?? Game1.player;
 
         if (string.IsNullOrEmpty(state.FetchCategory))
@@ -213,7 +218,12 @@ public sealed class FetchFromChestHandler : INpcJobHandler
 
         if (state.Phase == "returningToPlayer")
         {
-            if (player?.currentLocation == null) { ctx.Job.Done = true; return; }
+            if (player?.currentLocation == null)
+            {
+                RescueRetrievedItems(ctx, state);
+                ctx.Job.Done = true;
+                return;
+            }
 
             if (!string.Equals(ctx.Npc.currentLocation?.NameOrUniqueName, player.currentLocation.NameOrUniqueName, StringComparison.OrdinalIgnoreCase))
             {
@@ -227,7 +237,15 @@ public sealed class FetchFromChestHandler : INpcJobHandler
             float distToPlayer = Vector2.Distance(ctx.Npc.Tile, player.Tile);
             if (distToPlayer > 2.2f)
             {
-                FarmTaskHelper.TryMonitorAndRescueStuckWorker(ctx, state, player.currentLocation, player.Tile);
+                if (FarmTaskHelper.TryMonitorAndRescueStuckWorker(ctx, state, player.currentLocation, player.Tile, rescueThreshold: 240))
+                {
+                    FarmTaskHelper.ResetTaskStuckState(state, ctx.Npc);
+                    ctx.Npc.controller = null;
+                    ctx.Navigator.StopCleanly(ctx.Npc);
+                    RescueRetrievedItems(ctx, state);
+                    ctx.Job.Done = true;
+                    return;
+                }
                 Point walkTarget = ctx.Navigator.GetAdjacentWalkableTile(player.currentLocation, player.TilePoint, ctx.Npc.TilePoint, ctx.Npc);
                 ctx.Navigator.MoveTowards(ctx.Job, ctx.Npc, player.currentLocation, walkTarget, ctx.GameTick);
             }
@@ -269,14 +287,12 @@ public sealed class FetchFromChestHandler : INpcJobHandler
             return;
         }
 
-        bool isPlainStandardObject = item.GetType() == typeof(StardewValley.Object)
-            && item.Quality == 0
-            && !string.IsNullOrWhiteSpace(item.QualifiedItemId)
+        bool isPlainStandardObject = FarmTaskHelper.IsSimpleObjectSafeForGiftSync(item)
             && ModEntry.MultiplayerSync != null;
 
         if (isPlainStandardObject)
         {
-            ModEntry.MultiplayerSync!.SendSpouseGift(player.UniqueMultiplayerID, item.QualifiedItemId, item.Stack, ctx.Npc.Name);
+            ModEntry.MultiplayerSync!.SendSpouseGift(player.UniqueMultiplayerID, item.QualifiedItemId, item.Stack, ctx.Npc.Name, item.Quality);
             return;
         }
 
@@ -305,24 +321,29 @@ public sealed class FetchFromChestHandler : INpcJobHandler
         return false;
     }
 
+    private static void RescueRetrievedItems(JobExecutionContext ctx, FetchFromChestState state)
+    {
+        if (state.RetrievedItems == null || state.RetrievedItems.Count == 0)
+            return;
+
+        var owner = ctx.Owner ?? Game1.player;
+        foreach (var item in state.RetrievedItems.ToList())
+        {
+            if (item == null || item.Stack <= 0) continue;
+            if (!TryReturnItemToSourceChest(ctx, state, item) && owner != null)
+            {
+                DeliverItemSafely(ctx, owner, item, null);
+            }
+        }
+        state.RetrievedItems.Clear();
+        state.RetrievedItems = null;
+    }
+
     public void OnAbort(JobExecutionContext ctx)
     {
         if (ctx.Job.TryGetState<FetchFromChestState>(out var state))
         {
-            if (state.RetrievedItems != null && state.RetrievedItems.Count > 0)
-            {
-                var owner = ctx.Owner ?? Game1.player;
-                foreach (var item in state.RetrievedItems.ToList())
-                {
-                    if (item == null || item.Stack <= 0) continue;
-                    if (!TryReturnItemToSourceChest(ctx, state, item) && owner != null)
-                    {
-                        DeliverItemSafely(ctx, owner, item, null);
-                    }
-                }
-                state.RetrievedItems.Clear();
-                state.RetrievedItems = null;
-            }
+            RescueRetrievedItems(ctx, state);
             FarmTaskHelper.ResetTaskStuckState(state, ctx.Npc);
         }
     }

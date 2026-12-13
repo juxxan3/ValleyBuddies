@@ -60,7 +60,7 @@
               "speaker": "A",
               "emote": 8,
               "en": "Do you ever miss living in the city, Sebastian?",
-              "es": "Alguna vez extranas la ciudad, Sebastian?"
+              "es": "Alguna vez extrañas la ciudad, Sebastian?"
             },
             {
               "speaker": "B",
@@ -72,7 +72,7 @@
               "speaker": "A",
               "emote": 32,
               "en": "True. Up by the mountain lake you can actually hear yourself think.",
-              "es": "Cierto. Arriba junto al lago de la montana al menos puedes escuchar tus pensamientos."
+              "es": "Cierto. Arriba junto al lago de la montaña al menos puedes escuchar tus pensamientos."
             }
           ]
         }
@@ -231,6 +231,30 @@
               "es": "En cuanto aprendas a no inclinarte al lado contrario en las curvas."
             }
           ]
+        },
+        {
+          "id": "v59_seb_sam_1",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Dude, I wrote a killer drum intro at midnight! Wanna hear it?",
+              "es": "¡Tío, escribi una intro brutal de batería a medianoche! ¿La oyes?"
+            },
+            {
+              "speaker": "A",
+              "emote": 28,
+              "en": "Was that the noise that made Demetrius check the roof for raccoons?",
+              "es": "¿Ese fue el ruido que hizo a Demetrius revisar el techo por mapaches?"
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Hey, rock and roll waits for nobody. Not even raccoons!",
+              "es": "Oye, el rock no espera a nadie. ¡Ni siquiera a los mapaches!"
+            }
+          ]
         }
       ]
     },
@@ -301,6 +325,30 @@
               "emote": 32,
               "en": "Same here, Penny. Best part of the day is catching up with you.",
               "es": "Igual digo, Penny. Lo mejor del dia es ponernos al dia contigo."
+            }
+          ]
+        },
+        {
+          "id": "v59_penny_maru_1",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Vincent asked me today if robots dream about electric sheep.",
+              "es": "Vincent me pregunto hoy si los robots sueñan con ovejas eléctricas."
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Tell him yes, and mine mostly dreams about stealing my spare batteries.",
+              "es": "Dile que si, y el mío sueña con robarme las pilas de repuesto."
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Good, that will keep him writing essays for at least twenty minutes!",
+              "es": "¡Genial, eso lo tendrá escribiendo redacciones al menos veinte minutos!"
             }
           ]
         }
@@ -426,7 +474,7 @@
               "speaker": "A",
               "emote": 32,
               "en": "Come by my cabin tomorrow, I made enough foraging salad for two.",
-              "es": "Pasa por mi cabaña manana, hice ensalada silvestre de sobra para dos."
+              "es": "Pasa por mi cabaña mañana, hice ensalada silvestre de sobra para dos."
             }
           ]
         },
@@ -451,6 +499,30 @@
               "emote": 20,
               "en": "Wise as always! Wait until I pour you some cider tonight.",
               "es": "Sabia como siempre! Espera a que te sirva una sidra esta noche."
+            }
+          ]
+        },
+        {
+          "id": "v59_leah_elliott_1",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "How is chapter four coming along, Elliott? Still fighting that stubborn sea monster?",
+              "es": "¿Cómo va el capítulo cuatro, Elliott? ¿Sigues peleando con ese monstruo marino?"
+            },
+            {
+              "speaker": "B",
+              "emote": 28,
+              "en": "The monster won three drafts, Leah. I am currently negotiating a truce.",
+              "es": "El monstruo gano tres borradores, Leah. Estoy negociando una tregua."
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Trade you a driftwood sketch for a fresh cup of coffee and a brainstorm!",
+              "es": "¡Te cambio un boceto de madera por café fresco y lluvia de ideas!"
             }
           ]
         }
@@ -546,7 +618,7 @@
               "speaker": "B",
               "emote": 8,
               "en": "Botanically speaking, sweetheart, it is an indisputable berry.",
-              "es": "Botanicamente hablando, carino, es una baya indiscutible."
+              "es": "Botanicamente hablando, cariño, es una baya indiscutible."
             },
             {
               "speaker": "A",
@@ -564,7 +636,7 @@
               "speaker": "B",
               "emote": 32,
               "en": "I logged twenty soil humidity readings along the mountain stream today.",
-              "es": "Hoy registre veinte mediciones de humedad del suelo junto al arroyo de la montana."
+              "es": "Hoy registre veinte mediciones de humedad del suelo junto al arroyo de la montaña."
             },
             {
               "speaker": "A",
@@ -595,6 +667,30 @@
               "emote": 20,
               "en": "Dancing wins every single Friday. Let me grab my coat.",
               "es": "Bailar gana todos los viernes sin duda. Dejame buscar mi abrigo."
+            }
+          ]
+        },
+        {
+          "id": "v59_robin_demetrius_1",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 8,
+              "en": "Technically, Robin, a strawberry is not even a true berry botanically.",
+              "es": "Técnicamente, Robin, la fresa ni siquiera es una baya verdadera en botánica."
+            },
+            {
+              "speaker": "A",
+              "emote": 28,
+              "en": "Demetrius, I love you, but if you bring strawberries instead of wood planks again...",
+              "es": "Demetrius, te amo, pero si vuelves a traer fresas en vez de tablones..."
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Message received. Hardwood only. Zero botanical footnotes.",
+              "es": "Mensaje recibido. Solo madera noble. Cero notas botánicas."
             }
           ]
         }
@@ -747,6 +843,54 @@
               "es": "Especialmente cierto granjero al que ambos cuidamos."
             }
           ]
+        },
+        {
+          "id": "v59_harvey_maru_1",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Doctor Harvey, is that your fourth coffee before noon?",
+              "es": "¿Doctor Harvey, ese es su cuarto café antes del mediodía?"
+            },
+            {
+              "speaker": "A",
+              "emote": 28,
+              "en": "Ahem... purely for steady hands while organizing clinic files, Maru!",
+              "es": "Ejem... ¡puramente para tener pulso firme organizando expedientes, Maru!"
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Sure, Doctor. Just promise not to vibrate off the exam stool.",
+              "es": "Claro, doctor. Solo prometa no salir vibrando del taburete."
+            }
+          ]
+        },
+        {
+          "id": "v60_harvey_maru_1",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 28,
+              "en": "Maru, did the clinic blood pressure monitor just beep in Morse code?",
+              "es": "Maru, ¿el monitor de presión de la clínica acaba de pitar en código Morse?"
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Oops! I upgraded the speaker chip last night... I think it is wishing you a healthy morning.",
+              "es": "¡Ups! Mejoré el chip del altavoz anoche... creo que le desea una mañana saludable."
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Well, as long as it does not start prescribing extra coffee, I approve!",
+              "es": "¡Bueno, mientras no empiece a recetar café extra, lo apruebo!"
+            }
+          ]
         }
       ]
     },
@@ -786,7 +930,7 @@
               "speaker": "B",
               "emote": 32,
               "en": "I could hear your anvil ringing clear across the bridge this morning.",
-              "es": "Se escuchaba tu yunque sonar hasta el otro lado del puente esta manana."
+              "es": "Se escuchaba tu yunque sonar hasta el otro lado del puente esta mañana."
             },
             {
               "speaker": "A",
@@ -891,6 +1035,30 @@
               "es": "Espera al anochecer, Willy; mi cabaña ya huele bastante a puerto."
             }
           ]
+        },
+        {
+          "id": "v59_willy_elliott_1",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Ah, Willy! The salt breeze today smells like epic poetry in motion!",
+              "es": "¡Ah, Willy! ¡La brisa salada hoy huele a poesía épica en movimiento!"
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Pretty sure that is just my bucket of fermented crab bait, lad.",
+              "es": "Casi seguro que solo es mi cubeta de carnada de cangrejo, muchacho."
+            },
+            {
+              "speaker": "B",
+              "emote": 28,
+              "en": "...Ah. Well, rustic maritime realism has its own charm too!",
+              "es": "...Ah. ¡Bueno, el realismo marítimo rústico también tiene su encanto!"
+            }
+          ]
         }
       ]
     },
@@ -918,7 +1086,7 @@
               "speaker": "A",
               "emote": 20,
               "en": "When you sleep beneath the sky, the valley teaches you its voice.",
-              "es": "Cuando duermes bajo el cielo, el valle te ensena a escuchar su voz."
+              "es": "Cuando duermes bajo el cielo, el valle te enseña a escuchar su voz."
             }
           ]
         },
@@ -936,7 +1104,7 @@
               "speaker": "A",
               "emote": 20,
               "en": "On crisp mornings, yes. I leave polished river stones in return.",
-              "es": "En las mananas frescas, si. Yo les dejo piedras de rio pulidas a cambio."
+              "es": "En las mañanas frescas, si. Yo les dejo piedras de rio pulidas a cambio."
             },
             {
               "speaker": "B",
@@ -960,7 +1128,7 @@
               "speaker": "B",
               "emote": 20,
               "en": "Our quiet little town has grown kinder. Even magic notices.",
-              "es": "Nuestro pequeno pueblo se ha vuelto mas amable. Hasta la magia lo nota."
+              "es": "Nuestro pequeño pueblo se ha vuelto mas amable. Hasta la magia lo nota."
             }
           ]
         }
@@ -1107,6 +1275,36 @@
               "es": "Daremos por pagado tu turno lavando platos el martes, Pam. Disfruta la tarde."
             }
           ]
+        },
+        {
+          "id": "v64_pair_pam_gus_storm",
+          "childSafe": false,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 28,
+              "en": "Whew, thunder like that rattles every bolt on the Calico bus!",
+              "es": "¡Uf, truenos así sacuden hasta el último tornillo del autobús a Calico!"
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Come on in out of the squall, Pam! Fresh ginger ale and hot stew on the stove.",
+              "es": "¡Pasa a resguardarte del aguacero, Pam! Hay refresco de jengibre y estofado caliente."
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "You are a lifesaver, Gus. Best tavern keeper this side of the Gem Sea.",
+              "es": "Me salvas la vida, Gus. El mejor tabernero de este lado del Mar de las Gemas."
+            }
+          ],
+          "locations": [
+            "Saloon"
+          ],
+          "weather": [
+            "storm"
+          ]
         }
       ]
     },
@@ -1245,6 +1443,39 @@
               "es": "Suena precioso, Lewis. Guardanos la mesa cerca de la chimenea."
             }
           ]
+        },
+        {
+          "id": "v64_pair_lewis_marnie_saloon",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Evening, Marnie. Everything running smoothly out at the ranch this week?",
+              "es": "Buenas noches, Marnie. ¿Todo marcha bien en el rancho esta semana?"
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Busy as ever, Lewis! Two new calves and plenty of fresh milk for town.",
+              "es": "¡Ocupada como siempre, Lewis! Dos terneros nuevos y mucha leche fresca para el pueblo."
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Splendid! Save me a dance if Gus plays that classic waltz later.",
+              "es": "¡Espléndido! Guárdame un baile si Gus pone aquel vals clásico más tarde."
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Hehe, you know I always do, Lewis.",
+              "es": "Jeje, sabes que siempre lo hago, Lewis."
+            }
+          ],
+          "locations": [
+            "Saloon"
+          ]
         }
       ]
     },
@@ -1266,7 +1497,7 @@
               "speaker": "B",
               "emote": 20,
               "en": "Good! Now maybe you can step outside before sunset for once, dear.",
-              "es": "Bien! Ahora quiza puedas salir a tomar aire antes del anochecer por una vez, carino."
+              "es": "Bien! Ahora quiza puedas salir a tomar aire antes del anochecer por una vez, cariño."
             },
             {
               "speaker": "A",
@@ -1587,6 +1818,36 @@
               "es": "Le meti espinaca extra en su tortilla antes de que pudiera parpadear."
             }
           ]
+        },
+        {
+          "id": "v64_pair_george_evelyn_spring",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Look at those tulips opening along the garden path, George!",
+              "es": "¡Mira cómo se abren los tulipanes junto al sendero del jardín, George!"
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "You planted half this town, Evie. Nobody else gets colors that bright.",
+              "es": "Tú plantaste medio pueblo, Evie. Nadie más logra colores tan vivos."
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Oh, stop it! Come sit in the sun with me for a few minutes.",
+              "es": "¡Ay, ya basta! Ven a sentarte al sol conmigo unos minutos."
+            }
+          ],
+          "locations": [
+            "Town"
+          ],
+          "seasons": [
+            "spring"
+          ]
         }
       ]
     },
@@ -1626,7 +1887,7 @@
               "speaker": "A",
               "emote": 8,
               "en": "Did you finish Miss Penny's spelling sheet already?",
-              "es": "Ya terminaste la hoja de ortografia de la senorita Penny?"
+              "es": "Ya terminaste la hoja de ortografia de la señorita Penny?"
             },
             {
               "speaker": "B",
@@ -1680,7 +1941,7 @@
               "speaker": "B",
               "emote": 32,
               "en": "Thank you, Miss Penny! Marnie bought me a purple ribbon bookmark!",
-              "es": "Gracias, senorita Penny! Marnie me compro un marcapaginas de lazo morado!"
+              "es": "Gracias, señorita Penny! Marnie me compro un marcapaginas de lazo morado!"
             },
             {
               "speaker": "A",
@@ -1716,7 +1977,7 @@
               "speaker": "A",
               "emote": 32,
               "en": "Ready for tomorrow's plant sketch lesson outdoors?",
-              "es": "Lista para la clase de dibujo de plantas al aire libre manana?"
+              "es": "Lista para la clase de dibujo de plantas al aire libre mañana?"
             },
             {
               "speaker": "B",
@@ -1740,7 +2001,7 @@
               "speaker": "B",
               "emote": 16,
               "en": "Miss Penny, if I dig straight down with my spoon, do I reach bugs or lava?",
-              "es": "Senorita Penny, si cavo recto con una cuchara, llego a bichos o a lava?"
+              "es": "Señorita Penny, si cavo recto con una cuchara, llego a bichos o a lava?"
             },
             {
               "speaker": "A",
@@ -1770,7 +2031,7 @@
               "speaker": "B",
               "emote": 32,
               "en": "Yes ma'am! Snail mud is strictly outside business today.",
-              "es": "Si senora! El lodo de caracoles se queda afuera hoy."
+              "es": "Si señora! El lodo de caracoles se queda afuera hoy."
             }
           ]
         },
@@ -1812,7 +2073,7 @@
               "speaker": "B",
               "emote": 20,
               "en": "Taking things one quiet day at a time suits us well, sweetheart.",
-              "es": "Tomar las cosas un dia tranquilo a la vez nos sienta bien, carino."
+              "es": "Tomar las cosas un dia tranquilo a la vez nos sienta bien, cariño."
             },
             {
               "speaker": "A",
@@ -1836,7 +2097,7 @@
               "speaker": "A",
               "emote": 32,
               "en": "Definitely—he outgrew last autumn's pair by two inches already.",
-              "es": "Sin duda; ya supero el par del otono pasado por varios centimetros."
+              "es": "Sin duda; ya supero el par del otoño pasado por varios centimetros."
             }
           ]
         },
@@ -1914,7 +2175,7 @@
               "speaker": "A",
               "emote": 8,
               "en": "Up for fishing by the pond together tomorrow morning?",
-              "es": "Te animas a pescar juntos en el estanque manana temprano?"
+              "es": "Te animas a pescar juntos en el estanque mañana temprano?"
             },
             {
               "speaker": "B",
@@ -1944,7 +2205,7 @@
               "speaker": "B",
               "emote": 20,
               "en": "And you taught our mountain squirrels to greet the morning gently!",
-              "es": "Y tu ensenaste a nuestras ardillas de la montana a saludar con calma el alba!"
+              "es": "Y tu ensenaste a nuestras ardillas de la montaña a saludar con calma el alba!"
             },
             {
               "speaker": "A",
@@ -1989,6 +2250,40 @@
               "es": "La naturaleza abriga a cada ave con plumon tibio, igual que tu casita del arbol."
             }
           ]
+        },
+        {
+          "id": "v64_pair_linus_leo_mountain",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 56,
+              "en": "Linus! I heard an owl up near the pines even before dusk!",
+              "es": "¡Linus! ¡Escuché un búho cerca de los pinos incluso antes del atardecer!"
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "That means the forest trusts your footsteps, Leo. You walk gently.",
+              "es": "Eso significa que el bosque confía en tus pasos, Leo. Caminas con suavidad."
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "The parrots taught me to listen first and speak second.",
+              "es": "Los loros me enseñaron a escuchar primero y hablar después."
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Wise teachers indeed. Come, let us gather wild berries by the ridge.",
+              "es": "Maestros muy sabios en verdad. Ven, recojamos bayas silvestres en la loma."
+            }
+          ],
+          "locations": [
+            "Mountain",
+            "Forest"
+          ]
         }
       ]
     },
@@ -2004,7 +2299,7 @@
               "speaker": "A",
               "emote": 8,
               "en": "Miss Penny, why do valley books have so many tiny squiggles?",
-              "es": "Senorita Penny, por que los libros del valle tienen tantos garabatos pequeños?"
+              "es": "Señorita Penny, por que los libros del valle tienen tantos garabatos pequeños?"
             },
             {
               "speaker": "B",
@@ -2119,6 +2414,36 @@
               "emote": 32,
               "en": "Aye! Warm lanterns and zero sunburn.",
               "es": "Eso si! Faroles calidos y cero insolacion."
+            }
+          ]
+        },
+        {
+          "id": "v59_krobus_dwarf_1",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 8,
+              "en": "You still hiding down there eating Void Mayonnaise straight from the jar?",
+              "es": "¿Sigues escondido abajo comiendo mayonesa sombria directo del frasco?"
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Only on Thursdays. You still borrowing shiny trinkets from sleepy farmers?",
+              "es": "Solo los jueves. ¿Tú sigues tomando cosas brillantes de granjeros dormidos?"
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Strictly salvage operations! ...Anyway, truce till sunset?",
+              "es": "¡Operaciones de rescate! ...¿En fin, tregua hasta el atardecer?"
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Truce. Even shadows and dwarves can share a nice afternoon.",
+              "es": "Tregua. Hasta sombras y enanos pueden compartir una buena tarde."
             }
           ]
         }
@@ -2334,7 +2659,7 @@
               "speaker": "A",
               "emote": 32,
               "en": "Any big river trout jumping up near the mountain lake today?",
-              "es": "Salta alguna trucha grande hoy por el lago de la montana?"
+              "es": "Salta alguna trucha grande hoy por el lago de la montaña?"
             },
             {
               "speaker": "B",
@@ -2376,13 +2701,37 @@
               "speaker": "A",
               "emote": 20,
               "en": "Sea breeze or mountain air—both cure a weary head faster than medicine.",
-              "es": "Brisa de mar o aire de montana—los dos despejan la mente mejor que cualquier jarabe."
+              "es": "Brisa de mar o aire de montaña—los dos despejan la mente mejor que cualquier jarabe."
             },
             {
               "speaker": "B",
               "emote": 32,
               "en": "Truth well spoken, my old friend.",
               "es": "Gran verdad dicha con tino, viejo amigo."
+            }
+          ]
+        },
+        {
+          "id": "v60_willy_linus_1",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Caught a fat mountain trout at dawn, Linus. Fancy splitting it over your campfire?",
+              "es": "Pesqué una trucha gorda al alba, Linus. ¿Te animas a compartirla en tu fogata?"
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "You are a true friend, Willy. I gathered wild leeks and herbs that pair wonderfully.",
+              "es": "Eres un verdadero amigo, Willy. Junté puerros y hierbas silvestres que van de maravilla."
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Now that is a feast no fancy city restaurant can touch!",
+              "es": "¡Eso sí es un banquete que ningún restaurante fino de la ciudad iguala!"
             }
           ]
         }
@@ -2430,7 +2779,7 @@
               "speaker": "A",
               "emote": 32,
               "en": "Every morning, Grandpa. Listening to an old pro pays off.",
-              "es": "Cada manana, abuelo. Escuchar a un veterano siempre rinde frutos."
+              "es": "Cada mañana, abuelo. Escuchar a un veterano siempre rinde frutos."
             }
           ]
         },
@@ -2451,6 +2800,42 @@
               "es": "Solo deja la mantequilla sin grumos a cargo de tu abuela, muchacho."
             }
           ]
+        },
+        {
+          "id": "v64_pair_george_alex_winter",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Snow is piling up fast, Grandpa. Want me to shovel the porch steps after my run?",
+              "es": "La nieve se acumula rápido, abuelo. ¿Quieres que palee los escalones tras mi carrera?"
+            },
+            {
+              "speaker": "B",
+              "emote": 8,
+              "en": "Hmph... make sure you wear a real coat first, kid. Tough guys still catch colds.",
+              "es": "Hmph... ponte primero un abrigo de verdad, muchacho. Los duros también se resfrían."
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Yes sir! Then hot soup and Sunday highlights together?",
+              "es": "¡Sí señor! ¿Y luego sopa caliente y repeticiones del domingo juntos?"
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Now you are speaking sense, Alex.",
+              "es": "Ahora sí estás hablando con sentido, Alex."
+            }
+          ],
+          "seasons": [
+            "winter"
+          ],
+          "weather": [
+            "snow"
+          ]
         }
       ]
     },
@@ -2466,7 +2851,7 @@
               "speaker": "B",
               "emote": 20,
               "en": "Have you been drinking enough water between drills, sweetie?",
-              "es": "Has estado tomando suficiente agua entre entrenamientos, carino?"
+              "es": "Has estado tomando suficiente agua entre entrenamientos, cariño?"
             },
             {
               "speaker": "A",
@@ -2508,13 +2893,13 @@
               "speaker": "B",
               "emote": 20,
               "en": "Dusty wagged his tail the entire morning waiting for you.",
-              "es": "Dusty estuvo moviendo la cola toda la manana esperandote."
+              "es": "Dusty estuvo moviendo la cola toda la mañana esperandote."
             },
             {
               "speaker": "A",
               "emote": 20,
               "en": "Best training partner in the whole valley right there.",
-              "es": "Ahi tengo al mejor companero de entrenamiento de todo el valle."
+              "es": "Ahi tengo al mejor compañero de entrenamiento de todo el valle."
             }
           ]
         }
@@ -2583,6 +2968,30 @@
               "es": "Siempre, mi luminosa hermana del desierto."
             }
           ]
+        },
+        {
+          "id": "v60_emily_sandy_1",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Emily, darling! Every time I visit, your hair looks even brighter than my desert flowers!",
+              "es": "¡Emily, cariño! ¡Cada vez que vengo, tu cabello brilla más que mis flores del desierto!"
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "That is pure valley sunshine and good vibes, Sandy! Did you bring any wild silk prints?",
+              "es": "¡Es puro sol del valle y buena vibra, Sandy! ¿Trajiste telas estampadas atrevidas?"
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Three rolls tucked in my bag! Wait till you see the sunset magenta!",
+              "es": "¡Tres rollos en mi bolso! ¡Espera a ver el magenta atardecer!"
+            }
+          ]
         }
       ]
     },
@@ -2610,7 +3019,7 @@
               "speaker": "A",
               "emote": 20,
               "en": "Stop by anytime you need scraps for miniature sculptures.",
-              "es": "Pasa cuando quieras si necesitas retales para esculturas pequenas."
+              "es": "Pasa cuando quieras si necesitas retales para esculturas pequeñas."
             }
           ]
         },
@@ -2712,13 +3121,13 @@
               "speaker": "A",
               "emote": 20,
               "en": "That wooden owl you carved for the school table made the kids gasp, Leah!",
-              "es": "Ese buho de madera que tallaste para la mesa de lectura dejo boquiabiertos a los ninos, Leah!"
+              "es": "Ese buho de madera que tallaste para la mesa de lectura dejo boquiabiertos a los niños, Leah!"
             },
             {
               "speaker": "B",
               "emote": 20,
               "en": "So glad they liked it! Nothing inspires better than curious little readers.",
-              "es": "Me alegra mucho que les gustara! Nada inspira mas que pequenos lectores curiosos."
+              "es": "Me alegra mucho que les gustara! Nada inspira mas que pequeños lectores curiosos."
             },
             {
               "speaker": "A",
@@ -2743,6 +3152,30 @@
               "emote": 32,
               "en": "I will bring herbal tea while you set up the easel by the waterfall!",
               "es": "Yo llevo te de hierbas mientras colocas el caballete junto a la cascada!"
+            }
+          ]
+        },
+        {
+          "id": "v60_penny_leah_1",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Leah, Jas tried carving a tiny wooden horse after watching you by the river!",
+              "es": "Leah, ¡Jas intentó tallar un caballito de madera después de verte junto al río!"
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Really? That makes my whole week! Next time I will save her some soft balsa scraps.",
+              "es": "¿En serio? ¡Eso me alegra toda la semana! La próxima le guardo trozos suaves de madera."
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "She will be thrilled! Just maybe let us keep the sharp chisels on the high shelf.",
+              "es": "¡Le va a encantar! Solo dejemos los cinceles afilados en el estante alto."
             }
           ]
         }
@@ -2910,7 +3343,7 @@
               "speaker": "B",
               "emote": 32,
               "en": "Well... much obliged, Miss Penny. Do not tell Evelyn I smiled.",
-              "es": "Bueno... muy agradecido, senorita Penny. No le digas a Evelyn que sonrei."
+              "es": "Bueno... muy agradecido, señorita Penny. No le digas a Evelyn que sonrei."
             }
           ]
         },
@@ -2922,7 +3355,7 @@
               "speaker": "A",
               "emote": 32,
               "en": "The children wanted to ask how Pelican Town looked fifty winters ago.",
-              "es": "Los ninos querian preguntarte como lucia Pueblo Pelicano hace cincuenta inviernos."
+              "es": "Los niños querian preguntarte como lucia Pueblo Pelicano hace cincuenta inviernos."
             },
             {
               "speaker": "B",
@@ -2946,7 +3379,7 @@
               "speaker": "B",
               "emote": 20,
               "en": "Hey, kiddo. Already swept the trailer steps clean before leaving this morning.",
-              "es": "Hola, chica. Ya barri los escalones de la caravana antes de salir esta manana."
+              "es": "Hola, chica. Ya barri los escalones de la caravana antes de salir esta mañana."
             },
             {
               "speaker": "A",
@@ -2976,7 +3409,31 @@
               "speaker": "B",
               "emote": 32,
               "en": "Yes ma'am! Even grabbed two crispy hashbrowns from Gus.",
-              "es": "Si senora! Hasta agarre dos tortitas crujientes donde Gus."
+              "es": "Si señora! Hasta agarre dos tortitas crujientes donde Gus."
+            }
+          ]
+        },
+        {
+          "id": "v59_penny_pam_1",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Bus ran like a charm today, kid. Did not even rattle past the tunnel!",
+              "es": "El autobús corrio de lujo hoy, hija. ¡Ni siquiera temblo en el túnel!"
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "That is wonderful, Mom. I left warm soup on the stove if you are hungry.",
+              "es": "Qué alegría, mamá. Deje sopa caliente en la estufa por si tienes hambre."
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "See? Best daughter in the whole valley. Do not tell Gus I said your soup beats his.",
+              "es": "¿Ves? La mejor hija del valle. No le digas a Gus que tu sopa le gana."
             }
           ]
         }
@@ -3060,7 +3517,7 @@
               "speaker": "A",
               "emote": 32,
               "en": "Did those illustrated anatomy charts arrive intact for town checkups?",
-              "es": "Llegaron bien esas laminas ilustradas para las revisiones de los ninos?"
+              "es": "Llegaron bien esas laminas ilustradas para las revisiones de los niños?"
             },
             {
               "speaker": "B",
@@ -3132,7 +3589,7 @@
               "speaker": "B",
               "emote": 32,
               "en": "Picked crisp snow yams and tea leaves if you want calm afternoon company.",
-              "es": "Recogi boniatos blancos y hojas de te por si te apetece compania tranquila esta tarde."
+              "es": "Recogi boniatos blancos y hojas de te por si te apetece compañía tranquila esta tarde."
             },
             {
               "speaker": "A",
@@ -3207,6 +3664,35 @@
               "es": "La mejor hora de todo el valle—y ni siquiera necesite focos de estudio!"
             }
           ]
+        },
+        {
+          "id": "v64_pair_haley_leah_light",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 8,
+              "en": "Leah, how do you get those soft shadows in your paintings?",
+              "es": "Leah, ¿cómo logras esas sombras tan suaves en tus pinturas?"
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Look at the sky color first, Haley - shadows always borrow a tint from above.",
+              "es": "Mira primero el color del cielo, Haley; las sombras siempre toman un matiz de arriba."
+            },
+            {
+              "speaker": "A",
+              "emote": 56,
+              "en": "Whoa, that actually explains why sunset photos look so warm! Thanks!",
+              "es": "¡Guau, eso explica por qué las fotos al atardecer se ven tan cálidas! ¡Gracias!"
+            }
+          ],
+          "locations": [
+            "Forest",
+            "Town",
+            "Beach"
+          ]
         }
       ]
     },
@@ -3255,6 +3741,67 @@
               "es": "Palabra de honor—funda impecable cuando este cerca de ti."
             }
           ]
+        },
+        {
+          "id": "v59_haley_abigail_1",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 28,
+              "en": "How do you walk through caves all day and still not get mud on your bangs?",
+              "es": "¿Cómo caminas por cuevas todo el día sin mancharte el flequillo de lodo?"
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Pure sword-girl balance. How do you wear white shoes on a dirt road?",
+              "es": "Puro equilibrio de espadachina. ¿Cómo usas zapatos blancos en camino de tierra?"
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Dangerously, Abigail. And with a really good brush in my purse.",
+              "es": "Con mucho riesgo, Abigail. Y con un cepillo buenisimo en el bolso."
+            }
+          ]
+        },
+        {
+          "id": "v64_pair_abi_haley_rain",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Come on, Haley, admit that rainy days make the town square look awesome!",
+              "es": "¡Vamos, Haley, admite que los días de lluvia hacen que la plaza se vea genial!"
+            },
+            {
+              "speaker": "A",
+              "emote": 28,
+              "en": "Only if I am safely under an umbrella so my hair stays intact!",
+              "es": "¡Solo si estoy bien cubierta bajo un paraguas para que mi cabello siga intacto!"
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Haha, fair! Actually, misty light is great for your photography too, right?",
+              "es": "¡Jaja, justo! Además la luz con neblina también queda increíble en tus fotos, ¿no?"
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Okay... maybe reflections in puddles do make pretty cool shots.",
+              "es": "Bueno... tal vez los reflejos en los charcos sí salen muy bien en foto."
+            }
+          ],
+          "locations": [
+            "Town"
+          ],
+          "weather": [
+            "rain",
+            "storm"
+          ]
         }
       ]
     },
@@ -3276,7 +3823,7 @@
               "speaker": "B",
               "emote": 32,
               "en": "Elbow grease every Sunday morning, actually. Keeps rust off the spokes.",
-              "es": "Puro codo todos los domingos por la manana. Asi no se oxidan los radios."
+              "es": "Puro codo todos los domingos por la mañana. Asi no se oxidan los radios."
             },
             {
               "speaker": "A",
@@ -3302,6 +3849,34 @@
               "en": "True. Quiet corners by the fountain win every time.",
               "es": "Cierto. Los rincones tranquilos junto a la fuente ganan siempre."
             }
+          ]
+        },
+        {
+          "id": "v64_pair_haley_seb_rain",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Surprised to see you out in this drizzle, Haley.",
+              "es": "Sorprende verte afuera con esta llovizna, Haley."
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "I have a cute umbrella and waterproof boots, thank you very much!",
+              "es": "¡Tengo un paraguas lindo y botas impermeables, muchas gracias!"
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Fair enough. Rainy reflections on the cobblestones actually suit your camera.",
+              "es": "Justo. Los reflejos de la lluvia en los adoquines en realidad le van bien a tu cámara."
+            }
+          ],
+          "weather": [
+            "rain",
+            "storm"
           ]
         }
       ]
@@ -3351,6 +3926,34 @@
               "es": "Oye! El agua salada del mar fija los pinchos mejor que el gel de todas formas!"
             }
           ]
+        },
+        {
+          "id": "v64_pair_haley_sam_music",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 56,
+              "en": "Hey Haley, if our band ever prints an album cover, would you shoot it?",
+              "es": "Oye Haley, si nuestra banda imprime alguna vez una portada de álbum, ¿tomarías la foto?"
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Ooh, actually yes! As long as I get full creative control over your outfits.",
+              "es": "¡Uy, la verdad sí! Siempre y cuando tenga control total sobre sus atuendos."
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Haha, deal! Just do not make Sebastian wear neon yellow.",
+              "es": "¡Jaja, trato hecho! Solo no hagas que Sebastian use amarillo neón."
+            }
+          ],
+          "locations": [
+            "Town",
+            "Beach"
+          ]
         }
       ]
     },
@@ -3393,6 +3996,38 @@
               "es": "Capullos silvestres de jazmin secados en cedro—te regalare un frasco!"
             }
           ]
+        },
+        {
+          "id": "v64_pair_haley_caroline_sunflowers",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Mrs. Caroline, do you have any extra sunflower seeds tucked behind the counter?",
+              "es": "Señora Caroline, ¿tiene semillas extra de girasol guardadas detrás del mostrador?"
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Always for you, Haley! Planting a sunny border by the porch again?",
+              "es": "¡Siempre para ti, Haley! ¿Vas a plantar otra hilera soleada junto al porche?"
+            },
+            {
+              "speaker": "A",
+              "emote": 56,
+              "en": "Yes! Golden petals make the best backdrop for summer portraits.",
+              "es": "¡Sí! Los pétalos dorados hacen el mejor fondo para retratos de verano."
+            }
+          ],
+          "locations": [
+            "SeedShop",
+            "Town"
+          ],
+          "seasons": [
+            "summer",
+            "fall"
+          ]
         }
       ]
     },
@@ -3414,7 +4049,7 @@
               "speaker": "A",
               "emote": 20,
               "en": "Aww, Miss Evelyn! Wait—can I take a portrait of you tending your tulips tomorrow?",
-              "es": "Ay, dona Evelyn! Puedo sacarte un retrato cuidando tus tulipanes manana?"
+              "es": "Ay, dona Evelyn! Puedo sacarte un retrato cuidando tus tulipanes mañana?"
             },
             {
               "speaker": "B",
@@ -3440,6 +4075,33 @@
               "en": "Good style never rushes, sweetheart.",
               "es": "El buen estilo nunca tiene prisa, cielo."
             }
+          ]
+        },
+        {
+          "id": "v64_pair_haley_evelyn_flowers",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Miss Evelyn, your rosebushes look straight out of a magazine this morning!",
+              "es": "¡Señorita Evelyn, sus rosales parecen sacados de una revista esta mañana!"
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Why thank you, sweetheart! A little patience and morning sun works wonders.",
+              "es": "¡Muchas gracias, cariño! Un poco de paciencia y sol de mañana hacen maravillas."
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Mind if I snap a photo of them? I will print a copy for your kitchen!",
+              "es": "¿Me deja tomarles una foto? ¡Imprimiré una copia para su cocina!"
+            }
+          ],
+          "locations": [
+            "Town"
           ]
         }
       ]
@@ -3489,6 +4151,34 @@
               "es": "Doble costura de lino—a prueba de minerales garantizado!"
             }
           ]
+        },
+        {
+          "id": "v64_pair_abi_emily_gems",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Emily, do you ever feel like amethyst has the best vibe of all minerals?",
+              "es": "Emily, ¿alguna vez sientes que la amatista tiene la mejor vibra de todos los minerales?"
+            },
+            {
+              "speaker": "B",
+              "emote": 56,
+              "en": "Oh, absolutely! Deep violet sparks intuition and boldness - just like you!",
+              "es": "¡Oh, por supuesto! El violeta profundo despierta intuición y audacia, ¡igual que tú!"
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Awesome! Plus it looks amazing next to my sword on the shelf.",
+              "es": "¡Genial! Además se ve increíble junto a mi espada en la repisa."
+            }
+          ],
+          "locations": [
+            "Town",
+            "Saloon"
+          ]
         }
       ]
     },
@@ -3537,6 +4227,34 @@
               "es": "En ello—le pongo pilas recargables antes de cenar."
             }
           ]
+        },
+        {
+          "id": "v64_pair_abi_maru_arcade",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 8,
+              "en": "Wait, Abigail - how do you keep beating my high score on Junimo Kart?",
+              "es": "Espera, Abigail, ¿cómo sigues rompiendo mi récord en Junimo Kart?"
+            },
+            {
+              "speaker": "A",
+              "emote": 56,
+              "en": "Pure chaos instincts! You calculate jump arcs, I just feel the rhythm!",
+              "es": "¡Puro instinto caótico! Tú calculas parábolas y yo solo siento el ritmo."
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Haha, alright, I need to recalibrate my reflexes and try again tonight.",
+              "es": "Jaja, de acuerdo, tendré que recalibrar mis reflejos e intentarlo de nuevo esta noche."
+            }
+          ],
+          "locations": [
+            "Saloon",
+            "Town"
+          ]
         }
       ]
     },
@@ -3552,7 +4270,7 @@
               "speaker": "A",
               "emote": 8,
               "en": "Ever feel strange tingling electricity walking past the tower stones, Rasmodius?",
-              "es": "Alguna vez sientes una chispa extrana al pasar junto a las piedras de la torre?"
+              "es": "Alguna vez sientes una chispa extraña al pasar junto a las piedras de la torre?"
             },
             {
               "speaker": "B",
@@ -3564,7 +4282,7 @@
               "speaker": "A",
               "emote": 20,
               "en": "Whoa... knew those weird forest dreams meant something!",
-              "es": "Guau... sabia que esos suenos raros del bosque significaban algo!"
+              "es": "Guau... sabia que esos sueños raros del bosque significaban algo!"
             }
           ]
         },
@@ -3584,6 +4302,40 @@
               "en": "Always tucked in my pocket!",
               "es": "Siempre guardada en el bolsillo!"
             }
+          ]
+        },
+        {
+          "id": "v64_pair_abi_wizard_arcane",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 8,
+              "en": "Rasmodius, why do the forest shadows always seem to shimmer right before dusk?",
+              "es": "Rasmodius, ¿por qué las sombras del bosque siempre parecen brillar justo antes del ocaso?"
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "The veil between mundane sight and elemental resonance thins at twilight, young one.",
+              "es": "El velo entre la vista común y la resonancia elemental se adelgaza al crepúsculo, joven."
+            },
+            {
+              "speaker": "A",
+              "emote": 56,
+              "en": "Whoa... I knew there was something hidden out there!",
+              "es": "¡Guau... sabía que había algo oculto allá afuera!"
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Keep your curiosity sharp, Abigail. The valley remembers those who truly look.",
+              "es": "Mantén viva tu curiosidad, Abigail. El valle recuerda a quienes miran de verdad."
+            }
+          ],
+          "locations": [
+            "Forest",
+            "Town"
           ]
         }
       ]
@@ -3626,6 +4378,40 @@
               "en": "Saved two sharp black fragments right by my desk for you!",
               "es": "Te guarde dos fragmentos negros bien pulidos en mi escritorio!"
             }
+          ]
+        },
+        {
+          "id": "v64_pair_abi_leah_forest",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Ever spot anything weird deep in Cindersap Forest, Leah?",
+              "es": "¿Alguna vez has visto algo raro en lo profundo del Bosque Tizón, Leah?"
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Mostly mossy logs, wild mushrooms, and the occasional glowing firefly swarm.",
+              "es": "Sobre todo troncos con musgo, hongos silvestres y alguna nube de luciérnagas."
+            },
+            {
+              "speaker": "A",
+              "emote": 56,
+              "en": "Still sounds magical to me! Mind if I sketch a map past the river sometime?",
+              "es": "¡Aun así me suena mágico! ¿Te importa si dibujo un mapa al otro lado del río algún día?"
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Not at all - just watch out for slippery roots after rain!",
+              "es": "Para nada, ¡solo ten cuidado con las raíces resbalosas después de llover!"
+            }
+          ],
+          "locations": [
+            "Forest",
+            "Town"
           ]
         }
       ]
@@ -3696,7 +4482,7 @@
               "speaker": "B",
               "emote": 20,
               "en": "Good! Keep enjoying that mountain breeze before going back to code.",
-              "es": "Bien! Sigue disfrutando esta brisa de montana antes de volver al codigo."
+              "es": "Bien! Sigue disfrutando esta brisa de montaña antes de volver al codigo."
             }
           ]
         },
@@ -3715,6 +4501,30 @@
               "emote": 32,
               "en": "I will bolt steel brackets in clean tonight before supper!",
               "es": "Te atornillo soportes de acero hoy mismo antes de cenar!"
+            }
+          ]
+        },
+        {
+          "id": "v60_seb_robin_1",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Sebby, come upstairs for five minutes! The sun actually came out today.",
+              "es": "¡Sebby, sube cinco minutos! Hoy de verdad salió el sol."
+            },
+            {
+              "speaker": "A",
+              "emote": 28,
+              "en": "Mom, I saw sunlight through the basement window. That counts for my weekly quota.",
+              "es": "Mamá, ya vi luz solar por la ventanita del sótano. Eso cubre mi cuota semanal."
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Fine, I will leave warm pumpkin soup by the stairs, my little cave bat.",
+              "es": "Está bien, te dejo sopa de calabaza caliente en las escaleras, mi pequeño murciélago."
             }
           ]
         }
@@ -3798,7 +4608,7 @@
               "speaker": "B",
               "emote": 32,
               "en": "Only beneath full autumn moons. Watch closely without startling them.",
-              "es": "Solo bajo luna llena de otono. Observa con calma sin asustarlas."
+              "es": "Solo bajo luna llena de otoño. Observa con calma sin asustarlas."
             }
           ]
         }
@@ -3816,7 +4626,7 @@
               "speaker": "B",
               "emote": 32,
               "en": "Glad to see you walking out in fresh morning sunlight today, Shane.",
-              "es": "Que alegria verte caminando bajo el sol fresco de la manana hoy, Shane."
+              "es": "Que alegria verte caminando bajo el sol fresco de la mañana hoy, Shane."
             },
             {
               "speaker": "A",
@@ -3894,7 +4704,31 @@
               "speaker": "B",
               "emote": 20,
               "en": "Anytime, Shane. Warm space stays open for friends whenever.",
-              "es": "Cuando quieras, Shane. La buena compania no necesita palabras de sobra."
+              "es": "Cuando quieras, Shane. La buena compañía no necesita palabras de sobra."
+            }
+          ]
+        },
+        {
+          "id": "v59_shane_emily_1",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Sparkling water with lime tonight, Shane? Your aura looks super bright!",
+              "es": "¿Agua mineral con limón hoy, Shane? ¡Tu aura brilla muchísimo!"
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Yeah, sticking to bubbles. And thanks... I think.",
+              "es": "Si, hoy toca burbujas. Y gracias... creo."
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Next week I am sewing Charlie a tiny lime-green bandana!",
+              "es": "¡La otra semana le coso a Charlie un pañuelo verde limón!"
             }
           ]
         }
@@ -3954,7 +4788,7 @@
               "speaker": "A",
               "emote": 32,
               "en": "Hey Gus—need fresh golden eggs straight from Marnie's coop tomorrow?",
-              "es": "Oye Gus—necesitas huevos frescos recien puestos del gallinero manana?"
+              "es": "Oye Gus—necesitas huevos frescos recien puestos del gallinero mañana?"
             },
             {
               "speaker": "B",
@@ -4029,6 +4863,30 @@
               "es": "Te forjo dos cerrojos gruesos gratis para la puerta de Charlie."
             }
           ]
+        },
+        {
+          "id": "v60_shane_clint_1",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 28,
+              "en": "Shane, do you ever feel like every smooth line you rehearse vanishes the second you say hi?",
+              "es": "Shane, ¿alguna vez sientes que toda frase ensayada desaparece justo al decir hola?"
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Clint, my entire social strategy is staring at my shoes and talking about chickens.",
+              "es": "Clint, toda mi estrategia social es mirar mis zapatos y hablar de gallinas."
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Huh... maybe I should try talking about copper ingots instead.",
+              "es": "Mmm... tal vez debería probar hablar de lingotes de cobre entonces."
+            }
+          ]
         }
       ]
     },
@@ -4077,6 +4935,33 @@
               "es": "Almas gemelas del valle!"
             }
           ]
+        },
+        {
+          "id": "v64_pair_emily_leah_fall",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Autumn leaves crunching underfoot always inspire my best wood carvings.",
+              "es": "Las hojas de otoño crujiendo bajo los pies siempre inspiran mis mejores tallas."
+            },
+            {
+              "speaker": "A",
+              "emote": 56,
+              "en": "Same for sewing! Crimson, amber, and plum fabrics just glow in October light!",
+              "es": "¡Igual para coser! ¡Las telas carmesí, ámbar y ciruela brillan con la luz de otoño!"
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Let us grab cider at the Saloon later and trade sketchbook ideas!",
+              "es": "¡Tomemos sidra en el Salón más tarde e intercambiemos ideas de bocetos!"
+            }
+          ],
+          "seasons": [
+            "fall"
+          ]
         }
       ]
     },
@@ -4118,6 +5003,34 @@
               "en": "Count me in front row, Emily!",
               "es": "Cuentame en primera fila, Emily!"
             }
+          ]
+        },
+        {
+          "id": "v64_pair_emily_caroline_dyes",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Emily, those marigold petals from my garden made the warmest yellow dye!",
+              "es": "¡Emily, esos pétalos de caléndula de mi jardín dieron el tinte amarillo más cálido!"
+            },
+            {
+              "speaker": "A",
+              "emote": 56,
+              "en": "Ooh, natural dyes always hold the sun's memory right inside the thread!",
+              "es": "¡Uy, los tintes naturales siempre guardan el recuerdo del sol dentro del hilo!"
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Next harvest I will save you lavender and sweet peas too.",
+              "es": "En la próxima cosecha te guardaré también lavanda y guisantes de olor."
+            }
+          ],
+          "locations": [
+            "SeedShop",
+            "Town"
           ]
         }
       ]
@@ -4161,6 +5074,34 @@
               "es": "Siii!! Quedan buenisimas en te helado de verano."
             }
           ]
+        },
+        {
+          "id": "v64_pair_emily_jodi_fabric",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Emily, thank you for patching Vincent's favorite jacket so neatly!",
+              "es": "¡Emily, gracias por remendar la chaqueta favorita de Vincent con tanto esmero!"
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "My pleasure, Jodi! I even stitched a tiny hidden star inside the pocket.",
+              "es": "¡Con mucho gusto, Jodi! Hasta bordé una estrellita escondida dentro del bolsillo."
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Oh, he is going to beam from ear to ear when he finds it!",
+              "es": "¡Oh, va a sonreír de oreja a oreja cuando la descubra!"
+            }
+          ],
+          "locations": [
+            "Town",
+            "SeedShop"
+          ]
         }
       ]
     },
@@ -4182,7 +5123,7 @@
               "speaker": "A",
               "emote": 20,
               "en": "Wait until autumn truffles wake up under oak roots!",
-              "es": "Espera a que salgan las trufas de otono bajo las raices de roble!"
+              "es": "Espera a que salgan las trufas de otoño bajo las raices de roble!"
             }
           ]
         },
@@ -4245,6 +5186,38 @@
               "es": "Dos matas bien verdes justo junto a la roca con musgo!"
             }
           ]
+        },
+        {
+          "id": "v64_pair_leah_linus_forage",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Morning, Linus! Spotted any chanterelles up by the mossy boulders?",
+              "es": "¡Buenos días, Linus! ¿Has visto rebozuelos cerca de las rocas con musgo?"
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "A fine cluster just north of the lake, Leah. I left half for the deer and foragers.",
+              "es": "Un buen racimo justo al norte del lago, Leah. Dejé la mitad para los ciervos y recolectores."
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "You always treat the valley with such respect. Thank you, Linus.",
+              "es": "Siempre tratas el valle con tanto respeto. Gracias, Linus."
+            }
+          ],
+          "locations": [
+            "Mountain",
+            "Forest"
+          ],
+          "seasons": [
+            "fall",
+            "spring"
+          ]
         }
       ]
     },
@@ -4286,6 +5259,34 @@
               "en": "Aye! Clever little pincers keep my bait busy.",
               "es": "Aye! Esas pinzas listas mantienen ocupada mi carnada."
             }
+          ]
+        },
+        {
+          "id": "v64_pair_leah_willy_driftwood",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Pulled a twisted cedar branch out of my crab pots this morning, Leah. Thought of your workshop.",
+              "es": "Saqué una rama retorcida de cedro de mis trampas para cangrejos esta mañana, Leah. Pensé en tu taller."
+            },
+            {
+              "speaker": "A",
+              "emote": 56,
+              "en": "Oh, sea-smoothed driftwood is my absolute favorite to carve! Thank you, Willy!",
+              "es": "¡Oh, la madera pulida por el mar es mi favorita absoluta para tallar! ¡Gracias, Willy!"
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Glad it found a good home instead of drifting back out to sea!",
+              "es": "¡Me alegra que hallara buen hogar en vez de volver a la deriva!"
+            }
+          ],
+          "locations": [
+            "Beach",
+            "Town"
           ]
         }
       ]
@@ -4329,6 +5330,34 @@
               "es": "Siempre! Arde parejo y limpio toda la tarde."
             }
           ]
+        },
+        {
+          "id": "v64_pair_clint_robin_tools",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Clint, those tempered steel nails you forged held through the whole barn build!",
+              "es": "¡Clint, esos clavos de acero templado que forjaste aguantaron toda la obra del establo!"
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Really? Glad to hear it, Robin! Good quenching makes all the difference.",
+              "es": "¿De verdad? ¡Me alegra oírlo, Robin! Un buen templado hace toda la diferencia."
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "When you and I team up, buildings in this valley stand for a hundred years.",
+              "es": "Cuando tú y yo hacemos equipo, los edificios de este valle duran cien años."
+            }
+          ],
+          "locations": [
+            "Town",
+            "Mountain"
+          ]
         }
       ]
     },
@@ -4370,6 +5399,35 @@
               "en": "Done deal, Willy!",
               "es": "Trato hecho, Willy!"
             }
+          ]
+        },
+        {
+          "id": "v64_pair_clint_willy_anchors",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Salt water chews through cheap iron fast, Clint. Need a sturdy hook for the dock.",
+              "es": "El agua salada corroe rápido el hierro barato, Clint. Necesito un gancho firme para el muelle."
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Say no more, Willy. I will fold extra copper alloy in so rust cannot touch it.",
+              "es": "No se diga más, Willy. Mezclaré aleación extra de cobre para que el óxido no lo toque."
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Much obliged, lad! I will bring you fresh smoked trout when I pick it up.",
+              "es": "¡Muy agradecido, muchacho! Te traeré trucha ahumada fresca cuando pase a recogerlo."
+            }
+          ],
+          "locations": [
+            "Saloon",
+            "Beach",
+            "Town"
           ]
         }
       ]
@@ -4413,6 +5471,30 @@
               "es": "Heroe eterno de mi cocina, Clint!"
             }
           ]
+        },
+        {
+          "id": "v59_clint_gus_1",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 28,
+              "en": "Gus, be honest... if I buy Emily a fancy gemstone, is that too subtle or too weird?",
+              "es": "Gus, se sincero... ¿si le regalo una gema a Emily, es muy sutil o muy raro?"
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Clint, my friend, just hand it to her yourself and say hello first.",
+              "es": "Clint, amigo mío, solo dásela tú mismo y saluda primero."
+            },
+            {
+              "speaker": "A",
+              "emote": 28,
+              "en": "Right. Walk up. Say hello. Do not drop the amethyst on her foot. Got it.",
+              "es": "Claro. Acercarme. Saludar. No tirarle la amatista en el pie. Entendido."
+            }
+          ]
         }
       ]
     },
@@ -4452,7 +5534,7 @@
               "speaker": "B",
               "emote": 32,
               "en": "Going foraging tomorrow morning before dawn!",
-              "es": "Salgo a recoger manana antes del alba!"
+              "es": "Salgo a recoger mañana antes del alba!"
             }
           ]
         }
@@ -4494,7 +5576,7 @@
               "speaker": "B",
               "emote": 20,
               "en": "Proper airflow makes mountain evenings pleasant for everyone.",
-              "es": "Un buen tiro hace agradables las noches en la montana para todos."
+              "es": "Un buen tiro hace agradables las noches en la montaña para todos."
             }
           ]
         }
@@ -4537,6 +5619,30 @@
               "emote": 20,
               "en": "Collect quietly, my friend—even lost silver tells stories.",
               "es": "Guarda tranquilo, amigo mio—hasta la plata perdida cuenta historias."
+            }
+          ]
+        },
+        {
+          "id": "v60_krobus_wizard_1",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 8,
+              "en": "Tell me, Krobus, do the shadow folk still whisper about the old elemental pact?",
+              "es": "Dime, Krobus, ¿el pueblo sombrío aún susurra sobre el antiguo pacto elemental?"
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Occasionally, Rasmodius. Mostly we argue over whether surface pumpkins taste better roasted or raw.",
+              "es": "A veces, Rasmodius. Más bien discutimos si las calabazas saben mejor asadas o crudas."
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Hmph. Roasted with nutmeg, obviously. Even arcane wisdom agrees.",
+              "es": "Hmph. Asadas con nuez moscada, obviamente. Hasta la sabiduría arcana coincide."
             }
           ]
         }
@@ -4638,7 +5744,7 @@
               "speaker": "A",
               "emote": 32,
               "en": "Did those sturdy oak stall partitions go up fast at your morning job?",
-              "es": "Se instalaron rapido esas divisiones de roble para el establo esta manana?"
+              "es": "Se instalaron rapido esas divisiones de roble para el establo esta mañana?"
             },
             {
               "speaker": "B",
@@ -4698,7 +5804,7 @@
               "speaker": "B",
               "emote": 20,
               "en": "Nothing binds neighborhood mornings like baking bread with farm cream, Marnie.",
-              "es": "Nada une mas las mananas del barrio que hornear pan con crema de rancho, Marnie."
+              "es": "Nada une mas las mañanas del barrio que hornear pan con crema de rancho, Marnie."
             },
             {
               "speaker": "A",
@@ -4824,7 +5930,7 @@
               "speaker": "B",
               "emote": 8,
               "en": "Planning autumn soup cauldron spice ratios yet, Lewis?",
-              "es": "Ya planeando las especias de la gran caldera de otono, Lewis?"
+              "es": "Ya planeando las especias de la gran caldera de otoño, Lewis?"
             },
             {
               "speaker": "A",
@@ -4866,13 +5972,13 @@
               "speaker": "A",
               "emote": 8,
               "en": "Grange harvest displays shaping up sharp for fair day?",
-              "es": "Ya preparando ese puesto de exhibicion para la feria de otono?"
+              "es": "Ya preparando ese puesto de exhibicion para la feria de otoño?"
             },
             {
               "speaker": "B",
               "emote": 16,
               "en": "This year my heirloom shelves won't lose by half a melon!",
-              "es": "Este ano mis estantes no pierden ni por medio melon!"
+              "es": "Este año mis estantes no pierden ni por medio melon!"
             }
           ]
         }
@@ -4950,7 +6056,7 @@
               "speaker": "A",
               "emote": 32,
               "en": "Remember old harvest dances out by town gazebo fifty years back?",
-              "es": "Te acuerdas de aquellos bailes antiguos de cosecha junto al quiosco hace cincuenta anos?"
+              "es": "Te acuerdas de aquellos bailes antiguos de cosecha junto al quiosco hace cincuenta años?"
             },
             {
               "speaker": "B",
@@ -4992,7 +6098,7 @@
               "speaker": "B",
               "emote": 8,
               "en": "Send sweet apples over before Sunday morning specials?",
-              "es": "Mandas manzanas dulces antes de los especiales del domingo por la manana?"
+              "es": "Mandas manzanas dulces antes de los especiales del domingo por la mañana?"
             },
             {
               "speaker": "A",
@@ -5076,7 +6182,7 @@
               "speaker": "A",
               "emote": 8,
               "en": "Still need herbal throat drops stocked for damp fall days?",
-              "es": "Sigues necesitando pastillas de hierbas para garganta en dias humedos de otono?"
+              "es": "Sigues necesitando pastillas de hierbas para garganta en dias humedos de otoño?"
             },
             {
               "speaker": "B",
@@ -5178,7 +6284,7 @@
               "speaker": "B",
               "emote": 20,
               "en": "Go make noise and enjoy with your friends, sweetheart.",
-              "es": "Ve a hacer buena musica y pasalo bien con tus amigos, carino."
+              "es": "Ve a hacer buena musica y pasalo bien con tus amigos, cariño."
             }
           ]
         }
@@ -5220,8 +6326,36 @@
               "speaker": "B",
               "emote": 32,
               "en": "Fresh out of woods south of farm! Wait till fall batch lands.",
-              "es": "Directas del bosque al sur de la granja! Espera al lote de otono."
+              "es": "Directas del bosque al sur de la granja! Espera al lote de otoño."
             }
+          ]
+        },
+        {
+          "id": "v64_pair_kent_gus_dinner",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Good to see you, Kent! Still craving those roasted hazelnuts and fiddlehead risotto?",
+              "es": "¡Qué gusto verte, Kent! ¿Aún se te antojan las avellanas tostadas y el risotto de helecho?"
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "You remember everyone's favorite dish, Gus. It really makes this place feel like home.",
+              "es": "Recuerdas el platillo favorito de todos, Gus. Eso hace que este lugar se sienta como casa."
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "That is the heart of the Stardrop Saloon, my friend.",
+              "es": "Ese es el corazón del Salón Fruta Estelar, amigo mío."
+            }
+          ],
+          "locations": [
+            "Saloon",
+            "Town"
           ]
         }
       ]
@@ -5307,6 +6441,33 @@
               "es": "Hija brillante tengo—espera a que encajen los paneles solares!"
             }
           ]
+        },
+        {
+          "id": "v64_pair_demetrius_harvey_pollen",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Demetrius, have you noticed the spring pollen count climbing this week?",
+              "es": "Demetrius, ¿has notado que el conteo de polen de primavera subió esta semana?"
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Right on schedule! Wildflower bloom is up eighteen percent near {farm}.",
+              "es": "¡Justo a tiempo! La floración silvestre subió un dieciocho por ciento cerca de {farm}."
+            },
+            {
+              "speaker": "B",
+              "emote": 28,
+              "en": "Good to know - I will stock extra soothing tea at the clinic just in case.",
+              "es": "Qué bueno saberlo; tendré té calmante extra en la clínica por si acaso."
+            }
+          ],
+          "seasons": [
+            "spring"
+          ]
         }
       ]
     },
@@ -5349,6 +6510,33 @@
               "es": "Pues claro! Y no escatimes con el pan crujiente!"
             }
           ]
+        },
+        {
+          "id": "v64_pair_george_gus_leeks",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Morning, George! Found a basket of tender wild leeks for the kitchen today.",
+              "es": "¡Buenos días, George! Hoy conseguí una cesta de puerros silvestres tiernos para la cocina."
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Now that is proper food, Gus! None of that fancy foam nonsense.",
+              "es": "¡Eso sí es comida de verdad, Gus! Nada de esas espumas raras de ciudad."
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Fried mushrooms and leeks coming right up whenever you roll by!",
+              "es": "¡Champiñones y puerros salteados en cuanto te acerques!"
+            }
+          ],
+          "seasons": [
+            "spring"
+          ]
         }
       ]
     },
@@ -5389,6 +6577,343 @@
               "emote": 32,
               "en": "Yes Aunt Marnie!! Clean purple slippers strictly indoors!",
               "es": "Si tia Marnie!! Pantuflas moradas limpias solo adentro!"
+            }
+          ]
+        },
+        {
+          "id": "v64_pair_jas_marnie_spring",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 56,
+              "en": "Aunt Marnie, can I tie a little ribbon near the fence post for the baby goat?",
+              "es": "Tía Marnie, ¿puedo atar un listoncito cerca del poste para la cabrita?"
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Of course, sweetie! Just make sure she does not try to chew on it!",
+              "es": "¡Claro que sí, cariño! ¡Solo asegúrate de que no intente morderlo!"
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Hehe, she already tried to nibble my shoe lace yesterday!",
+              "es": "¡Jeje, ayer ya intentó mordisquear la agujeta de mi zapato!"
+            }
+          ],
+          "seasons": [
+            "spring",
+            "summer"
+          ]
+        }
+      ]
+    },
+    {
+      "npcA": "Shane",
+      "npcB": "Abigail",
+      "conversations": [
+        {
+          "id": "v59_shane_abigail_1",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 28,
+              "en": "You still trying to feed my chickens amethyst, Abigail?",
+              "es": "¿Sigues intentando darles amatista a mis gallinas, Abigail?"
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Hey, Charlie pecked my sleeve first! Clearly she wants shiny snacks.",
+              "es": "¡Oye, Charlie me picó la manga primero! Claro que quiere bocadillos brillantes."
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "With your temper and her beak, honestly Charlie will survive anything.",
+              "es": "Con ese carácter tuyo y su pico, igual y Charlie sobrevive sin problema."
+            }
+          ]
+        },
+        {
+          "id": "v64_pair_shane_abi_fall",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Hey Shane, have you noticed the autumn fog rolling past the forest?",
+              "es": "Oye Shane, ¿notaste la niebla de otoño bajando junto al bosque?"
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Yeah, gives the ranch a cool moody vibe. Even the chickens look dramatic.",
+              "es": "Sí, le da al rancho un ambiente sombrío genial. Hasta las gallinas se ven dramáticas."
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Haha, dramatic blue chickens! That sounds like a band name.",
+              "es": "¡Jaja, gallinas azules dramáticas! Eso suena a nombre de banda."
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Honestly, better than half the posters in Zuzu City.",
+              "es": "La verdad, mejor que la mitad de los carteles de Ciudad Zuzu."
+            }
+          ],
+          "seasons": [
+            "fall"
+          ]
+        }
+      ]
+    },
+    {
+      "npcA": "Lewis",
+      "npcB": "Marnie",
+      "conversations": [
+        {
+          "id": "v59_lewis_marnie_1",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 28,
+              "en": "Ahem! Good afternoon, Marnie. Purely checking on... agricultural tax ledgers!",
+              "es": "¡Ejem! Buenas tardes, Marnie. Solo revisando... ¡libros de impuestos agricolas!"
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Of course, Mayor. You always bring flowers to your tax audits, do you not?",
+              "es": "Por supuesto, alcalde. ¿Siempre traes flores a tus auditorias, verdad?"
+            },
+            {
+              "speaker": "A",
+              "emote": 16,
+              "en": "Shh! Keep your voice down, the whole square has ears like bats!",
+              "es": "¡Shh! ¡Baja la voz, toda la plaza tiene oídos de murcielago!"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "npcA": "Linus",
+      "npcB": "Leo",
+      "conversations": [
+        {
+          "id": "v59_linus_leo_1",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Linus! A valley squirrel traded me two pinecones for half a berry today!",
+              "es": "¡Linus! ¡Una ardilla del valle me cambio dos piñas por media baya hoy!"
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Ha! A fair bargain. Wait until you see how clever the mountain jays get.",
+              "es": "¡Ja! Trato justo. Espera a ver lo listos que son los arrendajos de la montaña."
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Do they like golden walnuts too? I saved one just in case!",
+              "es": "¿También les gustan las nueces doradas? ¡Guardé una por si acaso!"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "npcA": "George",
+      "npcB": "Evelyn",
+      "conversations": [
+        {
+          "id": "v59_george_evelyn_1",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 28,
+              "en": "Evelyn, you put extra cinnamon in those cookies again. Think I would not notice?",
+              "es": "Evelyn, pusiste canela extra en las galletas otra vez. ¿Creiste que no lo notaría?"
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "And yet you ate four of them before the kettle even whistled, dear.",
+              "es": "Y sin embargo te comiste cuatro antes de que silbara la tetera, cariño."
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Hmph... well, somebody has to test them for quality control.",
+              "es": "Hmph... bueno, alguien tiene que hacer control de calidad."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "npcA": "Alex",
+      "npcB": "Sam",
+      "conversations": [
+        {
+          "id": "v59_alex_sam_1",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Toss me a long pass, Sam! Watch me clear the fountain without breaking a sweat.",
+              "es": "¡Lánzame un pase largo, Sam! Veras como salto la fuente sin sudar."
+            },
+            {
+              "speaker": "B",
+              "emote": 16,
+              "en": "Last time we tried that, Mayor Lewis almost lost his hat!",
+              "es": "¡La última vez que intentamos eso, el alcalde Lewis casi pierde el sombrero!"
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Okay, fair... we move ten feet left. Now throw it!",
+              "es": "Bueno, tienes razón... nos movemos tres metros. ¡Ahora lánzalo!"
+            }
+          ]
+        },
+        {
+          "id": "v64_pair_alex_sam_beach",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 56,
+              "en": "Yo Sam, race you from the pier planks to the tide pools!",
+              "es": "¡Oye Sam, carreras desde el muelle hasta las pozas de marea!"
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Only if you give me a five-step head start, gridball champion!",
+              "es": "¡Solo si me das cinco pasos de ventaja, campeón de gridball!"
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Deal! Winner picks the snacks at Gus's tonight.",
+              "es": "¡Hecho! El ganador elige la cena hoy en lo de Gus."
+            },
+            {
+              "speaker": "B",
+              "emote": 56,
+              "en": "Hope you are ready to pay for two supreme pizzas!",
+              "es": "¡Espero que estés listo para pagar dos pizzas supremas!"
+            }
+          ],
+          "locations": [
+            "Beach"
+          ],
+          "seasons": [
+            "summer"
+          ]
+        }
+      ]
+    },
+    {
+      "npcA": "Abigail",
+      "npcB": "Haley",
+      "conversations": [
+        {
+          "id": "v60_abigail_haley_1",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Haley, if you ever want dramatic moody photos, the graveyard at midnight has killer fog.",
+              "es": "Haley, si quieres fotos dramáticas, el cementerio a medianoche tiene una niebla brutal."
+            },
+            {
+              "speaker": "B",
+              "emote": 16,
+              "en": "Midnight?! Abigail, my moisturizer stops working after ten!",
+              "es": "¿Medianoche? ¡Abigail, mi crema hidratante deja de hacer efecto después de las diez!"
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Your loss! The ghosts are honestly super photogenic.",
+              "es": "¡Tú te lo pierdes! La verdad los fantasmas son súper fotogénicos."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "npcA": "Pam",
+      "npcB": "Gus",
+      "conversations": [
+        {
+          "id": "v60_pam_gus_1",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Gus, tell me the truth: did you add secret garlic butter to tonight's breadsticks?",
+              "es": "Gus, dime la verdad: ¿le pusiste mantequilla de ajo secreta a los palitos de pan hoy?"
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "A chef never reveals his magic, Pam! Though your nose is sharp as ever.",
+              "es": "¡Un chef jamás revela su magia, Pam! Aunque tu olfato sigue igual de afilado."
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Ha! Put two more on my tab before Willy smells 'em too!",
+              "es": "¡Ja! ¡Apúntame dos más a la cuenta antes de que Willy los huela también!"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "npcA": "George",
+      "npcB": "Alex",
+      "conversations": [
+        {
+          "id": "v60_george_alex_1",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Grandpa, watch this! One-handed pushup right here on the rug!",
+              "es": "¡Abuelo, mira esto! ¡Lagartija con una sola mano aquí en la alfombra!"
+            },
+            {
+              "speaker": "A",
+              "emote": 28,
+              "en": "Careful, kid, you pull a shoulder and Evelyn will blame my old gridball stories.",
+              "es": "Cuidado, muchacho, te lastimas un hombro y Evelyn culpará a mis historias de balón."
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "No chance! Gotta keep the family athletic legacy alive!",
+              "es": "¡Ni hablar! ¡Hay que mantener vivo el legado atlético familiar!"
             }
           ]
         }
@@ -5477,7 +7002,7 @@
             "speaker": "A",
             "emote": 8,
             "en": "Think the traveling cart is rolling into the woods tomorrow?",
-            "es": "Crees que el carro ambulante pase por el bosque manana?"
+            "es": "Crees que el carro ambulante pase por el bosque mañana?"
           },
           {
             "speaker": "B",
@@ -5641,7 +7166,7 @@
             "speaker": "A",
             "emote": 32,
             "en": "The oak tables here carry twenty years of valley stories.",
-            "es": "Estas mesas de roble guardan veinte anos de historias del valle."
+            "es": "Estas mesas de roble guardan veinte años de historias del valle."
           },
           {
             "speaker": "B",
@@ -5677,13 +7202,13 @@
             "speaker": "A",
             "emote": 32,
             "en": "Pink cake or autumn's bounty—hardest choice on the chalkboard.",
-            "es": "Pastel rosa o botin de otono—la decision mas dificil de la pizarra."
+            "es": "Pastel rosa o botin de otoño—la decision mas dificil de la pizarra."
           },
           {
             "speaker": "B",
             "emote": 20,
             "en": "Both, obviously. Tomorrow's chores can pay for tonight.",
-            "es": "Ambos, obviamente. Las tareas de manana compensan la cena de hoy."
+            "es": "Ambos, obviamente. Las tareas de mañana compensan la cena de hoy."
           }
         ]
       },
@@ -5847,7 +7372,7 @@
             "speaker": "B",
             "emote": 32,
             "en": "Small price to pay for ocean horizon views.",
-            "es": "Pequeno precio a pagar por ver el horizonte del oceano."
+            "es": "Pequeño precio a pagar por ver el horizonte del oceano."
           }
         ]
       },
@@ -6189,7 +7714,7 @@
             "speaker": "A",
             "emote": 32,
             "en": "Air up by the mountain lake tastes twice as crisp!",
-            "es": "El aire arriba junto al lago de la montana sabe el doble de puro!"
+            "es": "El aire arriba junto al lago de la montaña sabe el doble de puro!"
           },
           {
             "speaker": "B",
@@ -6261,7 +7786,7 @@
             "speaker": "A",
             "emote": 20,
             "en": "These cedar trails feel peaceful any season of the year.",
-            "es": "Estos senderos de cedros se sienten en paz en cualquier estacion del ano."
+            "es": "Estos senderos de cedros se sienten en paz en cualquier estacion del año."
           },
           {
             "speaker": "B",
@@ -6279,7 +7804,7 @@
             "speaker": "A",
             "emote": 32,
             "en": "Mountain water shines clearer than polished mirror glass up here.",
-            "es": "El agua de montana brilla mas limpia que espejo pulido aqui arriba."
+            "es": "El agua de montaña brilla mas limpia que espejo pulido aqui arriba."
           },
           {
             "speaker": "B",
@@ -6359,7 +7884,7 @@
             "speaker": "B",
             "emote": 20,
             "en": "Wait—best smell on earth! Pure country morning.",
-            "es": "Espera—el mejor aroma del mundo! Pura manana de campo."
+            "es": "Espera—el mejor aroma del mundo! Pura mañana de campo."
           }
         ]
       },
@@ -6377,7 +7902,7 @@
             "speaker": "B",
             "emote": 32,
             "en": "Not at all! Good company makes farm work lighter anyway.",
-            "es": "Para nada! La buena compania aligera cualquier labor de campo."
+            "es": "Para nada! La buena compañía aligera cualquier labor de campo."
           }
         ]
       },
@@ -6945,7 +8470,7 @@
             "speaker": "B",
             "emote": 20,
             "en": "Best weather all year for long afternoon strolls.",
-            "es": "El mejor clima del ano para caminatas largas por la tarde."
+            "es": "El mejor clima del año para caminatas largas por la tarde."
           }
         ]
       }
@@ -7033,7 +8558,7 @@
             "speaker": "A",
             "emote": 20,
             "en": "Amber and crimson leaves drifting past look like autumn lanterns.",
-            "es": "Hojas ambar y carmesi cayendo parecen farolillos de otono."
+            "es": "Hojas ambar y carmesi cayendo parecen farolillos de otoño."
           },
           {
             "speaker": "B",
@@ -7087,7 +8612,7 @@
             "speaker": "A",
             "emote": 20,
             "en": "Autumn dusk drops purple shadows faster every evening.",
-            "es": "El ocaso de otono deja sombras moradas mas rapido cada tarde."
+            "es": "El ocaso de otoño deja sombras moradas mas rapido cada tarde."
           },
           {
             "speaker": "B",
@@ -7509,7 +9034,7 @@
             "speaker": "A",
             "emote": 8,
             "en": "If you could learn one totally new craft this year, what would it be?",
-            "es": "Si pudieras aprender un oficio totalmente nuevo este ano, cual seria?"
+            "es": "Si pudieras aprender un oficio totalmente nuevo este año, cual seria?"
           },
           {
             "speaker": "B",
@@ -7587,7 +9112,7 @@
             "speaker": "B",
             "emote": 20,
             "en": "Here is hoping tomorrow brings just as much peace.",
-            "es": "Ojalá manana traiga igual de calma y buen animo."
+            "es": "Ojalá mañana traiga igual de calma y buen animo."
           }
         ]
       },
@@ -7624,6 +9149,208 @@
             "emote": 20,
             "en": "Good reminder, {npcA}. Glad sharing paths together.",
             "es": "Buen recordatorio, {npcA}. Gusto compartir camino juntos."
+          }
+        ]
+      }
+    ],
+    "island": [
+      {
+        "id": "pool_island_v59_1",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 20,
+            "en": "Smell that warm hibiscus breeze? Feels like winter does not even exist out here!",
+            "es": "¿Hueles esa brisa tibia de hibisco? ¡Parece que el invierno ni existe aquí!"
+          },
+          {
+            "speaker": "B",
+            "emote": 32,
+            "en": "Right? Good thing I packed sunglasses instead of a wool scarf!",
+            "es": "¿Verdad? ¡Que bueno que empaqué gafas de sol en vez de bufanda!"
+          }
+        ]
+      },
+      {
+        "id": "pool_island_v59_2",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 32,
+            "en": "Did you see how big those island pineapples grow? Practically glowing!",
+            "es": "¿Viste lo enormes que crecen las piñas aquí? ¡Prácticamente brillan!"
+          },
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "I am definitely grabbing a cold tropical juice before the boat heads back.",
+            "es": "Seguro me pido un jugo tropical bien frío antes de que salga el bote."
+          }
+        ]
+      },
+      {
+        "id": "pool_island_v59_3",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 32,
+            "en": "Warm sand under my boots and turquoise waves... Willy really outdid himself fixing that boat.",
+            "es": "Arena tibia y olas turquesa... Willy se lucio arreglando ese bote."
+          },
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "Best getaway in the whole Ferngill Republic, hands down!",
+            "es": "¡La mejor escapada de toda la Republica Ferngill, sin duda!"
+          }
+        ]
+      },
+      {
+        "id": "pool_island_v59_4",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 20,
+            "en": "A bright green parrot just squawked right over my head like it owns the beach!",
+            "es": "¡Un loro verde me grazno encima como si fuera el dueño de la playa!"
+          },
+          {
+            "speaker": "B",
+            "emote": 32,
+            "en": "Honestly, out here the parrots probably do run the place. Better stay polite!",
+            "es": "Sinceramente, aquí los loros seguro mandan. ¡Mejor portarse bien!"
+          }
+        ]
+      },
+      {
+        "id": "pool_island_v59_5",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 20,
+            "en": "Even when it rains on this island, the drops feel warm like a summer shower.",
+            "es": "Incluso cuando llueve en esta isla, las gotas caen tibias como verano."
+          },
+          {
+            "speaker": "B",
+            "emote": 32,
+            "en": "Zero shivering, just fresh palms and ocean mist. I could stay all week!",
+            "es": "Cero escalofrios, solo palmas frescas y brisa marina. ¡Me quedaría toda la semana!"
+          }
+        ]
+      },
+      {
+        "id": "pool_island_v59_6",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 32,
+            "en": "Catching any sea shells before sunset? The tide leaves the prettiest coral down south.",
+            "es": "¿Juntando conchas antes del ocaso? La marea deja corales preciosos al sur."
+          },
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "Already pocketed two! Nothing beats an island afternoon with good company.",
+            "es": "¡Ya guardé dos! Nada supera una tarde isleña con buena compañía."
+          }
+        ]
+      }
+    ],
+    "desert": [
+      {
+        "id": "pool_desert_v59_1",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 32,
+            "en": "Whew, that desert sun does not play around! Good thing Sandy keeps the Oasis cool.",
+            "es": "¡Uf, este sol del desierto no juega! Qué bien que Sandy tiene fresco el Oasis."
+          },
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "Grab a cold cactus juice and stick to the palm shade, friend!",
+            "es": "¡Toma un jugo frío de cactus y quédate bajo la sombra de las palmas!"
+          }
+        ]
+      },
+      {
+        "id": "pool_desert_v59_2",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 32,
+            "en": "Pam got us out here in record time today. Barely even bumped my coffee!",
+            "es": "Pam nos trajo en tiempo récord hoy. ¡Apenas se me movio el café!"
+          },
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "When that bus hits open highway, nothing stops it!",
+            "es": "¡Cuando ese autobús agarra carretera abierta, nadie lo frena!"
+          }
+        ]
+      },
+      {
+        "id": "pool_desert_v59_3",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 20,
+            "en": "Have you noticed how huge the sky feels out in Calico? Not a single cloud in sight.",
+            "es": "¿Notaste lo enorme que se ve el cielo en Calico? Ni una sola nube a la vista."
+          },
+          {
+            "speaker": "B",
+            "emote": 32,
+            "en": "Dry air, golden sand, and zero mud on our boots. Pretty nice change of pace!",
+            "es": "Aire seco, arena dorada y cero lodo en las botas. ¡Buen cambio de aires!"
+          }
+        ]
+      },
+      {
+        "id": "pool_desert_v59_4",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 32,
+            "en": "Thinking of peeking near Skull Cavern, or just trading with the desert camel?",
+            "es": "¿Piensas asomarte a la Caverna Calavera, o solo cambiar cosas con el camello?"
+          },
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "Definitely the camel! He never tries to bite me like those flying serpents.",
+            "es": "¡Definitivamente el camello! Nunca intenta morderme como esas serpientes voladoras."
+          }
+        ]
+      },
+      {
+        "id": "pool_desert_v59_5",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 20,
+            "en": "Desert blooms smell so sweet right before evening cools the dunes down.",
+            "es": "Las flores del desierto huelen tan dulce justo antes de que refresque la tarde."
+          },
+          {
+            "speaker": "B",
+            "emote": 32,
+            "en": "True! Even out here in the dry heat, life finds a way to shine.",
+            "es": "¡Cierto! Hasta aquí en el calor seco, la vida encuentra como brillar."
           }
         ]
       }

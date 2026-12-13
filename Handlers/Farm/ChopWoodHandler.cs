@@ -81,7 +81,7 @@ public sealed class ChopWoodHandler : INpcJobHandler
                     if (woodItem != null)
                     {
                         if (ctx.World.AddItemToChest(chest, woodItem))
-                            ctx.RecordDepositedItem(ctx.Npc.Name, "(O)388", "Madera", qtyToDeliver, new Point((int)chestTile.X, (int)chestTile.Y));
+                            ctx.RecordDepositedItem(ctx.Npc.Name, "(O)388", woodItem.DisplayName, qtyToDeliver, new Point((int)chestTile.X, (int)chestTile.Y));
                         else if (player != null)
                             FarmTaskHelper.DeliverItemCoopSafe(ctx, player, woodItem);
                     }
@@ -123,12 +123,14 @@ public sealed class ChopWoodHandler : INpcJobHandler
         if (state.WoodTile.HasValue)
         {
             Vector2 lockedTile = state.WoodTile.Value;
-            if (loc.objects.TryGetValue(lockedTile, out var lockedObj) && IsNaturalTwig(lockedObj))
+            if (loc.objects.TryGetValue(lockedTile, out var lockedObj)
+                && IsNaturalTwig(lockedObj)
+                && FarmTaskHelper.CanCompanionAlterWorldTile(loc, lockedTile, FarmTaskHelper.FarmWorldActionKind.ChopTwig, isAutonomousOrMimic: false))
             {
                 woodTile = lockedTile;
                 foundTwig = true;
             }
-            else if (loc.terrainFeatures.TryGetValue(lockedTile, out var lockedTf) && lockedTf is StardewValley.TerrainFeatures.Tree lt && !state.FailedWood.Contains(lockedTile))
+            else if (loc.terrainFeatures.TryGetValue(lockedTile, out var lockedTf) && lockedTf is StardewValley.TerrainFeatures.Tree lt && !state.FailedWood.Contains(lockedTile) && !state.ShakenTrees.Contains(lockedTile))
             {
                 woodTile = lockedTile;
                 targetTree = lt;
@@ -143,7 +145,8 @@ public sealed class ChopWoodHandler : INpcJobHandler
         {
             var twigCandidates = loc.objects.Pairs
                 .Where(p => IsNaturalTwig(p.Value)
-                         && (loc is not Farm || ctx.World.IsSafePlayableFarmTile(loc, p.Key, ctx.Npc))
+                         && FarmTaskHelper.CanCompanionAlterWorldTile(loc, p.Key, FarmTaskHelper.FarmWorldActionKind.ChopTwig, isAutonomousOrMimic: false)
+                         && (!FarmTaskHelper.IsProtectedFarmLocation(loc) || ctx.World.IsSafePlayableFarmTile(loc, p.Key, ctx.Npc))
                          && !state.FailedWood.Contains(p.Key))
                 .Select(p => p.Key)
                 .ToList();
@@ -157,8 +160,9 @@ public sealed class ChopWoodHandler : INpcJobHandler
             else
             {
                 var treeCandidates = loc.terrainFeatures.Pairs
-                    .Where(p => (loc is not Farm || ctx.World.IsSafePlayableFarmTile(loc, p.Key, ctx.Npc))
+                    .Where(p => (!FarmTaskHelper.IsProtectedFarmLocation(loc) || ctx.World.IsSafePlayableFarmTile(loc, p.Key, ctx.Npc))
                              && !state.FailedWood.Contains(p.Key)
+                             && !state.ShakenTrees.Contains(p.Key)
                              && p.Value is StardewValley.TerrainFeatures.Tree t
                              && t.growthStage.Value >= 3)
                     .Select(p => p.Key)
@@ -189,7 +193,8 @@ public sealed class ChopWoodHandler : INpcJobHandler
                 return;
             }
 
-            ctx.Npc.showTextAboveHead(Utilities.I18n.Get("bubble.twigs_empty"));
+            string emptyKey = FarmTaskHelper.IsFarmProtectionActive(loc) ? "bubble.farm_protected" : "bubble.twigs_empty";
+            ctx.Npc.showTextAboveHead(Utilities.I18n.Get(emptyKey), duration: 3200);
             ctx.Npc.doEmote(32);
             ctx.Job.Done = true;
             return;
@@ -262,8 +267,7 @@ public sealed class ChopWoodHandler : INpcJobHandler
             {
                 targetTree.shake(woodTile, true);
                 loc.playSound("woodWhack");
-                if (!state.FailedWood.Contains(woodTile))
-                    state.FailedWood.Add(woodTile); // No sacudir el mismo árbol infinitamente
+                state.ShakenTrees.Add(woodTile); // No sacudir el mismo árbol infinitamente sin contaminar FailedWood
             }
 
             state.WorkTimer = 0;

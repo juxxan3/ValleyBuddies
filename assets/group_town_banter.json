@@ -1,0 +1,3009 @@
+{
+  "groups": [
+    {
+      "npcA": "Sam",
+      "npcB": "Sebastian",
+      "npcC": "Abigail",
+      "conversations": [
+        {
+          "id": "grp_band_rehearsal",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 56,
+              "en": "Okay team, new chorus riff! Faster tempo on the bridge, deal?",
+              "es": "¡Muy bien equipo, nuevo riff para el coro! Ritmo más rápido en el puente, ¿trato?"
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Only if you stop rushing the synth solo like last Friday.",
+              "es": "Solo si dejas de acelerar el solo de teclado como el viernes pasado."
+            },
+            {
+              "speaker": "C",
+              "emote": 20,
+              "en": "If I hit the snare any harder, Gus is going to hear us from the Saloon!",
+              "es": "¡Si golpeo la tarola más fuerte, Gus nos va a escuchar desde el Salón!"
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Free publicity! Pelican Town needs more rock anyway.",
+              "es": "¡Publicidad gratis! Pueblo Pelícano necesita más rock de todas formas."
+            },
+            {
+              "speaker": "B",
+              "emote": 56,
+              "en": "Fine, count us in. One mistake and Abigail buys the pizza.",
+              "es": "Está bien, marca el ritmo. Un error y Abigail paga la pizza."
+            }
+          ]
+        },
+        {
+          "id": "grp_saloon_pool",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Corner pocket, eight ball. Watch closely, amateurs.",
+              "es": "Bola ocho a la esquina. Miren bien, principiantes."
+            },
+            {
+              "speaker": "C",
+              "emote": 16,
+              "en": "No way you make that bank shot! I bet a plate of curly fries!",
+              "es": "¡Ni de broma metes ese rebote! ¡Apuesto un plato de papas rizadas!"
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Hold on, let me lean right here to bring bad luck. Just kidding!",
+              "es": "¡Espera, déjame recargarme aquí para dar mala suerte! ¡Es broma!"
+            },
+            {
+              "speaker": "B",
+              "emote": 28,
+              "en": "Stop bumping the table, Sam! You are worse than the jukebox.",
+              "es": "¡Deja de empujar la mesa, Sam! Eres peor que la rocola."
+            },
+            {
+              "speaker": "C",
+              "emote": 32,
+              "en": "Too late, you scratched! Fries are on Sebastian tonight!",
+              "es": "¡Tarde, metiste la blanca! ¡Sebastian invita las papas esta noche!"
+            }
+          ],
+          "locations": [
+            "Saloon"
+          ]
+        },
+        {
+          "id": "grp_rainy_games",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "C",
+              "emote": 20,
+              "en": "Rainy days are officially made for Prairie King marathons.",
+              "es": "Los días de lluvia están hechos oficialmente para maratones de El Rey de la Pradera."
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "I still have not beaten the second boss without losing a life.",
+              "es": "Todavía no logro vencer al segundo jefe sin perder una vida."
+            },
+            {
+              "speaker": "B",
+              "emote": 56,
+              "en": "Because you keep dodging into the cacti instead of shooting.",
+              "es": "Porque sigues esquivando hacia los cactus en lugar de disparar."
+            },
+            {
+              "speaker": "C",
+              "emote": 32,
+              "en": "Hand me the controller later, I will show you both how it is done.",
+              "es": "Pásame el control luego, les voy a enseñar a los dos cómo se hace."
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Deal, as long as we stock up on Joja Cola first!",
+              "es": "¡Hecho, siempre y cuando compremos refresco primero!"
+            }
+          ],
+          "weather": [
+            "rain",
+            "storm"
+          ]
+        },
+        {
+          "id": "v64_grp_trio_band_chord",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 56,
+              "en": "Hold on, I figured out a killer guitar intro for our next practice!",
+              "es": "¡Esperen, saqué una introducción brutal de guitarra para el próximo ensayo!"
+            },
+            {
+              "speaker": "B",
+              "emote": 8,
+              "en": "Does it actually stay in time, or am I fighting the synth again?",
+              "es": "¿De verdad mantiene el ritmo o voy a volver a pelear con el teclado?"
+            },
+            {
+              "speaker": "C",
+              "emote": 32,
+              "en": "Let me add a double drum fill right before the chorus. Instant legend!",
+              "es": "Déjenme meter un redoble doble justo antes del coro. ¡Leyenda instantánea!"
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Yes! {farmer} is going to love hearing this one live someday.",
+              "es": "¡Sí! A {farmer} le va a encantar escuchar esta en vivo algún día."
+            }
+          ]
+        },
+        {
+          "id": "v64_grp_trio_rain_plans",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "C",
+              "emote": 20,
+              "en": "Listen to that rain! Best sound in the whole valley.",
+              "es": "¡Escuchen esa lluvia! El mejor sonido de todo el valle."
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Agreed. Means fewer people on the road and frogs by the lake.",
+              "es": "De acuerdo. Significa menos gente en el camino y ranas junto al lago."
+            },
+            {
+              "speaker": "A",
+              "emote": 28,
+              "en": "Only downside is my skateboard wheels hate puddles.",
+              "es": "Lo único malo es que las ruedas de mi patineta odian los charcos."
+            },
+            {
+              "speaker": "C",
+              "emote": 56,
+              "en": "Then grab a controller and come lose to me at Prairie King!",
+              "es": "¡Entonces agarra un control y ven a perder contra mí en El Rey de la Pradera!"
+            }
+          ],
+          "weather": [
+            "rain",
+            "storm"
+          ]
+        },
+        {
+          "id": "v64_grp_trio_saloon_night",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Gus really outdid himself on the jukebox playlist tonight.",
+              "es": "Gus de verdad se lució con las canciones de la rocola esta noche."
+            },
+            {
+              "speaker": "A",
+              "emote": 56,
+              "en": "Hey, I slipped two coins in earlier for the rock tracks!",
+              "es": "¡Oye, yo metí dos monedas hace rato para las pistas de rock!"
+            },
+            {
+              "speaker": "C",
+              "emote": 20,
+              "en": "No wonder the whole pool corner feels like a concert! Next round of pizza is on me.",
+              "es": "¡Con razón toda la esquina del billar parece concierto! La próxima pizza va por mi cuenta."
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "You said it, no take-backs. I am ordering extra mushrooms.",
+              "es": "Tú lo dijiste, sin arrepentirse. Voy a pedir champiñones extra."
+            }
+          ],
+          "locations": [
+            "Saloon"
+          ]
+        },
+        {
+          "id": "v64_grp_trio_tabletop_cave",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "C",
+              "emote": 16,
+              "en": "Okay, last session my paladin barely survived the slime pit!",
+              "es": "¡Bien, en la sesión pasada mi paladina apenas sobrevivió al foso de babas!"
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Because you charged straight in without checking for traps, Abigail.",
+              "es": "Porque te lanzaste de frente sin revisar si había trampas, Abigail."
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Hey, my bard tried to distract the dragon with a solo! That counts for courage.",
+              "es": "¡Oye, mi bardo intentó distraer al dragón con un solo! Eso cuenta como valentía."
+            },
+            {
+              "speaker": "C",
+              "emote": 32,
+              "en": "Next campaign we should invite {farmer} to roll a character too.",
+              "es": "En la próxima campaña deberíamos invitar a {farmer} a crear un personaje también."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "npcA": "Marnie",
+      "npcB": "Shane",
+      "npcC": "Jas",
+      "conversations": [
+        {
+          "id": "grp_ranch_chickens",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "C",
+              "emote": 20,
+              "en": "Aunt Marnie, Charlie followed me all the way to the fence again!",
+              "es": "¡Tía Marnie, Charlie me siguió hasta la cerca otra vez!"
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "That is because you keep sneaking her extra corn kernels, Jas.",
+              "es": "Eso es porque sigues dándole granos de maíz a escondidas, Jas."
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Well, happy hens lay the best eggs in the valley! Just leave some for the cows.",
+              "es": "¡Bueno, las gallinas felices ponen los mejores huevos del valle! Solo deja algo para las vacas."
+            },
+            {
+              "speaker": "C",
+              "emote": 56,
+              "en": "She likes the blue ribbon I showed her this morning!",
+              "es": "¡Le gustó el listón azul que le enseñé esta mañana!"
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Alright, alright, she really is the best chicken on the ranch.",
+              "es": "Está bien, está bien, la verdad es la mejor gallina del rancho."
+            }
+          ]
+        },
+        {
+          "id": "grp_ranch_pizza",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Jas, did you finish your reading for Penny before dinner?",
+              "es": "Jas, ¿terminaste tu lectura para Penny antes de cenar?"
+            },
+            {
+              "speaker": "C",
+              "emote": 20,
+              "en": "Yes! I even drew a picture of a baby cow in the margin.",
+              "es": "¡Sí! Hasta dibujé una vaquita bebé en el margen."
+            },
+            {
+              "speaker": "B",
+              "emote": 56,
+              "en": "Nice. That earns a pepper popper night if Aunt Marnie approves.",
+              "es": "Genial. Eso se merece noche de chiles rellenos si tía Marnie aprueba."
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Only if we have a real salad on the table too, Shane!",
+              "es": "¡Solo si también ponemos una buena ensalada en la mesa, Shane!"
+            },
+            {
+              "speaker": "C",
+              "emote": 32,
+              "en": "Yay! Can I pick the tomatoes?",
+              "es": "¡Sí! ¿Puedo escoger los tomates?"
+            }
+          ]
+        },
+        {
+          "id": "v64_grp_ranch_blue_chickens",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "C",
+              "emote": 20,
+              "en": "Aunt Marnie! Charlie laid the prettiest egg this morning!",
+              "es": "¡Tía Marnie! ¡Charlie puso el huevo más bonito esta mañana!"
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Heh, that is because she gets top-shelf corn and zero stress.",
+              "es": "Je, eso es porque recibe maíz de primera y cero estrés."
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "You two take such wonderful care of the coop. Even {farm} would be proud!",
+              "es": "Ustedes dos cuidan tan bien el gallinero. ¡Hasta en {farm} estarían orgullosos!"
+            },
+            {
+              "speaker": "C",
+              "emote": 56,
+              "en": "Can we show {farmer} the baby blue chicks next time?",
+              "es": "¿Podemos mostrarle a {farmer} los pollitos azules la próxima vez?"
+            }
+          ]
+        },
+        {
+          "id": "v64_grp_ranch_homework",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Did you finish your reading for Miss Penny today, sweetie?",
+              "es": "¿Terminaste tu lectura para la señorita Penny hoy, cariño?"
+            },
+            {
+              "speaker": "C",
+              "emote": 20,
+              "en": "Yes! I read a whole chapter about forest butterflies!",
+              "es": "¡Sí! ¡Leí un capítulo entero sobre mariposas del bosque!"
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Nice work, kiddo. Keep that up and you will know more than Demetrius.",
+              "es": "Buen trabajo, pequeña. Sigue así y sabrás más que Demetrius."
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "And as a reward, there is warm rhubarb pie waiting at the ranch.",
+              "es": "Y como premio, hay tarta tibia de ruibarbo esperando en el rancho."
+            }
+          ]
+        },
+        {
+          "id": "v64_grp_ranch_rainy_afternoon",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "C",
+              "emote": 16,
+              "en": "Look at the puddles! My boots make the biggest splashes!",
+              "es": "¡Miren los charcos! ¡Mis botas hacen los salpicones más grandes!"
+            },
+            {
+              "speaker": "B",
+              "emote": 28,
+              "en": "Just do not splash the barn hay, Jas, or I will be drying bales all night.",
+              "es": "Solo no salpiques el heno del establo, Jas, o voy a secar pacas toda la noche."
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Let her enjoy the rain, Shane! The cows love the cool breeze anyway.",
+              "es": "¡Déjala disfrutar la lluvia, Shane! A las vacas les encanta la brisa fresca de todos modos."
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Fine, fine... just promise hot cocoa when we get inside.",
+              "es": "Está bien, está bien... solo promete chocolate caliente al entrar."
+            }
+          ],
+          "weather": [
+            "rain",
+            "storm"
+          ]
+        }
+      ]
+    },
+    {
+      "npcA": "Robin",
+      "npcB": "Demetrius",
+      "npcC": "Maru",
+      "conversations": [
+        {
+          "id": "grp_mountain_debate",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 8,
+              "en": "Technically, a four-poster bed uses unnecessary timber volume, Robin.",
+              "es": "Técnicamente, una cama con postes usa un volumen innecesario de madera, Robin."
+            },
+            {
+              "speaker": "A",
+              "emote": 28,
+              "en": "And technically, Demetrius, people like furniture that looks beautiful!",
+              "es": "¡Y técnicamente, Demetrius, a la gente le gustan los muebles bonitos!"
+            },
+            {
+              "speaker": "C",
+              "emote": 32,
+              "en": "Wait, what if we add hidden storage drawers inside the posts? Art plus engineering!",
+              "es": "¡Esperen! ¿Y si ponemos cajones ocultos en los postes? ¡Arte más ingeniería!"
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "See? Our daughter knows how to compromise!",
+              "es": "¿Ves? ¡Nuestra hija sí sabe encontrar el punto medio!"
+            },
+            {
+              "speaker": "B",
+              "emote": 56,
+              "en": "Fascinating. Structurally sound and aesthetically acceptable.",
+              "es": "Fascinante. Estructuralmente sólido y estéticamente aceptable."
+            }
+          ]
+        },
+        {
+          "id": "grp_mountain_workshop",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "C",
+              "emote": 16,
+              "en": "Mom, Dad, I finally calibrated the new lens for the telescope!",
+              "es": "¡Mamá, papá, por fin calibré el lente nuevo del telescopio!"
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Wonderful! Tonight's atmospheric clarity should be ideal for observations.",
+              "es": "¡Maravilloso! La claridad atmosférica de esta noche será ideal para observar."
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Just promise me nobody drills into my fresh hardwood table this time.",
+              "es": "Solo prométanme que nadie va a taladrar mi mesa nueva de madera noble esta vez."
+            },
+            {
+              "speaker": "C",
+              "emote": 28,
+              "en": "That happened one time, Mom! And I sanded it smooth!",
+              "es": "¡Eso pasó una sola vez, mamá! ¡Y la lijé muy bien!"
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "I will bring the extra clamps, just in case.",
+              "es": "Traeré las prensas extra, por si acaso."
+            }
+          ]
+        },
+        {
+          "id": "v64_grp_carpentry_wood_vs_science",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Fresh hardwood smells better than any perfume in the city, right?",
+              "es": "La madera noble recién cortada huele mejor que cualquier perfume de la ciudad, ¿verdad?"
+            },
+            {
+              "speaker": "B",
+              "emote": 8,
+              "en": "Technically those are volatile aromatic terpenes released from cedar fibers.",
+              "es": "Técnicamente son terpenos aromáticos volátiles liberados por las fibras del cedro."
+            },
+            {
+              "speaker": "C",
+              "emote": 20,
+              "en": "Haha, Mom builds with poetry and Dad builds with a microscope!",
+              "es": "¡Jaja, mamá construye con poesía y papá construye con microscopio!"
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "And you combine both every time you solder a new gadget, sweetheart.",
+              "es": "Y tú combinas ambos cada vez que sueldas un nuevo invento, cariño."
+            }
+          ]
+        },
+        {
+          "id": "v64_grp_mountain_lake_study",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Water clarity in the mountain lake improved twelve percent this week.",
+              "es": "La claridad del agua en el lago de la montaña mejoró un doce por ciento esta semana."
+            },
+            {
+              "speaker": "C",
+              "emote": 56,
+              "en": "My sensor buoy finally stayed calibrated through the wind gusts!",
+              "es": "¡Mi boya sensora por fin se mantuvo calibrada pese a las ráfagas de viento!"
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Good thing I anchored that cedar frame nice and tight for you two.",
+              "es": "Qué bueno que anclé ese marco de cedro bien firme para ustedes dos."
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "An unbeatable family engineering team, as always.",
+              "es": "Un equipo familiar de ingeniería invencible, como siempre."
+            }
+          ],
+          "locations": [
+            "Mountain"
+          ]
+        },
+        {
+          "id": "v64_grp_mountain_family_dinner",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Who is hungry for spaghetti after a full day up on the ridge?",
+              "es": "¿Quién tiene hambre de espagueti después de un día largo en la montaña?"
+            },
+            {
+              "speaker": "C",
+              "emote": 20,
+              "en": "Me! I skipped lunch while testing a new battery coil.",
+              "es": "¡Yo! Me salté el almuerzo probando una bobina de batería nueva."
+            },
+            {
+              "speaker": "B",
+              "emote": 28,
+              "en": "Maru, remember proper glucose intake is essential for neural focus.",
+              "es": "Maru, recuerda que una ingesta adecuada de glucosa es esencial para el enfoque."
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Translation: wash your hands and grab a plate before Sebastian finishes the bread!",
+              "es": "Traducción: ¡lávate las manos y agarra plato antes de que Sebastian acabe el pan!"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "npcA": "Robin",
+      "npcB": "Sebastian",
+      "npcC": "Maru",
+      "conversations": [
+        {
+          "id": "grp_mountain_siblings",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Look at that, both of my kids out in the sunlight at the same time!",
+              "es": "¡Miren nada más, mis dos hijos bajo el sol al mismo tiempo!"
+            },
+            {
+              "speaker": "B",
+              "emote": 28,
+              "en": "Do not get used to it, Mom. I just needed fresh air for five minutes.",
+              "es": "No te acostumbres, mamá. Solo necesitaba aire fresco cinco minutos."
+            },
+            {
+              "speaker": "C",
+              "emote": 32,
+              "en": "Hey, if you are already upstairs, want to check the wiring on my battery pack?",
+              "es": "Oye, ya que estás arriba, ¿quieres revisar el cableado de mi batería?"
+            },
+            {
+              "speaker": "B",
+              "emote": 56,
+              "en": "Fine, show me. At least it is more interesting than fixing broken spreadsheets.",
+              "es": "Está bien, muéstrame. Al menos es más interesante que arreglar hojas de cálculo."
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "My heart is full. Dinner is at six, you two!",
+              "es": "Qué alegría verlos así. ¡La cena es a las seis, chicos!"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "npcA": "Jodi",
+      "npcB": "Sam",
+      "npcC": "Vincent",
+      "conversations": [
+        {
+          "id": "grp_willow_dinner",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 8,
+              "en": "Boys, what sounds good for dinner tonight? Fish casserole or pancakes?",
+              "es": "Chicos, ¿qué se les antoja para cenar hoy? ¿Cazuela de pescado o panqueques?"
+            },
+            {
+              "speaker": "C",
+              "emote": 20,
+              "en": "Pancakes! With extra syrup and zero broccoli!",
+              "es": "¡Panqueques! ¡Con mucho jarabe y cero brócoli!"
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "I vote pancakes too, Mom. I will even wash the pans!",
+              "es": "Yo también voto por panqueques, mamá. ¡Hasta lavo los sartenes!"
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Well, if Sam is doing the dishes, pancakes it is!",
+              "es": "¡Bueno, si Sam lava los trastes, entonces cenamos panqueques!"
+            },
+            {
+              "speaker": "C",
+              "emote": 56,
+              "en": "Best night ever!",
+              "es": "¡La mejor noche de todas!"
+            }
+          ]
+        },
+        {
+          "id": "grp_willow_skateboard",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "C",
+              "emote": 16,
+              "en": "Sam, can you teach me how to jump the curb on your skateboard?",
+              "es": "Sam, ¿me enseñas a saltar la banqueta con tu patineta?"
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Sure little bro, right after we find your helmet and knee pads.",
+              "es": "Claro hermanito, justo después de buscar tu casco y rodilleras."
+            },
+            {
+              "speaker": "A",
+              "emote": 28,
+              "en": "Thank you, Sam! And please stay away from Mayor Lewis's flowerbeds.",
+              "es": "¡Gracias, Sam! Y por favor aléjense de las flores del alcalde Lewis."
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "No promises on the flowerbeds, Mom, just kidding!",
+              "es": "¡No prometo nada con las flores, mamá, es broma!"
+            },
+            {
+              "speaker": "C",
+              "emote": 20,
+              "en": "I am going to be the fastest skater in town!",
+              "es": "¡Voy a ser el patinador más rápido del pueblo!"
+            }
+          ]
+        },
+        {
+          "id": "v64_grp_jodi_pancakes",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "C",
+              "emote": 20,
+              "en": "Mom, can we have blueberry pancakes tomorrow morning?",
+              "es": "Mamá, ¿podemos desayunar panqueques de arándano mañana?"
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Only if you and your brother actually pick up the toys in the hallway.",
+              "es": "Solo si tú y tu hermano recogen de verdad los juguetes del pasillo."
+            },
+            {
+              "speaker": "B",
+              "emote": 16,
+              "en": "Hey! That guitar pedal is not a toy, it is professional equipment!",
+              "es": "¡Oye! ¡Ese pedal de guitarra no es un juguete, es equipo profesional!"
+            },
+            {
+              "speaker": "C",
+              "emote": 32,
+              "en": "Hehe, then I will help move it if I get extra syrup!",
+              "es": "¡Jeje, entonces ayudo a moverlo si me das miel extra!"
+            }
+          ]
+        },
+        {
+          "id": "v64_grp_jodi_beach_bugs",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "C",
+              "emote": 56,
+              "en": "Sam! Look! I saw a pink snail near the bushes earlier!",
+              "es": "¡Sam! ¡Mira! ¡Hace rato vi un caracol rosa cerca de los arbustos!"
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Whoa, nice find, little bro! Just do not sneak it into my shoes again.",
+              "es": "¡Vaya, buen hallazgo, hermanito! Solo no lo metas otra vez en mis zapatos."
+            },
+            {
+              "speaker": "A",
+              "emote": 28,
+              "en": "Please tell me there are no snails in the laundry basket right now...",
+              "es": "Por favor díganme que no hay caracoles en la canasta de la ropa ahora mismo..."
+            },
+            {
+              "speaker": "C",
+              "emote": 32,
+              "en": "Nope! He is safely back in the grass, I promise!",
+              "es": "¡No! Ya está a salvo otra vez en el pasto, ¡lo prometo!"
+            }
+          ]
+        },
+        {
+          "id": "v64_grp_jodi_farm_veggies",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "The fresh produce coming out of {farm} lately has made dinner so much better.",
+              "es": "Las verduras frescas que salen de {farm} últimamente han hecho la cena mucho más rica."
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "For real, {farmer} knows how to grow top-tier snacks.",
+              "es": "De verdad, {farmer} sabe cultivar ingredientes de primera."
+            },
+            {
+              "speaker": "C",
+              "emote": 20,
+              "en": "Even the carrots taste sweet! Well... mostly the sweet ones.",
+              "es": "¡Hasta las zanahorias saben dulces! Bueno... sobre todo las más dulces."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "npcA": "Kent",
+      "npcB": "Jodi",
+      "npcC": "Sam",
+      "conversations": [
+        {
+          "id": "grp_willow_kent_family",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "The valley breeze feels quieter than I remembered. It is good to be home.",
+              "es": "La brisa del valle se siente más tranquila de lo que recordaba. Qué bien estar en casa."
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Having all of us together like this is everything I wished for, Kent.",
+              "es": "Tenernos a todos juntos así es todo lo que deseaba, Kent."
+            },
+            {
+              "speaker": "C",
+              "emote": 56,
+              "en": "Hey Dad, later I can show you the new song I wrote on guitar.",
+              "es": "Oye papá, más tarde puedo enseñarte la nueva canción que escribí en guitarra."
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "I would like that a lot, Sam. Take your time and play it loud.",
+              "es": "Me gustaría muchísimo, Sam. Tómate tu tiempo y tócala con ganas."
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "I will make us some tea while you two jam.",
+              "es": "Les prepararé un poco de té mientras tocan."
+            }
+          ]
+        },
+        {
+          "id": "v64_grp_kent_quiet_morning",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "It still surprises me how quiet the valley feels in the morning.",
+              "es": "Todavía me sorprende lo tranquilo que se siente el valle por la mañana."
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Just having you home for breakfast makes every morning feel right, Kent.",
+              "es": "Solo tenerte en casa para el desayuno hace que cada mañana se sienta completa, Kent."
+            },
+            {
+              "speaker": "C",
+              "emote": 20,
+              "en": "Yeah, Dad! And I promise not to plug in the amp before nine.",
+              "es": "¡Sí, papá! Y prometo no conectar el amplificador antes de las nueve."
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Haha, I appreciate that, son. Coffee tastes better without feedback.",
+              "es": "Jaja, te lo agradezco, hijo. El café sabe mejor sin acople."
+            }
+          ]
+        },
+        {
+          "id": "v64_grp_kent_fishing_talk",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 8,
+              "en": "I was thinking of walking down to the river with a rod later, Sam.",
+              "es": "Estaba pensando en bajar al río con una caña más tarde, Sam."
+            },
+            {
+              "speaker": "C",
+              "emote": 56,
+              "en": "Count me in! Just do not laugh if I snag a soggy newspaper first.",
+              "es": "¡Cuenta conmigo! Solo no te rías si pesco primero un periódico mojado."
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Bring back a nice trout and I will roast it with herbs for dinner.",
+              "es": "Traigan una buena trucha y la preparo asada con hierbas para la cena."
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Sounds like a plan. Good to be back with my favorite crew.",
+              "es": "Suena a un gran plan. Qué bueno estar de vuelta con mi equipo favorito."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "npcA": "Pierre",
+      "npcB": "Caroline",
+      "npcC": "Abigail",
+      "conversations": [
+        {
+          "id": "grp_seedshop_tea",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "I brewed fresh green tea from the sunroom leaves. Come take a break, both of you.",
+              "es": "Preparé té verde fresco del invernadero. Vengan a descansar un momento los dos."
+            },
+            {
+              "speaker": "A",
+              "emote": 28,
+              "en": "I would love to, Caroline, but these seed inventory ledgers will not balance themselves!",
+              "es": "Me encantaría, Caroline, ¡pero estas cuentas de inventario de semillas no se cuadran solas!"
+            },
+            {
+              "speaker": "C",
+              "emote": 32,
+              "en": "Dad, take five minutes! Even the parsnips will survive without a spreadsheet.",
+              "es": "¡Papá, tómate cinco minutos! Hasta las chirivías sobreviven sin una hoja de cuentas."
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Listen to your daughter, Pierre. One warm cup will clear your head.",
+              "es": "Escucha a tu hija, Pierre. Una taza calientita te va a despejar la mente."
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Alright, you win. Nobody resists Caroline's green tea.",
+              "es": "Está bien, ganaron. Nadie se resiste al té verde de Caroline."
+            }
+          ]
+        },
+        {
+          "id": "grp_seedshop_adventure",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "C",
+              "emote": 16,
+              "en": "Guess what? I practiced my sword swings down by the lake today!",
+              "es": "¿Adivinan qué? ¡Hoy practiqué mis golpes de espada junto al lago!"
+            },
+            {
+              "speaker": "A",
+              "emote": 28,
+              "en": "Abigail, please tell me you did not scare off any customers near the bridge.",
+              "es": "Abigail, por favor dime que no espantaste a ningún cliente cerca del puente."
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "She is careful, Pierre. I actually admire how fearless she is.",
+              "es": "Ella tiene cuidado, Pierre. La verdad admiro lo valiente que es."
+            },
+            {
+              "speaker": "C",
+              "emote": 32,
+              "en": "Thanks, Mom! Besides, someone has to guard the valley from slimes.",
+              "es": "¡Gracias, mamá! Además, alguien tiene que proteger el valle de los babas."
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Just keep the sword away from the jam shelves, please!",
+              "es": "¡Solo mantén la espada lejos de los estantes de mermelada, por favor!"
+            }
+          ]
+        },
+        {
+          "id": "v64_grp_seedshop_inventory",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Fresh seed crates arrived right on schedule! Sales are booming thanks to {farm}.",
+              "es": "¡Las cajas de semillas frescas llegaron puntuales! Las ventas van genial gracias a {farm}."
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Remember to step outside the counter once in a while too, Pierre.",
+              "es": "Recuerda salir de detrás del mostrador de vez en cuando también, Pierre."
+            },
+            {
+              "speaker": "C",
+              "emote": 32,
+              "en": "Yeah, Dad, take a break! If you want, I can watch the shop... for five minutes.",
+              "es": "¡Sí, papá, tómate un descanso! Si quieres yo cuido la tienda... por cinco minutos."
+            },
+            {
+              "speaker": "A",
+              "emote": 16,
+              "en": "Last time you watched the shop, you traded parsnip seeds for a shiny rock!",
+              "es": "¡La última vez que cuidaste la tienda cambiaste semillas de chirivía por una piedra brillante!"
+            }
+          ]
+        },
+        {
+          "id": "v64_grp_seedshop_sunroom",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "The tea sapling in my sunroom just sprouted fresh tender leaves!",
+              "es": "¡El brote de té de mi invernadero acaba de sacar hojas tiernas frescas!"
+            },
+            {
+              "speaker": "C",
+              "emote": 32,
+              "en": "Ooh, I actually like your green tea, Mom - especially when it rains.",
+              "es": "Uy, tu té verde sí me gusta, mamá, sobre todo cuando llueve."
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Save me a cup too, dear! Best way to wind down after closing the shop.",
+              "es": "¡Guárdame una taza también, querida! La mejor forma de descansar al cerrar la tienda."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "npcA": "Caroline",
+      "npcB": "Jodi",
+      "npcC": "Marnie",
+      "conversations": [
+        {
+          "id": "grp_aerobics_stretch",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 56,
+              "en": "Deep breath in, arms up! Who feels ready to conquer the week?",
+              "es": "¡Inhalen profundo, brazos arriba! ¿Quién se siente lista para conquistar la semana?"
+            },
+            {
+              "speaker": "B",
+              "emote": 28,
+              "en": "My shoulders feel ten years younger already, Caroline!",
+              "es": "¡Mis hombros ya se sienten diez años más jóvenes, Caroline!"
+            },
+            {
+              "speaker": "C",
+              "emote": 20,
+              "en": "Hauling hay bales is good exercise, but dancing with you two is way more fun!",
+              "es": "¡Cargar pacas de heno es buen ejercicio, pero bailar con ustedes es mucho más divertido!"
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Next Tuesday we are trying an upbeat jazz tape I found!",
+              "es": "¡El próximo martes probaremos una cinta de jazz animada que encontré!"
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Count me in, as long as we get tea afterward!",
+              "es": "¡Cuenten conmigo, siempre y cuando tomemos té después!"
+            }
+          ]
+        },
+        {
+          "id": "grp_aerobics_gossip",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "C",
+              "emote": 32,
+              "en": "Did you two see how nicely the farm is coming along this season?",
+              "es": "¿Vieron qué bonita va quedando la granja esta temporada?"
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Oh yes! {farmer} has brought so much life back to the valley.",
+              "es": "¡Oh sí! {farmer} le ha devuelto muchísima vida al valle."
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "It really inspires everyone to spruce up their own gardens too.",
+              "es": "De verdad nos inspira a todas a cuidar todavía más nuestros jardines."
+            },
+            {
+              "speaker": "C",
+              "emote": 20,
+              "en": "I should bake a batch of biscuits to share next time we all meet.",
+              "es": "Debería hornear unos panecillos para compartir la próxima vez que nos reunamos."
+            },
+            {
+              "speaker": "B",
+              "emote": 56,
+              "en": "Now that is the kind of aerobics motivation I like!",
+              "es": "¡Esa sí es la motivación de aeróbicos que me gusta!"
+            }
+          ]
+        },
+        {
+          "id": "v64_grp_aerobics_tea",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Nothing restores your breath after aerobics like a cup of fresh green tea.",
+              "es": "Nada recupera el aliento después de aeróbicos como una taza de té verde fresco."
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "You always brew it so fragrant, Caroline! My shoulders feel brand new.",
+              "es": "¡Siempre lo preparas tan aromático, Caroline! Siento los hombros como nuevos."
+            },
+            {
+              "speaker": "C",
+              "emote": 20,
+              "en": "And stretching together makes the week go by with so much more energy.",
+              "es": "Y estirarnos juntas hace que la semana pase con muchísima más energía."
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Same time next Tuesday, ladies - no excuses!",
+              "es": "A la misma hora el próximo martes, chicas, ¡sin excusas!"
+            }
+          ]
+        },
+        {
+          "id": "v64_grp_friends_recipes",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "I tried adding a pinch of nutmeg to my vegetable stew last night.",
+              "es": "Anoche probé agregar una pizca de nuez moscada a mi estofado de verduras."
+            },
+            {
+              "speaker": "C",
+              "emote": 20,
+              "en": "Ooh, with fresh milk and butter from the ranch that must taste heavenly!",
+              "es": "¡Uy, con leche y mantequilla fresca del rancho eso debe saber a gloria!"
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Write that down for me! Pierre and Abigail will finish the pot in five minutes.",
+              "es": "¡Anótamelo! Pierre y Abigail se van a acabar la olla en cinco minutos."
+            }
+          ]
+        },
+        {
+          "id": "v64_grp_friends_farm_praise",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "C",
+              "emote": 20,
+              "en": "Have you seen how lively {farm} looks lately? {farmer} never stops!",
+              "es": "¿Han visto lo viva que se ve {farm} últimamente? ¡{farmer} no para nunca!"
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Truly! The whole valley feels brighter since {farmer} moved in.",
+              "es": "¡De verdad! Todo el valle se siente más luminoso desde que llegó {farmer}."
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "It is wonderful having a neighbor who cares so much about everyone here.",
+              "es": "Es maravilloso tener a alguien en el vecindario que se preocupa tanto por todos."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "npcA": "Robin",
+      "npcB": "Emily",
+      "npcC": "Jodi",
+      "conversations": [
+        {
+          "id": "grp_aerobics_energy",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 56,
+              "en": "I feel like the whole room is glowing with bright emerald energy today!",
+              "es": "¡Siento que toda la habitación brilla con energía esmeralda hoy!"
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "That might also be because we just did fifty jumping jacks, Emily!",
+              "es": "¡También podría ser porque acabamos de hacer cincuenta saltos, Emily!"
+            },
+            {
+              "speaker": "C",
+              "emote": 20,
+              "en": "Either way, I have not laughed this much all week!",
+              "es": "¡Sea como sea, no me había reído tanto en toda la semana!"
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Movement and laughter are the best tonic in Stardew Valley.",
+              "es": "El movimiento y la risa son el mejor tónico de Stardew Valley."
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Agreed! Now let me go drink a whole gallon of water.",
+              "es": "¡De acuerdo! Ahora déjenme ir a tomar un litro entero de agua."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "npcA": "Penny",
+      "npcB": "Jas",
+      "npcC": "Vincent",
+      "conversations": [
+        {
+          "id": "grp_museum_lesson",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Alright class, who remembers which season brings the moonlight jellies?",
+              "es": "Muy bien clase, ¿quién recuerda en qué estación llegan las medusas lunares?"
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Summer! On the very last night by the ocean docks!",
+              "es": "¡Verano! ¡En la última noche junto a los muelles del mar!"
+            },
+            {
+              "speaker": "C",
+              "emote": 16,
+              "en": "Do they glow because they eat glowing bugs, Miss Penny?",
+              "es": "¿Brillan porque comen bichos brillantes, maestra Penny?"
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "What a clever guess, Vincent! They actually make their own gentle light.",
+              "es": "¡Qué buena ocurrencia, Vincent! En realidad producen su propia luz suave."
+            },
+            {
+              "speaker": "B",
+              "emote": 56,
+              "en": "I want to paint them in my notebook!",
+              "es": "¡Quiero dibujarlas en mi cuaderno!"
+            }
+          ]
+        },
+        {
+          "id": "grp_museum_questions",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "C",
+              "emote": 8,
+              "en": "Miss Penny, were there real dinosaurs walking right where Pelican Town is?",
+              "es": "Maestra Penny, ¿había dinosaurios de verdad caminando justo donde está Pueblo Pelícano?"
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Long, long ago, Vincent! That is why Gunther treasures every fossil found here.",
+              "es": "¡Hace muchísimo tiempo, Vincent! Por eso Gunther valora tanto cada fósil que encuentran."
+            },
+            {
+              "speaker": "B",
+              "emote": 16,
+              "en": "I hope they were friendly ones that liked eating leaves.",
+              "es": "Espero que fueran amigables y que les gustara comer hojitas."
+            },
+            {
+              "speaker": "C",
+              "emote": 20,
+              "en": "If I find a dinosaur egg, I am naming him Chomper!",
+              "es": "¡Si encuentro un huevo de dinosaurio, lo voy a llamar Mordelón!"
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Let us finish our spelling words first, little explorers!",
+              "es": "¡Terminemos primero las palabras de ortografía, pequeños exploradores!"
+            }
+          ]
+        },
+        {
+          "id": "v64_grp_class_books",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Alright everyone, what was your favorite story from the library today?",
+              "es": "Muy bien, ¿cuál fue su historia favorita de la biblioteca hoy?"
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "The one about the little junimo who planted glowing starfruit!",
+              "es": "¡La del pequeño junimo que plantó frutas estelares brillantes!"
+            },
+            {
+              "speaker": "C",
+              "emote": 56,
+              "en": "Mine was the pirate map! Do you think there is treasure on the beach?",
+              "es": "¡La mía fue la del mapa pirata! ¿Creen que haya tesoro en la playa?"
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "With imagination like yours, every corner of Pelican Town is a treasure.",
+              "es": "Con una imaginación como la suya, cada rincón de Pueblo Pelícano es un tesoro."
+            }
+          ],
+          "locations": [
+            "Town",
+            "ArchaeologyHouse"
+          ]
+        },
+        {
+          "id": "v64_grp_class_fossils",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "C",
+              "emote": 16,
+              "en": "Miss Penny! Gunther showed us a giant dinosaur bone!",
+              "es": "¡Señorita Penny! ¡Gunther nos enseñó un hueso gigante de dinosaurio!"
+            },
+            {
+              "speaker": "B",
+              "emote": 8,
+              "en": "Was it really a dinosaur, or a very big lizard from the mountains?",
+              "es": "¿De verdad era un dinosaurio o una lagartija enorme de la montaña?"
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "A real prehistoric fossil! Maybe {farmer} will donate even more to the museum.",
+              "es": "¡Un fósil prehistórico de verdad! Quizá {farmer} done todavía más al museo."
+            },
+            {
+              "speaker": "C",
+              "emote": 20,
+              "en": "Whoa! Let us go check the display cases again tomorrow!",
+              "es": "¡Guau! ¡Volvamos a ver las vitrinas mañana!"
+            }
+          ]
+        },
+        {
+          "id": "v64_grp_class_field_walk",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Today's outdoor lesson: see how many different wildflowers you can spot!",
+              "es": "Lección al aire libre de hoy: ¡vean cuántas flores silvestres distintas pueden encontrar!"
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "I found a sweet pea and two daffodils by the path!",
+              "es": "¡Encontré un guisante de olor y dos narcisos junto al sendero!"
+            },
+            {
+              "speaker": "C",
+              "emote": 56,
+              "en": "I found a dandelion and a really cool round pebble!",
+              "es": "¡Yo encontré un diente de león y una piedrita redonda genial!"
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Wonderful eyes, both of you! Nature is the very best classroom.",
+              "es": "¡Qué buena vista tienen los dos! La naturaleza es el mejor salón de clases."
+            }
+          ],
+          "seasons": [
+            "spring",
+            "summer",
+            "fall"
+          ]
+        }
+      ]
+    },
+    {
+      "npcA": "Harvey",
+      "npcB": "Maru",
+      "npcC": "Penny",
+      "conversations": [
+        {
+          "id": "grp_clinic_coffee_books",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "A fresh cup of coffee and a quiet afternoon... good for the heart rate.",
+              "es": "Una taza de café fresco y una tarde tranquila... bueno para el pulso."
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Doctor Harvey, you said yesterday that three cups was the daily limit!",
+              "es": "¡Doctor Harvey, ayer dijiste que tres tazas era el límite diario!"
+            },
+            {
+              "speaker": "C",
+              "emote": 32,
+              "en": "To be fair, I also lose track of cups whenever I am deep in a good book.",
+              "es": "Para ser justos, yo también pierdo la cuenta cuando me atrapa un buen libro."
+            },
+            {
+              "speaker": "A",
+              "emote": 28,
+              "en": "Caught red-handed! I promise this is my last cup before evening.",
+              "es": "¡Me atraparon! Prometo que esta es mi última taza antes de la tarde."
+            },
+            {
+              "speaker": "B",
+              "emote": 56,
+              "en": "Good, because we still have clinic supply crates to sort!",
+              "es": "¡Bien, porque todavía tenemos cajas de suministros por ordenar!"
+            }
+          ]
+        },
+        {
+          "id": "v64_grp_clinic_checkup",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Thank you both for helping organize the community health pamphlets!",
+              "es": "¡Gracias a las dos por ayudar a organizar los folletos de salud comunitaria!"
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Anytime, Doctor! I even color-coded the seasonal allergy chart.",
+              "es": "¡Cuando quieras, doctor! Hasta ordené por colores la tabla de alergias estacionales."
+            },
+            {
+              "speaker": "C",
+              "emote": 20,
+              "en": "The children love the illustrations too - learning healthy habits is much easier with pictures.",
+              "es": "A los niños también les encantan las ilustraciones; aprender hábitos sanos es más fácil con dibujos."
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Pelican Town is lucky to have minds like yours.",
+              "es": "Pueblo Pelícano tiene mucha suerte de contar con mentes como las suyas."
+            }
+          ]
+        },
+        {
+          "id": "v64_grp_clinic_tea_break",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 28,
+              "en": "Oof, I forgot to drink water all morning while checking radio frequencies.",
+              "es": "Uf, olvidé tomar agua toda la mañana revisando frecuencias de radio."
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Doctor's orders apply to the doctor too, Harvey! Here, take a breather.",
+              "es": "¡Las órdenes del doctor también aplican al doctor, Harvey! Toma un respiro."
+            },
+            {
+              "speaker": "C",
+              "emote": 20,
+              "en": "We can sit by the square for five minutes and enjoy the fresh air.",
+              "es": "Podemos sentarnos cinco minutos en la plaza y disfrutar el aire fresco."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "npcA": "Evelyn",
+      "npcB": "George",
+      "npcC": "Alex",
+      "conversations": [
+        {
+          "id": "grp_mullner_cookies",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Fresh chocolate chip cookies are cooling on the counter, boys!",
+              "es": "¡Ya se están enfriando galletas recién horneadas en la cocina, muchachos!"
+            },
+            {
+              "speaker": "C",
+              "emote": 16,
+              "en": "Awesome, Grandma! Gotta refuel after two hundred pushups!",
+              "es": "¡Genial, abuela! ¡Hay que recargar energía tras doscientas lagartijas!"
+            },
+            {
+              "speaker": "B",
+              "emote": 28,
+              "en": "Leave a couple for me, Alex! You eat them like a vacuum cleaner.",
+              "es": "¡Déjame un par, Alex! Te las comes como aspiradora."
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Do not worry, George, I baked an extra tray just for you.",
+              "es": "No te preocupes, George, horneé una charola extra solo para ti."
+            },
+            {
+              "speaker": "C",
+              "emote": 20,
+              "en": "Grandma always thinks of everything!",
+              "es": "¡La abuela siempre piensa en todo!"
+            }
+          ]
+        },
+        {
+          "id": "grp_mullner_tv",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 8,
+              "en": "Gridball season starts soon. Let us see if the Zuzu Tunnelers learned to tackle.",
+              "es": "Ya casi empieza la temporada de gridball. A ver si los Tunnelers aprendieron a taclear."
+            },
+            {
+              "speaker": "C",
+              "emote": 56,
+              "en": "Give me two more years, Grandpa, and I will be out on that field!",
+              "es": "¡Dame dos años más, abuelo, y yo estaré en ese campo!"
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Just remember to wear a warm scarf when you train in the cold, dear.",
+              "es": "Solo recuerda ponerte bufanda cuando entrenes con frío, cariño."
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Listen to your grandmother. A good athlete stays healthy.",
+              "es": "Escucha a tu abuela. Un buen atleta se cuida."
+            },
+            {
+              "speaker": "C",
+              "emote": 20,
+              "en": "You got it! Tunnelers on three!",
+              "es": "¡Entendido! ¡Arriba los Tunnelers!"
+            }
+          ]
+        },
+        {
+          "id": "v64_grp_mullner_cookies",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "I baked a fresh tray of chocolate chip cookies for my two favorite boys.",
+              "es": "Horneé una charola recién salida de galletas con chispas para mis dos chicos favoritos."
+            },
+            {
+              "speaker": "C",
+              "emote": 56,
+              "en": "Awesome, Grandma! Those are peak post-workout fuel!",
+              "es": "¡Genial, abuela! ¡Son el mejor combustible después de entrenar!"
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Hmph... leave at least three for me, Alex, before you inhale the whole tray.",
+              "es": "Hmph... déjame al menos tres, Alex, antes de que te tragues toda la charola."
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "There are plenty for everyone, dear - even a few to share with {farmer}!",
+              "es": "Hay de sobra para todos, querido, ¡hasta unas cuantas para compartir con {farmer}!"
+            }
+          ]
+        },
+        {
+          "id": "v64_grp_mullner_gridball",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "C",
+              "emote": 56,
+              "en": "Grandpa, did you catch that fourth-quarter pass on Sunday's game?",
+              "es": "Abuelo, ¿viste ese pase en el último cuarto del partido del domingo?"
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Course I did! Receiver had steady hands, just like you when you focus.",
+              "es": "¡Claro que sí! El receptor tuvo manos firmes, igual que tú cuando te concentras."
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "I may not understand every rule, but I love hearing you two cheer together.",
+              "es": "Tal vez no entienda todas las reglas, pero me encanta escucharlos animar juntos."
+            },
+            {
+              "speaker": "C",
+              "emote": 20,
+              "en": "Best fan club in the whole valley right here!",
+              "es": "¡El mejor club de fans de todo el valle está justo aquí!"
+            }
+          ]
+        },
+        {
+          "id": "v64_grp_mullner_family_pride",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "The flowerbeds around the square are blooming so brightly this season.",
+              "es": "Los jardines de flores de la plaza están floreciendo tan bonitos esta estación."
+            },
+            {
+              "speaker": "C",
+              "emote": 32,
+              "en": "That is because nobody takes care of this town like you do, Grandma.",
+              "es": "Eso es porque nadie cuida este pueblo como tú, abuela."
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Hmph. She has always had the greenest thumb in Pelican Town. Do not let it go to your head, Evie.",
+              "es": "Hmph. Siempre ha tenido la mejor mano para las plantas en Pueblo Pelícano. No te lo creas demasiado, Evie."
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Oh, George, you old softie!",
+              "es": "¡Ay, George, qué tierno eres en el fondo!"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "npcA": "Lewis",
+      "npcB": "Marnie",
+      "npcC": "Gus",
+      "conversations": [
+        {
+          "id": "grp_town_festival_prep",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Gus, can we count on your famous spiced stew for the next town gathering?",
+              "es": "Gus, ¿podemos contar con tu famoso estofado especiado para la próxima reunión del pueblo?"
+            },
+            {
+              "speaker": "C",
+              "emote": 20,
+              "en": "Of course, Mayor! As long as Marnie saves me her richest farm butter!",
+              "es": "¡Por supuesto, alcalde! ¡Siempre que Marnie me guarde su mejor mantequilla!"
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Already set aside in the cold cellar for you, Gus!",
+              "es": "¡Ya la tengo apartada en la bodega fresca para ti, Gus!"
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Wonderful teamwork! Pelican Town always shines brightest when we pull together.",
+              "es": "¡Maravilloso trabajo en equipo! Pueblo Pelícano siempre brilla más cuando colaboramos."
+            },
+            {
+              "speaker": "C",
+              "emote": 56,
+              "en": "Just wait until you smell the garlic bread I am baking to go with it!",
+              "es": "¡Esperen a oler el pan de ajo que voy a hornear para acompañarlo!"
+            }
+          ]
+        },
+        {
+          "id": "grp_town_evening_chat",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "C",
+              "emote": 32,
+              "en": "Busy evening at the Saloon! Everyone is in high spirits today.",
+              "es": "¡Tarde movida en el Salón! Hoy todo el mundo está de muy buen ánimo."
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "It is lovely seeing neighbors unwind together after farm work.",
+              "es": "Es hermoso ver a los vecinos relajarse juntos después del trabajo."
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Indeed. A warm meal and good company keep this whole valley strong.",
+              "es": "En efecto. Una comida caliente y buena compañía mantienen unido a todo el valle."
+            },
+            {
+              "speaker": "C",
+              "emote": 20,
+              "en": "Well, your usual table is always waiting whenever you two want a bite!",
+              "es": "¡Bueno, su mesa de siempre los espera cuando quieran cenar algo!"
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Thank you, Gus. You really are the heart of this town.",
+              "es": "Gracias, Gus. De verdad eres el corazón de este pueblo."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "npcA": "Gus",
+      "npcB": "Willy",
+      "npcC": "Pam",
+      "conversations": [
+        {
+          "id": "grp_saloon_sea_tales",
+          "childSafe": false,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 16,
+              "en": "I swear to ye, that crimsonfish nearly pulled my rod clean off the pier!",
+              "es": "¡Les juro que ese pez carmesí casi me arranca la caña del muelle!"
+            },
+            {
+              "speaker": "C",
+              "emote": 32,
+              "en": "Hah! Every year the fish gets two feet longer when you tell it, Willy!",
+              "es": "¡Ja! ¡Cada año el pez crece medio metro más cuando lo cuentas, Willy!"
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "True or not, Willy's stories always fill the Saloon with laughs!",
+              "es": "¡Cierto o no, las historias de Willy siempre llenan el Salón de risas!"
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Next time I will bring a camera down to the docks, Pam!",
+              "es": "¡La próxima vez llevaré una cámara al muelle, Pam!"
+            },
+            {
+              "speaker": "C",
+              "emote": 56,
+              "en": "You do that, and I will buy the next round of ginger ale!",
+              "es": "¡Haz eso y yo invito la siguiente ronda de refresco de jengibre!"
+            }
+          ]
+        },
+        {
+          "id": "grp_saloon_daily_catch",
+          "childSafe": false,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Fresh catch on the grill tonight! Willy brought in gorgeous red snapper.",
+              "es": "¡Pesca fresca a la parrilla hoy! Willy trajo un pargo rojo espectacular."
+            },
+            {
+              "speaker": "C",
+              "emote": 20,
+              "en": "Now that smells like heaven, Gus! Save me a crispy fillet!",
+              "es": "¡Eso huele a gloria, Gus! ¡Guárdame un filete bien doradito!"
+            },
+            {
+              "speaker": "B",
+              "emote": 56,
+              "en": "Nothing beats ocean fish cooked right off the boat.",
+              "es": "Nada le gana al pescado del mar cocinado recién salido del bote."
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "With a squeeze of lemon and herbs, it is pure Stardew perfection.",
+              "es": "Con un chorrito de limón y hierbas, es pura perfección de Stardew."
+            },
+            {
+              "speaker": "C",
+              "emote": 32,
+              "en": "Put it on my tab, Gus! Just kidding, I brought coin today!",
+              "es": "¡Apúntalo a mi cuenta, Gus! ¡Es broma, hoy sí traje monedas!"
+            }
+          ]
+        },
+        {
+          "id": "v64_grp_saloon_catch_day",
+          "childSafe": false,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Pulled in a gleaming red snapper off the pier before sunrise, Gus!",
+              "es": "¡Saqué un pargo rojo reluciente en el muelle antes del amanecer, Gus!"
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Bring that beauty straight to my kitchen! Pan-seared with lemon and butter!",
+              "es": "¡Trae esa belleza directo a mi cocina! ¡Sellado a la sartén con limón y mantequilla!"
+            },
+            {
+              "speaker": "C",
+              "emote": 56,
+              "en": "Now you are talking! Save a plate for me right by the counter, Gus!",
+              "es": "¡Ahora sí estamos hablando! ¡Apártame un plato junto a la barra, Gus!"
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Aye, nothing brings folks together like fresh ocean fish.",
+              "es": "Sí señor, nada reúne mejor a la gente que un buen pescado fresco del mar."
+            }
+          ],
+          "locations": [
+            "Saloon",
+            "Town"
+          ]
+        },
+        {
+          "id": "v64_grp_saloon_old_stories",
+          "childSafe": false,
+          "turns": [
+            {
+              "speaker": "C",
+              "emote": 32,
+              "en": "Remember that autumn storm ten years ago when the bus nearly floated away?",
+              "es": "¿Se acuerdan de aquella tormenta de otoño hace diez años cuando el autobús casi sale flotando?"
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Aye! Crabs were marching right up toward the town square that night!",
+              "es": "¡Claro! ¡Los cangrejos marchaban directo hacia la plaza del pueblo esa noche!"
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "And we kept the Saloon fireplace roaring till dawn with free hot soup.",
+              "es": "Y mantuvimos la chimenea del Salón encendida hasta el alba con sopa caliente gratis."
+            },
+            {
+              "speaker": "C",
+              "emote": 32,
+              "en": "Best night in town history, hands down.",
+              "es": "La mejor noche en la historia del pueblo, sin duda alguna."
+            }
+          ]
+        },
+        {
+          "id": "v64_grp_saloon_soup_day",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 56,
+              "en": "Today's special is roasted pumpkin soup with crispy garlic croutons!",
+              "es": "¡El especial de hoy es crema de calabaza asada con crutones crujientes de ajo!"
+            },
+            {
+              "speaker": "C",
+              "emote": 20,
+              "en": "Smells good enough to knock my boots off! Pour me a big bowl, Gus.",
+              "es": "¡Huele tan bien que me tumba las botas! Sírve un tazón grande, Gus."
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Warms the sea salt right out of your bones after a morning on the dock.",
+              "es": "Te quita el frío del mar de los huesos después de una mañana en el muelle."
+            }
+          ],
+          "locations": [
+            "Saloon"
+          ]
+        }
+      ]
+    },
+    {
+      "npcA": "Leah",
+      "npcB": "Elliott",
+      "npcC": "Emily",
+      "conversations": [
+        {
+          "id": "grp_artists_inspiration",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 56,
+              "en": "Listen to the rhythm of the valley today! It practically begs to be written in verse.",
+              "es": "¡Escuchen el ritmo del valle hoy! Prácticamente pide a gritos volverse poesía."
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "I found a piece of driftwood by the river that already looks like a heron taking flight.",
+              "es": "Encontré un trozo de madera junto al río que ya parece una garza alzando el vuelo."
+            },
+            {
+              "speaker": "C",
+              "emote": 16,
+              "en": "Ooh, and I just dyed silk in sunset coral! We should host an art showcase!",
+              "es": "¡Oh, y yo acabo de teñir seda color atardecer! ¡Deberíamos hacer una exposición de arte!"
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Splendid idea, Emily! Poetry, sculpture, and vibrant fashion under one roof!",
+              "es": "¡Espléndida idea, Emily! ¡Poesía, escultura y moda vibrante bajo un mismo techo!"
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Count me in! I will bring wild berries and cheese for the opening night.",
+              "es": "¡Cuenten conmigo! Llevaré bayas silvestres y queso para la inauguración."
+            }
+          ]
+        },
+        {
+          "id": "grp_artists_colors",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "C",
+              "emote": 32,
+              "en": "Have you two noticed how the light changes color right before sunset?",
+              "es": "¿Notaron cómo cambia el color de la luz justo antes del atardecer?"
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Every evening! It turns the pine bark almost golden.",
+              "es": "¡Todas las tardes! Vuelve la corteza de los pinos casi dorada."
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Ah, the fleeting amber hour! My favorite time to stroll the shoreline.",
+              "es": "¡Ah, la fugaz hora ámbar! Mi momento favorito para pasear por la orilla."
+            },
+            {
+              "speaker": "C",
+              "emote": 56,
+              "en": "Living in Pelican Town is like living inside a painting.",
+              "es": "Vivir en Pueblo Pelícano es como vivir dentro de una pintura."
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "And with the best creative neighbors anyone could ask for.",
+              "es": "Y con los mejores vecinos creativos que se podrían pedir."
+            }
+          ]
+        },
+        {
+          "id": "v64_grp_artists_colors",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Look at how the sunlight hits the leaves today - pure copper and emerald.",
+              "es": "Miren cómo da la luz del sol en las hojas hoy: puro cobre y esmeralda."
+            },
+            {
+              "speaker": "C",
+              "emote": 56,
+              "en": "Ooh, that palette would make the most dazzling autumn scarf!",
+              "es": "¡Uy, esa paleta quedaría increíble en una bufanda otoñal deslumbrante!"
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "And a fine opening metaphor for chapter twelve of my novel!",
+              "es": "¡Y una excelente metáfora inicial para el capítulo doce de mi novela!"
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Between sculpture, prose, and fabric, we could fill a whole gallery.",
+              "es": "Entre escultura, prosa y telas, podríamos llenar una galería entera."
+            }
+          ]
+        },
+        {
+          "id": "v64_grp_artists_beach_breeze",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "The sea breeze carries salt, rhythm, and a whisper of distant horizons!",
+              "es": "¡La brisa marina trae sal, ritmo y un susurro de horizontes lejanos!"
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "It also drops awesome driftwood right on the sand for carving.",
+              "es": "Además deja madera flotante genial justo en la arena para tallar."
+            },
+            {
+              "speaker": "C",
+              "emote": 20,
+              "en": "And shimmering shells! Sometimes I feel like the tide leaves us little gifts.",
+              "es": "¡Y conchas brillantes! A veces siento que la marea nos deja pequeños regalos."
+            }
+          ],
+          "locations": [
+            "Beach",
+            "Town"
+          ]
+        },
+        {
+          "id": "v64_grp_artists_saloon_sketch",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Sketching people laughing in the Saloon is great gesture practice.",
+              "es": "Dibujar a la gente riendo en el Salón es una práctica genial de movimiento."
+            },
+            {
+              "speaker": "C",
+              "emote": 20,
+              "en": "Just make sure you capture my best apron twirl when I bring the trays!",
+              "es": "¡Solo asegúrate de capturar mi mejor giro de delantal cuando lleve las charolas!"
+            },
+            {
+              "speaker": "B",
+              "emote": 56,
+              "en": "And capture my noble profile by the candlelight, Leah - purely for posterity!",
+              "es": "¡Y captura mi noble perfil a la luz de las velas, Leah, puramente para la posteridad!"
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Haha, deal! Drinks first, portraits second.",
+              "es": "¡Jaja, trato hecho! Primero las bebidas, después los retratos."
+            }
+          ],
+          "locations": [
+            "Saloon"
+          ]
+        }
+      ]
+    },
+    {
+      "npcA": "Emily",
+      "npcB": "Haley",
+      "npcC": "Caroline",
+      "conversations": [
+        {
+          "id": "grp_fashion_flowers",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "B",
+              "emote": 16,
+              "en": "Caroline, your flowerbeds look amazing! Can I take a few photos here later?",
+              "es": "¡Caroline, tus flores se ven increíbles! ¿Puedo tomar unas fotos aquí más tarde?"
+            },
+            {
+              "speaker": "C",
+              "emote": 20,
+              "en": "Of course, Haley! The sunlight hits the petals best around mid-afternoon.",
+              "es": "¡Por supuesto, Haley! El sol ilumina mejor los pétalos a media tarde."
+            },
+            {
+              "speaker": "A",
+              "emote": 56,
+              "en": "Ooh, wear that bright yellow scarf I stitched for you, Haley! It will pop!",
+              "es": "¡Oh, ponte esa bufanda amarilla que te cosí, Haley! ¡Va a resaltar muchísimo!"
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Wait, that actually sounds super cute! Thanks, Emily!",
+              "es": "¡Espera, eso de verdad suena súper lindo! ¡Gracias, Emily!"
+            },
+            {
+              "speaker": "C",
+              "emote": 32,
+              "en": "You two make quite the creative team when you work together.",
+              "es": "Ustedes dos hacen un equipo creativo fantástico cuando colaboran."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "npcA": "Clint",
+      "npcB": "Gus",
+      "npcC": "Willy",
+      "conversations": [
+        {
+          "id": "grp_evening_craft",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 28,
+              "en": "Hammered copper all afternoon. My arms feel like two iron bars.",
+              "es": "Martillé cobre toda la tarde. Siento los brazos como dos barras de hierro."
+            },
+            {
+              "speaker": "C",
+              "emote": 32,
+              "en": "Hauling crab pots in a choppy tide will give ye the same workout, Clint.",
+              "es": "Sacar nasas con marea picada te deja igual, Clint."
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Sounds like you two earned a hearty bowl of soup and a comfortable stool!",
+              "es": "¡Suena a que ambos se ganaron un buen plato de sopa y un asiento cómodo!"
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Bless you, Gus. Nobody takes care of this town like you do.",
+              "es": "Gracias, Gus. Nadie cuida a este pueblo como tú."
+            },
+            {
+              "speaker": "C",
+              "emote": 56,
+              "en": "Here, here! To honest work and warm suppers!",
+              "es": "¡Salud por eso! ¡Por el trabajo honesto y las cenas calientes!"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "npcA": "Linus",
+      "npcB": "Willy",
+      "npcC": "Robin",
+      "conversations": [
+        {
+          "id": "grp_nature_respect",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "The mountain pines smelled extra sweet this morning after the dew settled.",
+              "es": "Los pinos de la montaña olían muy dulce esta mañana tras el rocío."
+            },
+            {
+              "speaker": "C",
+              "emote": 32,
+              "en": "You always notice the best parts of the valley, Linus. I love that.",
+              "es": "Siempre notas las mejores partes del valle, Linus. Me encanta eso."
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Aye, whether it is the sea or the woods, nature rewards folks who listen.",
+              "es": "Sí, sea el mar o el bosque, la naturaleza premia a quienes saben escuchar."
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Taking only what we need keeps the valley generous for everyone.",
+              "es": "Tomar solo lo necesario mantiene generoso al valle para todos."
+            },
+            {
+              "speaker": "C",
+              "emote": 20,
+              "en": "Well said! Stop by the porch anytime if you ever want warm cider, Linus.",
+              "es": "¡Bien dicho! Pasa por el porche cuando quieras si te apetece sidra caliente, Linus."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "npcA": "Clint",
+      "npcB": "Emily",
+      "npcC": "Gus",
+      "conversations": [
+        {
+          "id": "v64_grp_smithy_gem_craft",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 8,
+              "en": "Uh, Emily... I polished a tiny piece of aquamarine at the anvil earlier.",
+              "es": "Eh, Emily... hace rato pulí una piedrita de aguamarina en el yunque."
+            },
+            {
+              "speaker": "B",
+              "emote": 56,
+              "en": "Ooh, aquamarine! Its energy is so calming and clear, Clint!",
+              "es": "¡Uy, aguamarina! ¡Su energía es tan serena y luminosa, Clint!"
+            },
+            {
+              "speaker": "C",
+              "emote": 32,
+              "en": "Careful, Clint, you are beaming brighter than your own furnace over here!",
+              "es": "¡Cuidado, Clint, estás brillando más que tu propia fragua por aquí!"
+            },
+            {
+              "speaker": "A",
+              "emote": 28,
+              "en": "H-hey, Gus! It is just good lighting, alright?",
+              "es": "¡O-oye, Gus! Es solo buena iluminación, ¿sí?"
+            }
+          ]
+        },
+        {
+          "id": "v64_grp_smithy_skillet",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "C",
+              "emote": 20,
+              "en": "That iron skillet you forged for the Saloon heats like a dream, Clint!",
+              "es": "¡Esa sartén de hierro que forjaste para el Salón calienta de maravilla, Clint!"
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Really? Glad to hear it! Heavy cast iron lasts a lifetime.",
+              "es": "¿En serio? ¡Me alegra oírlo! El hierro fundido bueno dura toda la vida."
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "You can taste the craftsmanship in every omelette Gus flips on it!",
+              "es": "¡Se nota el oficio en cada tortilla que Gus prepara en ella!"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "npcA": "Lewis",
+      "npcB": "Marnie",
+      "npcC": "Robin",
+      "conversations": [
+        {
+          "id": "v64_grp_town_festival_prep",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "With the next town gathering approaching, we will need extra wooden stalls.",
+              "es": "Con la próxima reunión del pueblo acercándose, necesitaremos puestos extra de madera."
+            },
+            {
+              "speaker": "C",
+              "emote": 56,
+              "en": "Already sketched the joints, Mayor! Sturdy pine, quick assembly.",
+              "es": "¡Ya dibujé las uniones, alcalde! Pino resistente y armado rápido."
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "And I can bring fresh cheeses and ribbon banners from the ranch!",
+              "es": "¡Y yo puedo llevar quesos frescos y banderines de tela desde el rancho!"
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Splendid teamwork as always! Pelican Town shines because of you two.",
+              "es": "¡Espléndido trabajo en equipo como siempre! Pueblo Pelícano brilla gracias a ustedes dos."
+            }
+          ]
+        },
+        {
+          "id": "v64_grp_town_bridge_chat",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "C",
+              "emote": 32,
+              "en": "Checked the river bridge planks this morning - still solid as granite.",
+              "es": "Revisé los tablones del puente del río esta mañana: siguen firmes como granito."
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Music to a mayor's ears, Robin! Budget stays balanced another season.",
+              "es": "¡Música para los oídos de un alcalde, Robin! El presupuesto sigue en orden otra estación."
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Good thing too, because my delivery cart gets heavier every month!",
+              "es": "¡Qué bueno también, porque mi carreta de entregas pesa más cada mes!"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "npcA": "Haley",
+      "npcB": "Emily",
+      "npcC": "Alex",
+      "conversations": [
+        {
+          "id": "v64_grp_sisters_alex_photo",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 56,
+              "en": "Hold right there, Alex! The sunlight on the square is actually perfect for a candid shot.",
+              "es": "¡Quédate justo ahí, Alex! La luz del sol en la plaza está perfecta para una foto espontánea."
+            },
+            {
+              "speaker": "C",
+              "emote": 32,
+              "en": "Ha, say no more! Let me give you the classic championship grin.",
+              "es": "¡Ja, no se diga más! Déjame poner mi clásica sonrisa de campeón."
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Ooh, wait - fix that collar first! There, now your aura matches the sunshine!",
+              "es": "¡Uy, espera, acomoda ese cuello primero! ¡Listo, ahora tu aura combina con el sol!"
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Snap! Honestly, that one turned out way better than I expected.",
+              "es": "¡Clic! La verdad, esa foto salió mucho mejor de lo que esperaba."
+            }
+          ]
+        },
+        {
+          "id": "v64_grp_sisters_alex_summer",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "C",
+              "emote": 20,
+              "en": "Beach weather is unbeatable! Nothing like tossing the ball by the waves.",
+              "es": "¡El clima de playa es invencible! Nada como lanzar el balón junto a las olas."
+            },
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "Just do not splash salt water on my camera lens like last July, okay?",
+              "es": "Solo no salpiques agua salada en el lente de mi cámara como en julio pasado, ¿sí?"
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Bring extra towels and ice pops and everyone wins!",
+              "es": "¡Traigan toallas extra y paletas heladas y todos ganan!"
+            }
+          ],
+          "seasons": [
+            "summer"
+          ]
+        }
+      ]
+    },
+    {
+      "npcA": "Linus",
+      "npcB": "Willy",
+      "npcC": "Leo",
+      "conversations": [
+        {
+          "id": "v64_grp_nature_bird_talk",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "C",
+              "emote": 56,
+              "en": "The valley sparrows sing a different tune than the parrots on the island!",
+              "es": "¡Los gorriones del valle cantan una melodía distinta a los loros de la isla!"
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "You have keen ears, Leo. Every forest has its own quiet language.",
+              "es": "Tienes buen oído, Leo. Cada bosque tiene su propio lenguaje tranquilo."
+            },
+            {
+              "speaker": "B",
+              "emote": 32,
+              "en": "Aye, and the seagulls down at the pier always tell me when the fish are biting!",
+              "es": "¡Sí, y las gaviotas del muelle siempre me avisan cuando los peces están picando!"
+            },
+            {
+              "speaker": "C",
+              "emote": 20,
+              "en": "I like listening to all of them with you two.",
+              "es": "Me gusta escucharlos a todos junto a ustedes dos."
+            }
+          ]
+        },
+        {
+          "id": "v64_grp_nature_campfire_fish",
+          "childSafe": true,
+          "turns": [
+            {
+              "speaker": "A",
+              "emote": 32,
+              "en": "A simple roasted fish over cedar embers needs no fancy plate at all.",
+              "es": "Un pescado sencillo asado sobre brasas de cedro no necesita ningún plato elegante."
+            },
+            {
+              "speaker": "B",
+              "emote": 20,
+              "en": "Spoken like a true outdoorsman, Linus! Sprinkle a touch of wild herbs and it is heaven.",
+              "es": "¡Hablado como un verdadero hombre de campo, Linus! Una pizca de hierbas silvestres y es gloria."
+            },
+            {
+              "speaker": "C",
+              "emote": 20,
+              "en": "Can we bring some walnuts too? The birds love when we share crumbs!",
+              "es": "¿Podemos llevar nueces también? ¡A los pájaros les encanta cuando compartimos migas!"
+            },
+            {
+              "speaker": "A",
+              "emote": 20,
+              "en": "Always, my young friend. The wild gives back twice what we share.",
+              "es": "Siempre, joven amigo. La naturaleza devuelve el doble de lo que compartimos."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "groupPools": {
+    "saloon": [
+      {
+        "id": "gpool_saloon_1",
+        "childSafe": false,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 20,
+            "en": "Nothing beats the cozy buzz of the Saloon after a long day, right?",
+            "es": "Nada supera el ambiente acogedor del Salón tras un día largo, ¿verdad?"
+          },
+          {
+            "speaker": "B",
+            "emote": 32,
+            "en": "Agreed! The smell of fresh bread and music from the jukebox fixes everything.",
+            "es": "¡De acuerdo! El olor a pan recién hecho y la música de la rocola lo arreglan todo."
+          },
+          {
+            "speaker": "C",
+            "emote": 56,
+            "en": "And {farmer} has been keeping everyone supplied with great farm produce lately!",
+            "es": "¡Y {farmer} ha estado surtiendo a todos con productos buenísimos de la granja!"
+          },
+          {
+            "speaker": "A",
+            "emote": 20,
+            "en": "Cheers to good neighbors and a lively valley!",
+            "es": "¡Salud por los buenos vecinos y un valle lleno de vida!"
+          }
+        ],
+        "locations": [
+          "Saloon"
+        ]
+      },
+      {
+        "id": "v64_gpool_saloon_1",
+        "childSafe": false,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 56,
+            "en": "To good neighbors, warm lanterns, and surviving another busy week!",
+            "es": "¡Por los buenos vecinos, las lámparas cálidas y superar otra semana ocupada!"
+          },
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "Hear, hear! And cheers to {farmer} for keeping {farm} shining!",
+            "es": "¡Salud! ¡Y un brindis por {farmer} por mantener {farm} reluciente!"
+          },
+          {
+            "speaker": "C",
+            "emote": 32,
+            "en": "Best seat in the whole valley is right here with {npcA} and {npcB}.",
+            "es": "El mejor asiento de todo el valle está justo aquí con {npcA} y {npcB}."
+          }
+        ],
+        "locations": [
+          "Saloon"
+        ]
+      },
+      {
+        "id": "v64_gpool_saloon_2",
+        "childSafe": false,
+        "turns": [
+          {
+            "speaker": "C",
+            "emote": 32,
+            "en": "Who is picking the next song on the jukebox? My turn, right?",
+            "es": "¿Quién elige la siguiente canción en la rocola? Me toca a mí, ¿verdad?"
+          },
+          {
+            "speaker": "A",
+            "emote": 20,
+            "en": "Go for it, {npcC} - just pick something we can tap our boots to!",
+            "es": "¡Adelante, {npcC}, solo elige algo que nos haga marcar el ritmo con las botas!"
+          },
+          {
+            "speaker": "B",
+            "emote": 56,
+            "en": "Now that is a proper Stardew evening!",
+            "es": "¡Eso sí que es una auténtica noche de Stardew!"
+          }
+        ],
+        "locations": [
+          "Saloon"
+        ]
+      }
+    ],
+    "town": [
+      {
+        "id": "gpool_town_1",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 32,
+            "en": "What a lively afternoon in the square! Feels like everyone is out today.",
+            "es": "¡Qué tarde tan animada en la plaza! Parece que hoy salió todo el pueblo."
+          },
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "I love bumping into friends like this without even planning it.",
+            "es": "Me encanta encontrarme con amigos así sin siquiera planearlo."
+          },
+          {
+            "speaker": "C",
+            "emote": 32,
+            "en": "Wait, did you two see {farmer} hurrying by earlier? Always busy!",
+            "es": "Oigan, ¿vieron pasar a {farmer} hace rato? ¡Siempre con mil cosas que hacer!"
+          },
+          {
+            "speaker": "A",
+            "emote": 56,
+            "en": "That energy is contagious! Makes me want to get more done today too.",
+            "es": "¡Esa energía se contagia! Dan ganas de aprovechar más el día también."
+          }
+        ]
+      },
+      {
+        "id": "v64_gpool_town_1",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 32,
+            "en": "Have you noticed how lively the square feels whenever {farmer} passes by?",
+            "es": "¿Han notado lo alegre que se siente la plaza cada vez que pasa {farmer}?"
+          },
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "Right? Between {farm} thriving and neighbors chatting, Pelican Town feels electric!",
+            "es": "¿Verdad? Entre lo bien que va {farm} y los vecinos charlando, ¡el pueblo se siente vibrante!"
+          },
+          {
+            "speaker": "C",
+            "emote": 56,
+            "en": "Good energy is contagious, {npcA}! Makes every errand feel like a stroll.",
+            "es": "¡La buena energía se contagia, {npcA}! Hace que cualquier mandado se sienta como un paseo."
+          }
+        ]
+      },
+      {
+        "id": "v64_gpool_town_2",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "B",
+            "emote": 8,
+            "en": "Wait, did either of you hear what Gus is cooking up for dinner tonight?",
+            "es": "Esperen, ¿alguno de ustedes escuchó qué va a preparar Gus para la cena hoy?"
+          },
+          {
+            "speaker": "C",
+            "emote": 20,
+            "en": "Whatever it is, you can already smell garlic and herbs drifting down the street!",
+            "es": "¡Sea lo que sea, ya se huele el ajo y las hierbas por toda la calle!"
+          },
+          {
+            "speaker": "A",
+            "emote": 32,
+            "en": "Count me in! Nothing beats catching up with {npcB} and {npcC} over a warm meal.",
+            "es": "¡Cuenten conmigo! Nada supera ponerse al día con {npcB} y {npcC} frente a un buen plato."
+          }
+        ]
+      }
+    ],
+    "beach": [
+      {
+        "id": "gpool_beach_1",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 56,
+            "en": "That ocean breeze feels incredible today. Hear the gulls out over the pier?",
+            "es": "La brisa del mar se siente increíble hoy. ¿Escuchan las gaviotas sobre el muelle?"
+          },
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "I could watch the waves roll in for hours and never get bored.",
+            "es": "Podría ver las olas llegar durante horas sin aburrirme nunca."
+          },
+          {
+            "speaker": "C",
+            "emote": 16,
+            "en": "Look, the tide left behind some shiny shells near the wet sand!",
+            "es": "¡Miren, la marea dejó unas conchas brillantes cerca de la arena húmeda!"
+          },
+          {
+            "speaker": "A",
+            "emote": 20,
+            "en": "The coast really is the most peaceful corner of the valley.",
+            "es": "La costa es de verdad el rincón más tranquilo del valle."
+          }
+        ],
+        "locations": [
+          "Beach",
+          "Island"
+        ]
+      },
+      {
+        "id": "v64_gpool_beach_1",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 20,
+            "en": "Hear those waves? You could stand on this sand all afternoon and never get bored.",
+            "es": "¿Escuchan esas olas? Podrías quedarte en esta arena toda la tarde sin aburrirte."
+          },
+          {
+            "speaker": "B",
+            "emote": 32,
+            "en": "Agreed! Plus the ocean breeze cools everything down right away.",
+            "es": "¡De acuerdo! Además la brisa marina refresca todo al instante."
+          },
+          {
+            "speaker": "C",
+            "emote": 56,
+            "en": "Hey {npcA}, bet I spot a brighter seashell than you before sunset!",
+            "es": "¡Oye {npcA}, apuesto a que encuentro una concha más brillante que tú antes del atardecer!"
+          }
+        ],
+        "locations": [
+          "Beach"
+        ]
+      },
+      {
+        "id": "v64_gpool_beach_2",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "B",
+            "emote": 32,
+            "en": "Nothing tastes better by the pier than crisp air and good company.",
+            "es": "Nada se disfruta mejor en el muelle que el aire fresco y la buena compañía."
+          },
+          {
+            "speaker": "C",
+            "emote": 20,
+            "en": "Look out there - the horizon looks painted gold today!",
+            "es": "¡Miren allá afuera, el horizonte parece pintado de oro hoy!"
+          },
+          {
+            "speaker": "A",
+            "emote": 20,
+            "en": "Moments like this make me so glad we all live in this valley.",
+            "es": "Momentos así me hacen agradecer vivir en este valle."
+          }
+        ],
+        "locations": [
+          "Beach"
+        ]
+      }
+    ],
+    "rain": [
+      {
+        "id": "gpool_rain_1",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 32,
+            "en": "Well, at least nobody has to water their garden beds today!",
+            "es": "¡Bueno, al menos hoy nadie tiene que regar sus jardines!"
+          },
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "True! And the sound of steady rain makes the whole valley feel cozy.",
+            "es": "¡Cierto! Y el sonido de la lluvia hace que todo el valle se sienta acogedor."
+          },
+          {
+            "speaker": "C",
+            "emote": 56,
+            "en": "Just watch out for the big puddles near the bridge, I almost splashed my boots!",
+            "es": "¡Solo cuidado con los charcos grandes junto al puente, casi me mojo las botas!"
+          },
+          {
+            "speaker": "A",
+            "emote": 20,
+            "en": "Perfect excuse for a warm drink indoors soon.",
+            "es": "Excusa perfecta para tomar algo calientito bajo techo pronto."
+          }
+        ],
+        "weather": [
+          "rain",
+          "storm"
+        ]
+      },
+      {
+        "id": "v64_gpool_rain_1",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 32,
+            "en": "Good thing we kept dry under our umbrellas - this rain is really coming down!",
+            "es": "Qué bueno que nos cubrimos con paraguas, ¡esta lluvia sí que cae fuerte!"
+          },
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "Honestly, I love how clean the whole valley smells right after a downpour.",
+            "es": "La verdad, me encanta lo limpio que huele todo el valle justo después de un aguacero."
+          },
+          {
+            "speaker": "C",
+            "emote": 32,
+            "en": "At least {farmer} gets a break from watering every crop on {farm} today!",
+            "es": "¡Al menos hoy {farmer} descansa de regar cada cultivo en {farm}!"
+          }
+        ],
+        "weather": [
+          "rain",
+          "storm"
+        ]
+      },
+      {
+        "id": "v64_gpool_rain_2",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "C",
+            "emote": 16,
+            "en": "Watch that puddle right by the cobblestones, {npcA}!",
+            "es": "¡Cuidado con ese charco junto al empedrado, {npcA}!"
+          },
+          {
+            "speaker": "A",
+            "emote": 28,
+            "en": "Too late - one boot definitely took a splash! Haha!",
+            "es": "¡Demasiado tarde, una bota ya recibió su chapuzón! ¡Jaja!"
+          },
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "Come on, hot tea or cocoa is calling our names anyway!",
+            "es": "¡Vamos, un té caliente o chocolate ya nos está llamando de todas formas!"
+          }
+        ],
+        "weather": [
+          "rain",
+          "storm"
+        ]
+      }
+    ],
+    "morning": [
+      {
+        "id": "gpool_morning_1",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 20,
+            "en": "Good morning, you two! Nothing like crisp early air to start the day.",
+            "es": "¡Buenos días a los dos! Nada como el aire fresco temprano para empezar el día."
+          },
+          {
+            "speaker": "B",
+            "emote": 32,
+            "en": "Morning! I am still waking up, so my brain is running at half speed.",
+            "es": "¡Buenos días! Todavía me estoy despertando, así que voy a media marcha."
+          },
+          {
+            "speaker": "C",
+            "emote": 56,
+            "en": "Fresh coffee and a walk through town will wake anyone right up!",
+            "es": "¡Un café fresco y un paseo por el pueblo despiertan a cualquiera!"
+          },
+          {
+            "speaker": "A",
+            "emote": 32,
+            "en": "Hope you both have a wonderful day ahead!",
+            "es": "¡Espero que ambos tengan un día maravilloso!"
+          }
+        ]
+      },
+      {
+        "id": "v64_gpool_morning_1",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 32,
+            "en": "Morning, {npcB}! Morning, {npcC}! Fresh start to a brand-new day!",
+            "es": "¡Buenos días, {npcB}! ¡Buenos días, {npcC}! ¡Un nuevo comienzo de día!"
+          },
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "The morning dew is still sparkling on the grass. Smells wonderful!",
+            "es": "El rocío de la mañana aún brilla en el pasto. ¡Huele de maravilla!"
+          },
+          {
+            "speaker": "C",
+            "emote": 56,
+            "en": "Bet {farmer} has already been up and busy on {farm} for an hour!",
+            "es": "¡Apuesto a que {farmer} ya lleva una hora despierto y trabajando en {farm}!"
+          }
+        ]
+      }
+    ],
+    "evening": [
+      {
+        "id": "gpool_evening_1",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 32,
+            "en": "Hard to believe how fast the day flew by. Look at that evening sky!",
+            "es": "Cuesta creer lo rápido que pasó el día. ¡Miren ese cielo al atardecer!"
+          },
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "My favorite part of the day is when everything slows down and lanterns glow.",
+            "es": "Mi parte favorita del día es cuando todo se calma y se encienden los faroles."
+          },
+          {
+            "speaker": "C",
+            "emote": 32,
+            "en": "Same here. Time to unwind and enjoy a quiet night in the valley.",
+            "es": "Igual yo. Hora de relajarse y disfrutar una noche tranquila en el valle."
+          },
+          {
+            "speaker": "A",
+            "emote": 20,
+            "en": "See you both tomorrow! Rest well tonight.",
+            "es": "¡Nos vemos mañana! Descansen bien esta noche."
+          }
+        ]
+      },
+      {
+        "id": "v64_gpool_evening_1",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "Look at that sunset glow over the rooftops. My favorite hour in town.",
+            "es": "Miren ese resplandor del atardecer sobre los tejados. Mi hora favorita en el pueblo."
+          },
+          {
+            "speaker": "A",
+            "emote": 32,
+            "en": "All the lanterns flicking on one by one makes everything feel so cozy.",
+            "es": "Todos los faroles encendiéndose uno por uno hacen que todo se sienta tan acogedor."
+          },
+          {
+            "speaker": "C",
+            "emote": 20,
+            "en": "Rest well tonight, {npcA} and {npcB} - see you both tomorrow!",
+            "es": "¡Descansen bien esta noche, {npcA} y {npcB}, nos vemos mañana!"
+          }
+        ]
+      }
+    ],
+    "winter": [
+      {
+        "id": "v64_gpool_winter_1",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 28,
+            "en": "Brrr! Can you see your breath in the air, {npcB}?",
+            "es": "¡Brrr! ¿Pueden ver su aliento en el aire, {npcB}?"
+          },
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "Sure can! Still, the snow makes Pelican Town look like a postcard.",
+            "es": "¡Claro que sí! Aun así, la nieve hace que Pueblo Pelícano parezca una postal."
+          },
+          {
+            "speaker": "C",
+            "emote": 32,
+            "en": "Extra scarves and warm cider are the secret to enjoying winter!",
+            "es": "¡Bufandas extra y sidra caliente son el secreto para disfrutar el invierno!"
+          }
+        ],
+        "seasons": [
+          "winter"
+        ]
+      },
+      {
+        "id": "v64_gpool_winter_2",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "C",
+            "emote": 56,
+            "en": "Fresh snow falling! Who wants to see who can build the tallest snowman later?",
+            "es": "¡Cae nieve fresca! ¿Quién quiere ver quién arma el muñeco de nieve más alto luego?"
+          },
+          {
+            "speaker": "A",
+            "emote": 32,
+            "en": "Only if {npcB} brings extra mittens so our fingers do not freeze!",
+            "es": "¡Solo si {npcB} trae guantes extra para que no se nos congelen los dedos!"
+          },
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "Deal! Even {farmer} might stop by from {farm} to judge our masterpiece!",
+            "es": "¡Hecho! ¡Hasta {farmer} podría pasar desde {farm} a calificar nuestra obra maestra!"
+          }
+        ],
+        "seasons": [
+          "winter"
+        ],
+        "weather": [
+          "snow"
+        ]
+      }
+    ]
+  }
+}

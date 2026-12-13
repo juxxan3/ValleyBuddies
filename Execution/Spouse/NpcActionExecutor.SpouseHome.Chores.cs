@@ -31,6 +31,14 @@ public sealed partial class NpcActionExecutor
         {
             StepNpcControllerIfLocationUnattended(spouse, currentAh);
         }
+        else if (state.InsideGreenhouse && spouse.currentLocation != null)
+        {
+            StepNpcControllerIfLocationUnattended(spouse, spouse.currentLocation);
+        }
+
+        // Throttle heavy farm/greenhouse/building chore scans to 6x/sec instead of 60x/sec (movement still runs smoothly at 60 FPS!)
+        if (gameTick % 10 != 0)
+            return;
 
         bool mustExit = state.ShouldReturnHomeAfterExitingBuilding || Game1.timeOfDay >= 1730;
 
@@ -40,13 +48,25 @@ public sealed partial class NpcActionExecutor
             // Si ya está en Farm, saltar directo a su rol correspondiente
             if (spouse.currentLocation is Farm)
             {
-                state.ChoresPhase = (!owner.IsMainPlayer) ? 5 : 1;
+                state.ChoresPhase = ResolveSharedHouseholdStartPhase(owner, spouse, farm, state);
                 state.PhaseStartedTick = gameTick;
                 return;
             }
 
+            // v7.0.0 Hogar Compartido: si hoy le tocó el rol de orden de casa y cocina, entra directo a rutina interior
+            if (_config?.EnableSharedHouseholdLife == true
+                && _config.EnableSharedHouseholdChoreSplit
+                && SharedHouseholdService.Instance.TryGetAssignedFarmRole(owner.UniqueMultiplayerID, spouse.Name, out string indoorRole)
+                && indoorRole == SharedHouseholdService.RoleHome)
+            {
+                ModEntry.ModMonitor?.Log($"[SpouseHome] SharedHousehold assigned '{indoorRole}' to {spouse.Name}. Transitioning directly to IndoorLiving.", LogLevel.Debug);
+                EnterIndoorLivingPhase(state, spouse, gameTick);
+                return;
+            }
+
             // Si no hay tareas en granja hoy (o llueve y no hay animales/invernadero), pasar directamente a vida doméstica interior
-            if (!HasAnyFarmChores(farm, state, _config, owner))
+            // Solo escanear una vez al iniciar la salida (evitar re-escanear toda la granja mientras camina a la puerta)
+            if (state.DoorExitSubStep == 0 && !state.CurrentNavTarget.HasValue && !HasAnyFarmChores(farm, state, _config, owner))
             {
                 ModEntry.ModMonitor?.Log($"[SpouseHome] No farm chores detected today for {spouse.Name}. Transitioning directly to IndoorLiving.", LogLevel.Debug);
                 EnterIndoorLivingPhase(state, spouse, gameTick);
@@ -115,16 +135,7 @@ public sealed partial class NpcActionExecutor
                 }
             }
 
-            if (!owner.IsMainPlayer)
-            {
-                state.ChoresPhase = 5; // Farmhand spouse starts with Livestock/Pet role
-                ModEntry.ModMonitor?.Log($"[SpouseHome] Farmhand spouse {spouse.Name} heading to Livestock/Pet chores.", LogLevel.Debug);
-            }
-            else
-            {
-                state.ChoresPhase = 1; // Host spouse starts with Agricultural role
-                ModEntry.ModMonitor?.Log($"[SpouseHome] Host spouse {spouse.Name} heading to Agricultural chores.", LogLevel.Debug);
-            }
+            state.ChoresPhase = ResolveSharedHouseholdStartPhase(owner, spouse, farm, state);
             state.NextActionTick = gameTick + 45; // 0.75s pausa natural
             state.PhaseStartedTick = gameTick;
             state.DoorExitSubStep = 0;
@@ -134,10 +145,35 @@ public sealed partial class NpcActionExecutor
         // FASE 1: Regar cultivos secos en la granja exterior
         if (state.ChoresPhase == 1)
         {
+            if (state.ShouldReturnHomeAfterExitingBuilding)
+            {
+                ReleaseSpouseClaims(spouse.Name);
+                state.ChoresPhase = state.HarvestBasket.Count > 0 ? 4 : 6;
+                state.PhaseStartedTick = gameTick;
+                return;
+            }
             state.HasStartedAgriculturalChoresToday = true;
             if (!Game1.IsRainingHere(farm) && state.WateredCount < 150)
             {
-                Point dryCrop = FindUnwateredCropTile(farm, spouse.TilePoint, 35, state.SkippedChoreTilesToday, spouse.Name);
+                // O(1) reuse of active dry crop target while walking so we never re-scan Farm.terrainFeatures every step
+                Point dryCrop = Point.Zero;
+                if (state.CurrentNavTarget.HasValue)
+                {
+                    Point curT = state.CurrentNavTarget.Value;
+                    if (!state.SkippedChoreTilesToday.Contains(curT)
+                        && (!_claimedWaterTiles.TryGetValue(curT, out var curClaimer) || string.Equals(curClaimer, spouse.Name, StringComparison.OrdinalIgnoreCase))
+                        && farm.terrainFeatures.TryGetValue(curT.ToVector2(), out var curTf)
+                        && curTf is HoeDirt curDirt
+                        && curDirt.crop != null
+                        && !curDirt.crop.dead.Value
+                        && !curDirt.isWatered()
+                        && curDirt.state.Value == HoeDirt.dry)
+                    {
+                        dryCrop = curT;
+                    }
+                }
+                if (dryCrop == Point.Zero)
+                    dryCrop = FindUnwateredCropTile(farm, spouse.TilePoint, 35, state.SkippedChoreTilesToday, spouse.Name);
                 if (dryCrop != Point.Zero)
                 {
                     _claimedWaterTiles[dryCrop] = spouse.Name;
@@ -168,6 +204,7 @@ public sealed partial class NpcActionExecutor
             }
 
             ReleaseSpouseClaims(spouse.Name);
+            state.CurrentNavTarget = null;
             state.ChoresPhase = 2; // Siguiente: Harvesting Farm
             state.PhaseStartedTick = gameTick;
             ModEntry.ModMonitor?.Log($"[SpouseHome] Chores phase transition for {spouse.Name} -> 2 (Harvesting Farm)", LogLevel.Debug);
@@ -177,9 +214,35 @@ public sealed partial class NpcActionExecutor
         // FASE 2: Cosechar cultivos maduros en la granja exterior (con escudo anti-colmenas y cosecha directa 1x)
         if (state.ChoresPhase == 2)
         {
+            if (state.ShouldReturnHomeAfterExitingBuilding)
+            {
+                ReleaseSpouseClaims(spouse.Name);
+                state.ChoresPhase = state.HarvestBasket.Count > 0 ? 4 : 6;
+                state.PhaseStartedTick = gameTick;
+                return;
+            }
             if (_config?.EnableSpouseAutoHarvest == true && state.HarvestedCount < 120)
             {
-                Point ripeCrop = FindHarvestableCropTile(farm, spouse.TilePoint, 35, state.SkippedChoreTilesToday, spouse.Name);
+                // O(1) reuse of active ripe crop target ONLY when already approved & claimed by this spouse (preserves Bee House & Giant Crop shields!)
+                Point ripeCrop = Point.Zero;
+                if (state.CurrentNavTarget.HasValue)
+                {
+                    Point curT = state.CurrentNavTarget.Value;
+                    if (!state.SkippedChoreTilesToday.Contains(curT)
+                        && _claimedHarvestTiles.TryGetValue(curT, out var hClaimer)
+                        && string.Equals(hClaimer, spouse.Name, StringComparison.OrdinalIgnoreCase)
+                        && farm.terrainFeatures.TryGetValue(curT.ToVector2(), out var curTf)
+                        && curTf is HoeDirt curDirt
+                        && curDirt.crop != null
+                        && !curDirt.crop.dead.Value
+                        && curDirt.readyForHarvest()
+                        && !curDirt.modData.ContainsKey(ValleyBuddies.Systems.GrownChildren.GrownChildMiniFarmService.MiniFarmOwnerModDataKey))
+                    {
+                        ripeCrop = curT;
+                    }
+                }
+                if (ripeCrop == Point.Zero)
+                    ripeCrop = FindHarvestableCropTile(farm, spouse.TilePoint, 35, state.SkippedChoreTilesToday, spouse.Name);
                 if (ripeCrop != Point.Zero)
                 {
                     _claimedHarvestTiles[ripeCrop] = spouse.Name;
@@ -216,6 +279,7 @@ public sealed partial class NpcActionExecutor
             }
 
             ReleaseSpouseClaims(spouse.Name);
+            state.CurrentNavTarget = null;
             state.ChoresPhase = 3; // Siguiente: Paso 3 — Invernadero (Greenhouse)
             state.PhaseStartedTick = gameTick;
             ModEntry.ModMonitor?.Log($"[SpouseHome] Chores phase transition for {spouse.Name} -> 3 (Greenhouse)", LogLevel.Debug);
@@ -231,14 +295,17 @@ public sealed partial class NpcActionExecutor
 
             if (isGhUnlocked && gh is GameLocation validGh && ((!state.GreenhouseVisitedToday && !mustExit) || state.InsideGreenhouse))
             {
-                bool ghNeedsWater = FindUnwateredCropTile(validGh, new Point(10, 15), 25, state.SkippedChoreTilesToday, spouse.Name) != Point.Zero;
-                bool ghNeedsHarvest = (_config?.EnableSpouseAutoHarvest == true) && FindHarvestableCropTile(validGh, new Point(10, 15), 25, state.SkippedChoreTilesToday, spouse.Name) != Point.Zero;
+                Point ghApproach = new Point(ghDoor.X, ghDoor.Y + 1);
+                bool alreadyHeadingToGh = !state.InsideGreenhouse && state.CurrentNavTarget == ghApproach;
+                bool ghHasWork = state.InsideGreenhouse || alreadyHeadingToGh
+                    || FindUnwateredCropTile(validGh, new Point(10, 15), 25, state.SkippedChoreTilesToday, spouse.Name) != Point.Zero
+                    || ((_config?.EnableSpouseAutoHarvest == true) && FindHarvestableCropTile(validGh, new Point(10, 15), 25, state.SkippedChoreTilesToday, spouse.Name) != Point.Zero);
 
-                if (ghNeedsWater || ghNeedsHarvest || state.InsideGreenhouse)
+                if (ghHasWork)
                 {
                     if (!state.InsideGreenhouse)
                     {
-                        Point approach = new Point(ghDoor.X, ghDoor.Y + 1);
+                        Point approach = ghApproach;
                         var res = WalkPhysicallyTo(spouse, farm, approach, state, gameTick, 1.8f);
                         if (res == WalkResult.Walking) return;
                         if (res == WalkResult.Unreachable)
@@ -440,7 +507,11 @@ public sealed partial class NpcActionExecutor
                             if (chest.addItem(item) == null)
                                 state.HarvestBasket.Remove(item);
                         }
-                        string depMsg = I18n.Get("spouse.chores.deposited_chest", new { playerName = owner.displayName ?? owner.Name, npcName = spouse.displayName });
+                        string depMsg = state.CollectedAnimalProductsCount > 0
+                            ? I18n.Get("chore.eggs_deposited_chest", new { count = state.CollectedAnimalProductsCount, playerName = owner.displayName ?? owner.Name, npcName = spouse.displayName })
+                            : I18n.Get("spouse.chores.deposited_chest", new { playerName = owner.displayName ?? owner.Name, npcName = spouse.displayName });
+                        if (state.HarvestBasket.Count == 0)
+                            state.CollectedAnimalProductsCount = 0;
                         ModEntry.ConversationBridge.ShowCompanionBubble(spouse, depMsg, 3000);
                         state.NextActionTick = gameTick + 45;
 
@@ -640,7 +711,8 @@ public sealed partial class NpcActionExecutor
                                 unpetted.friendshipTowardFarmer.Value = Math.Min(1000, unpetted.friendshipTowardFarmer.Value + 15);
                                 unpetted.happiness.Value = (byte)Math.Min(255, (int)unpetted.happiness.Value + 30);
                             }
-                            if (FarmTaskHelper.TryHarvestAnimalProduce(unpetted, farm) is Item extProd)
+                            if (!unpetted.modData.ContainsKey(ValleyBuddies.Systems.GrownChildren.GrownChildRanchService.AnimalOwnerModDataKey)
+                                && FarmTaskHelper.TryHarvestAnimalProduce(unpetted, farm) is Item extProd)
                             {
                                 AddHarvestItem(state.HarvestBasket, extProd);
                             }
@@ -657,7 +729,7 @@ public sealed partial class NpcActionExecutor
 
                 // Ordeñar o esquilar animales exteriores con producto listo
                 var harvestableExtAnimal = farm.animals.Values
-                    .Where(a => FarmTaskHelper.IsReadyForToolHarvest(a) && !state.SkippedAnimalIdsToday.Contains(a.myID.Value) && (!_claimedAnimalIds.TryGetValue(a.myID.Value, out var hClaim) || string.Equals(hClaim, spouse.Name, StringComparison.OrdinalIgnoreCase)))
+                    .Where(a => FarmTaskHelper.IsReadyForToolHarvest(a) && !a.modData.ContainsKey(ValleyBuddies.Systems.GrownChildren.GrownChildRanchService.AnimalOwnerModDataKey) && !state.SkippedAnimalIdsToday.Contains(a.myID.Value) && (!_claimedAnimalIds.TryGetValue(a.myID.Value, out var hClaim) || string.Equals(hClaim, spouse.Name, StringComparison.OrdinalIgnoreCase)))
                     .OrderBy(a => Vector2.DistanceSquared(spouse.Tile, a.Tile))
                     .FirstOrDefault();
 
@@ -692,12 +764,13 @@ public sealed partial class NpcActionExecutor
             // 5B: Corrales y establos interiores (Coop / Barn)
             var animalBuildings = farm.buildings
                 .Where(b => b != null
+                    && !b.modData.ContainsKey(ValleyBuddies.Systems.GrownChildren.GrownChildRanchService.RanchOwnerModDataKey)
                     && b.indoors.Value is AnimalHouse ah
                     && !state.VisitedAnimalHousesToday.Contains(ah.NameOrUniqueName)
                     && (!_claimedAnimalHouses.TryGetValue(ah.NameOrUniqueName, out var hClaimer) || string.Equals(hClaimer, spouse.Name, StringComparison.OrdinalIgnoreCase))
                     && (ah.Objects.Pairs.Any(kv => FarmTaskHelper.IsAnimalProductObject(ah, kv.Value) && !state.SkippedChoreTilesToday.Contains(new Point((int)kv.Key.X, (int)kv.Key.Y)))
                         || ah.animals.Values.Any(a => a != null
-                            && ((!a.wasPet.Value && state.PettedCount < 100) || FarmTaskHelper.IsReadyForToolHarvest(a))
+                            && ((!a.wasPet.Value && state.PettedCount < 100) || (FarmTaskHelper.IsReadyForToolHarvest(a) && !a.modData.ContainsKey(ValleyBuddies.Systems.GrownChildren.GrownChildRanchService.AnimalOwnerModDataKey)))
                             && !state.SkippedAnimalIdsToday.Contains(a.myID.Value)
                             && (!_claimedAnimalIds.TryGetValue(a.myID.Value, out var aClaimer) || string.Equals(aClaimer, spouse.Name, StringComparison.OrdinalIgnoreCase)))))
                 .OrderBy(b => Vector2.DistanceSquared(spouse.Tile, new Vector2(b.getPointForHumanDoor().X, b.getPointForHumanDoor().Y)))
@@ -789,46 +862,23 @@ public sealed partial class NpcActionExecutor
                 if (ah != null)
                 {
                     StepNpcControllerIfLocationUnattended(spouse, ah);
+                    spouse.farmerPassesThrough = true;
+
+                    var ahExitWarp = ah.warps?.FirstOrDefault(wp => wp.TargetName.Equals("Farm", StringComparison.OrdinalIgnoreCase)) ?? ah.warps?.FirstOrDefault();
+                    int exitWarpY = ahExitWarp?.Y ?? (ah.map?.Layers[0]?.LayerHeight - 1 ?? 9);
 
                     if (!mustExit)
                     {
-                        // 1. Productos en el suelo primero (despejando el pasillo)
-                        var floorProd = ah.Objects.Pairs
-                            .Where(kv => FarmTaskHelper.IsAnimalProductObject(ah, kv.Value) && !state.SkippedChoreTilesToday.Contains(new Point((int)kv.Key.X, (int)kv.Key.Y)))
-                            .OrderBy(kv => Vector2.DistanceSquared(spouse.Tile, kv.Key))
-                            .FirstOrDefault();
-
-                        if (floorProd.Value != null)
-                        {
-                            Point prodTile = new Point((int)floorProd.Key.X, (int)floorProd.Key.Y);
-                            var res = WalkPhysicallyTo(spouse, ah, prodTile, state, gameTick, 2.2f);
-                            if (res == WalkResult.Walking) return;
-                            if (res == WalkResult.Unreachable)
-                            {
-                                state.SkippedChoreTilesToday.Add(prodTile);
-                                return;
-                            }
-
-                            if (res == WalkResult.Arrived)
-                            {
-                                spouse.Halt();
-                                spouse.faceGeneralDirection(floorProd.Key * 64f);
-                                ah.Objects.Remove(floorProd.Key);
-                                AddHarvestItem(state.HarvestBasket, floorProd.Value);
-                                ah.playSound("coin");
-                                if (!spouse.IsEmoting) spouse.doEmote(20);
-                                state.NextActionTick = gameTick + 35;
-                                return;
-                            }
-                        }
-
-                        // 2. Acariciar animales sin acariciar ordenados por cercanía
+                        // 1. Acariciar animales sin acariciar ordenados por cercanía
                         var unpetted = ah.animals.Values
                             .Where(a => a != null && !a.wasPet.Value && !state.SkippedAnimalIdsToday.Contains(a.myID.Value) && (!_claimedAnimalIds.TryGetValue(a.myID.Value, out var claimer) || string.Equals(claimer, spouse.Name, StringComparison.OrdinalIgnoreCase)))
                             .OrderBy(a => Vector2.DistanceSquared(spouse.Tile, a.Tile))
                             .FirstOrDefault();
                         if (unpetted != null && state.PettedCount < 100)
                         {
+                            if (spouse.TilePoint.Y >= exitWarpY)
+                                FarmTaskHelper.TryNudgeAnimalHouseThresholdIfStuck(ah, spouse);
+
                             _claimedAnimalIds[unpetted.myID.Value] = spouse.Name;
                             Point animalTile = unpetted.TilePoint;
                             var res = WalkPhysicallyTo(spouse, ah, animalTile, state, gameTick, 2.4f);
@@ -836,7 +886,8 @@ public sealed partial class NpcActionExecutor
                             if (res == WalkResult.Unreachable)
                             {
                                 _claimedAnimalIds.Remove(unpetted.myID.Value);
-                                state.SkippedAnimalIdsToday.Add(unpetted.myID.Value);
+                                if (!FarmTaskHelper.TryNudgeAnimalHouseThresholdIfStuck(ah, spouse))
+                                    state.SkippedAnimalIdsToday.Add(unpetted.myID.Value);
                                 return;
                             }
 
@@ -856,9 +907,11 @@ public sealed partial class NpcActionExecutor
                                         if (!unpetted.IsEmoting) unpetted.doEmote(20);
                                     }
                                 }
-                                if (FarmTaskHelper.TryHarvestAnimalProduce(unpetted, ah) is Item inProd)
+                                if (!unpetted.modData.ContainsKey(ValleyBuddies.Systems.GrownChildren.GrownChildRanchService.AnimalOwnerModDataKey)
+                                    && FarmTaskHelper.TryHarvestAnimalProduce(unpetted, ah) is Item inProd)
                                 {
                                     AddHarvestItem(state.HarvestBasket, inProd);
+                                    state.CollectedAnimalProductsCount += inProd.Stack;
                                 }
                                 unpetted.makeSound();
                                 if (!spouse.IsEmoting) spouse.doEmote(20);
@@ -869,9 +922,44 @@ public sealed partial class NpcActionExecutor
                             }
                         }
 
+                        // 2. Recoger huevos y productos animales en el suelo (preservando calidad)
+                        var floorProd = ah.Objects.Pairs
+                            .Where(kv => FarmTaskHelper.IsAnimalProductObject(ah, kv.Value) && !state.SkippedChoreTilesToday.Contains(new Point((int)kv.Key.X, (int)kv.Key.Y)))
+                            .OrderBy(kv => Vector2.DistanceSquared(spouse.Tile, kv.Key))
+                            .FirstOrDefault();
+
+                        if (floorProd.Value != null)
+                        {
+                            if (spouse.TilePoint.Y >= exitWarpY)
+                                FarmTaskHelper.TryNudgeAnimalHouseThresholdIfStuck(ah, spouse);
+
+                            Point prodTile = new Point((int)floorProd.Key.X, (int)floorProd.Key.Y);
+                            var res = WalkPhysicallyTo(spouse, ah, prodTile, state, gameTick, 2.2f);
+                            if (res == WalkResult.Walking) return;
+                            if (res == WalkResult.Unreachable)
+                            {
+                                if (!FarmTaskHelper.TryNudgeAnimalHouseThresholdIfStuck(ah, spouse))
+                                    state.SkippedChoreTilesToday.Add(prodTile);
+                                return;
+                            }
+
+                            if (res == WalkResult.Arrived)
+                            {
+                                spouse.Halt();
+                                spouse.faceGeneralDirection(floorProd.Key * 64f);
+                                ah.Objects.Remove(floorProd.Key);
+                                AddHarvestItem(state.HarvestBasket, floorProd.Value);
+                                state.CollectedAnimalProductsCount += floorProd.Value.Stack;
+                                ah.playSound("coin");
+                                if (!spouse.IsEmoting) spouse.doEmote(20);
+                                state.NextActionTick = gameTick + 35;
+                                return;
+                            }
+                        }
+
                         // 3. Ordeñar/esquilar animales restantes con producto listo
                         var harvestableInAh = ah.animals.Values
-                            .Where(a => FarmTaskHelper.IsReadyForToolHarvest(a) && !state.SkippedAnimalIdsToday.Contains(a.myID.Value) && (!_claimedAnimalIds.TryGetValue(a.myID.Value, out var hc) || string.Equals(hc, spouse.Name, StringComparison.OrdinalIgnoreCase)))
+                            .Where(a => FarmTaskHelper.IsReadyForToolHarvest(a) && !a.modData.ContainsKey(ValleyBuddies.Systems.GrownChildren.GrownChildRanchService.AnimalOwnerModDataKey) && !state.SkippedAnimalIdsToday.Contains(a.myID.Value) && (!_claimedAnimalIds.TryGetValue(a.myID.Value, out var hc) || string.Equals(hc, spouse.Name, StringComparison.OrdinalIgnoreCase)))
                             .OrderBy(a => Vector2.DistanceSquared(spouse.Tile, a.Tile))
                             .FirstOrDefault();
 
@@ -882,19 +970,20 @@ public sealed partial class NpcActionExecutor
                             if (res == WalkResult.Walking) return;
                             if (res == WalkResult.Unreachable)
                             {
-                                _claimedAnimalIds.Remove(harvestableInAh.myID.Value);
+                                ReleaseAnimalClaimIfOwned(harvestableInAh.myID.Value, spouse.Name);
                                 state.SkippedAnimalIdsToday.Add(harvestableInAh.myID.Value);
                                 return;
                             }
 
                             if (res == WalkResult.Arrived)
                             {
-                                _claimedAnimalIds.Remove(harvestableInAh.myID.Value);
+                                ReleaseAnimalClaimIfOwned(harvestableInAh.myID.Value, spouse.Name);
                                 spouse.Halt();
                                 spouse.faceGeneralDirection(harvestableInAh.Position);
                                 if (FarmTaskHelper.TryHarvestAnimalProduce(harvestableInAh, ah) is Item prod)
                                 {
                                     AddHarvestItem(state.HarvestBasket, prod);
+                                    state.CollectedAnimalProductsCount += prod.Stack;
                                 }
                                 if (!spouse.IsEmoting) spouse.doEmote(20);
                                 state.NextActionTick = gameTick + 40;
@@ -903,23 +992,28 @@ public sealed partial class NpcActionExecutor
                         }
                     }
 
-                    // Caminar físicamente hacia la puerta interior de salida del corral
+                    // Caminar físicamente hacia la puerta interior de salida del corral (siempre 1 tile sobre el warp)
                     Point insideExitTile = state.ActiveSubBuildingInsideExitTile;
                     if (insideExitTile == Point.Zero)
                     {
-                        if (ah.warps != null && ah.warps.Count > 0)
+                        if (ahExitWarp != null)
                         {
-                            var w = ah.warps.FirstOrDefault(wp => wp.TargetName.Equals("Farm", StringComparison.OrdinalIgnoreCase)) ?? ah.warps[0];
-                            insideExitTile = new Point(w.X, Math.Max(1, w.Y - 1));
+                            insideExitTile = new Point(ahExitWarp.X, Math.Max(1, ahExitWarp.Y - 1));
                         }
                         else
                         {
-                            insideExitTile = new Point(ah.map.Layers[0].LayerWidth / 2, ah.map.Layers[0].LayerHeight - 2);
+                            int mapW = ah.map?.Layers.Count > 0 ? ah.map.Layers[0].LayerWidth : 16;
+                            int mapH = ah.map?.Layers.Count > 0 ? ah.map.Layers[0].LayerHeight : 12;
+                            insideExitTile = new Point(mapW / 2, Math.Max(1, mapH - 2));
                         }
                     }
 
-                    var exitRes = WalkPhysicallyTo(spouse, ah, insideExitTile, state, gameTick, 1.8f);
+                    var exitRes = WalkPhysicallyTo(spouse, ah, insideExitTile, state, gameTick, 2.2f);
                     if (exitRes == WalkResult.Walking) return;
+                    if (exitRes == WalkResult.Unreachable && spouse.TilePoint.Y >= exitWarpY)
+                    {
+                        FarmTaskHelper.TryNudgeAnimalHouseThresholdIfStuck(ah, spouse);
+                    }
 
                     // Salir del corral de vuelta a Farm exactamente por la puerta exterior correspondiente
                     if (Game1.currentLocation == ah) Game1.playSound("doorClose");
@@ -931,6 +1025,8 @@ public sealed partial class NpcActionExecutor
                     if (Game1.currentLocation is Farm) Game1.playSound("doorClose");
                     spouse.speed = 2;
                     spouse.addedSpeed = 0;
+                    if (_config?.WalkThroughCompanions != true || !IsManagedCompanion(spouse.Name))
+                        spouse.farmerPassesThrough = false;
                     spouse.Halt();
 
                     if (state.ActiveSubBuildingDoorMap != null)
@@ -1059,7 +1155,7 @@ public sealed partial class NpcActionExecutor
             return;
         }
 
-        if (state.PhaseStartedTick == 0) state.PhaseStartedTick = gameTick;
+        if (state.PendingDeliveryStartTick == 0) state.PendingDeliveryStartTick = gameTick;
 
         float dist = Vector2.Distance(spouse.TilePoint.ToVector2(), owner.TilePoint.ToVector2());
         if (dist <= 2.2f)
@@ -1075,19 +1171,23 @@ public sealed partial class NpcActionExecutor
             string greetingMsg = I18n.Get($"spouse.chores.harvest_while_away.v{v}", new { playerName = owner.displayName ?? owner.Name, npcName = spouse.displayName });
             ModEntry.ConversationBridge.ShowCompanionBubble(spouse, greetingMsg, 4000);
 
+            state.PendingDeliveryStartTick = 0;
+            state.PendingDeliveryCooldownUntilTick = 0;
             DeliverHarvestBasketToPlayer(owner, spouse, state);
             return;
         }
 
-        if (gameTick >= state.PhaseStartedTick + 1200)
+        if (gameTick >= state.PendingDeliveryStartTick + 1200)
         {
             state.IsDeliveringPendingHarvest = false;
+            state.PendingDeliveryStartTick = 0;
+            state.PendingDeliveryCooldownUntilTick = gameTick + 300UL;
             spouse.Halt();
             spouse.controller = null;
             return;
         }
 
-        HumanNavigateToTarget(GetSpouseNavJob(spouse), spouse, spouse.currentLocation, owner.TilePoint, gameTick, arrivalChebyshev: 1, maxStuckTicks: 300, tickStep: 4);
+        HumanNavigateToTarget(GetSpouseNavJob(spouse), spouse, spouse.currentLocation, owner.TilePoint, gameTick, arrivalChebyshev: 1, maxStuckTicks: 300, tickStep: 1);
     }
 
     private static bool TryHarvestSpouseCrop(HoeDirt dirt, Point tilePt, GameLocation loc, SpouseHomeState state)
@@ -1098,11 +1198,28 @@ public sealed partial class NpcActionExecutor
         if (!dirt.readyForHarvest()) return false;
 
         var cropData = crop.GetData();
-        string harvestId = !string.IsNullOrWhiteSpace(cropData?.HarvestItemId)
-            ? cropData.HarvestItemId
-            : (crop.isWildSeedCrop() && !string.IsNullOrWhiteSpace(crop.whichForageCrop.Value)
-                ? crop.whichForageCrop.Value
-                : crop.indexOfHarvest.Value);
+        string? harvestId;
+        if (crop.forageCrop.Value)
+        {
+            harvestId = crop.whichForageCrop.Value switch
+            {
+                "1" => "(O)399", // Spring Onion
+                "2" => "(O)829", // Ginger
+                _ => crop.indexOfHarvest.Value
+            };
+        }
+        else if (crop.isWildSeedCrop())
+        {
+            harvestId = !string.IsNullOrWhiteSpace(crop.indexOfHarvest.Value)
+                ? crop.indexOfHarvest.Value
+                : crop.getRandomWildCropForSeason();
+        }
+        else
+        {
+            harvestId = !string.IsNullOrWhiteSpace(cropData?.HarvestItemId)
+                ? cropData.HarvestItemId
+                : crop.indexOfHarvest.Value;
+        }
         if (string.IsNullOrWhiteSpace(harvestId))
             harvestId = crop.indexOfHarvest.Value;
         if (string.IsNullOrWhiteSpace(harvestId))
@@ -1144,6 +1261,67 @@ public sealed partial class NpcActionExecutor
 
         loc.playSound("harvest");
         return true;
+    }
+
+    private int ResolveSharedHouseholdStartPhase(Farmer owner, NPC spouse, Farm farm, SpouseHomeState state)
+    {
+        int defaultPhase = !owner.IsMainPlayer ? 5 : 1;
+        if (_config?.EnableSharedHouseholdLife != true || !_config.EnableSharedHouseholdChoreSplit)
+            return defaultPhase;
+
+        if (!SharedHouseholdService.Instance.TryGetAssignedFarmRole(owner.UniqueMultiplayerID, spouse.Name, out string assignedRole))
+            return defaultPhase;
+
+        switch (assignedRole)
+        {
+            case SharedHouseholdService.RoleCrops:
+                ModEntry.ModMonitor?.Log($"[SpouseHome] SharedHousehold role '{assignedRole}' -> starting {spouse.Name} on crops (Phase 1).", LogLevel.Debug);
+                return 1;
+
+            case SharedHouseholdService.RoleAnimals:
+                ModEntry.ModMonitor?.Log($"[SpouseHome] SharedHousehold role '{assignedRole}' -> starting {spouse.Name} on animals/pets (Phase 5).", LogLevel.Debug);
+                return 5;
+
+            case SharedHouseholdService.RoleGreenhouse:
+            {
+                bool ghUnlocked = farm.greenhouseUnlocked.Value || Game1.MasterPlayer.hasOrWillReceiveMail("ccPantry");
+                var gh = Game1.getLocationFromName("Greenhouse");
+                if (ghUnlocked && gh != null && !state.GreenhouseVisitedToday)
+                {
+                    ModEntry.ModMonitor?.Log($"[SpouseHome] SharedHousehold role '{assignedRole}' -> starting {spouse.Name} on Greenhouse (Phase 3).", LogLevel.Debug);
+                    return 3;
+                }
+                return defaultPhase;
+            }
+
+            case SharedHouseholdService.RoleYard:
+            {
+                // Gentle yard tidy: repair decaying farm fences before falling through to regular farm work
+                int repaired = 0;
+                try
+                {
+                    foreach (var obj in farm.Objects.Values)
+                    {
+                        if (obj is Fence fence && fence.health.Value < fence.maxHealth.Value)
+                        {
+                            fence.repair();
+                            repaired++;
+                            if (repaired >= 40) break;
+                        }
+                    }
+                }
+                catch { }
+                ModEntry.ModMonitor?.Log($"[SpouseHome] SharedHousehold role '{assignedRole}' -> {spouse.Name} checked yard (repaired {repaired} fences), continuing on Phase {defaultPhase}.", LogLevel.Debug);
+                return defaultPhase;
+            }
+
+            case SharedHouseholdService.RoleHome:
+                ModEntry.ModMonitor?.Log($"[SpouseHome] SharedHousehold role '{assignedRole}' -> {spouse.Name} returning indoors (Phase 6).", LogLevel.Debug);
+                return 6;
+
+            default:
+                return defaultPhase;
+        }
     }
 
 }

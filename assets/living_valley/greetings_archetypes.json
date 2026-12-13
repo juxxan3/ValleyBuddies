@@ -6,13 +6,13 @@
           "id": "arch_warm_bday_1",
           "emote": 20,
           "en": "Happy birthday to me—seeing your warm smile today is a gift already, {farmer}!",
-          "es": "Feliz cumpleanos para mi... ver tu sonrisa hoy ya es un regalo, {farmer}!"
+          "es": "Feliz cumpleaños para mi... ver tu sonrisa hoy ya es un regalo, {farmer}!"
         },
         {
           "id": "arch_warm_bday_2",
           "emote": 20,
           "en": "Thank you for passing by on my birthday, {farmer}! Hope {farm} treats you gently too.",
-          "es": "Gracias por pasarte en mi cumpleanos, {farmer}! Espero que {farm} te trate con carino."
+          "es": "Gracias por pasarte en mi cumpleaños, {farmer}! Espero que {farm} te trate con cariño."
         }
       ],
       "green_rain": [
@@ -20,7 +20,7 @@
           "id": "arch_warm_gr_1",
           "emote": 32,
           "en": "What strange emerald rain! Stay safe and dry when you head back to {farm}, {farmer}.",
-          "es": "Que lluvia esmeralda tan extrana! Cuidate mucho al volver a {farm}, {farmer}."
+          "es": "Que lluvia esmeralda tan extraña! Cuidate mucho al volver a {farm}, {farmer}."
         },
         {
           "id": "arch_warm_gr_2",
@@ -82,7 +82,7 @@
           "id": "arch_warm_spouse_2",
           "emote": 20,
           "en": "Take it steady today, sweetheart. I'll see you back home at {farm} soon!",
-          "es": "Llevalo con calma hoy, carino. Nos vemos pronto en casa, en {farm}!"
+          "es": "Llevalo con calma hoy, cariño. Nos vemos pronto en casa, en {farm}!"
         }
       ],
       "dating": [
@@ -104,7 +104,7 @@
           "id": "arch_warm_cf_1",
           "emote": 20,
           "en": "Always brightens my whole morning spotting you nearby, {farmer}!",
-          "es": "Siempre me alegra toda la manana verte por aqui cerca, {farmer}!"
+          "es": "Siempre me alegra toda la mañana verte por aqui cerca, {farmer}!"
         },
         {
           "id": "arch_warm_cf_2",
@@ -162,7 +162,7 @@
           "id": "arch_warm_fal_1",
           "emote": 32,
           "en": "Golden autumn leaves crunch so sweetly underfoot today, {farmer}.",
-          "es": "Las hojas doradas de otono crujen tan bonito hoy bajo los pasos, {farmer}."
+          "es": "Las hojas doradas de otoño crujen tan bonito hoy bajo los pasos, {farmer}."
         }
       ],
       "winter": [
@@ -220,13 +220,13 @@
           "id": "arch_cheer_bday_1",
           "emote": 20,
           "en": "Woohoo! Happy birthday to me—high-five, {farmer}!",
-          "es": "Yuju! Feliz cumpleanos para mi... choca esos cinco, {farmer}!"
+          "es": "Yuju! Feliz cumpleaños para mi... choca esos cinco, {farmer}!"
         },
         {
           "id": "arch_cheer_bday_2",
           "emote": 20,
           "en": "Best birthday surprise is seeing friends out and about! Looking sharp, {farmer}!",
-          "es": "La mejor sorpresa de cumpleanos es ver amigos por aqui! Que buen animo, {farmer}!"
+          "es": "La mejor sorpresa de cumpleaños es ver amigos por aqui! Que buen animo, {farmer}!"
         }
       ],
       "green_rain": [
@@ -328,7 +328,7 @@
           "id": "arch_cheer_fal_1",
           "emote": 32,
           "en": "Crisp autumn vibes make me want to sprint through leaf piles, {farmer}!",
-          "es": "Este aire fresco de otono da ganas de saltar sobre hojas secas, {farmer}!"
+          "es": "Este aire fresco de otoño da ganas de saltar sobre hojas secas, {farmer}!"
         }
       ],
       "winter": [
@@ -344,7 +344,7 @@
           "id": "arch_cheer_mrn_1",
           "emote": 32,
           "en": "Rise and shine, {farmer}! Fresh morning off to a flying start!",
-          "es": "Arriba y a brillar, {farmer}! Manana fresca con buen arranque!"
+          "es": "Arriba y a brillar, {farmer}! Mañana fresca con buen arranque!"
         }
       ],
       "afternoon": [
@@ -386,7 +386,7 @@
           "id": "arch_res_bday_1",
           "emote": 20,
           "en": "Oh... thanks for noticing it's my birthday, {farmer}. Quiet days like this are alright.",
-          "es": "Oh... gracias por notar que es mi cumpleanos, {farmer}. Dias tranquilos asi estan bien."
+          "es": "Oh... gracias por notar que es mi cumpleaños, {farmer}. Dias tranquilos asi estan bien."
         }
       ],
       "green_rain": [
@@ -482,7 +482,7 @@
           "id": "arch_res_fal_1",
           "emote": 32,
           "en": "Cooler autumn air feels a lot better to breathe, {farmer}.",
-          "es": "El aire fresco de otono se respira mucho mejor, {farmer}."
+          "es": "El aire fresco de otoño se respira mucho mejor, {farmer}."
         }
       ],
       "winter": [
@@ -540,7 +540,7 @@
           "id": "arch_prac_bday_1",
           "emote": 20,
           "en": "Another year wiser, {farmer}! Nice of you to nod hello on my birthday.",
-          "es": "Un ano mas de experiencia, {farmer}! Buen detalle saludar en mi cumpleanos."
+          "es": "Un año mas de experiencia, {farmer}! Buen detalle saludar en mi cumpleaños."
         }
       ],
       "green_rain": [
@@ -848,7 +848,7 @@
           "id": "arch_ch_bday_1",
           "emote": 20,
           "en": "It's my birthday today!! Wait till you see how giant my cake slice is, {farmer}!",
-          "es": "Hoy es mi cumpleanos!! Espera a ver lo gigante que sera mi rebanada de pastel, {farmer}!"
+          "es": "Hoy es mi cumpleaños!! Espera a ver lo gigante que sera mi rebanada de pastel, {farmer}!"
         }
       ],
       "green_rain": [

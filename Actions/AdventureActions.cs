@@ -24,11 +24,11 @@ public sealed class CombatAssistAction : IPhysicalAction
     {
         if (hearts < GetMinHearts(ctx))
             return ActionResult.Fail($"needs {GetMinHearts(ctx)} hearts for combat assistance");
-        return ActionResult.Ok($"{req.NpcName} te asistirá en combate");
+        return ActionResult.Ok($"{req.NpcName} will assist you in combat");
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
-        new() { NpcName = req.NpcName, Kind = JobKind.CombatAssist, CreatedTick = Game1.ticks };
+        new() { NpcName = req.NpcName, Kind = JobKind.CombatAssist, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
 }
 
 public sealed class FishTogetherAction : IPhysicalAction
@@ -47,11 +47,11 @@ public sealed class FishTogetherAction : IPhysicalAction
     {
         if (hearts < GetMinHearts(ctx))
             return ActionResult.Fail($"needs {GetMinHearts(ctx)} hearts to fish together");
-        return ActionResult.Ok($"{req.NpcName} pescará contigo");
+        return ActionResult.Ok($"{req.NpcName} will fish with you");
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
-        new() { NpcName = req.NpcName, Kind = JobKind.FishTogether, CreatedTick = Game1.ticks };
+        new() { NpcName = req.NpcName, Kind = JobKind.FishTogether, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
 }
 
 public sealed class ScoutMinesAction : IPhysicalAction
@@ -70,11 +70,11 @@ public sealed class ScoutMinesAction : IPhysicalAction
     {
         if (hearts < GetMinHearts(ctx))
             return ActionResult.Fail($"needs {GetMinHearts(ctx)} hearts to scout mines");
-        return ActionResult.Ok($"{req.NpcName} explorará el nivel de la mina");
+        return ActionResult.Ok($"{req.NpcName} will scout the mine floor");
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
-        new() { NpcName = req.NpcName, Kind = JobKind.ScoutMines, CreatedTick = Game1.ticks };
+        new() { NpcName = req.NpcName, Kind = JobKind.ScoutMines, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
 }
 
 public sealed class CookMealAction : IPhysicalAction
@@ -93,12 +93,12 @@ public sealed class CookMealAction : IPhysicalAction
     {
         if (hearts < GetMinHearts(ctx))
             return ActionResult.Fail($"needs {GetMinHearts(ctx)} hearts to cook a meal");
-        return ActionResult.Ok($"{req.NpcName} preparará comida para compartir");
+        return ActionResult.Ok($"{req.NpcName} will cook a meal to share");
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx)
     {
-        var job = new NpcJob { NpcName = req.NpcName, Kind = JobKind.CookMeal, CreatedTick = Game1.ticks };
+        var job = new NpcJob { NpcName = req.NpcName, Kind = JobKind.CookMeal, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
         string? dish = req.GetStringAny("dish", "meal", "platillo", "comida");
         if (!string.IsNullOrWhiteSpace(dish))
             job.Data["dishName"] = dish;
@@ -123,18 +123,21 @@ public sealed class SetupCampAction : IPhysicalAction
         if (hearts < GetMinHearts(ctx))
             return ActionResult.Fail($"needs {GetMinHearts(ctx)} hearts to set up camp");
 
+        // AC-02: si el farmhand dueno ya no esta online, fallar en lugar de validar contra el jugador del host.
         var player = req.OwnerPlayerId != 0
-            ? (Game1.GetPlayer(req.OwnerPlayerId, onlyOnline: true) ?? Game1.player)
+            ? Game1.GetPlayer(req.OwnerPlayerId, onlyOnline: true)
             : Game1.player;
-        var loc = player?.currentLocation;
+        if (player == null)
+            return ActionResult.Fail("requesting player is no longer online");
+        var loc = player.currentLocation;
         if (loc == null || !loc.IsOutdoors || loc is StardewValley.Locations.FarmHouse || loc is StardewValley.Locations.Cabin)
         {
             return ActionResult.Fail("Cannot set up camp indoors");
         }
-        return ActionResult.Ok($"{req.NpcName} acampará al aire libre");
+        return ActionResult.Ok($"{req.NpcName} will set up camp outdoors");
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
-        new() { NpcName = req.NpcName, Kind = JobKind.Campfire, CreatedTick = Game1.ticks };
+        new() { NpcName = req.NpcName, Kind = JobKind.Campfire, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
 }
 

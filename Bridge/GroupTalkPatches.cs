@@ -264,15 +264,23 @@ public static class GroupTalkPatches
                 return true;
             }
 
-            // 5. Store pending in director
-            AccessTools.Field(directorType, "_pending")?.SetValue(__instance, pending);
-
-            // 6. Launch generation task
+            // 5. Resolve reflection handles BEFORE mutating _pending so a missing member never deadlocks group chat
             MethodInfo? prepareOpening = AccessTools.Method(directorType, "PrepareOpeningAsync");
             MethodInfo? presentMethod = AccessTools.Method(directorType, "Present");
             var mainThread = AccessTools.Field(directorType, "_mainThread")?.GetValue(__instance) as ConcurrentQueue<Action>;
             CancellationTokenSource? cancellation = AccessTools.Property(pendingType, "Cancellation")?.GetValue(pending) as CancellationTokenSource;
             CancellationToken token = cancellation?.Token ?? CancellationToken.None;
+
+            if (prepareOpening == null || presentMethod == null || mainThread == null)
+            {
+                _monitor?.Log("TryStartWith_Prefix: Missing PrepareOpeningAsync, Present, or _mainThread on director; falling back.", LogLevel.Warn);
+                try { cancellation?.Cancel(); } catch { }
+                try { cancellation?.Dispose(); } catch { }
+                return true;
+            }
+
+            // 6. Store pending in director and launch generation task
+            AccessTools.Field(directorType, "_pending")?.SetValue(__instance, pending);
 
             _monitor?.Log($"[GroupChat] Starting group conversation between {lead.displayName} and {other.displayName}.", LogLevel.Info);
 
@@ -280,7 +288,6 @@ public static class GroupTalkPatches
             {
                 try
                 {
-                    if (prepareOpening == null || presentMethod == null) return;
                     if (!TryInvokeWithOptionalDefaults(prepareOpening, __instance, new object?[] { pending, request, token }, out object? rawTask)
                         || rawTask is not Task<string?> task)
                     {
@@ -311,18 +318,17 @@ public static class GroupTalkPatches
                                 if (!TryInvokeWithOptionalDefaults(presentMethod, __instance, new object?[] { pending }, out _))
                                 {
                                     _monitor?.Log("[GroupChat] Present could not be invoked dynamically.", LogLevel.Warn);
+                                    ClearPendingSafely(__instance, directorType, pending, mainThread, cancellation);
                                 }
                             }
                             catch (Exception ex)
                             {
                                 _monitor?.Log($"[GroupChat] Error presenting group chat: {ex}", LogLevel.Error);
+                                ClearPendingSafely(__instance, directorType, pending, mainThread, cancellation);
                             }
                         };
 
-                        if (mainThread != null)
-                        {
-                            mainThread.Enqueue(presentAction);
-                        }
+                        mainThread.Enqueue(presentAction);
                     }
                     else
                     {

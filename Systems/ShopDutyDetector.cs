@@ -72,6 +72,29 @@ public static class ShopDutyDetector
         _monitor?.Log("[ShopDutyDetector] Caché de tiendas limpiada.", LogLevel.Trace);
     }
 
+    /// <summary>
+    /// Returns true if an NPC owns/staffs a valley shop, clinic, saloon, or work shift
+    /// (Vanilla or any modded Data/Shops owner) so married grown-child partners with town duties
+    /// can attend their shift briefly on sunny weekdays without breaking shops.
+    /// </summary>
+    public static bool HasValleyShopOrWorkDuty(NPC? npc)
+    {
+        if (npc == null || string.IsNullOrWhiteSpace(npc.Name))
+            return false;
+
+        string name = npc.Name.Trim();
+        if (_knownShopOwners.Contains(name))
+            return true;
+
+        return name.ToLowerInvariant() switch
+        {
+            "pierre" or "robin" or "clint" or "marnie" or "willy" or "gus"
+                or "harvey" or "sandy" or "krobus" or "dwarf"
+                or "maru" or "emily" or "shane" or "sam" or "penny" => true,
+            _ => false
+        };
+    }
+
     public static bool IsShopkeeperOnDuty(NPC npc, GameLocation? location)
     {
         if (npc == null) return false;
@@ -222,6 +245,14 @@ public static class ShopDutyDetector
                         $"[Valley Buddies] Se detectó el mod '{modId}' instalado. Se recomienda no reclutar al mismo aldeano simultáneamente en ambos mods para evitar conflictos de comportamiento.",
                         LogLevel.Warn);
                 }
+            }
+
+            if (GrownChildren.GrownChildRegistryService.Instance.HasHardChildModConflict)
+            {
+                string conflictName = GrownChildren.GrownChildRegistryService.Instance.HardConflictModName ?? "Child NPC Mod";
+                monitor.Log(
+                    Utilities.I18n.Get("grown_child.conflict.hard_warn", new { modName = conflictName }),
+                    LogLevel.Warn);
             }
         }
         catch (Exception ex)

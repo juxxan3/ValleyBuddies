@@ -151,32 +151,34 @@ public sealed partial class NpcActionExecutor
             }
 
             var farm = Game1.getFarm();
-            if (farm == null) return;
-
-            // 1. Remove any known tent or campfire placed by overnight guests
-            foreach (var kvp in _overnightGuests.ToList())
+            if (farm != null)
             {
-                var info = kvp.Value;
-                if (info.DidCampfire)
+                // 1. Remove any known tent or campfire placed by overnight guests on Farm
+                foreach (var kvp in _overnightGuests.ToList())
                 {
-                    RemoveCampObjectsAt(farm, info.CampfireTile, info.TentTile);
+                    var info = kvp.Value;
+                    if (info.DidCampfire)
+                    {
+                        RemoveCampObjectsAt(farm, info.CampfireTile, info.TentTile);
+                    }
                 }
             }
 
-            // 2. Extra safety sweep across all locations: purge ONLY temporary mod-placed Tent instances
-            // so player-placed vanilla Tent Kits are never destroyed.
-            foreach (var loc in Game1.locations)
+            // 2. Full cross-location XML save-safety sweep: purge ONLY temporary mod-placed campfires,
+            // tents, and camp lights across ALL locations (Farm, Forest, Mountain, Beach, Island, etc.)
+            // while never touching player-placed vanilla campfires or Tent Kits.
+            var visitedLocs = new HashSet<GameLocation>();
+            if (Game1.locations != null)
             {
-                if (loc == null || loc.terrainFeatures == null) continue;
-                var tentKeysToRemove = loc.terrainFeatures.Pairs
-                    .Where(p => p.Value is StardewValley.TerrainFeatures.Tent && p.Value.modData.ContainsKey("Juxxan.ValleyBuddies/TempCamp"))
-                    .Select(p => p.Key)
-                    .ToList();
-
-                foreach (var key in tentKeysToRemove)
+                foreach (var loc in Game1.locations)
                 {
-                    loc.terrainFeatures.Remove(key);
+                    if (loc != null && visitedLocs.Add(loc))
+                        PurgeTemporaryCampEntities(loc);
                 }
+            }
+            if (Game1.currentLocation != null && visitedLocs.Add(Game1.currentLocation))
+            {
+                PurgeTemporaryCampEntities(Game1.currentLocation);
             }
         }
         catch (Exception ex)
@@ -216,7 +218,7 @@ public sealed partial class NpcActionExecutor
             Kind = kind,
             FarmerId = farmerId,
             FarmerName = farmerName,
-            CreatedTick = Game1.ticks
+            CreatedTick = unchecked((int)ModEntry.CurrentTick)
         };
         job.Data["campTileX"] = info.CampfireTile.X;
         job.Data["campTileY"] = info.CampfireTile.Y;
@@ -275,6 +277,12 @@ public sealed partial class NpcActionExecutor
             // Handle indoor sleepover: NPC leaves a sweet handwritten note and hot coffee while farmer sleeps
             if (info.DidSleepover)
             {
+                if (Systems.GrownChildren.GrownChildRegistryService.Instance.IsPlayerChildOrNonRomanticDependent(guest)
+                    || Systems.GrownChildren.GrownChildRegistryService.Instance.IsResidentInFarmerHome(guest))
+                {
+                    continue;
+                }
+
                 if (_config?.EnableSleepoverCoffeeLetter != false)
                 {
                     GetMorningGoodbyeNote(guest, targetFarmer, out string noteTitle, out string noteContent);
@@ -449,7 +457,8 @@ public sealed partial class NpcActionExecutor
                 job.Data["curfew_dismissing"] = true;
                 job.Data["curfew_dismiss_at"] = gameTick + 300; // Pausa de 5.0s (300 ticks) para lectura
 
-                SpeakNonRepeating(npc, "night.curfew.1am", new { playerName = owner?.Name ?? "Player", npcName = npc.displayName, farmerName = owner?.Name ?? "Player", ownerName = owner?.Name ?? "Player" });
+                string curfewAddr = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, owner);
+                SpeakNonRepeating(npc, "night.curfew.1am", new { playerName = curfewAddr, npcName = npc.displayName, farmerName = curfewAddr, ownerName = curfewAddr });
                 npc.doEmote(24); // Bostezo/sueño
             }
             else
@@ -468,7 +477,7 @@ public sealed partial class NpcActionExecutor
                     }
 
                     DismissCompanion(npcName);
-                    if (IsMarriedToAnyFarmer(npc))
+                    if (IsMarriedToAnyFarmer(npc) || Systems.GrownChildren.GrownChildRegistryService.Instance.IsLivingOnPlayerFarm(npc))
                     {
                         continue;
                     }
@@ -493,6 +502,7 @@ public sealed partial class NpcActionExecutor
                     if (homeLoc != null)
                     {
                         Game1.warpCharacter(npc, homeLoc, defPos);
+                        ClearStaleLocationDialogue(npc);
                     }
                     npc.controller = null;
                     npc.Halt();
@@ -516,6 +526,8 @@ public sealed partial class NpcActionExecutor
                 continue;
 
             var compNpc = FindNpc(compName);
+            if (compNpc != null && Systems.GrownChildren.GrownChildRegistryService.Instance.IsLivingOnPlayerFarm(compNpc))
+                continue;
             if (compNpc != null && (compNpc.currentLocation is Farm || compNpc.currentLocation is StardewValley.Locations.FarmHouse))
             {
                 // Multi-player routing: only prompt the specific player who invited the NPC!
@@ -560,7 +572,7 @@ public sealed partial class NpcActionExecutor
         string[] warnKeys = new[] { "night.warning.late.v1", "night.warning.late.v2", "night.warning.late.v3" };
         string chosenKey = warnKeys[Game1.random.Next(warnKeys.Length)];
         var owner = GetCompanionOwner(npc.Name) ?? Game1.player;
-        string pName = owner?.Name ?? "Player";
+        string pName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, owner);
         SpeakNonRepeating(npc, chosenKey, new { playerName = pName, npcName = npc.displayName, farmerName = pName });
     }
 
@@ -612,6 +624,8 @@ public sealed partial class NpcActionExecutor
             NotifyFarmer(farmer, Utilities.I18n.Get("night.camp.no_space"), isError: true);
             return;
         }
+
+        ValleyBuddies.Systems.SpouseJealousyService.Instance.NotifySleepoverOrCampWithVillager(farmer, npc);
 
         Point fireTile = new(safeTopLeft.Value.X + 1, safeTopLeft.Value.Y + 1);
         Point tentTile = new(safeTopLeft.Value.X + 1, safeTopLeft.Value.Y); // 1 tile al norte dentro del área 3x3
@@ -684,7 +698,7 @@ public sealed partial class NpcActionExecutor
             Kind = JobKind.Campfire,
             FarmerId = myFarmerId,
             FarmerName = myFarmerName,
-            CreatedTick = Game1.ticks
+            CreatedTick = unchecked((int)ModEntry.CurrentTick)
         };
         job.Data["campTileX"] = fireTile.X;
         job.Data["campTileY"] = fireTile.Y;
@@ -722,7 +736,7 @@ public sealed partial class NpcActionExecutor
         {
             try
             {
-                string pName = farmer?.Name ?? Game1.player?.Name ?? "Player";
+                string pName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, farmer ?? Game1.player);
                 SpeakNonRepeating(npc, "night.camp.stargazing.v1", new { playerName = pName, npcName = npc.displayName, farmerName = pName });
             }
             catch { }
@@ -855,15 +869,150 @@ public sealed partial class NpcActionExecutor
         if (Game1.random.NextDouble() < 0.003)
         {
             var owner = GetCompanionOwner(npc.Name) ?? Game1.player;
-            string pName = owner?.Name ?? "Player";
+            string pName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, owner);
             string[] starKeys = new[] { "night.camp.stargazing.v1", "night.camp.stargazing.v2" };
             string chosen = starKeys[Game1.random.Next(starKeys.Length)];
             SpeakNonRepeating(npc, chosen, new { playerName = pName, npcName = npc.displayName, farmerName = pName });
             npc.doEmote(20);
         }
     }
+    private static bool IsPlayerSpouseOrRoommate(NPC? npc, Farmer? farmer)
+    {
+        if (npc == null || farmer == null || string.IsNullOrWhiteSpace(npc.Name))
+            return false;
+
+        if (!string.IsNullOrWhiteSpace(farmer.spouse) && string.Equals(farmer.spouse, npc.Name, StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        if (npc.isRoommate() && farmer.friendshipData.TryGetValue(npc.Name, out var fsRoom) && fsRoom.IsRoommate())
+            return true;
+
+        if (farmer.friendshipData.TryGetValue(npc.Name, out var fs) && (fs.IsMarried() || fs.IsRoommate()))
+            return true;
+
+        return false;
+    }
+
+    private static string ResolveSafeSpousePortraitTag(NPC npc, string desiredTag)
+    {
+        try
+        {
+            if (npc.Portrait == null)
+                return string.Empty;
+
+            int cols = Math.Max(1, npc.Portrait.Width / 64);
+            int rows = Math.Max(1, npc.Portrait.Height / 64);
+            int totalPortraits = cols * rows;
+
+            int desiredIdx = desiredTag switch
+            {
+                "$h" => 1,
+                "$s" => 2,
+                "$u" => 3,
+                "$l" => 4,
+                "$a" => 5,
+                _ => 0
+            };
+
+            if (desiredIdx > 0 && desiredIdx < totalPortraits)
+                return desiredTag;
+
+            if (totalPortraits > 1 && desiredTag != "$h")
+                return "$h";
+        }
+        catch { }
+        return string.Empty;
+    }
+
+    internal bool TryHandleSpouseSleepoverJoke(NPC? npc, Farmer? who)
+    {
+        Farmer farmer = who ?? Game1.player;
+        if (npc == null || farmer == null || !IsPlayerSpouseOrRoommate(npc, farmer))
+            return false;
+
+        string lowerName = npc.Name.ToLowerInvariant();
+        string textKey = lowerName switch
+        {
+            "haley" or "abigail" or "sebastian" or "penny" or "alex" or "shane" or "sam"
+            or "leah" or "elliott" or "harvey" or "maru" or "emily" or "krobus" or "sophia"
+                => $"spouse.sleepover_joke.{lowerName}",
+            _ => $"spouse.sleepover_joke.generic.v{Game1.random.Next(1, 4)}"
+        };
+
+        string desiredEmotion = lowerName switch
+        {
+            "haley" => "$a",
+            "sebastian" or "shane" => "$u",
+            "penny" or "elliott" or "harvey" or "sophia" => "$l",
+            _ => "$h"
+        };
+
+        string safeTag = ResolveSafeSpousePortraitTag(npc, desiredEmotion);
+        string pName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, farmer);
+        string jokeText = Utilities.I18n.Get(textKey, new { playerName = pName, npcName = npc.displayName });
+
+        npc.doEmote(lowerName is "haley" or "sebastian" ? 32 : 20);
+        npc.faceGeneralDirection(farmer.Position);
+
+        if (farmer.UniqueMultiplayerID == Game1.player?.UniqueMultiplayerID)
+        {
+            try
+            {
+                if (npc.Portrait != null)
+                {
+                    string formatted = string.IsNullOrEmpty(safeTag) ? jokeText : $"{jokeText}{safeTag}";
+                    npc.CurrentDialogue ??= new Stack<Dialogue>();
+                    npc.CurrentDialogue.Push(new Dialogue(npc, null, formatted));
+                    Game1.drawDialogue(npc);
+                }
+                else
+                {
+                    ModEntry.ConversationBridge.ShowCompanionBubble(npc, jokeText, 4800);
+                }
+            }
+            catch
+            {
+                ModEntry.ConversationBridge.ShowCompanionBubble(npc, jokeText, 4800);
+            }
+        }
+        else
+        {
+            _multiplayerSync?.SendPortraitDialogue(new Multiplayer.PortraitDialogueMessage
+            {
+                TargetFarmerId = farmer.UniqueMultiplayerID,
+                NpcName = npc.Name,
+                TextKey = textKey,
+                EmotionTag = safeTag,
+                ItemDisplayName = pName
+            });
+        }
+
+        // Si ya están dentro de FarmHouse/Cabin, regresar suavemente a SpouseHome en lugar de tratarlo como invitado externo
+        bool inHome = npc.currentLocation is StardewValley.Locations.FarmHouse
+            || (npc.currentLocation != null && npc.currentLocation.NameOrUniqueName.Contains("Cabin", StringComparison.OrdinalIgnoreCase));
+
+        if (inHome)
+        {
+            _companions.TryRemove(npc.Name, out _);
+            _active.Remove(npc.Name);
+            _releasedNpcGuard.Remove(npc.Name);
+            var homeState = GetOrCreateSpouseHomeState(npc, farmer);
+            homeState.Phase = Game1.timeOfDay >= 2100 ? SpouseHomePhase.GoingToBed : SpouseHomePhase.IndoorLiving;
+            homeState.PhaseStartedTick = ModEntry.CurrentTick;
+        }
+        else
+        {
+            ResumeCompanionDefaultJob(npc, farmer, keepActivePicnic: false);
+        }
+
+        return true;
+    }
+
     private void ExecuteSleepoverEvent(NPC npc, Farmer? who, string? targetLocationName = null)
     {
+        if (TryHandleSpouseSleepoverJoke(npc, who))
+            return;
+
         var loc = npc.currentLocation;
         if (loc == null) return;
         var farmer = who ?? Game1.player;
@@ -879,6 +1028,8 @@ public sealed partial class NpcActionExecutor
             DidSleepover = true
         };
 
+        ValleyBuddies.Systems.SpouseJealousyService.Instance.NotifySleepoverOrCampWithVillager(farmer, npc);
+
         _nightPromptedTonight.Add(npc.Name);
 
         bool isOutsideFarmAndHouse = !(loc is Farm) && !(loc is StardewValley.Locations.FarmHouse) && !loc.NameOrUniqueName.Contains("Cabin");
@@ -886,7 +1037,8 @@ public sealed partial class NpcActionExecutor
         if (isOutsideFarmAndHouse)
         {
             npc.doEmote(20); // Heart
-            SpeakNonRepeating(npc, "night.stay_in_house.will_follow_home", new { playerName = farmer?.Name ?? "Player", npcName = npc.displayName, farmerName = farmer?.Name ?? "Player", ownerName = farmer?.Name ?? "Player" });
+            string stayAddr = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, farmer);
+            SpeakNonRepeating(npc, "night.stay_in_house.will_follow_home", new { playerName = stayAddr, npcName = npc.displayName, farmerName = stayAddr, ownerName = stayAddr });
         }
         else
         {
@@ -901,7 +1053,7 @@ public sealed partial class NpcActionExecutor
             Kind = isOutsideFarmAndHouse ? JobKind.Follow : JobKind.Sleepover,
             FarmerId = myFarmerId,
             FarmerName = myFarmerName,
-            CreatedTick = Game1.ticks
+            CreatedTick = unchecked((int)ModEntry.CurrentTick)
         };
         if (!string.IsNullOrEmpty(targetLocationName))
         {
@@ -1215,7 +1367,7 @@ public sealed partial class NpcActionExecutor
 
     private static void GetMorningGoodbyeNote(NPC guest, Farmer? targetFarmer, out string title, out string content)
     {
-        string pName = targetFarmer?.displayName ?? Game1.player?.displayName ?? "friend";
+        string pName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(guest, targetFarmer ?? Game1.player);
         title = Utilities.I18n.Get("letter.morning.title", new { npcName = guest.displayName });
 
         string charKey = $"letter.morning.{guest.Name.ToLowerInvariant()}";
@@ -1241,13 +1393,19 @@ public sealed partial class NpcActionExecutor
         if (farmer != null)
             npc.faceTowardFarmerForPeriod(4000, 3, false, farmer);
 
-        string chosenDialogue = hearts >= 7
-            ? Utilities.I18n.Get($"night.chat.high_{Game1.random.Next(1, 6)}", new { farmerName = farmer?.displayName ?? "" })
-            : (hearts >= 4
-                ? Utilities.I18n.Get($"night.chat.mid_{Game1.random.Next(1, 5)}")
-                : Utilities.I18n.Get($"night.chat.casual_{Game1.random.Next(1, 4)}"));
+        bool isFamilyDependent = Systems.GrownChildren.GrownChildRegistryService.Instance.IsPlayerChildOrNonRomanticDependent(npc)
+            || npc.Age == NPC.child;
 
-        npc.doEmote(hearts >= 7 ? 20 : (hearts >= 4 ? 32 : 16)); // Heart / Smile / Note
+        string nightAddr = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, farmer);
+        string chosenDialogue = isFamilyDependent
+            ? Utilities.I18n.Get($"child.night.chat.v{Game1.random.Next(1, 4)}", new { farmerName = nightAddr })
+            : (hearts >= 7
+                ? Utilities.I18n.Get($"night.chat.high_{Game1.random.Next(1, 6)}", new { farmerName = nightAddr })
+                : (hearts >= 4
+                    ? Utilities.I18n.Get($"night.chat.mid_{Game1.random.Next(1, 5)}")
+                    : Utilities.I18n.Get($"night.chat.casual_{Game1.random.Next(1, 4)}")));
+
+        npc.doEmote(isFamilyDependent ? 32 : (hearts >= 7 ? 20 : (hearts >= 4 ? 32 : 16))); // Smile for family / Heart / Smile / Note
         npc.showTextAboveHead(chosenDialogue, duration: 4800);
         RecordMemory(npc.Name, $"We had a heartfelt conversation together under the starry night sky on the farm: \"{chosenDialogue}\"");
 
@@ -1336,9 +1494,36 @@ public sealed partial class NpcActionExecutor
         }
     }
 
+    /// <summary>
+    /// AC-01: un fallo dentro de los callbacks de fade de la cinematica de campamento deja el log trazable
+    /// y restaura el estado seguro (NPC siguiendo su horario, controles liberados).
+    /// </summary>
+    private void RecoverCampCinematicFailure(NPC npc, string stage, Exception ex)
+    {
+        _monitor?.Log($"[Camping] Cinematic stage '{stage}' failed for {npc?.Name}: {ex}", StardewModdingAPI.LogLevel.Warn);
+        try
+        {
+            if (npc != null)
+                npc.followSchedule = true;
+        }
+        catch (Exception restoreEx)
+        {
+            _monitor?.Log($"[Camping] Failed to restore NPC schedule after '{stage}' failure: {restoreEx.Message}", StardewModdingAPI.LogLevel.Trace);
+        }
+        Game1.freezeControls = false;
+    }
+
     private void ExecuteSleepTentTogetherEvent(NPC npc, Farmer? who)
     {
         if (Game1.IsMultiplayer && !Context.IsMainPlayer) return;
+
+        // Guard v8.0.0: Never run romantic tent sleepover for grown children, non-romantic household dependents, or children
+        if (npc.Age == NPC.child
+            || Systems.GrownChildren.GrownChildRegistryService.Instance.IsPlayerChildOrNonRomanticDependent(npc))
+        {
+            ExecuteCampfireEvent(npc, who);
+            return;
+        }
 
         var loc = npc.currentLocation;
         var farmer = who ?? Game1.player;
@@ -1371,38 +1556,20 @@ public sealed partial class NpcActionExecutor
             }
         }
 
-        // 1. Find placement for tent (placed behind / north of the campout)
-        Vector2 tentVec = npc.Tile + new Vector2(0, -2);
-        if (!IsTileWalkable(loc, new Point((int)tentVec.X, (int)tentVec.Y)) || loc.objects.ContainsKey(tentVec) || loc.terrainFeatures.ContainsKey(tentVec))
+        // 1. Validate a clear 3x3 outdoor area so chests, machines, crops, and trees are NEVER overwritten
+        Point? safeTopLeft = FindSafeCamp3x3Area(loc, farmer?.TilePoint ?? npc.TilePoint);
+        if (!safeTopLeft.HasValue)
         {
-            foreach (var offset in new[] { new Vector2(0, -2), new Vector2(2, -1), new Vector2(-2, -1), new Vector2(2, 0), new Vector2(-2, 0), new Vector2(1, -2) })
-            {
-                var test = npc.Tile + offset;
-                if (test != npc.Tile && IsTileWalkable(loc, new Point((int)test.X, (int)test.Y)) && !loc.objects.ContainsKey(test) && !loc.terrainFeatures.ContainsKey(test))
-                {
-                    tentVec = test;
-                    break;
-                }
-            }
+            NotifyFarmer(farmer, Utilities.I18n.Get("night.camp.no_space"), isError: true, hudType: HUDMessage.error_type);
+            return;
         }
 
-        // 2. Find realistic placement for campfire in front of the tent (2 tiles south)
-        Vector2 campVec = tentVec + new Vector2(0, 2);
-        if (!IsTileWalkable(loc, new Point((int)campVec.X, (int)campVec.Y)) || loc.objects.ContainsKey(campVec) || campVec == tentVec || campVec == npc.Tile)
-        {
-            foreach (var offset in new[] { new Vector2(0, 2), new Vector2(1, 2), new Vector2(-1, 2), new Vector2(0, 3), new Vector2(2, 1), new Vector2(-2, 1) })
-            {
-                var test = tentVec + offset;
-                if (test != tentVec && test != npc.Tile && IsTileWalkable(loc, new Point((int)test.X, (int)test.Y)) && !loc.objects.ContainsKey(test))
-                {
-                    campVec = test;
-                    break;
-                }
-            }
-        }
+        Point tentTile = new Point(safeTopLeft.Value.X + 1, safeTopLeft.Value.Y);
+        Point campTile = new Point(safeTopLeft.Value.X + 1, safeTopLeft.Value.Y + 2);
+        Vector2 tentVec = tentTile.ToVector2();
+        Vector2 campVec = campTile.ToVector2();
 
-        Point campTile = new Point((int)campVec.X, (int)campVec.Y);
-        Point tentTile = new Point((int)tentVec.X, (int)tentVec.Y);
+        ValleyBuddies.Systems.SpouseJealousyService.Instance.NotifySleepoverOrCampWithVillager(farmer, npc);
 
         loc.playSound("axe");
         loc.playSound("fireball");
@@ -1447,136 +1614,157 @@ public sealed partial class NpcActionExecutor
             Game1.globalFadeToBlack(() =>
             {
                 // Align positions sitting/standing in front of the campfire looking at the stars and fire
-                farmer.Position = desiredFarmerTile != Point.Zero
-                    ? new Vector2(desiredFarmerTile.X * 64f, desiredFarmerTile.Y * 64f)
-                    : (campVec + new Vector2(-0.8f, 1.2f)) * 64f;
-                npc.Position = desiredNpcTile != Point.Zero
-                    ? new Vector2(desiredNpcTile.X * 64f, desiredNpcTile.Y * 64f)
-                    : (campVec + new Vector2(0.8f, 1.2f)) * 64f;
-                farmer.faceDirection(0); // Face up towards the campfire, tent and night sky
-                npc.faceDirection(0);
-                npc.controller = null;
-                npc.Halt();
+                try
+                {
+                    farmer.Position = desiredFarmerTile != Point.Zero
+                        ? new Vector2(desiredFarmerTile.X * 64f, desiredFarmerTile.Y * 64f)
+                        : (campVec + new Vector2(-0.8f, 1.2f)) * 64f;
+                    npc.Position = desiredNpcTile != Point.Zero
+                        ? new Vector2(desiredNpcTile.X * 64f, desiredNpcTile.Y * 64f)
+                        : (campVec + new Vector2(0.8f, 1.2f)) * 64f;
+                    farmer.faceDirection(0); // Face up towards the campfire, tent and night sky
+                    npc.faceDirection(0);
+                    npc.controller = null;
+                    npc.Halt();
+                }
+                catch (Exception ex)
+                {
+                    RecoverCampCinematicFailure(npc, "FadeIn", ex);
+                }
 
                 Game1.globalFadeToClear(() =>
                 {
-                    // Spawn glowing stars and floating embers
-                    for (int i = 0; i < 16; i++)
+                    try
                     {
-                        Vector2 p = (npc.Position + farmer.Position) / 2f + new Vector2(Game1.random.Next(-50, 51), Game1.random.Next(-30, 31));
-                        BroadcastTemporarySprite(loc, new TemporaryAnimatedSprite(
-                            "LooseSprites\\Cursors",
-                            new Rectangle(372, 1956, 10, 10),
-                            p,
-                            false,
-                            0.002f,
-                            Color.Gold)
+                        // Spawn glowing stars and floating embers
+                        for (int i = 0; i < 16; i++)
                         {
-                            scale = 2.5f,
-                            motion = new Vector2((float)(Game1.random.NextDouble() * 1.6 - 0.8), (float)(Game1.random.NextDouble() * -2.0 - 0.8)),
-                            acceleration = new Vector2(0f, -0.01f),
-                            interval = 80f,
-                            totalNumberOfLoops = 2,
-                            animationLength = 6
-                        });
-                    }
-
-                    // Act 1: Look at the stars and constellations
-                    loc.playSound("crystal");
-                    npc.doEmote(16); // Melody / Note
-                    farmer.doEmote(16);
-                    string starLine = GetStargazingDialogue(npc, farmer);
-                    npc.showTextAboveHead(starLine, duration: 4200);
-
-                    // Act 2: Look at each other and blush tenderly
-                    DelayedAction.functionAfterDelay(() =>
-                    {
-                        try
-                        {
-                            npc.faceTowardFarmerForPeriod(4500, 3, false, farmer);
-                            farmer.faceGeneralDirection(npc.Position);
-                            loc.playSound("dwop");
-                            npc.doEmote(52); // Blush!
-                            farmer.doEmote(52);
-
-                            int tenderIdx = Game1.random.Next(1, 4);
-                            string tenderKey = npc.Gender == Gender.Male ? $"bubble.camp.tender_m_{tenderIdx}" : $"bubble.camp.tender_f_{tenderIdx}";
-                            string chosenTender = Utilities.I18n.Get(tenderKey, new { farmerName = farmer.displayName });
-                            npc.showTextAboveHead(chosenTender, duration: 4200);
-                        }
-                        catch { }
-                    }, 4600);
-
-                    // Act 3: Heart emote and fade into tent sleepover
-                    DelayedAction.functionAfterDelay(() =>
-                    {
-                        try
-                        {
-                            npc.doEmote(20); // Heart
-                            farmer.doEmote(20);
-                            loc.playSound("yoba");
-                            loc.playSound("axe");
-
-                            Game1.globalFadeToBlack(() =>
+                            Vector2 p = (npc.Position + farmer.Position) / 2f + new Vector2(Game1.random.Next(-50, 51), Game1.random.Next(-30, 31));
+                            BroadcastTemporarySprite(loc, new TemporaryAnimatedSprite(
+                                "LooseSprites\\Cursors",
+                                new Rectangle(372, 1956, 10, 10),
+                                p,
+                                false,
+                                0.002f,
+                                Color.Gold)
                             {
-                                try
-                                {
-                                    farmer.changeFriendship(40, npc);
-                                }
-                                catch { }
-
-                                SetEveningResolution(npc.Name, EveningResolutionState.Camping);
-                                npc.followSchedule = false;
-                                
-                                npc.controller = null;
-                                npc.temporaryController = null;
-                                npc.Halt();
-
-                                SetCompanion(npc.Name, farmer.UniqueMultiplayerID, isVisitingFarm: true, isFollowing: false, farmerName: farmer.Name);
-                                if (_companions.TryGetValue(npc.Name, out var compStateTogether))
-                                {
-                                    compStateTogether.IsFollowing = false;
-                                    compStateTogether.IsRestingInPlace = true;
-                                }
-
-                                var tentJob = new NpcJob
-                                {
-                                    NpcName = npc.Name,
-                                    Kind = JobKind.CampSleepTogether,
-                                    FarmerId = farmer.UniqueMultiplayerID,
-                                    FarmerName = farmer.Name,
-                                    CreatedTick = Game1.ticks
-                                };
-                                tentJob.Data["campTileX"] = campTile.X;
-                                tentJob.Data["campTileY"] = campTile.Y;
-                                tentJob.Data["tentTileX"] = tentTile.X;
-                                tentJob.Data["tentTileY"] = tentTile.Y;
-                                _active[npc.Name] = tentJob;
-
-                                _overnightGuests[npc.Name] = new OvernightGuestInfo
-                                {
-                                    NpcName = npc.Name,
-                                    FarmerId = farmer.UniqueMultiplayerID,
-                                    DidCampfire = true,
-                                    DidSleepover = false,
-                                    CampfireTile = campTile,
-                                    TentTile = tentTile
-                                };
-
-                                RecordMemory(npc.Name, $"We shared an intimate starry night campout in the tent on the farm, stargazing by the warm campfire together.");
-                                NotifyFarmer(farmer, Utilities.I18n.Get("hud.camp.shared_starry_night", new { npcName = npc.displayName }), isError: false, hudType: HUDMessage.newQuest_type);
-
-                                Game1.globalFadeToClear(() =>
-                                {
-                                    Game1.freezeControls = false;
-                                }, 0.02f);
-                            }, 0.02f);
+                                scale = 2.5f,
+                                motion = new Vector2((float)(Game1.random.NextDouble() * 1.6 - 0.8), (float)(Game1.random.NextDouble() * -2.0 - 0.8)),
+                                acceleration = new Vector2(0f, -0.01f),
+                                interval = 80f,
+                                totalNumberOfLoops = 2,
+                                animationLength = 6
+                            });
                         }
-                        catch
+
+                        // Act 1: Look at the stars and constellations
+                        loc.playSound("crystal");
+                        npc.doEmote(16); // Melody / Note
+                        farmer.doEmote(16);
+                        string starLine = GetStargazingDialogue(npc, farmer);
+                        npc.showTextAboveHead(starLine, duration: 4200);
+
+                        // Act 2: Look at each other and blush tenderly
+                        DelayedAction.functionAfterDelay(() =>
                         {
-                            Game1.freezeControls = false;
-                        }
-                    }, 9200);
+                            try
+                            {
+                                npc.faceTowardFarmerForPeriod(4500, 3, false, farmer);
+                                farmer.faceGeneralDirection(npc.Position);
+                                loc.playSound("dwop");
+                                npc.doEmote(52); // Blush!
+                                farmer.doEmote(52);
+
+                                int tenderIdx = Game1.random.Next(1, 4);
+                                string tenderKey = npc.Gender == Gender.Male ? $"bubble.camp.tender_m_{tenderIdx}" : $"bubble.camp.tender_f_{tenderIdx}";
+                                string chosenTender = Utilities.I18n.Get(tenderKey, new { farmerName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, farmer) });
+                                npc.showTextAboveHead(chosenTender, duration: 4200);
+                            }
+                            catch (Exception exTender) { _monitor?.Log($"[Camping] Tender-moment emote failed: {exTender.Message}", StardewModdingAPI.LogLevel.Trace); }
+                        }, 4600);
+
+                        // Act 3: Heart emote and fade into tent sleepover
+                        DelayedAction.functionAfterDelay(() =>
+                        {
+                            try
+                            {
+                                npc.doEmote(20); // Heart
+                                farmer.doEmote(20);
+                                loc.playSound("yoba");
+                                loc.playSound("axe");
+
+                                Game1.globalFadeToBlack(() =>
+                                {
+                                    try
+                                    {
+                                        try
+                                        {
+                                            farmer.changeFriendship(40, npc);
+                                        }
+                                        catch (Exception exFriend) { _monitor?.Log($"[Camping] changeFriendship failed: {exFriend.Message}", StardewModdingAPI.LogLevel.Trace); }
+
+                                        SetEveningResolution(npc.Name, EveningResolutionState.Camping);
+                                        npc.followSchedule = false;
+                                
+                                        npc.controller = null;
+                                        npc.temporaryController = null;
+                                        npc.Halt();
+
+                                        SetCompanion(npc.Name, farmer.UniqueMultiplayerID, isVisitingFarm: true, isFollowing: false, farmerName: farmer.Name);
+                                        if (_companions.TryGetValue(npc.Name, out var compStateTogether))
+                                        {
+                                            compStateTogether.IsFollowing = false;
+                                            compStateTogether.IsRestingInPlace = true;
+                                        }
+
+                                        var tentJob = new NpcJob
+                                        {
+                                            NpcName = npc.Name,
+                                            Kind = JobKind.CampSleepTogether,
+                                            FarmerId = farmer.UniqueMultiplayerID,
+                                            FarmerName = farmer.Name,
+                                            CreatedTick = unchecked((int)ModEntry.CurrentTick)
+                                        };
+                                        tentJob.Data["campTileX"] = campTile.X;
+                                        tentJob.Data["campTileY"] = campTile.Y;
+                                        tentJob.Data["tentTileX"] = tentTile.X;
+                                        tentJob.Data["tentTileY"] = tentTile.Y;
+                                        _active[npc.Name] = tentJob;
+
+                                        _overnightGuests[npc.Name] = new OvernightGuestInfo
+                                        {
+                                            NpcName = npc.Name,
+                                            FarmerId = farmer.UniqueMultiplayerID,
+                                            DidCampfire = true,
+                                            DidSleepover = false,
+                                            CampfireTile = campTile,
+                                            TentTile = tentTile
+                                        };
+
+                                        RecordMemory(npc.Name, $"We shared an intimate starry night campout in the tent on the farm, stargazing by the warm campfire together.");
+                                        NotifyFarmer(farmer, Utilities.I18n.Get("hud.camp.shared_starry_night", new { npcName = npc.displayName }), isError: false, hudType: HUDMessage.newQuest_type);
+
+                                        Game1.globalFadeToClear(() =>
+                                        {
+                                            Game1.freezeControls = false;
+                                        }, 0.02f);
+                                    }
+                                    catch (Exception ex)
+                                    {
+                                        RecoverCampCinematicFailure(npc, "SleepoverFade", ex);
+                                    }
+                                }, 0.02f);
+                            }
+                            catch (Exception exAct3)
+                            {
+                                RecoverCampCinematicFailure(npc, "Act3", exAct3);
+                            }
+                        }, 9200);
+                    }
+                    catch (Exception ex)
+                    {
+                        RecoverCampCinematicFailure(npc, "FadeClear", ex);
+                    }
                 }, 0.02f);
             }, 0.02f);
 
@@ -1639,7 +1827,7 @@ public sealed partial class NpcActionExecutor
                 Kind = JobKind.CampSleepTogether,
                 FarmerId = farmer?.UniqueMultiplayerID ?? 0,
                 FarmerName = farmer?.Name ?? string.Empty,
-                CreatedTick = Game1.ticks
+                CreatedTick = unchecked((int)ModEntry.CurrentTick)
             };
             remoteTentJob.Data["campTileX"] = campTile.X;
             remoteTentJob.Data["campTileY"] = campTile.Y;
@@ -1670,7 +1858,7 @@ public sealed partial class NpcActionExecutor
 
     private static string GetStargazingDialogue(NPC npc, Farmer farmer)
     {
-        string pName = farmer?.displayName ?? "friend";
+        string pName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, farmer);
         string key = $"dialogue.stargaze.{npc.Name.ToLowerInvariant()}";
         string text = Utilities.I18n.Get(key, new { farmerName = pName });
         if (text == key || string.IsNullOrWhiteSpace(text))
@@ -1763,7 +1951,7 @@ public sealed partial class NpcActionExecutor
         if (gameTick % 600 == 0 && Game1.random.NextDouble() < 0.25)
         {
             var farmer = GetJobFarmer(job) ?? Game1.player;
-            string pName = farmer?.Name ?? "Player";
+            string pName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, farmer);
             string[] starKeys = new[] { "night.camp.stargazing.v1", "night.camp.stargazing.v2" };
             string chosen = starKeys[Game1.random.Next(starKeys.Length)];
             SpeakNonRepeating(npc, chosen, new { playerName = pName, npcName = npc.displayName, farmerName = pName });

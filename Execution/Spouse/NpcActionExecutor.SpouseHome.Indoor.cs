@@ -36,6 +36,7 @@ public sealed partial class NpcActionExecutor
         state.CurrentNavTarget = null;
         state.Phase = SpouseHomePhase.Idle;
 
+        ValleyBuddies.Systems.SpouseJealousyService.Instance.TryReconcileByDate(owner, spouse);
         StartFollowDirectly(spouse, owner);
     }
 
@@ -51,6 +52,8 @@ public sealed partial class NpcActionExecutor
         NpcAnimationService.StopAnimationCleanly(spouse);
         spouse.speed = 2;
         spouse.addedSpeed = 0;
+        if (spouse.currentLocation is not AnimalHouse && (_config?.WalkThroughCompanions != true || !IsManagedCompanion(spouse.Name)))
+            spouse.farmerPassesThrough = false;
 
         state.HasCompletedChoresToday = true;
         state.DidMorningChoresToday = true;
@@ -102,6 +105,8 @@ public sealed partial class NpcActionExecutor
         spouse.followSchedule = false;
         spouse.drawOffset = Vector2.Zero;
         spouse.swimming.Value = false;
+        if (spouse.currentLocation is not AnimalHouse)
+            spouse.farmerPassesThrough = false;
 
         if (spouse.shouldWearIslandAttire.Value)
         {
@@ -126,8 +131,9 @@ public sealed partial class NpcActionExecutor
         state.CurrentNavTarget = null;
         state.NextActionTick = 0;
 
+        var ownerHouse = GetOwnerHouse(owner);
         var loc = spouse.currentLocation;
-        bool isInsideHome = loc is FarmHouse || (loc != null && loc.NameOrUniqueName.Contains("Cabin", StringComparison.OrdinalIgnoreCase));
+        bool isInsideHome = ownerHouse != null && loc == ownerHouse;
         bool isOutdoorsFarm = loc is Farm;
 
         spouse.faceGeneralDirection(owner.Position);
@@ -334,6 +340,57 @@ public sealed partial class NpcActionExecutor
     /// Master update loop for Living Home Post-Marriage routine.
     /// Runs exclusively on Host.
     /// </summary>
+    private static bool IsDomesticScheduleLocation(string? locName, GameLocation? ownerHouse)
+    {
+        if (string.IsNullOrWhiteSpace(locName))
+            return false;
+        if (locName.Equals("FarmHouse", StringComparison.OrdinalIgnoreCase)
+            || locName.Equals("Farm", StringComparison.OrdinalIgnoreCase)
+            || locName.Contains("Cabin", StringComparison.OrdinalIgnoreCase))
+            return true;
+        if (ownerHouse != null && !string.IsNullOrWhiteSpace(ownerHouse.NameOrUniqueName)
+            && locName.Equals(ownerHouse.NameOrUniqueName, StringComparison.OrdinalIgnoreCase))
+            return true;
+        return false;
+    }
+
+    private static bool TryGetPendingExternalScheduleOuting(NPC spouse, GameLocation? ownerHouse, int minExclusiveTime, out int nextOutingTime)
+    {
+        nextOutingTime = int.MaxValue;
+        if (spouse?.Schedule == null || spouse.Schedule.Count == 0)
+            return false;
+
+        int latestPastOrCurrentTime = -1;
+        string? latestPastOrCurrentLoc = null;
+
+        foreach (var kvp in spouse.Schedule)
+        {
+            var entry = kvp.Value;
+            if (entry == null || string.IsNullOrWhiteSpace(entry.targetLocationName))
+                continue;
+
+            if (kvp.Key <= Game1.timeOfDay && kvp.Key >= latestPastOrCurrentTime)
+            {
+                latestPastOrCurrentTime = kvp.Key;
+                latestPastOrCurrentLoc = entry.targetLocationName;
+            }
+
+            if (kvp.Key > minExclusiveTime && !IsDomesticScheduleLocation(entry.targetLocationName, ownerHouse))
+            {
+                if (kvp.Key < nextOutingTime)
+                    nextOutingTime = kvp.Key;
+            }
+        }
+
+        if (nextOutingTime == int.MaxValue)
+            return false;
+
+        if (latestPastOrCurrentTime >= nextOutingTime && IsDomesticScheduleLocation(latestPastOrCurrentLoc, ownerHouse))
+            return false;
+
+        return true;
+    }
+
     public void TickSpouseLivingHome(ulong gameTick)
     {
         if (!StardewModdingAPI.Context.IsMainPlayer) return;
@@ -342,10 +399,13 @@ public sealed partial class NpcActionExecutor
 
         foreach (var farmer in Game1.getAllFarmers())
         {
-            if (farmer == null || !farmer.isMarriedOrRoommates()) continue;
+            if (farmer == null) continue;
+            var spouseNames = GetAllSpousesAndRoommatesForFarmer(farmer);
+            if (spouseNames.Count == 0) continue;
 
-            string spouseName = farmer.spouse;
-            if (string.IsNullOrWhiteSpace(spouseName)) continue;
+            foreach (string spouseName in spouseNames)
+            {
+                if (string.IsNullOrWhiteSpace(spouseName)) continue;
 
             var spouse = Game1.getCharacterFromName(spouseName);
             if (spouse == null || spouse.currentLocation == null) continue;
@@ -391,6 +451,7 @@ public sealed partial class NpcActionExecutor
             if (!state.CheckedTownOutingToday && gameTick >= _dayStartedTick + 20)
             {
                 state.CheckedTownOutingToday = true;
+                var houseForOutingCheck = GetOwnerHouse(farmer);
                 if (spouse.Schedule != null && spouse.Schedule.Count > 0)
                 {
                     int earliestTime = int.MaxValue;
@@ -401,9 +462,7 @@ public sealed partial class NpcActionExecutor
                         if (entry != null && !string.IsNullOrWhiteSpace(entry.targetLocationName))
                         {
                             string locName = entry.targetLocationName;
-                            if (!locName.Equals("FarmHouse", StringComparison.OrdinalIgnoreCase)
-                                && !locName.Equals("Farm", StringComparison.OrdinalIgnoreCase)
-                                && !locName.Contains("Cabin", StringComparison.OrdinalIgnoreCase))
+                            if (!IsDomesticScheduleLocation(locName, houseForOutingCheck))
                             {
                                 if (kvp.Key < earliestTime)
                                 {
@@ -430,8 +489,17 @@ public sealed partial class NpcActionExecutor
             }
 
             // Sub-handler: Entregar cosecha retenida si el jugador dueño entra a la misma localización
-            if (state.IsDeliveringPendingHarvest || (state.HasPendingHarvestForOwner && state.PendingHarvestItems.Count > 0 && spouse.currentLocation == farmer.currentLocation))
+            if (state.IsDeliveringPendingHarvest
+                || (state.HasPendingHarvestForOwner
+                    && state.PendingHarvestItems.Count > 0
+                    && spouse.currentLocation == farmer.currentLocation
+                    && gameTick >= state.PendingDeliveryCooldownUntilTick))
             {
+                if (!state.IsDeliveringPendingHarvest)
+                {
+                    state.IsDeliveringPendingHarvest = true;
+                    state.PendingDeliveryStartTick = gameTick;
+                }
                 TickDeliveringPendingHarvest(farmer, spouse, state, gameTick);
                 continue;
             }
@@ -463,7 +531,7 @@ public sealed partial class NpcActionExecutor
                      state.PreparedBreakfastItem == null &&
                      ValleyBuddies.Systems.LivingEvents.NpcOutingInvitationService.Instance.HasPendingSpouseDateFor(farmer.UniqueMultiplayerID, spouse.Name))
             {
-                var homeLoc = spouse.currentLocation as FarmHouse ?? GetOwnerHouse(farmer);
+                var homeLoc = GetOwnerHouse(farmer);
                 if (homeLoc != null && spouse.currentLocation == homeLoc && farmer.currentLocation == homeLoc)
                 {
                     if (ValleyBuddies.Systems.LivingEvents.NpcOutingInvitationService.Instance.TryTriggerPendingSpouseDate(spouse, farmer, homeLoc))
@@ -476,7 +544,7 @@ public sealed partial class NpcActionExecutor
             // Si venció el horario del desayuno (>= 08:30) y aún queda un plato preparado sin entregar, guardarlo en la nevera
             if (state.PreparedBreakfastItem != null)
             {
-                var house = spouse.currentLocation as FarmHouse ?? Utility.getHomeOfFarmer(farmer);
+                var house = GetOwnerHouse(farmer);
                 var fridge = house?.GetFridge();
                 Item? leftover = fridge != null ? fridge.addItem(state.PreparedBreakfastItem) : state.PreparedBreakfastItem;
                 if (leftover != null)
@@ -490,10 +558,13 @@ public sealed partial class NpcActionExecutor
                 state.HasPreparedBreakfastToday = true;
             }
 
-            // Días de salida al pueblo (vanilla town outings): ceder control armoniosamente
+            // Días de salida al pueblo (vanilla town outings): ceder control armoniosamente (multi-cónyuge & multi-cabaña seguro)
             if (state.HasTownOutingToday)
             {
-                if (!state.AnnouncedWorkDayToday && Game1.timeOfDay >= 750 && state.PreparedBreakfastItem == null)
+                var ownerHouse = GetOwnerHouse(farmer);
+                bool isInOwnerHouse = ownerHouse != null && spouse.currentLocation == ownerHouse;
+
+                if (!state.AnnouncedWorkDayToday && Game1.timeOfDay >= 750 && state.PreparedBreakfastItem == null && !state.HasCompletedTownOutingToday && Game1.timeOfDay < 2100)
                 {
                     state.AnnouncedWorkDayToday = true;
                     string pName = farmer.displayName ?? farmer.Name;
@@ -515,25 +586,19 @@ public sealed partial class NpcActionExecutor
                     }, 4200);
                 }
 
-                // Cuando termina el desayuno (>= 800) y tiene salida programada hoy, ceder inmediatamente a su horario vanilla
-                if (!state.YieldedToTownScheduleToday && Game1.timeOfDay >= 800 && state.PreparedBreakfastItem == null)
-                {
-                    state.YieldedToTownScheduleToday = true;
-                    state.HasCompletedChoresToday = true;
-                    spouse.followSchedule = true;
-                    spouse.checkSchedule(Game1.timeOfDay);
-                    ModEntry.ModMonitor?.Log($"[SpouseHome] Yielding {spouse.Name} to vanilla town schedule at {Game1.timeOfDay} (Outing at {state.TownOutingStartTime})", LogLevel.Debug);
-                    continue;
-                }
-
                 if (state.YieldedToTownScheduleToday)
                 {
-                    var house = GetOwnerHouse(farmer);
-                    if (spouse.currentLocation == house && Game1.timeOfDay >= 1700)
+                    if (isInOwnerHouse && Game1.timeOfDay >= 1700)
                     {
                         state.YieldedToTownScheduleToday = false;
+                        state.HasCompletedTownOutingToday = true;
+                        int finishedOutingTime = state.TownOutingStartTime > 0 ? state.TownOutingStartTime : Game1.timeOfDay;
+                        state.LastCompletedOutingTime = Math.Max(state.LastCompletedOutingTime, finishedOutingTime);
+                        state.NextAllowedOutingTransitionTick = gameTick + 600UL;
                         EnterIndoorLivingPhase(state, spouse, gameTick);
+                        ValleyBuddies.Systems.SpouseEmotionalMomentsService.Instance.NotifySpouseReturnedFromTownOuting(farmer, spouse);
                         ModEntry.ModMonitor?.Log($"[SpouseHome] {spouse.Name} returned home from town outing. Resuming IndoorLiving at {Game1.timeOfDay}", LogLevel.Debug);
+                        continue;
                     }
                     else
                     {
@@ -541,17 +606,54 @@ public sealed partial class NpcActionExecutor
                         continue;
                     }
                 }
+
+                // Cuando termina el desayuno (>= 800) y tiene salida programada pendiente fuera de casa, ceder a su horario vanilla
+                bool canCheckYield = !state.YieldedToTownScheduleToday
+                    && Game1.timeOfDay >= 800
+                    && state.PreparedBreakfastItem == null
+                    && gameTick >= state.NextAllowedOutingTransitionTick
+                    && !(Game1.timeOfDay >= 2100 && isInOwnerHouse);
+
+                if (canCheckYield)
+                {
+                    int minExclusiveTime = state.HasCompletedTownOutingToday ? state.LastCompletedOutingTime : -1;
+                    if (TryGetPendingExternalScheduleOuting(spouse, ownerHouse, minExclusiveTime, out int nextOutingTime))
+                    {
+                        bool readyForOuting = !state.HasCompletedTownOutingToday
+                            || (nextOutingTime > state.LastCompletedOutingTime && nextOutingTime < 2100 && Game1.timeOfDay >= nextOutingTime);
+                        if (readyForOuting)
+                        {
+                            state.TownOutingStartTime = nextOutingTime;
+                            state.YieldedToTownScheduleToday = true;
+                            state.HasCompletedChoresToday = true;
+                            state.NextAllowedOutingTransitionTick = gameTick + 600UL;
+                            spouse.followSchedule = true;
+                            spouse.checkSchedule(Game1.timeOfDay);
+                            ModEntry.ModMonitor?.Log($"[SpouseHome] Yielding {spouse.Name} to vanilla town schedule at {Game1.timeOfDay} (Outing at {state.TownOutingStartTime})", LogLevel.Debug);
+                            continue;
+                        }
+                    }
+                }
             }
 
             // FASE 3: Salida a granja y quehaceres (08:00 - 17:30 PM)
-            // INVARIANTE: Si está dentro de un corral/establo o invernadero, o regresando a pie a casa (ChoresPhase == 6), DEBE continuar en Chores hasta entrar físicamente a FarmHouse
+            // INVARIANTE: Si está dentro de un corral/establo o invernadero, o afuera en Farm después de las 17:30 / regresando a casa (ChoresPhase == 6),
+            // DEBE continuar en Chores hasta entrar físicamente a su hogar (independiente de EnableSpouseFarmChores para no quedar varado afuera).
             bool isInSubBuilding = spouse.currentLocation is AnimalHouse || (spouse.currentLocation != null && spouse.currentLocation.Name.Equals("Greenhouse", StringComparison.OrdinalIgnoreCase));
             bool isReturningHome = state.ChoresPhase == 6 && spouse.currentLocation is Farm;
-            if (_config?.EnableSpouseFarmChores != false && (!state.HasCompletedChoresToday || isInSubBuilding || isReturningHome) && (Game1.timeOfDay < 1730 || isInSubBuilding || isReturningHome))
+            bool isStrandedOnFarmAfterCutoff = spouse.currentLocation is Farm && Game1.timeOfDay >= 1730;
+            bool allowStartNewChores = _config?.EnableSpouseFarmChores != false && !state.HasCompletedChoresToday && Game1.timeOfDay < 1730;
+            if (allowStartNewChores || isInSubBuilding || isReturningHome || isStrandedOnFarmAfterCutoff)
             {
                 if (Game1.timeOfDay >= 1730)
                 {
                     state.ShouldReturnHomeAfterExitingBuilding = true;
+                    if (spouse.currentLocation is Farm && state.ChoresPhase is 1 or 2 or 5)
+                    {
+                        ReleaseSpouseClaims(spouse.Name);
+                        state.ChoresPhase = state.HarvestBasket.Count > 0 ? 4 : 6;
+                        state.PhaseStartedTick = gameTick;
+                    }
                 }
                 state.Phase = (state.ChoresPhase == 0) ? SpouseHomePhase.WalkingToDoorOut : (state.ChoresPhase == 6 ? SpouseHomePhase.ReturningHome : SpouseHomePhase.FarmChores);
                 TickSpouseChores(farmer, spouse, state, gameTick);
@@ -579,6 +681,7 @@ public sealed partial class NpcActionExecutor
             if (Game1.timeOfDay >= 2230)
             {
                 TickSpouseBed(farmer, spouse, state, gameTick);
+            }
             }
         }
     }
@@ -657,8 +760,16 @@ public sealed partial class NpcActionExecutor
             // Affection burst kiss animation
             ToolAnimationService.PlayAffectionBurst(loc, spouse, owner, isKiss: !isRoommate, playPlayerLean: !owner.isMoving());
 
-            // Saludo cariñoso matutino
-            string greetingKey = ResolveSpouseMorningGreetingKey(spouse, isRoommate);
+            // Saludo cariñoso matutino (con confeti y frase especial si es el cumpleaños del jugador)
+            bool isOwnerBirthday = PlayerBirthdayService.Instance.IsPlayerBirthdayToday(owner);
+            if (isOwnerBirthday)
+            {
+                ValleyBuddies.Systems.LivingEvents.LivingVisualFxService.SpawnBirthdayConfetti(loc, spouse.Position, 16);
+                ValleyBuddies.Systems.LivingEvents.LivingVisualFxService.PlaySafeSound(loc, "getNewSpecialItem");
+            }
+            string greetingKey = isOwnerBirthday
+                ? $"birthday.spouse.morning.v{Game1.random.Next(1, 4)}"
+                : ResolveSpouseMorningGreetingKey(spouse, isRoommate);
             string greetingText = I18n.Get(greetingKey, new { playerName = owner.displayName ?? owner.Name, npcName = spouse.displayName });
             ModEntry.ConversationBridge.ShowCompanionBubble(spouse, greetingText, 4500);
 
@@ -725,7 +836,7 @@ public sealed partial class NpcActionExecutor
             return $"spouse.morning.sweet.v{v}";
 
         // 2. Playful / Adventurous
-        if (name is "Abigail" or "Sam" or "Alex" or "Haley" or "Lance" or "Jio")
+        if (name is "Abigail" or "Sam" or "Alex" or "Haley" or "Lance")
             return $"spouse.morning.playful.v{v}";
 
         // 3. Poetic / Dreamer
@@ -800,6 +911,12 @@ public sealed partial class NpcActionExecutor
             Item? chosenDish = null;
             bool wasNewlyLearned = false;
 
+            if (PlayerBirthdayService.Instance.IsPlayerBirthdayToday(owner))
+            {
+                string cakeQid = Game1.random.NextDouble() < 0.60 ? "(O)221" : "(O)220";
+                chosenDish = SafeItemResolver.TryCreateValidItem(cakeQid) ?? ItemRegistry.Create(cakeQid, 1);
+            }
+
             Item? ResolveRecipeItem(string recipeName)
             {
                 if (cookingData != null && cookingData.TryGetValue(recipeName, out var rawData))
@@ -815,8 +932,8 @@ public sealed partial class NpcActionExecutor
                 return null;
             }
 
-            // If player recently learned a new recipe, surprise them with it!
-            if (newlyLearned.Count > 0)
+            // If player recently learned a new recipe, surprise them with it (without overriding birthday cake)!
+            if (chosenDish == null && newlyLearned.Count > 0)
             {
                 var shuffledNew = newlyLearned.OrderBy(_ => Game1.random.Next()).ToList();
                 foreach (var recipeName in shuffledNew)
@@ -1080,6 +1197,14 @@ public sealed partial class NpcActionExecutor
                     state.PreparedBreakfastItem = null;
                     state.HasPreparedBreakfastToday = true;
 
+                    // v8.6.0 Year-1 family breakfast: also serve any Year-1 grown child still living at home
+                    Systems.GrownChildren.GrownChildHouseholdRoutineService.Instance.TryInviteYear1ChildToMomBreakfast(spouse, owner, house, gameTick);
+
+                    if (PlayerBirthdayService.Instance.IsPlayerBirthdayToday(owner))
+                    {
+                        PlayerBirthdayService.Instance.OfferSpouseBirthdaySurprisePicnic(spouse, owner);
+                    }
+
                     // Si el jugador está junto al cónyuge (<= 2.5f), pasar a beso de despedida tras 1.5s de pausa
                     if (distToPlayer <= 2.5f)
                     {
@@ -1123,6 +1248,10 @@ public sealed partial class NpcActionExecutor
             }
             state.PreparedBreakfastItem = null;
             state.HasPreparedBreakfastToday = true;
+
+            // v8.6.0 Year-1 family breakfast: serve any Year-1 grown child still living at home even if owner stepped out
+            Systems.GrownChildren.GrownChildHouseholdRoutineService.Instance.TryInviteYear1ChildToMomBreakfast(spouse, owner, house, gameTick);
+
             state.BreakfastPhase = 3; // Caminar a TV/Sala
             state.PhaseStartedTick = gameTick;
             return;
@@ -1200,7 +1329,7 @@ public sealed partial class NpcActionExecutor
     {
         if (gameTick < state.NextActionTick) return;
 
-        var house = spouse.currentLocation as FarmHouse ?? GetOwnerHouse(owner);
+        var house = GetOwnerHouse(owner);
         if (house == null || spouse.currentLocation != house) return;
 
         spouse.speed = 2;
@@ -1343,7 +1472,7 @@ public sealed partial class NpcActionExecutor
                 double pf = ValleyBuddies.Systems.LivingEvents.ValleyPacingDirector.Instance.MicroEventProbabilityFactor;
                 if (Game1.timeOfDay >= 1500 && Game1.timeOfDay <= 2130 &&
                     ValleyBuddies.Systems.LivingEvents.LivingEventManager.Instance.CanTriggerNow("home_snack_craving", owner, spouse) &&
-                    Game1.random.NextDouble() < 0.05 * pf)
+                    Game1.random.NextDouble() < 0.03 * pf)
                 {
                     ValleyBuddies.Systems.LivingEvents.Events.HomeSnackCravingEvent.Instance.TriggerSnackCraving(spouse, owner);
                 }
@@ -1382,7 +1511,7 @@ public sealed partial class NpcActionExecutor
 
     private void TickSpouseBed(Farmer owner, NPC spouse, SpouseHomeState state, ulong gameTick)
     {
-        var house = spouse.currentLocation as FarmHouse ?? GetOwnerHouse(owner);
+        var house = GetOwnerHouse(owner);
         if (house == null || spouse.currentLocation != house) return;
 
         spouse.speed = 2;

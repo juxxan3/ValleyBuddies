@@ -51,8 +51,8 @@ public sealed class GiveItemHandler : INpcJobHandler
             {
                 if (player.UniqueMultiplayerID == Game1.player.UniqueMultiplayerID)
                     ctx.World.GiveItemToFarmerDirectly(player, item);
-                else if (item.GetType() == typeof(StardewValley.Object) && item.Quality == 0 && ModEntry.MultiplayerSync != null)
-                    ModEntry.MultiplayerSync.SendSpouseGift(player.UniqueMultiplayerID, item.QualifiedItemId, item.Stack, ctx.Npc.Name);
+                else if (FarmTaskHelper.IsSimpleObjectSafeForGiftSync(item) && ModEntry.MultiplayerSync != null)
+                    ModEntry.MultiplayerSync.SendSpouseGift(player.UniqueMultiplayerID, item.QualifiedItemId, item.Stack, ctx.Npc.Name, item.Quality);
                 else
                     (player.currentLocation ?? ctx.Npc.currentLocation)?.debris.Add(new Debris(item, player.Position));
                 ctx.Npc.doEmote(20);

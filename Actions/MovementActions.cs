@@ -30,7 +30,7 @@ public sealed class FollowPlayerAction : IPhysicalAction
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
-        new NpcJob { NpcName = req.NpcName, Kind = JobKind.Follow, CreatedTick = Game1.ticks };
+        new NpcJob { NpcName = req.NpcName, Kind = JobKind.Follow, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
 }
 
 public sealed class StopFollowingAction : IPhysicalAction
@@ -48,7 +48,7 @@ public sealed class StopFollowingAction : IPhysicalAction
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx)
     {
-        return new NpcJob { NpcName = req.NpcName, Kind = JobKind.StopFollowing, CreatedTick = Game1.ticks };
+        return new NpcJob { NpcName = req.NpcName, Kind = JobKind.StopFollowing, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
     }
 }
 
@@ -68,7 +68,7 @@ public sealed class ComeHereAction : IPhysicalAction
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
         new()
         {
-            NpcName = req.NpcName, Kind = JobKind.ComeHere, CreatedTick = Game1.ticks,
+            NpcName = req.NpcName, Kind = JobKind.ComeHere, CreatedTick = unchecked((int)ModEntry.CurrentTick),
         };
 }
 
@@ -97,7 +97,7 @@ public sealed class GoToLocationAction : IPhysicalAction
         string loc = req.GetString("location") ?? "";
         var resolvedLoc = LocationResolver.Resolve(loc);
 
-        var job = new NpcJob { NpcName = req.NpcName, Kind = JobKind.GoToLocation, CreatedTick = Game1.ticks };
+        var job = new NpcJob { NpcName = req.NpcName, Kind = JobKind.GoToLocation, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
         job.Data["locationName"] = resolvedLoc?.NameOrUniqueName ?? loc;
         return job;
     }
@@ -127,8 +127,11 @@ public sealed class VisitFarmAction : IPhysicalAction
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx)
     {
-        var job = new NpcJob { NpcName = req.NpcName, Kind = JobKind.VisitFarm, CreatedTick = Game1.ticks };
-        var actingFarmer = req.OwnerPlayerId != 0 ? (Game1.GetPlayer(req.OwnerPlayerId, onlyOnline: true) ?? Game1.player) : Game1.player;
+        var job = new NpcJob { NpcName = req.NpcName, Kind = JobKind.VisitFarm, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
+        // AC-02: si el farmhand dueno ya no esta online, rechazar en lugar de actuar sobre el jugador equivocado.
+        Farmer? actingFarmer = req.OwnerPlayerId != 0 ? Game1.GetPlayer(req.OwnerPlayerId, onlyOnline: true) : Game1.player;
+        if (actingFarmer == null)
+            return null;
         string locName = "Farm";
         if (actingFarmer?.currentLocation != null)
         {
@@ -153,7 +156,7 @@ public sealed class SitOrRestAction : IPhysicalAction
     public bool   IsEnabled(ActionContext ctx) => ctx.Config.EnableMod;
     public ActionResult Validate(ActionRequest r, ActionContext c, int h) => ActionResult.Ok("resting");
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
-        new() { NpcName = req.NpcName, Kind = JobKind.SitOrRest, CreatedTick = Game1.ticks };
+        new() { NpcName = req.NpcName, Kind = JobKind.SitOrRest, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
 }
 
 public sealed class GuardOrWaitAction : IPhysicalAction
@@ -166,7 +169,7 @@ public sealed class GuardOrWaitAction : IPhysicalAction
     public bool   IsEnabled(ActionContext ctx) => ctx.Config.EnableMod;
     public ActionResult Validate(ActionRequest r, ActionContext c, int h) => ActionResult.Ok("waiting here");
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
-        new() { NpcName = req.NpcName, Kind = JobKind.GuardHere, CreatedTick = Game1.ticks };
+        new() { NpcName = req.NpcName, Kind = JobKind.GuardHere, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
 }
 
 public sealed class EscortHomeAction : IPhysicalAction
@@ -189,5 +192,5 @@ public sealed class EscortHomeAction : IPhysicalAction
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
-        new() { NpcName = req.NpcName, Kind = JobKind.EscortHome, CreatedTick = Game1.ticks };
+        new() { NpcName = req.NpcName, Kind = JobKind.EscortHome, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
 }

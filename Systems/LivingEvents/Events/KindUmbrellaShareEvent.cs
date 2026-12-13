@@ -16,6 +16,7 @@ public sealed class KindUmbrellaShareEvent : ILivingEvent
     {
         if (npc == null || owner == null) return;
 
+        LivingVisualFxService.SpawnRainSplashAndSteam(npc.currentLocation, (npc.Position + owner.Position) / 2f);
         try { npc.currentLocation?.playSound("waterSlosh"); } catch { }
         npc.doEmote(20);
 

@@ -30,13 +30,11 @@ public sealed partial class NpcActionExecutor
         {
             if (player.UniqueMultiplayerID != Game1.player?.UniqueMultiplayerID)
             {
-                if (item.GetType() == typeof(StardewValley.Object)
-                    && item.Quality == 0
-                    && !string.IsNullOrWhiteSpace(item.QualifiedItemId)
+                if (ValleyBuddies.AgencyCore.FarmTaskHelper.IsSimpleObjectSafeForGiftSync(item)
                     && ModEntry.MultiplayerSync != null
                     && Context.IsMultiplayer)
                 {
-                    ModEntry.MultiplayerSync.SendSpouseGift(player.UniqueMultiplayerID, item.QualifiedItemId, item.Stack, "Companion");
+                    ModEntry.MultiplayerSync.SendSpouseGift(player.UniqueMultiplayerID, item.QualifiedItemId, item.Stack, "Companion", item.Quality);
                     return;
                 }
 
@@ -81,65 +79,6 @@ public sealed partial class NpcActionExecutor
                     try { player.changeFriendship(15, npc); } catch { }
                 }
             }
-            return;
-        }
-
-        if (!job.Data.TryGetValue("deliverToPlayerOnArrival", out var dpoa) || !(bool)dpoa) return;
-        job.Data["deliverToPlayerOnArrival"] = false;
-
-        bool gaveAnyItem = false;
-
-        int gatheredWood = job.Data.TryGetValue("gatheredWood", out var gw) ? (int)gw : 0;
-        int storedWood = job.Data.TryGetValue("storedWood", out var sw) ? (int)sw : 0;
-        int totalWood = gatheredWood + storedWood;
-        if (totalWood > 0)
-        {
-            GiveItemToFarmerDirectly(player, ItemRegistry.Create("(O)388", totalWood));
-            job.Data["gatheredWood"] = 0;
-            job.Data["storedWood"] = 0;
-            gaveAnyItem = true;
-        }
-
-        int gatheredHardwood = job.Data.TryGetValue("gatheredHardwood", out var gh) ? (int)gh : 0;
-        if (gatheredHardwood > 0)
-        {
-            GiveItemToFarmerDirectly(player, ItemRegistry.Create("(O)709", gatheredHardwood));
-            job.Data["gatheredHardwood"] = 0;
-            gaveAnyItem = true;
-        }
-
-        int storedStone = job.Data.TryGetValue("storedStone", out var ss) ? (int)ss : 0;
-        if (storedStone > 0)
-        {
-            GiveItemToFarmerDirectly(player, ItemRegistry.Create("(O)390", storedStone));
-            job.Data["storedStone"] = 0;
-            gaveAnyItem = true;
-        }
-
-        int storedFiber = job.Data.TryGetValue("storedFiber", out var sf) ? (int)sf : 0;
-        if (storedFiber > 0)
-        {
-            GiveItemToFarmerDirectly(player, ItemRegistry.Create("(O)771", storedFiber));
-            job.Data["storedFiber"] = 0;
-            gaveAnyItem = true;
-        }
-
-        foreach (var kv in job.Data.Where(k => k.Key.StartsWith("item_")).ToList())
-        {
-            string id = kv.Key.Substring(5);
-            int qty = (int)kv.Value;
-            if (qty > 0)
-            {
-                GiveItemToFarmerDirectly(player, ItemRegistry.Create(id, qty));
-                gaveAnyItem = true;
-            }
-            job.Data.Remove(kv.Key);
-        }
-
-        if (gaveAnyItem)
-        {
-            try { player.currentLocation?.playSound("coin"); } catch { }
-            try { player.changeFriendship(15, npc); } catch { }
         }
     }
 
@@ -404,6 +343,7 @@ public sealed partial class NpcActionExecutor
     public static bool TryBreakAdjacentBlockingDebris(NPC npc, GameLocation loc, Farmer? owner, Vector2 desiredTargetTile)
     {
         if (npc == null || loc == null || loc is not Farm) return false;
+        if (FarmTaskHelper.IsFarmProtectionActive(loc)) return false;
 
         Point p = npc.TilePoint;
         Point[] cardinals = new Point[]
@@ -439,11 +379,10 @@ public sealed partial class NpcActionExecutor
                            || obj.ParentSheetIndex is 294 or 295
                            || obj.ItemId is "294" or "295";
 
-                // 3. Piedra pequeña común (IsBreakableStone / Name == "Stone")
+                // 3. Piedra pequeña común (IsBreakableStone / Name == "Stone" — excluir "(O)390" item de piedra)
                 bool isStone = obj.IsBreakableStone()
-                            || obj.Name.Equals("Stone", StringComparison.OrdinalIgnoreCase)
-                            || obj.ItemId is "343" or "450" or "390"
-                            || obj.QualifiedItemId is "(O)343" or "(O)450" or "(O)390";
+                            || obj.ItemId is "343" or "450"
+                            || obj.QualifiedItemId is "(O)343" or "(O)450";
 
                 if (isWeed)
                 {
@@ -599,7 +538,10 @@ public sealed partial class NpcActionExecutor
         // 4. Fallback to native chest.addItem
         Item? overflow = chest.addItem(item);
         chest.clearNulls();
-        return overflow == null || overflow.Stack < item.Stack;
+        if (overflow == null)
+            return true;
+        item.Stack = overflow.Stack;
+        return false;
     }
 
     private static (Vector2 tile, StardewValley.TerrainFeatures.HoeDirt dirt)? FindNearestReadyCrop(

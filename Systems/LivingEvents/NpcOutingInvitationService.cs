@@ -475,13 +475,23 @@ public sealed class NpcOutingInvitationService
 
         foreach (var farmer in Game1.getOnlineFarmers())
         {
-            if (farmer == null || string.IsNullOrWhiteSpace(farmer.spouse)) continue;
+            if (farmer == null) continue;
+            var allSpouses = NpcActionExecutor.GetAllSpousesAndRoommatesForFarmer(farmer);
+            if (allSpouses.Count == 0) continue;
             if (ValleyPacingDirector.Instance.HasMajorPlanToday(farmer.UniqueMultiplayerID)) continue;
 
-            NPC? spouse = Game1.getCharacterFromName(farmer.spouse);
-            if (spouse == null || spouse.IsInvisible || spouse.Age == NPC.child) continue;
-            if (CavePersonalityRegistry.ResolveProfile(spouse).IsChildProtected) continue;
-            if (claimedNpcs.Contains(spouse.Name)) continue;
+            var eligibleSpouses = new List<NPC>();
+            foreach (string spName in allSpouses)
+            {
+                if (claimedNpcs.Contains(spName)) continue;
+                NPC? candidate = Game1.getCharacterFromName(spName);
+                if (candidate == null || candidate.IsInvisible || candidate.Age == NPC.child) continue;
+                if (CavePersonalityRegistry.ResolveProfile(candidate).IsChildProtected) continue;
+                eligibleSpouses.Add(candidate);
+            }
+            if (eligibleSpouses.Count == 0) continue;
+
+            NPC spouse = eligibleSpouses[Game1.random.Next(eligibleSpouses.Count)];
 
             double chance = ValleyPacingDirector.Instance.ComputeSpouseDateChance(farmer.UniqueMultiplayerID, totalDays);
             if (chance <= 0.0 || Game1.random.NextDouble() >= chance) continue;
@@ -554,7 +564,7 @@ public sealed class NpcOutingInvitationService
                 {
                     string lateMsg = I18n.Get("invite.expired.late", new
                     {
-                        playerName = owner.displayName ?? owner.Name,
+                        playerName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, owner),
                         npcName = npc.displayName,
                         itemName = GetDestDisplayName(session.TargetDestination)
                     });
@@ -604,7 +614,7 @@ public sealed class NpcOutingInvitationService
                 {
                     string closedMsg = I18n.Get("invite.expired.closed", new
                     {
-                        playerName = owner.displayName ?? owner.Name,
+                        playerName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, owner),
                         npcName = npc.displayName,
                         itemName = GetDestDisplayName(session.TargetDestination)
                     });
@@ -634,7 +644,7 @@ public sealed class NpcOutingInvitationService
 
             if (Game1.timeOfDay >= 1200)
             {
-                string missed = I18n.Get("outing.missed_timeout", new { playerName = owner.displayName ?? owner.Name, npcName = npc.displayName });
+                string missed = I18n.Get("outing.missed_timeout", new { playerName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, owner), npcName = npc.displayName });
                 ModEntry.ConversationBridge.ShowCompanionBubble(npc, missed, 3500);
                 NpcActionExecutor.Instance.EndOutingCompanionSilently(npc.Name);
                 _invitationsByFarmer.Remove(farmerId);
@@ -695,7 +705,7 @@ public sealed class NpcOutingInvitationService
                 string key = blockReason == "late" ? "invite.expired.late" : "invite.expired.closed";
                 string expiredMsg = I18n.Get(key, new
                 {
-                    playerName = owner.displayName ?? owner.Name,
+                    playerName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, owner),
                     npcName = npc.displayName,
                     itemName = GetDestDisplayName(session.TargetDestination)
                 });
@@ -800,7 +810,7 @@ public sealed class NpcOutingInvitationService
             {
                 session.Stage1BubbleShown = true;
                 int v = Game1.random.Next(1, 4);
-                string arrMsg = I18n.Get($"outing.arrived.v{v}", new { playerName = owner.displayName ?? owner.Name, npcName = npc.displayName, itemName = destName });
+                string arrMsg = I18n.Get($"outing.arrived.v{v}", new { playerName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, owner), npcName = npc.displayName, itemName = destName });
                 ModEntry.ConversationBridge.ShowCompanionBubble(npc, arrMsg, 3500);
                 npc.doEmote(20);
             }
@@ -809,7 +819,7 @@ public sealed class NpcOutingInvitationService
             {
                 session.Stage2BubbleShown = true;
                 int v = Game1.random.Next(1, 4);
-                string enjMsg = I18n.Get($"outing.enjoying.v{v}", new { playerName = owner.displayName ?? owner.Name, npcName = npc.displayName, itemName = destName });
+                string enjMsg = I18n.Get($"outing.enjoying.v{v}", new { playerName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, owner), npcName = npc.displayName, itemName = destName });
 
                 if ((session.TargetDestination == "Beach" || session.TargetDestination == "Forest" || session.TargetDestination == "Mountain") && !Game1.isRaining)
                 {
@@ -826,7 +836,7 @@ public sealed class NpcOutingInvitationService
             if (!session.CompletedThanksShown && (elapsed || leftLoc))
             {
                 session.CompletedThanksShown = true;
-                string thxMsg = I18n.Get("outing.thanks_complete", new { playerName = owner.displayName ?? owner.Name, npcName = npc.displayName, itemName = destName });
+                string thxMsg = I18n.Get("outing.thanks_complete", new { playerName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, owner), npcName = npc.displayName, itemName = destName });
                 ModEntry.ConversationBridge.ShowCompanionBubble(npc, thxMsg, 4000);
                 npc.doEmote(20);
 
@@ -1106,6 +1116,136 @@ public sealed class NpcOutingInvitationService
         return true;
     }
 
+    private static readonly string[] DateDestinationPool =
+    {
+        "Beach", "Mountain", "Forest", "Saloon", "ArchaeologyHouse", "Town", "BathHouse_Entry", "Woods", "IslandSouth"
+    };
+
+    public List<(string MapName, string DisplayName)> GetCurrentlyOpenDateDestinations(NPC npc)
+    {
+        var result = new List<(string MapName, string DisplayName)>();
+        if (npc == null) return result;
+
+        var allowedSet = new HashSet<string>(DateDestinationPool, StringComparer.OrdinalIgnoreCase);
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        bool isChild = npc.Age == NPC.child
+            || GrownChildren.GrownChildRegistryService.Instance.IsPlayerChildOrNonRomanticDependent(npc);
+        int nowTime = Game1.timeOfDay;
+
+        void TryAdd(string rawDest)
+        {
+            string norm = NormalizeDestinationName(rawDest);
+            if (string.IsNullOrWhiteSpace(norm) || !allowedSet.Contains(norm) || seen.Contains(norm))
+                return;
+            if (isChild && (norm.Equals("Saloon", StringComparison.OrdinalIgnoreCase) || nowTime >= 2000))
+                return;
+            if (!IsDestinationAccessibleNow(norm, nowTime, requireArrivalBuffer: false, out _))
+                return;
+
+            seen.Add(norm);
+            result.Add((norm, GetDestDisplayName(norm)));
+        }
+
+        // Prioritize CharacterVoicePackService preferred destinations if currently open
+        foreach (string pref in CharacterVoicePackService.Instance.GetAllPreferredDestinations(npc, preferIndoor: Game1.isRaining))
+        {
+            TryAdd(pref);
+        }
+
+        foreach (string candidate in DateDestinationPool)
+        {
+            TryAdd(candidate);
+        }
+
+        return result;
+    }
+
+    public bool StartPlayerInitiatedDate(NPC npc, Farmer owner, string destination, out string statusMsg)
+    {
+        statusMsg = string.Empty;
+        if (npc == null || owner == null)
+        {
+            statusMsg = "Invalid NPC or player.";
+            return false;
+        }
+
+        string dest = NormalizeDestinationName(destination);
+        if (string.IsNullOrWhiteSpace(dest))
+            dest = "Town";
+
+        string destDisplay = GetDestDisplayName(dest);
+        bool isChildOrDependent = npc.Age == NPC.child
+            || GrownChildren.GrownChildRegistryService.Instance.IsPlayerChildOrNonRomanticDependent(npc);
+        bool childBlocked = isChildOrDependent && (dest.Equals("Saloon", StringComparison.OrdinalIgnoreCase) || Game1.timeOfDay >= 2000);
+        string blockReason = string.Empty;
+        if (childBlocked || !IsDestinationAccessibleNow(dest, Game1.timeOfDay, requireArrivalBuffer: false, out blockReason))
+        {
+            string closedMsg = I18n.Get("date.dest_closed", new
+            {
+                playerName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, owner),
+                npcName = npc.displayName ?? npc.Name,
+                destination = destDisplay
+            });
+            ModEntry.ConversationBridge.ShowCompanionBubble(npc, closedMsg, 4000);
+            npc.doEmote(32);
+            statusMsg = $"Destination {dest} is not accessible right now ({(childBlocked ? "child_restricted" : blockReason)}).";
+            return false;
+        }
+
+        bool hasFs = owner.friendshipData.TryGetValue(npc.Name, out var fs);
+        bool isRoommate = hasFs && fs != null && fs.IsRoommate();
+        bool isSpouse = !isChildOrDependent
+            && (string.Equals(owner.spouse, npc.Name, StringComparison.OrdinalIgnoreCase)
+                || (hasFs && fs != null && fs.IsMarried()));
+        bool isDating = !isChildOrDependent && hasFs && fs != null && fs.IsDating();
+        bool isRomantic = !isChildOrDependent && !isRoommate && (isSpouse || isDating);
+
+        long farmerId = owner.UniqueMultiplayerID;
+        _invitationsByFarmer.Remove(farmerId);
+        _activeSpouseDateOffersByFarmer.Remove(farmerId);
+
+        // Remove any lingering outing session referencing this NPC for another slot
+        foreach (var kvp in _invitationsByFarmer.Where(x => string.Equals(x.Value.NpcName, npc.Name, StringComparison.OrdinalIgnoreCase)).ToList())
+        {
+            _invitationsByFarmer.Remove(kvp.Key);
+        }
+
+        _invitationsByFarmer[farmerId] = new NpcOutingSession
+        {
+            NpcName = npc.Name,
+            TargetFarmerId = farmerId,
+            TargetDestination = dest,
+            ScheduledTime = Game1.timeOfDay,
+            Phase = OutingInvitationPhase.TravelingToDestination,
+            PlacedAtDoor = true,
+            QuestionShown = true,
+            IsSpouseDate = isSpouse,
+            IsRomanticInvite = isRomantic
+        };
+
+        NpcActionExecutor.Instance.StartFollowDirectly(npc, owner);
+
+        string acceptKey = isRomantic ? "date.accepted.romantic" : "date.accepted.friend";
+        string bubbleMsg = I18n.Get(acceptKey, new
+        {
+            playerName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, owner),
+            npcName = npc.displayName ?? npc.Name,
+            destination = destDisplay
+        });
+        ModEntry.ConversationBridge.ShowCompanionBubble(npc, bubbleMsg, 4000);
+        npc.doEmote(20);
+
+        string hudMsg = I18n.Get("date.hud.heading_to", new
+        {
+            npcName = npc.displayName ?? npc.Name,
+            destination = destDisplay
+        });
+        NotifyOwner(owner, hudMsg, 1);
+
+        statusMsg = $"Started {(isRomantic ? "romantic date" : "outing")} with {npc.Name} to {dest} ({destDisplay}).";
+        return true;
+    }
+
     private List<NPC> GetEligibleNpcCandidates(Farmer farmer)
     {
         var list = new List<NPC>();
@@ -1113,6 +1253,8 @@ public sealed class NpcOutingInvitationService
         {
             var npc = Game1.getCharacterFromName(name);
             if (npc == null || npc.IsInvisible || npc.Age == NPC.child) continue;
+            if (GrownChildren.GrownChildRegistryService.Instance.IsLivingOnPlayerFarm(npc)
+                || GrownChildren.GrownChildRegistryService.Instance.IsPlayerChildOrNonRomanticDependent(npc)) continue;
             if (farmer.getFriendshipHeartLevelForNPC(npc.Name) < 4) continue;
             if (NpcActionExecutor.IsMarriedToAnyFarmer(npc)) continue;
             if (!ShopDutyDetector.IsNpcEligibleForOfflineRecruitment(npc, ModEntry.Config)) continue;

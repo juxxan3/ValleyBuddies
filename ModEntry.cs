@@ -35,7 +35,7 @@ public sealed class ModEntry : Mod
 {
     private static IModHelper? _staticHelper;
     private static IManifest? _staticManifest;
-    private static int _lastMenuTick = 0;
+    private static ulong _lastMenuTick = 0;
 
     private static ModEntry? _instance;
     private static ActionsConfig _config = null!;
@@ -44,6 +44,7 @@ public sealed class ModEntry : Mod
     public static Multiplayer.MultiplayerSyncService? MultiplayerSync => _instance?._multiplayerSync;
     public static IConversationBridge ConversationBridge { get; private set; } = new NullConversationBridge();
     public static IMonitor? ModMonitor => _instance?.Monitor;
+    public static ActionMemory? Memory => _instance?._memory;
 
     // ── Modo Dual Harmony (v4.0) ──
     public static bool IsAliveNpcsInstalled { get; private set; }
@@ -77,7 +78,9 @@ public sealed class ModEntry : Mod
         _context = new ActionContext(_config, Monitor, _memory, helper);
         _mailService = new DynamicMailService(helper);
 
-        Utilities.I18n.Init(helper.Translation);
+        Utilities.I18n.Configure(helper, () => _config?.LanguageOverride);
+        Utilities.I18n.SetLanguageOverride(_config.LanguageOverride);
+        Utilities.AssetLocalizationService.Initialize(helper, Monitor);
         ShopDutyDetector.Initialize(helper, Monitor);
         PostDialogueInviteMonitor.Initialize(helper, Monitor, _config);
         _multiplayerSync = new Multiplayer.MultiplayerSyncService(
@@ -120,6 +123,10 @@ public sealed class ModEntry : Mod
                         }
                     }
                 }
+
+                // N-04: el host aplica SU config de reclutamiento a las acciones de IA de farmhands.
+                if (IsHostRecruitmentBlocked(dto, farmhandName))
+                    return;
 
                 try
                 {
@@ -206,23 +213,98 @@ public sealed class ModEntry : Mod
         helper.Events.GameLoop.DayStarted   += OnDayStarted;
         helper.Events.GameLoop.ReturnedToTitle += OnReturnedToTitle;
         helper.Events.GameLoop.Saving       += OnSaving;
+        helper.Events.GameLoop.Saved        += OnSaved;
+        helper.Events.GameLoop.TimeChanged  += OnTimeChanged;
         helper.Events.GameLoop.UpdateTicked += OnUpdateTicked;
         helper.Events.Player.Warped         += OnPlayerWarped;
         helper.Events.Input.ButtonPressed   += OnButtonPressed;
         helper.Events.Input.ButtonsChanged  += OnButtonsChanged;
-        helper.Events.Content.AssetRequested += _mailService.OnAssetRequested;
+        helper.Events.Content.AssetRequested += OnAssetRequested;
         helper.Events.Content.AssetsInvalidated += (s, e) => ShopDutyDetector.OnAssetsInvalidated(e, Helper);
         helper.Events.Multiplayer.ModMessageReceived += OnModMessageReceived;
         helper.Events.Multiplayer.PeerConnected += _multiplayerSync.OnPeerConnected;
         helper.Events.Multiplayer.PeerDisconnected += _multiplayerSync.OnPeerDisconnected;
         helper.Events.Display.RenderedStep += OnRenderedStep;
-        helper.Events.World.ObjectListChanged += (s, e) => NpcActionExecutor.InvalidateWalkabilityCache(e.Location.NameOrUniqueName);
-        helper.Events.World.TerrainFeatureListChanged += (s, e) => NpcActionExecutor.InvalidateWalkabilityCache(e.Location.NameOrUniqueName);
-        helper.Events.World.BuildingListChanged += (s, e) => NpcActionExecutor.InvalidateWalkabilityCache(e.Location.NameOrUniqueName);
-        helper.Events.World.FurnitureListChanged += (s, e) => NpcActionExecutor.InvalidateWalkabilityCache(e.Location.NameOrUniqueName);
+        helper.Events.Display.RenderedHud  += OnRenderedHud;
+        helper.Events.Display.RenderedActiveMenu += OnRenderedActiveMenu;
+        helper.Events.Display.MenuChanged  += OnMenuChanged;
+        helper.Events.World.ObjectListChanged += (s, e) =>
+        {
+            if (e.Location == null) return;
+            Farm? farmLoc = Context.IsMainPlayer ? e.Location as Farm : null;
+            // v9.1.1 (Q10): removed objects (incl. branch signboard tracking) are ALWAYS processed,
+            // even when a bulk add exceeds the per-event walkability budget.
+            if (e.Removed != null && Context.IsMainPlayer && e.Location.IsOutdoors)
+            {
+                ValleyBuddies.Systems.GrownChildren.GrownChildBranchSignService.Instance.OnLocationObjectsRemoved(e.Location, e.Removed);
+                ValleyBuddies.Systems.GrownChildren.GrownChildEstateBuilderService.OnLocationObjectsRemoved(e.Location, e.Removed);
+            }
+            int changed = 0;
+            bool fullInvalidate = false;
+            foreach (var kv in e.Added)
+            {
+                if (farmLoc != null && kv.Value != null && changed < 8)
+                {
+                    ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.OnFarmObjectAdded(farmLoc, kv.Key, kv.Value);
+                }
+                if (++changed > 64) { fullInvalidate = true; break; }
+                NpcActionExecutor.InvalidateWalkabilityTile(e.Location, kv.Key.ToPoint());
+            }
+            if (!fullInvalidate && e.Removed != null)
+            {
+                foreach (var kv in e.Removed)
+                {
+                    if (++changed > 64) { fullInvalidate = true; break; }
+                    NpcActionExecutor.InvalidateWalkabilityTile(e.Location, kv.Key.ToPoint());
+                }
+            }
+            if (fullInvalidate)
+                NpcActionExecutor.InvalidateWalkabilityCache(e.Location.NameOrUniqueName);
+        };
+        helper.Events.World.TerrainFeatureListChanged += (s, e) =>
+        {
+            if (e.Location == null) return;
+            Farm? farmLoc = Context.IsMainPlayer ? e.Location as Farm : null;
+            int changed = 0;
+            foreach (var kv in e.Added)
+            {
+                NpcActionExecutor.InvalidateWalkabilityTile(e.Location, kv.Key.ToPoint());
+                if (farmLoc != null && kv.Value != null && changed < 8)
+                {
+                    ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.OnFarmTerrainFeatureAdded(farmLoc, kv.Key, kv.Value);
+                }
+                if (++changed > 64) { NpcActionExecutor.InvalidateWalkabilityCache(e.Location.NameOrUniqueName); return; }
+            }
+            foreach (var kv in e.Removed)
+            {
+                NpcActionExecutor.InvalidateWalkabilityTile(e.Location, kv.Key.ToPoint());
+                if (++changed > 64) { NpcActionExecutor.InvalidateWalkabilityCache(e.Location.NameOrUniqueName); return; }
+            }
+        };
+        helper.Events.World.BuildingListChanged += (s, e) =>
+        {
+            NpcActionExecutor.InvalidateWalkabilityCache(e.Location.NameOrUniqueName);
+            ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.OnBuildingListChanged(e);
+        };
+        helper.Events.World.FurnitureListChanged += (s, e) =>
+        {
+            NpcActionExecutor.InvalidateWalkabilityCache(e.Location.NameOrUniqueName);
+            ValleyBuddies.Systems.SpouseEmotionalMomentsService.Instance.OnFurnitureListChanged(e);
+        };
 
         ValleyBuddies.Systems.LivingEvents.ValleyPacingDirector.Instance.Initialize(helper);
         ValleyBuddies.Systems.LivingEvents.NpcOutingInvitationService.Instance.Initialize(helper);
+        ValleyBuddies.Systems.PlayerBirthdayService.Instance.Initialize(helper, Monitor);
+        ValleyBuddies.Systems.MissingMuseumGiftService.Instance.Initialize(helper, Monitor);
+        ValleyBuddies.Systems.SpouseEmotionalMomentsService.Instance.Initialize(helper, Monitor);
+        ValleyBuddies.Systems.SpousePlayfulLifeService.Instance.Initialize(helper, Monitor);
+        ValleyBuddies.Systems.SpouseCinematicService.Instance.Initialize(helper, Monitor);
+        ValleyBuddies.Systems.SpouseJealousyService.Instance.Initialize(helper, Monitor);
+        ValleyBuddies.Systems.ValleyGossipService.Instance.Initialize(helper, Monitor);
+        ValleyBuddies.Systems.SharedHouseholdService.Instance.Initialize(helper, Monitor);
+        ValleyBuddies.Systems.SocialCircleIntelligenceService.Instance.Initialize(helper, Monitor);
+        ValleyBuddies.Systems.SpontaneousLetterService.Instance.Initialize(helper, Monitor);
+        ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.Initialize(helper, Monitor);
         RegisterConsoleCommands(helper);
     }
 
@@ -285,6 +367,7 @@ public sealed class ModEntry : Mod
     private void OnGameLaunched(object? sender, GameLaunchedEventArgs e)
     {
         RegisterGmcm();
+        ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.RegisterGameStateQueries();
 
         if (!_config.EnableMod)
         {
@@ -322,6 +405,7 @@ public sealed class ModEntry : Mod
         ValleyBuddies.Systems.PassByGreetingService.Instance.Initialize(Helper, Monitor);
         ValleyBuddies.Systems.LivingTownVignetteService.Instance.Initialize(Helper, Monitor);
         ValleyBuddies.Systems.LivingEvents.AmbientCutsceneDirectorService.Instance.Initialize(Helper, Monitor);
+        ValleyBuddies.Systems.LivingEvents.ValleyWorldReactionsService.Instance.Initialize(Helper, Monitor);
 
         _active = true;
         Monitor.Log($"ValleyBuddies active ✔ (Mode: {ConversationBridge.Mode})", LogLevel.Info);
@@ -333,15 +417,50 @@ public sealed class ModEntry : Mod
     /// Recrea el puente de conversación en función de ForceOfflineMode y AliveNpcs.
     /// Se llama al lanzar el juego Y cada vez que el usuario guarda config en GMCM.
     /// </summary>
+    private static bool IsAiChatRecruitingAction(string? actionName) =>
+        !string.IsNullOrWhiteSpace(actionName) && actionName.ToLowerInvariant() is
+            "follow_player" or "visit_player_farm" or "hang_out" or "escort_home" or
+            "come_here" or "go_to_location" or "sleepover" or "setup_camp" or
+            "camp_sleep_together" or "picnic";
+
+    /// <summary>
+    /// N-04: replica con la config del host las reglas de reclutamiento por chat IA
+    /// (AllowAiChatRecruitment, ExcludedNpcNames, AllowRecruitingChildren, BlockDuringEvents).
+    /// </summary>
+    private bool IsHostRecruitmentBlocked(Multiplayer.ExecuteNpcActionDto dto, string requesterName)
+    {
+        if (!IsAiChatRecruitingAction(dto.ActionName)) return false;
+
+        string? reason = null;
+        if (_config.BlockDuringEvents && Game1.eventUp)
+            reason = "BlockDuringEvents";
+        else if (!_config.AllowAiChatRecruitment && !NpcActionExecutor.Instance.IsManagedCompanion(dto.NpcName))
+            reason = "AllowAiChatRecruitment=false";
+        else if (!string.IsNullOrWhiteSpace(_config.ExcludedNpcNames) &&
+                 _config.ExcludedNpcNames.Split(',', StringSplitOptions.RemoveEmptyEntries)
+                     .Any(n => string.Equals(n.Trim(), dto.NpcName, StringComparison.OrdinalIgnoreCase)))
+            reason = "ExcludedNpcNames";
+        else if (!_config.AllowRecruitingChildren)
+        {
+            NPC? target = Game1.getCharacterFromName(dto.NpcName);
+            if (target != null && (target.Age == NPC.child || Systems.CavePersonalityRegistry.ResolveProfile(target).IsChildProtected))
+                reason = "AllowRecruitingChildren=false";
+        }
+
+        if (reason == null) return false;
+        Monitor.Log($"[Actions] Host blocked farmhand action '{dto.ActionName}' for {dto.NpcName} from {requesterName}: {reason}.", LogLevel.Debug);
+        return true;
+    }
+
     private void ApplyConversationBridgeMode()
     {
         bool useOffline = _config.ForceOfflineMode || !IsAliveNpcsInstalled;
 
         // Cierre limpio del puente anterior
-        try { ConversationBridge?.Shutdown(); } catch { }
+        try { ConversationBridge?.Shutdown(); } catch (Exception ex) { Monitor.Log($"[Bridge] Shutdown of previous conversation bridge failed: {ex.Message}", LogLevel.Trace); }
 
         // Desparchar sólo los parches del bridge de AliveNpcs (no los Core)
-        try { _aliveNpcsHarmony?.UnpatchAll(_aliveNpcsHarmony.Id); } catch { }
+        try { _aliveNpcsHarmony?.UnpatchAll(_aliveNpcsHarmony.Id); } catch (Exception ex) { Monitor.Log($"[Bridge] Unpatching AliveNpcs bridge patches failed: {ex.Message}", LogLevel.Trace); }
         _aliveNpcsHarmony = new Harmony($"{ModManifest.UniqueID}.AliveNpcsBridge");
 
         if (useOffline)
@@ -362,11 +481,27 @@ public sealed class ModEntry : Mod
                 ConversationBridge = ConversationBridgeFactory.CreateIsolated(
                     Helper, Monitor, _aliveNpcsHarmony,
                     _registry, _context, _memory, BuildPromptBlock, _multiplayerSync);
+
+                // N-01: el puente senala fallos con return/bool (no con excepcion). Validar que
+                // realmente quedo operativo; si no, lanzar para reutilizar la degradacion a Offline.
+                if (!ConversationBridge.IsAliveNpcsActive)
+                    throw new InvalidOperationException("AliveNpcs bridge no operativo");
+
+                var parseMethod = AccessTools.Method(
+                    AccessTools.TypeByName("AliveNpcs.Services.GeminiService"),
+                    "ParseReactionResponse", new[] { typeof(string) });
+                var patchInfo = parseMethod != null ? Harmony.GetPatchInfo(parseMethod) : null;
+                bool patched = patchInfo?.Postfixes.Any(p => p.owner == _aliveNpcsHarmony.Id) == true;
+                if (!patched)
+                    throw new InvalidOperationException("ParseReactionResponse no quedo parcheado por el puente");
+
                 Monitor.Log("Valley Buddies: Modo Integrado con AliveNpcs activo.", LogLevel.Info);
             }
             catch (Exception ex)
             {
                 Monitor.Log($"AliveNpcs bridge falló ({ex.GetType().Name}: {ex.Message}). Degradando a Offline.", LogLevel.Warn);
+                try { ConversationBridge?.Shutdown(); } catch (Exception shutdownEx) { Monitor.Log($"Shutdown del puente fallido: {shutdownEx.Message}", LogLevel.Trace); }
+                try { _aliveNpcsHarmony.UnpatchAll(_aliveNpcsHarmony.Id); } catch (Exception unpatchEx) { Monitor.Log($"Unpatch del puente fallido: {unpatchEx.Message}", LogLevel.Trace); }
                 var fallback = new OfflineConversationBridge();
                 fallback.Initialize(Helper, Monitor, _aliveNpcsHarmony);
                 ConversationBridge = fallback;
@@ -420,12 +555,35 @@ public sealed class ModEntry : Mod
         sb.AppendLine("Use null when you decide not to do anything physical.");
         sb.AppendLine();
 
-        // Heart-tier rules
-        AppendHeartRules(sb, hearts, npcName);
+        // Heart-tier rules & strict family context guard for player's grown children
+        bool isPlayerChild = ValleyBuddies.Systems.GrownChildren.GrownChildRegistryService.Instance.IsPlayerChildNpcName(npcName);
+        if (isPlayerChild)
+        {
+            sb.AppendLine("[FAMILY CONTEXT]");
+            sb.AppendLine("This character is the farmer's grown child living in the valley. Speak with natural warmth, family affection, and respect.");
+            sb.AppendLine("NEVER flirt, NEVER act romantically, NEVER treat yourself as an overnight guest or romantic partner.");
+            sb.AppendLine();
+        }
+        AppendHeartRules(sb, hearts, npcName, isPlayerChild);
         sb.AppendLine();
 
         // Available actions for this NPC at current heart level
         var enabled = _registry.EnabledActions(_context, npcName, hearts).ToList();
+
+        // Filter out recruitment/movement actions when NPC is excluded, child-protected, or AI chat recruitment is disabled
+        bool isExcludedNpc = !string.IsNullOrWhiteSpace(_config.ExcludedNpcNames) &&
+            _config.ExcludedNpcNames.Split(',', StringSplitOptions.RemoveEmptyEntries)
+                .Any(n => string.Equals(n.Trim(), npcName, StringComparison.OrdinalIgnoreCase));
+        NPC? targetNpc = Game1.getCharacterFromName(npcName);
+        bool isBlockedChild = targetNpc != null && !_config.AllowRecruitingChildren &&
+            (targetNpc.Age == NPC.child || ValleyBuddies.Systems.CavePersonalityRegistry.ResolveProfile(targetNpc).IsChildProtected);
+        bool isBlockedAiRecruit = !_config.AllowAiChatRecruitment && !NpcActionExecutor.Instance.IsManagedCompanion(npcName);
+
+        if (isExcludedNpc || isBlockedChild || isBlockedAiRecruit)
+        {
+            enabled.RemoveAll(a => a.Name is "follow_player" or "visit_player_farm" or "come_here" or "go_to_location" or "escort_home" or "setup_camp");
+        }
+
         if (enabled.Count == 0)
         {
             sb.AppendLine("At this friendship level no physical actions are available yet.");
@@ -437,20 +595,37 @@ public sealed class ModEntry : Mod
                 sb.AppendLine($"  - {a.Name} | Schema: {a.PromptSchema} | When: {a.PromptDescription}");
         }
 
+        string activeLangCode = Utilities.I18n.GetActiveLanguageCode();
+        string activeLangName = activeLangCode switch
+        {
+            "es" => "Spanish (es)",
+            "zh" => "Simplified Chinese (zh)",
+            "pt" => "Brazilian Portuguese (pt-BR)",
+            "ru" => "Russian (ru)",
+            "de" => "German (de)",
+            "fr" => "French (fr)",
+            "it" => "Italian (it)",
+            "ja" => "Japanese (ja)",
+            "ko" => "Korean (ko)",
+            _ => "English (en)"
+        };
+
         sb.AppendLine();
         sb.AppendLine("CONCISE DIALOGUE STYLE RULE:");
         sb.AppendLine("Keep your spoken dialogue natural, concise, and punchy (1 to 2 short sentences, maximum 25-30 words).");
         sb.AppendLine("Do NOT write long paragraphs, monologues, or speeches. Speak like a real person talking face-to-face!");
+        sb.AppendLine($"LANGUAGE RULE: Always write all spoken dialogue strictly in the player's active game language: {activeLangName}. Never switch to another language unless the player explicitly asks you to.");
         sb.AppendLine();
         sb.AppendLine("CRITICAL ACTION SELECTION RULES:");
-        sb.AppendLine("1. If the player asks you to follow, accompany them, or go somewhere together (e.g. 'sigueme', 'ven conmigo', 'vamos') and you accept, you MUST emit [{\"action\":\"follow_player\"}]. DO NOT emit 'face_player' when you agree to walk with them!");
+        sb.AppendLine("0. STRICT CONSENT RULE: NEVER emit 'follow_player', 'visit_player_farm', 'come_here', 'escort_home', or 'go_to_location' spontaneously during casual greetings or normal chat. ONLY emit movement or following actions if the player EXPLICITLY asks or invites you to follow them, go with them, or visit their farm in their message. For normal conversation, emit \"npc_action\": null.");
+        sb.AppendLine("1. If the player asks you to follow, accompany them, or go somewhere together (e.g. 'follow me', 'come with me', 'let's go') and you accept, you MUST emit [{\"action\":\"follow_player\"}]. DO NOT emit 'face_player' when you agree to walk with them!");
         sb.AppendLine("2. 'face_player' is ONLY for standing still and turning your head/body towards the player.");
         sb.AppendLine("3. If the player asks for farm work (watering, weeding, petting) or mining, and you agree, emit the appropriate action (e.g. 'water_crops', 'harvest_crops', 'clear_debris', 'pet_animals', 'mine_nearby_rock'). The game will walk/travel you to the farm or location to do it.");
-        sb.AppendLine("4. If you need materials (e.g. wood, stone, resources) for your hobbies or projects, or the farmer told you 'agarra madera', 'toma lo que necesites del cofre', etc., you can emit [{\"action\":\"chop_wood\"}] (branches), [{\"action\":\"chop_trees\", \"tree_type\":\"all\"}] (to chop trees on the farm), or [{\"action\":\"take_from_chest\", \"item\":\"wood\"}].");
-        sb.AppendLine("5. If the player asks you to bring them items from the chest (e.g. 'traeme madera del cofre', 'traeme piedra', 'traeme lo que guardaste'), emit [{\"action\":\"fetch_from_chest\", \"category\":\"wood\"|\"stone\"|\"crops\"|\"anything\"}]. You will walk to the chest, pick it up, and deliver it to their hands!");
+        sb.AppendLine("4. If you need materials (e.g. wood, stone, resources) for your hobbies or projects, or the farmer told you 'grab some wood', 'take what you need from the chest', etc., you can emit [{\"action\":\"chop_wood\"}] (branches), [{\"action\":\"chop_trees\", \"tree_type\":\"all\"}] (to chop trees on the farm), or [{\"action\":\"take_from_chest\", \"item\":\"wood\"}].");
+        sb.AppendLine("5. If the player asks you to bring them items from the chest (e.g. 'bring me wood from the chest', 'bring me stone', 'bring me what you stored'), emit [{\"action\":\"fetch_from_chest\", \"category\":\"wood\"|\"stone\"|\"crops\"|\"anything\"}]. You will walk to the chest, pick it up, and deliver it to their hands!");
         sb.AppendLine("6. If you or the player want to relax together or take a break, emit [{\"action\":\"take_break\"}]. If taking a picture together, emit [{\"action\":\"take_photo\"}].");
-        sb.AppendLine("7. If the player says goodbye, tells you to stop following, to go back to what you were doing, or that's all for now (e.g. 'adios', 'puedes volver a tu rutina', 'nos vemos luego', 'ya no me sigas'), emit [{\"action\":\"stop_following\"}]. You will wave and resume your normal daily schedule.");
-        sb.AppendLine("8. MESSENGER / INVITATIONS: If the player invites you (in person OR via farm computer Messenger text — e.g. 'ven', 'puedes venir', 'ven a mi granja', 'ven a mi casa', 'te espero', 'come over', 'visit') and you say you are coming or on your way, you MUST emit [{\"action\":\"visit_player_farm\"}] (or [{\"action\":\"go_to_location\", \"location\":\"<name>\"}]). NEVER say you are coming over while emitting \"npc_action\": null!");
+        sb.AppendLine("7. If the player says goodbye, tells you to stop following, to go back to what you were doing, or that's all for now (e.g. 'goodbye', 'you can go back to your routine', 'see you later', 'stop following me'), emit [{\"action\":\"stop_following\"}]. You will wave and resume your normal daily schedule.");
+        sb.AppendLine("8. MESSENGER / INVITATIONS: If the player invites you (in person OR via farm computer Messenger text — e.g. 'come over', 'can you come', 'visit my farm', 'come to my house', 'I'll wait for you', 'visit') and you say you are coming or on your way, you MUST emit [{\"action\":\"visit_player_farm\"}] (or [{\"action\":\"go_to_location\", \"location\":\"<name>\"}]). NEVER say you are coming over while emitting \"npc_action\": null!");
         sb.AppendLine("9. If you refuse or decline, explain your reason naturally in your dialogue and emit \"npc_action\": null.");
         sb.AppendLine();
         sb.AppendLine("SCHEMA: \"npc_action\": [{\"action\":\"<name>\", ... extra fields per action ...}]");
@@ -487,19 +662,26 @@ public sealed class ModEntry : Mod
         return sb.ToString();
     }
 
-    private static void AppendHeartRules(StringBuilder sb, int hearts, string npcName)
+    private static void AppendHeartRules(StringBuilder sb, int hearts, string npcName, bool isPlayerChild = false)
     {
         sb.AppendLine("FRIENDSHIP & FREE WILL RULES (follow them or explain in dialogue why you don't):");
+        if (isPlayerChild)
+        {
+            sb.AppendLine($"  {npcName} is the farmer's grown child ({hearts}/10 hearts).");
+            sb.AppendLine("  You happily help your parent on the farm, join adventures, or hang out as family (never charge money or act like an overnight guest).");
+            sb.AppendLine("  Keep all dialogue strictly warm, familial, and non-romantic.");
+            return;
+        }
         if (hearts <= 3)
         {
             sb.AppendLine($"  {npcName} and the farmer are only acquaintances ({hearts}/10 hearts).");
-            sb.AppendLine("  If the player asks you to help out with farm work (clearing weeds, watering crops, chopping wood, mining, etc.), you are willing to help if offered or paid a modest fee (100g), or you can ask: 'Está bien, te ayudo pero págame 100g por mi tiempo'.");
+            sb.AppendLine("  If the player asks you to help out with farm work (clearing weeds, watering crops, chopping wood, mining, etc.), you are willing to help if offered or paid a modest fee (100g), or you can ask: 'Sure, I can help out if you pay me 100g for my time'.");
             sb.AppendLine("  Decline heavy free favors unless they offer compensation or a compelling reason.");
         }
         else if (hearts <= 6)
         {
             sb.AppendLine($"  {npcName} and the farmer are good friends ({hearts}/10 hearts).");
-            sb.AppendLine("  You happily help out for free because you are friends: '¡Claro que sí! Con gusto te ayudo, para eso están los amigos'.");
+            sb.AppendLine("  You happily help out for free because you are friends: 'Of course! I'm happy to help—that's what friends are for'.");
             sb.AppendLine("  You are happy to follow the player, visit the farm, help out, or hang out.");
         }
         else if (hearts <= 8)
@@ -519,15 +701,46 @@ public sealed class ModEntry : Mod
 
     // ──────────────────────── SMAPI events ────────────────────────
 
+    private bool _bridgeNeedsReinit;
+
     private void OnSaveLoaded(object? sender, SaveLoadedEventArgs e)
     {
+        if (_bridgeNeedsReinit && _active && _config.EnableMod)
+        {
+            _bridgeNeedsReinit = false;
+            ApplyConversationBridgeMode();
+        }
+        ConversationBridge.ResetDaily();
         _memory.Load();
         _mailService.LoadFromSave();
         DialogueBypassPatches.ResetDaily();
         NpcActionExecutor.Instance.OnSaveLoaded();
         ValleyBuddies.Systems.LivingEvents.ValleyPacingDirector.Instance.OnSaveLoaded();
         ValleyBuddies.Systems.LivingEvents.NpcOutingInvitationService.Instance.OnSaveLoaded();
-        ValleyBuddies.Systems.LivingEvents.AmbientCutsceneDirectorService.Instance.ResetDaily();
+        ValleyBuddies.Systems.LivingEvents.CinematicDirectorService.Instance.ResetAll();
+        ValleyBuddies.Systems.AmbientTownBanterService.Instance.ResetDaily();
+        ValleyBuddies.Systems.CharacterAmbientChatterService.Instance.ResetDaily();
+        ValleyBuddies.Systems.PassByGreetingService.Instance.ResetDaily();
+        ValleyBuddies.Systems.LivingTownVignetteService.Instance.ResetDaily();
+        ValleyBuddies.Systems.LivingEvents.AmbientCutsceneDirectorService.Instance.OnSaveLoaded();
+        ValleyBuddies.Systems.LivingEvents.SeasonalActivitiesService.Instance.ResetDaily();
+        ValleyBuddies.Systems.LivingEvents.ValleyWorldReactionsService.Instance.OnSaveLoaded();
+        ValleyBuddies.Systems.LivingTownPerformancesService.Instance.ResetDaily();
+        ValleyBuddies.Systems.PlayerBirthdayService.Instance.ResetDaily();
+        ValleyBuddies.Systems.MissingMuseumGiftService.Instance.LoadFromSave(Helper);
+        ValleyBuddies.Systems.SpouseEmotionalMomentsService.Instance.OnSaveLoaded();
+        ValleyBuddies.Systems.SpousePlayfulLifeService.Instance.OnSaveLoaded();
+        ValleyBuddies.Systems.SpouseCinematicService.Instance.OnSaveLoaded();
+        ValleyBuddies.Systems.SpouseJealousyService.Instance.OnSaveLoaded();
+        ValleyBuddies.Systems.ValleyGossipService.Instance.OnSaveLoaded();
+        ValleyBuddies.Systems.SharedHouseholdService.Instance.ResetAll();
+        ValleyBuddies.Systems.SocialCircleIntelligenceService.Instance.ResetAll();
+        ValleyBuddies.Systems.SpouseDomesticDialogueBank.Instance.ResetAll();
+        ValleyBuddies.Systems.SpontaneousLetterService.Instance.OnSaveLoaded();
+        ValleyBuddies.Systems.NpcScheduleResumeService.Instance.ResetAll();
+        ValleyBuddies.Systems.LivingEvents.BubbleBreathingDirector.Instance.ResetAll();
+        ValleyBuddies.Systems.LivingEvents.LivingVisualFxService.Reset();
+        ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.OnSaveLoaded(Game1.player);
         if (Game1.IsMasterGame && Game1.IsMultiplayer)
         {
             Helper.Multiplayer.SendMessage("ResetAllDayState", "AliveNpcsResetState", modIDs: new[] { ModManifest.UniqueID });
@@ -542,14 +755,36 @@ public sealed class ModEntry : Mod
         ValleyBuddies.Systems.PassByGreetingService.Instance.ResetDaily();
         ValleyBuddies.Systems.LivingTownVignetteService.Instance.ResetDaily();
         ValleyBuddies.Systems.LivingEvents.AmbientCutsceneDirectorService.Instance.ResetDaily();
+        ValleyBuddies.Systems.LivingEvents.SeasonalActivitiesService.Instance.ResetDaily();
+        ValleyBuddies.Systems.LivingEvents.ValleyWorldReactionsService.Instance.ResetDaily();
+        ValleyBuddies.Systems.LivingTownPerformancesService.Instance.ResetDaily();
+        ValleyBuddies.Systems.PlayerBirthdayService.Instance.ResetDaily();
+        ValleyBuddies.Systems.MissingMuseumGiftService.Instance.ResetDaily();
+        ValleyBuddies.Systems.SpouseEmotionalMomentsService.Instance.OnDayEnding();
+        ValleyBuddies.Systems.SpousePlayfulLifeService.Instance.OnDayEnding();
+        ValleyBuddies.Systems.SpouseJealousyService.Instance.OnDayEnding();
+        ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.OnDayEnding();
+        ValleyBuddies.Systems.CompanionGiftReactionService.Instance.ResetDaily();
+        ValleyBuddies.Systems.NpcScheduleResumeService.Instance.ResetDaily();
+        ValleyBuddies.Systems.LivingEvents.BubbleBreathingDirector.Instance.ResetDaily();
+        ValleyBuddies.Systems.LivingEvents.LivingVisualFxService.Reset();
+        ValleyBuddies.Systems.CompanionBackpackService.Instance.RescueAllBackpacks();
+        ValleyBuddies.Systems.CompanionGearResolver.Reset();
         ValleyBuddies.Systems.LivingEvents.NpcOutingInvitationService.Instance.ClearAll(includeLastDestinationHistory: false);
         NpcActionExecutor.Instance.CaptureLateNightGuestsBeforeDayEnd();
         _mailService.ScheduleMorningSleepoverLetters(NpcActionExecutor.Instance.GetActiveSleepoverGuests(), _multiplayerSync);
-        foreach (var job in NpcActionExecutor.Instance.GetAllActiveJobsSnapshot())
+        // N-05: solo el host muta NPCs (campos de red). Las farmhands conservan unicamente la limpieza local de estado sombra.
+        if (Context.IsMainPlayer)
         {
-            var npc = Game1.getCharacterFromName(job.NpcName);
-            if (npc != null)
-                NpcActionExecutor.RestoreNpcToVanillaState(npc, job.OwnerPlayerId, resumeSchedule: false);
+            foreach (var job in NpcActionExecutor.Instance.GetAllActiveJobsSnapshot())
+            {
+                var npc = Game1.getCharacterFromName(job.NpcName);
+                if (npc != null)
+                {
+                    npc.farmerPassesThrough = false;
+                    NpcActionExecutor.RestoreNpcToVanillaState(npc, job.OwnerPlayerId, resumeSchedule: false);
+                }
+            }
         }
         NpcActionExecutor.Instance.ClearSleepoverGuests();
 
@@ -566,7 +801,9 @@ public sealed class ModEntry : Mod
     {
         _publicApi.ResetNavJobs();
         NpcAnimationService.ResetDaily();
+        ValleyBuddies.Systems.ToolAnimationService.Reset();
         ValleyBuddies.Bridge.TextAboveHeadPatches.Reset();
+        ValleyBuddies.Systems.CompanionMiniHudService.Instance.Reset();
         ValleyBuddies.Bridge.ReactionInterceptor.ClearQueue();
         ValleyBuddies.Systems.PicnicSceneService.Instance.Reset();
         ValleyBuddies.Systems.AmbientTownBanterService.Instance.ResetAll();
@@ -576,12 +813,37 @@ public sealed class ModEntry : Mod
         ValleyBuddies.Systems.LivingEvents.NpcOutingInvitationService.Instance.OnReturnedToTitle();
         ValleyBuddies.Systems.LivingEvents.CinematicDirectorService.Instance.ResetAll();
         ValleyBuddies.Systems.LivingEvents.AmbientCutsceneDirectorService.Instance.ResetAll();
+        ValleyBuddies.Systems.LivingEvents.SeasonalActivitiesService.Instance.ResetAll();
+        ValleyBuddies.Systems.LivingEvents.ValleyWorldReactionsService.Instance.ResetAll();
+        ValleyBuddies.Systems.LivingTownPerformancesService.Instance.ResetAll();
+        ValleyBuddies.Systems.PlayerBirthdayService.Instance.ResetAll();
+        ValleyBuddies.Systems.MissingMuseumGiftService.Instance.ResetAll();
+        ValleyBuddies.Systems.SpouseEmotionalMomentsService.Instance.ResetAll();
+        ValleyBuddies.Systems.SpousePlayfulLifeService.Instance.ResetAll();
+        ValleyBuddies.Systems.SpouseCinematicService.Instance.ResetAll();
+        ValleyBuddies.Systems.SpouseJealousyService.Instance.ResetAll();
+        ValleyBuddies.Systems.ValleyGossipService.Instance.ResetAll();
+        ValleyBuddies.Systems.SharedHouseholdService.Instance.ResetAll();
+        ValleyBuddies.Systems.SocialCircleIntelligenceService.Instance.ResetAll();
+        ValleyBuddies.Systems.SpouseDomesticDialogueBank.Instance.ResetAll();
+        ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.OnReturnedToTitle();
+        ValleyBuddies.Systems.SpontaneousLetterService.Instance.ResetAll();
+        ValleyBuddies.Systems.CompanionBackpackService.Instance.RescueAllBackpacks();
+        ValleyBuddies.Systems.CompanionGearResolver.Reset();
+        ValleyBuddies.Systems.CompanionUmbrellaService.Instance.Reset();
+        ValleyBuddies.Systems.CompanionGiftReactionService.Instance.ResetAll();
+        ValleyBuddies.Systems.NpcScheduleResumeService.Instance.ResetAll();
+        ValleyBuddies.Systems.LivingEvents.BubbleBreathingDirector.Instance.ResetAll();
+        ValleyBuddies.Systems.LivingEvents.LivingVisualFxService.Reset();
         ValleyBuddies.Systems.LivingEvents.LivingEventManager.Instance.ResetDaily();
         ValleyBuddies.Systems.LivingEvents.Events.ShinyFarmFindEvent.Instance.ResetDaily();
         ValleyBuddies.Systems.LivingEvents.Events.MischievousAnimalEvent.Instance.ResetDaily();
         ValleyBuddies.Systems.LivingEvents.ValleyPacingDirector.Instance.ResetAll();
         ValleyBuddies.Systems.CompanionSynergyManager.Instance.ResetDaily();
         ValleyBuddies.Systems.EasterEggEngine.ResetDaily();
+        _memory.Clear();
+        DialogueBypassPatches.ResetDaily();
+        ConversationBridge.ResetDaily();
         _mailService.ClearState();
         NpcActionExecutor.InvalidateWalkabilityCache();
         NpcActionExecutor.ClearAllFollowSlots();
@@ -594,19 +856,45 @@ public sealed class ModEntry : Mod
         PostDialogueInviteMonitor.ResetAllScreens();
         ShopDutyDetector.ClearCache();
         ConversationBridge.Shutdown();
+        _bridgeNeedsReinit = true;
         ValleyBuddies.Bridge.PathfindingSafetyPatches.ClearAllBedExitNoClip();
+        Utilities.AssetLocalizationService.ReloadIfNeeded();
     }
 
     private void OnDayStarted(object? sender, DayStartedEventArgs e)
     {
         _publicApi.ResetNavJobs();
         NpcAnimationService.ResetDaily();
+        ValleyBuddies.Systems.ToolAnimationService.Reset();
         ValleyBuddies.Systems.PicnicSceneService.Instance.Reset();
         ValleyBuddies.Systems.AmbientTownBanterService.Instance.ResetDaily();
         ValleyBuddies.Systems.CharacterAmbientChatterService.Instance.ResetDaily();
         ValleyBuddies.Systems.PassByGreetingService.Instance.ResetDaily();
         ValleyBuddies.Systems.LivingTownVignetteService.Instance.ResetDaily();
         ValleyBuddies.Systems.LivingEvents.AmbientCutsceneDirectorService.Instance.ResetDaily();
+        ValleyBuddies.Systems.LivingEvents.SeasonalActivitiesService.Instance.ResetDaily();
+        ValleyBuddies.Systems.LivingEvents.ValleyWorldReactionsService.Instance.ResetDaily();
+        ValleyBuddies.Systems.LivingTownPerformancesService.Instance.ResetDaily();
+        ValleyBuddies.Systems.PlayerBirthdayService.Instance.ResetDaily();
+        ValleyBuddies.Systems.MissingMuseumGiftService.Instance.ResetDaily();
+        ValleyBuddies.Systems.SpouseEmotionalMomentsService.Instance.OnDayStarted();
+        ValleyBuddies.Systems.SpousePlayfulLifeService.Instance.OnDayStarted();
+        ValleyBuddies.Systems.SpouseCinematicService.Instance.OnDayStarted();
+        ValleyBuddies.Systems.SpouseJealousyService.Instance.OnDayStarted(_mailService, _multiplayerSync);
+        ValleyBuddies.Systems.ValleyGossipService.Instance.OnDayStarted();
+        ValleyBuddies.Systems.SharedHouseholdService.Instance.OnDayStarted();
+        ValleyBuddies.Systems.SocialCircleIntelligenceService.Instance.OnDayStarted();
+        ValleyBuddies.Systems.SpontaneousLetterService.Instance.OnDayStarted();
+        ValleyBuddies.Systems.CompanionGiftReactionService.Instance.ResetDaily();
+        ValleyBuddies.Systems.NpcScheduleResumeService.Instance.ResetDaily();
+        ValleyBuddies.Systems.LivingEvents.BubbleBreathingDirector.Instance.ResetDaily();
+        ValleyBuddies.Systems.PlayerBirthdayService.Instance.AnnounceBirthdayMorningIfToday();
+        ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.OnDayStarted();
+        if (_config.EnableMod && _config.EnableMorningValleySummary && Game1.player != null)
+        {
+            AnnounceMorningValleySummaryIfSpecial();
+        }
+        ValleyBuddies.Systems.LivingEvents.LivingVisualFxService.Reset();
         ValleyBuddies.Systems.LivingEvents.ValleyPacingDirector.Instance.ResetDaily();
         ValleyBuddies.Systems.LivingEvents.NpcOutingInvitationService.Instance.OnDayStarted();
         ValleyBuddies.Systems.LivingEvents.CinematicDirectorService.Instance.ResetDaily();
@@ -633,8 +921,48 @@ public sealed class ModEntry : Mod
         }
     }
 
+    private static void AnnounceMorningValleySummaryIfSpecial()
+    {
+        if (Game1.player == null) return;
+
+        NPC? bdayNpc = Utility.getTodaysBirthdayNPC();
+        if (bdayNpc != null)
+        {
+            string bdayName = bdayNpc.displayName ?? bdayNpc.Name;
+            DelayedAction.functionAfterDelay(() =>
+            {
+                if (!Context.IsWorldReady || ModEntry.Config?.EnableMorningValleySummary == false) return;
+                string msg = Utilities.I18n.Get("qol.morning_summary.birthday", new { npcName = bdayName });
+                Game1.addHUDMessage(new HUDMessage(msg, HUDMessage.newQuest_type));
+            }, 1200);
+        }
+
+        if (Game1.player.isMarriedOrRoommates()
+            && !string.IsNullOrWhiteSpace(Game1.player.spouse)
+            && Game1.player.friendshipData.TryGetValue(Game1.player.spouse, out var spouseFs)
+            && spouseFs?.WeddingDate != null
+            && !spouseFs.IsRoommate()
+            && spouseFs.WeddingDate.Season == Game1.season
+            && spouseFs.WeddingDate.DayOfMonth == Game1.dayOfMonth
+            && Game1.year > spouseFs.WeddingDate.Year)
+        {
+            var spouseNpc = Game1.getCharacterFromName(Game1.player.spouse);
+            string spouseDisplay = spouseNpc?.displayName ?? Game1.player.spouse;
+            int delayMs = bdayNpc != null ? 1800 : 1200;
+            DelayedAction.functionAfterDelay(() =>
+            {
+                if (!Context.IsWorldReady || ModEntry.Config?.EnableMorningValleySummary == false) return;
+                string msg = Utilities.I18n.Get("qol.morning_summary.anniversary", new { npcName = spouseDisplay });
+                Game1.addHUDMessage(new HUDMessage(msg, HUDMessage.newQuest_type));
+            }, delayMs);
+        }
+    }
+
     private void OnSaving(object? sender, SavingEventArgs e)
     {
+        ValleyBuddies.Systems.CompanionBackpackService.Instance.RescueAllBackpacks();
+        ValleyBuddies.Systems.CompanionGearResolver.Reset();
+        ValleyBuddies.Systems.LivingEvents.LivingVisualFxService.Reset();
         ValleyBuddies.Systems.PicnicSceneService.Instance.Reset();
         NpcActionExecutor.Instance.RemoveAllCaveLights();
         NpcActionExecutor.Instance.EvacuateAllBedsBeforeSave();
@@ -643,6 +971,23 @@ public sealed class ModEntry : Mod
         NpcActionExecutor.Instance.RemoveAllNightTorches();
         ValleyBuddies.Systems.LivingEvents.ValleyPacingDirector.Instance.Save();
         _memory.Save();
+        ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.OnSaving();
+    }
+
+    private void OnSaved(object? sender, SavedEventArgs e)
+    {
+        ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.OnSaved();
+    }
+
+    private void OnTimeChanged(object? sender, TimeChangedEventArgs e)
+    {
+        ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.OnTimeChanged(e.NewTime);
+    }
+
+    private void OnAssetRequested(object? sender, AssetRequestedEventArgs e)
+    {
+        _mailService.OnAssetRequested(sender, e);
+        ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.OnAssetRequested(e);
     }
 
     private void OnUpdateTicked(object? sender, UpdateTickedEventArgs e)
@@ -652,6 +997,7 @@ public sealed class ModEntry : Mod
         ConversationBridge.DrainQueue();
         if (!Context.IsMultiplayer && (Game1.paused || Game1.activeClickableMenu != null || Game1.eventUp))
             return;
+        ValleyBuddies.Systems.LivingEvents.LivingVisualFxService.Update(e.Ticks);
         ValleyBuddies.Systems.LivingEvents.LivingEventManager.Instance.Update(e.Ticks);
         ValleyBuddies.Systems.LivingEvents.NpcOutingInvitationService.Instance.Update(e.Ticks);
         ValleyBuddies.Systems.AmbientTownBanterService.Instance.Update(e.Ticks);
@@ -659,6 +1005,23 @@ public sealed class ModEntry : Mod
         ValleyBuddies.Systems.PassByGreetingService.Instance.Update(e.Ticks);
         ValleyBuddies.Systems.LivingTownVignetteService.Instance.Update(e.Ticks);
         ValleyBuddies.Systems.LivingEvents.AmbientCutsceneDirectorService.Instance.Update(e.Ticks);
+        ValleyBuddies.Systems.LivingEvents.SeasonalActivitiesService.Instance.Update(e.Ticks);
+        ValleyBuddies.Systems.LivingEvents.ValleyWorldReactionsService.Instance.Update(e.Ticks);
+        ValleyBuddies.Systems.LivingTownPerformancesService.Instance.Update(e.Ticks);
+        ValleyBuddies.Systems.PlayerBirthdayService.Instance.Update(e.Ticks);
+        ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.OnUpdateTicked(e.Ticks);
+        ValleyBuddies.Systems.MissingMuseumGiftService.Instance.Update(e.Ticks);
+        ValleyBuddies.Systems.SpouseEmotionalMomentsService.Instance.Update(e.Ticks);
+        ValleyBuddies.Systems.SpousePlayfulLifeService.Instance.Update(e.Ticks);
+        ValleyBuddies.Systems.SpouseCinematicService.Instance.Update(e.Ticks);
+        ValleyBuddies.Systems.SpouseJealousyService.Instance.Update(e.Ticks);
+        if (Context.IsMainPlayer)
+        {
+            ValleyBuddies.Systems.ValleyGossipService.Instance.Update(e.Ticks);
+            ValleyBuddies.Systems.SharedHouseholdService.Instance.Update(e.Ticks);
+            ValleyBuddies.Systems.SocialCircleIntelligenceService.Instance.Update(e.Ticks);
+        }
+        ValleyBuddies.Systems.NpcScheduleResumeService.Instance.Update(e.Ticks);
         NpcActionExecutor.Instance.Tick(e.Ticks);
 
         if (e.IsMultipleOf(300) && _config.EnableCompanionBuffs)
@@ -677,8 +1040,13 @@ public sealed class ModEntry : Mod
         if (!_active) return;
         NpcActionExecutor.InvalidateWalkabilityCache();
         NpcActionExecutor.Instance.OnPlayerWarped(e);
+        ValleyBuddies.Systems.SpouseEmotionalMomentsService.Instance.OnPlayerWarped(e);
+        ValleyBuddies.Systems.SpousePlayfulLifeService.Instance.OnPlayerWarped(e);
+        ValleyBuddies.Systems.SpouseCinematicService.Instance.OnPlayerWarped(e);
+        ValleyBuddies.Systems.SpouseJealousyService.Instance.OnPlayerWarped(e);
         if (e.IsLocalPlayer)
             ValleyBuddies.Systems.LivingEvents.AmbientCutsceneDirectorService.Instance.OnPlayerWarped(e.NewLocation, CurrentTick);
+        ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.OnPlayerWarped(e.NewLocation);
     }
 
     private void OnRenderedStep(object? sender, RenderedStepEventArgs e)
@@ -687,11 +1055,134 @@ public sealed class ModEntry : Mod
         {
             ValleyBuddies.Systems.PicnicSceneService.Instance.DrawActivePicnics(e.SpriteBatch, Game1.currentLocation);
         }
+        else if (e.Step == StardewValley.Mods.RenderSteps.World_Sorted)
+        {
+            ValleyBuddies.Systems.CompanionUmbrellaService.Instance.DrawUmbrellas(e.SpriteBatch, Game1.currentLocation);
+            ValleyBuddies.Systems.ToolAnimationService.DrawActiveFishingRods(e.SpriteBatch, Game1.currentLocation);
+        }
+    }
+
+    private void OnRenderedHud(object? sender, RenderedHudEventArgs e)
+    {
+        if (!_active) return;
+        ValleyBuddies.Systems.CompanionMiniHudService.Instance.Draw(e.SpriteBatch);
+    }
+
+    // v8.4.0: the Family button lives in the GameMenu inventory tab (drawn after the menu, UI coordinates)
+    private void OnRenderedActiveMenu(object? sender, RenderedActiveMenuEventArgs e)
+    {
+        if (!_active) return;
+        ValleyBuddies.Systems.GrownChildren.GrownChildFamilyStatusService.Instance.DrawFamilyMenuButton(e.SpriteBatch);
     }
 
     private void OnButtonsChanged(object? sender, ButtonsChangedEventArgs e)
     {
-        if (!_active || !Context.IsPlayerFree || Game1.activeClickableMenu != null) return;
+        if (!_active || !Context.IsWorldReady) return;
+
+        // Toggle Quiet/Photo Mode even if companion is absent
+        if (Context.IsPlayerFree && Game1.activeClickableMenu == null && _config.QuietPhotoModeKey.JustPressed())
+        {
+            Helper.Input.SuppressActiveKeybinds(_config.QuietPhotoModeKey);
+            _config.QuietPhotoMode = !_config.QuietPhotoMode;
+            Helper.WriteConfig(_config);
+            NpcActionExecutor.Instance.ApplyLiveConfigChanges(_config);
+            string msg = Utilities.I18n.Get(_config.QuietPhotoMode ? "qol.quiet_mode.on" : "qol.quiet_mode.off");
+            Game1.addHUDMessage(new HUDMessage(msg, HUDMessage.newQuest_type));
+            return;
+        }
+
+        // Toggle Companion Quick Bar
+        if (_config.CompanionQuickBarKey.JustPressed())
+        {
+            if (Game1.activeClickableMenu is ValleyBuddies.Systems.CompanionQuickBarMenu)
+            {
+                Helper.Input.SuppressActiveKeybinds(_config.CompanionQuickBarKey);
+                Game1.activeClickableMenu.exitThisMenu();
+                return;
+            }
+            if (Context.IsPlayerFree && Game1.activeClickableMenu == null && Game1.player != null)
+            {
+                var snap = NpcActionExecutor.Instance.GetCompanionHudSnapshot(Game1.player.UniqueMultiplayerID);
+                if (snap != null)
+                {
+                    Helper.Input.SuppressActiveKeybinds(_config.CompanionQuickBarKey);
+                    Game1.playSound("smallSelect");
+                    Game1.activeClickableMenu = new ValleyBuddies.Systems.CompanionQuickBarMenu(snap.Value.PrimaryNpc, Game1.player);
+                    return;
+                }
+            }
+        }
+
+        // Toggle Companion Journal directly via hotkey
+        if (_config.CompanionJournalKey.JustPressed())
+        {
+            if (Game1.activeClickableMenu is ValleyBuddies.Systems.CompanionJournalMenu journal)
+            {
+                if (journal.IsSearchFocused)
+                    return;
+                Helper.Input.SuppressActiveKeybinds(_config.CompanionJournalKey);
+                journal.exitThisMenu();
+                return;
+            }
+            if (Context.IsPlayerFree && Game1.activeClickableMenu == null && Game1.player != null)
+            {
+                Helper.Input.SuppressActiveKeybinds(_config.CompanionJournalKey);
+                var snap = NpcActionExecutor.Instance.GetCompanionHudSnapshot(Game1.player.UniqueMultiplayerID);
+                string? focusNpc = snap?.PrimaryNpc?.Name ?? Game1.player.spouse;
+                Game1.playSound("shwip");
+                Game1.activeClickableMenu = new ValleyBuddies.Systems.CompanionJournalMenu(focusNpc);
+                return;
+            }
+        }
+
+        // Toggle Family & Children Hub directly via hotkey from anywhere in the valley
+        if (_config.ChildLedgerKey.JustPressed())
+        {
+            if (Game1.activeClickableMenu is ValleyBuddies.Systems.GrownChildren.GrownChildFamilyHubMenu famHub)
+            {
+                Helper.Input.SuppressActiveKeybinds(_config.ChildLedgerKey);
+                famHub.exitThisMenu();
+                return;
+            }
+            if (Context.IsPlayerFree && Game1.activeClickableMenu == null && Game1.player != null)
+            {
+                Helper.Input.SuppressActiveKeybinds(_config.ChildLedgerKey);
+                if (ValleyBuddies.Systems.GrownChildren.GrownChildRegistryService.Instance.IsSystemActive)
+                {
+                    Game1.playSound("bigSelect");
+                    Game1.activeClickableMenu = new ValleyBuddies.Systems.GrownChildren.GrownChildFamilyHubMenu(Game1.player);
+                }
+                return;
+            }
+        }
+
+        // Open Companion Temporary Backpack directly via hotkey
+        if (Context.IsPlayerFree && Game1.activeClickableMenu == null && Game1.player != null && _config.CompanionBackpackKey.JustPressed())
+        {
+            Helper.Input.SuppressActiveKeybinds(_config.CompanionBackpackKey);
+            if (_config.EnableCompanionBackpack)
+            {
+                var snap = NpcActionExecutor.Instance.GetCompanionHudSnapshot(Game1.player.UniqueMultiplayerID);
+                if (snap?.PrimaryNpc != null)
+                {
+                    ValleyBuddies.Systems.CompanionBackpackService.Instance.OpenBackpack(snap.Value.PrimaryNpc, Game1.player);
+                }
+                else
+                {
+                    Game1.addHUDMessage(new HUDMessage(Utilities.I18n.Get("backpack.no_active_companion"), HUDMessage.newQuest_type));
+                }
+            }
+            return;
+        }
+
+        if (!Context.IsPlayerFree || Game1.activeClickableMenu != null) return;
+
+        if (_config.RegroupWhistleKey.JustPressed() && Game1.player != null)
+        {
+            Helper.Input.SuppressActiveKeybinds(_config.RegroupWhistleKey);
+            NpcActionExecutor.Instance.TriggerRegroupWhistle(Game1.player);
+            return;
+        }
 
         if (_config.OfflineCompanionMenuKey.JustPressed())
         {
@@ -744,7 +1235,10 @@ public sealed class ModEntry : Mod
                     .Select(c => $"{c.Name} ({c.GetType().Name})");
                 ModMonitor?.Log($"[OfflineHotKey] No eligible NPC nearby. Found nearby: [{string.Join(", ", nearby)}]", LogLevel.Debug);
             }
-            catch { }
+            catch (Exception ex)
+            {
+                ModMonitor?.Log($"[OfflineHotKey] Could not list nearby NPCs: {ex.Message}", LogLevel.Trace);
+            }
 
             Game1.showRedMessage(Utilities.I18n.Get("offline.invite.no_npc_nearby"));
             return;
@@ -759,9 +1253,98 @@ public sealed class ModEntry : Mod
         PostDialogueInviteMonitor.ShowOfflineInviteQuestion(bestNpc, Game1.player);
     }
 
+    private void OnMenuChanged(object? sender, MenuChangedEventArgs e)
+    {
+        if (!Context.IsWorldReady || e.NewMenu != null || e.OldMenu == null)
+            return;
+
+        var player = Game1.player;
+        if (player == null || player.isEating || player.itemToEat != null || player.UsingTool
+            || player.isRidingHorse() || player.FarmerSprite?.PauseForSingleAnimation == true)
+        {
+            return;
+        }
+
+        // v8.9.9 Eating-Safe Root Menu-Exit Movement Guard:
+        // Never touch vanilla food/drink/sleep/object DialogueBoxes; only release movement locks
+        // after Valley Buddies custom menus or a Valley Buddies question DialogueBox.
+        bool isVbCustomMenu = ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.IsGrownChildCustomMenu(e.OldMenu)
+            || e.OldMenu is ValleyBuddies.Systems.CompanionJournalMenu
+            || e.OldMenu is ValleyBuddies.Systems.CompanionQuickBarMenu;
+
+        if (isVbCustomMenu)
+        {
+            NpcActionExecutor.EnsurePlayerControlReleased(player, Game1.currentLocation, forceWhileMenuClosing: false, allowForceCanMove: true);
+            return;
+        }
+
+        if (e.OldMenu is StardewValley.Menus.DialogueBox)
+        {
+            bool wasVbDialogue = NpcActionExecutor.ConsumeRecentVbDialogueFlag();
+            bool hasStaleAfterQuestion = !player.canMove
+                && string.Equals(Game1.currentLocation?.lastQuestionKey, "afterQuestion", StringComparison.OrdinalIgnoreCase);
+
+            if (wasVbDialogue || hasStaleAfterQuestion)
+            {
+                NpcActionExecutor.EnsurePlayerControlReleased(player, Game1.currentLocation, forceWhileMenuClosing: false, allowForceCanMove: false);
+            }
+        }
+    }
+
     private void OnButtonPressed(object? sender, ButtonPressedEventArgs e)
     {
-        if (!_active || !Context.IsPlayerFree) return;
+        if (!_active || !Context.IsWorldReady) return;
+
+        // v8.4.0 Family button inside the GameMenu inventory tab (mouse, Android tap, gamepad A on the snapped cursor).
+        // Suppressed so the inventory never receives the click.
+        if ((e.Button == SButton.MouseLeft || e.Button == SButton.ControllerA)
+            && Game1.activeClickableMenu is StardewValley.Menus.GameMenu)
+        {
+            Vector2 famUiCursor = Utility.ModifyCoordinatesForUIScale(e.Cursor.ScreenPixels);
+            int famUiX = (int)Math.Round(famUiCursor.X);
+            int famUiY = (int)Math.Round(famUiCursor.Y);
+            if (ValleyBuddies.Systems.GrownChildren.GrownChildFamilyStatusService.Instance.TryHandleFamilyMenuButtonClick(famUiX, famUiY))
+            {
+                Helper.Input.Suppress(e.Button);
+                return;
+            }
+        }
+
+        if (!Context.IsPlayerFree) return;
+
+        // Direct click on Companion Mini-HUD (left click = Quick Bar, right click = Full Action Hub)
+        if (e.Button == SButton.MouseLeft)
+        {
+            Vector2 uiCursor = Utility.ModifyCoordinatesForUIScale(e.Cursor.ScreenPixels);
+            int uiX = (int)Math.Round(uiCursor.X);
+            int uiY = (int)Math.Round(uiCursor.Y);
+            if (ValleyBuddies.Systems.CompanionMiniHudService.Instance.TryHandleLeftClick(uiX, uiY))
+            {
+                Helper.Input.Suppress(e.Button);
+                return;
+            }
+        }
+        else if (e.Button == SButton.MouseRight)
+        {
+            Vector2 uiCursor = Utility.ModifyCoordinatesForUIScale(e.Cursor.ScreenPixels);
+            int uiX = (int)Math.Round(uiCursor.X);
+            int uiY = (int)Math.Round(uiCursor.Y);
+            if (ValleyBuddies.Systems.CompanionMiniHudService.Instance.TryHandleRightClick(uiX, uiY))
+            {
+                Helper.Input.Suppress(e.Button);
+                return;
+            }
+        }
+
+        // v9.1.0 Protected interaction with a Grown Child's vanilla Branch Signboard ((BC)37):
+        // Suppress BEFORE vanilla overwrites the sign's displayItem with the player's held item.
+        if (_config.EnableGrownChildren
+            && (e.Button.IsActionButton() || e.Button == SButton.MouseRight)
+            && ValleyBuddies.Systems.GrownChildren.GrownChildBranchSignService.Instance.TryHandleSignInteraction(e.Cursor.GrabTile, e.Cursor.Tile))
+        {
+            Helper.Input.Suppress(e.Button);
+            return;
+        }
 
         // Hotkey dismissal
         if (!string.IsNullOrWhiteSpace(_config.DismissKey) &&
@@ -780,7 +1363,7 @@ public sealed class ModEntry : Mod
                 if (_config.ShowHudMessages)
                 {
                     Game1.addHUDMessage(new HUDMessage(
-                        Helper.Translation.Get("hud.dismissed", new { name = follower.displayName }),
+                        Utilities.I18n.Get("hud.dismissed", new { name = follower.displayName }),
                         HUDMessage.newQuest_type));
                 }
                 return;
@@ -790,9 +1373,11 @@ public sealed class ModEntry : Mod
         // Action menu when right-clicking / interacting with follower or visitor
         if (ConversationBridge.Mode == ConversationBridgeMode.AliveNpcsIntegrated && e.Button.IsActionButton() && _config.EnableFollowerActionMenu && Game1.currentLocation != null && Game1.player != null)
         {
+            if (_config.DisableCompanionMenuInMines && NpcActionExecutor.IsUndergroundDangerLocation(Game1.currentLocation))
+                return;
             if (Game1.activeClickableMenu != null || Game1.dialogueUp || Game1.currentSpeaker != null)
                 return;
-            if (Game1.ticks - _lastMenuTick < 30)
+            if (CurrentTick - _lastMenuTick < 30UL)
                 return;
 
             // Never intercept clicks on chests, crafting machines, or placed objects
@@ -808,7 +1393,7 @@ public sealed class ModEntry : Mod
                 float playerDist = Vector2.Distance(targetNpc.Tile, Game1.player.Tile);
                 if (playerDist <= 3.5f)
                 {
-                    _lastMenuTick = Game1.ticks;
+                    _lastMenuTick = CurrentTick;
                     Helper.Input.Suppress(e.Button);
                     NpcActionExecutor.Instance.HandlePlayerInteraction(targetNpc, Game1.player);
                 }
@@ -827,6 +1412,9 @@ public sealed class ModEntry : Mod
             var message = e.ReadAs<ActionSyncMessage>();
             if (message != null && !string.IsNullOrEmpty(message.NpcName))
             {
+                if (Game1.IsMasterGame)
+                    message.FarmerId = e.FromPlayerID;
+
                 bool applied = NpcActionExecutor.Instance.ApplyRemoteJob(message.NpcName, message.Kind, message.FarmerId, message.FarmerName, message.Extra);
 
                 // If we are the Host, relay to other farmhands only when accepted/applied!
@@ -871,14 +1459,17 @@ public sealed class ModEntry : Mod
             if (_staticHelper == null || _staticManifest == null) return;
             _staticHelper.Multiplayer.SendMessage(npcName, "AliveNpcsNightPrompt", modIDs: new[] { _staticManifest.UniqueID }, playerIDs: new[] { farmerId });
         }
-        catch { }
+        catch (Exception ex)
+        {
+            ModMonitor?.Log($"[Multiplayer] Failed to send night prompt for {npcName}: {ex.Message}", LogLevel.Trace);
+        }
     }
 
     public static void BroadcastJob(string npcName, JobKind kind, long farmerId, string farmerName = "", string extra = "", long? specificPeerId = null)
     {
         try
         {
-            if (_staticHelper == null || _staticManifest == null) return;
+            if (_staticHelper == null || _staticManifest == null || !Context.IsMultiplayer) return;
             var message = new ActionSyncMessage
             {
                 NpcName = npcName,
@@ -887,13 +1478,21 @@ public sealed class ModEntry : Mod
                 FarmerName = farmerName,
                 Extra = extra
             };
+            long[]? targetIds = specificPeerId.HasValue
+                ? new[] { specificPeerId.Value }
+                : (!Context.IsMainPlayer && Game1.MasterPlayer != null
+                    ? new[] { Game1.MasterPlayer.UniqueMultiplayerID }
+                    : null);
             _staticHelper.Multiplayer.SendMessage(
                 message,
                 "AliveNpcsActionSync",
                 modIDs: new[] { _staticManifest.UniqueID },
-                playerIDs: specificPeerId.HasValue ? new[] { specificPeerId.Value } : null);
+                playerIDs: targetIds);
         }
-        catch { }
+        catch (Exception ex)
+        {
+            ModMonitor?.Log($"[Multiplayer] Failed to broadcast job {kind} for {npcName}: {ex.Message}", LogLevel.Trace);
+        }
     }
 
     public static void BroadcastReset()
@@ -903,7 +1502,10 @@ public sealed class ModEntry : Mod
             if (_staticHelper == null || _staticManifest == null) return;
             _staticHelper.Multiplayer.SendMessage("reset", "AliveNpcsResetState", modIDs: new[] { _staticManifest.UniqueID });
         }
-        catch { }
+        catch (Exception ex)
+        {
+            ModMonitor?.Log($"[Multiplayer] Failed to broadcast reset: {ex.Message}", LogLevel.Trace);
+        }
     }
 
     // ──────────────────── Console commands ───────────────────────
@@ -1002,7 +1604,7 @@ public sealed class ModEntry : Mod
                     Kind = JobKind.Picnic,
                     FarmerId = Game1.player.UniqueMultiplayerID,
                     FarmerName = Game1.player.Name,
-                    CreatedTick = Game1.ticks
+                    CreatedTick = unchecked((int)CurrentTick)
                 });
                 BroadcastJob(npc.Name, JobKind.Picnic, Game1.player.UniqueMultiplayerID, Game1.player.Name);
                 Monitor.Log($"Starting picnic job for {npcName}...", LogLevel.Info);
@@ -1033,7 +1635,7 @@ public sealed class ModEntry : Mod
                 var eventsList = string.Join(", ", ValleyBuddies.Systems.LivingEvents.LivingEventManager.SupportedEventIds);
                 Monitor.Log(
                     $"=== Valley Buddies Cinematic & Living World Engine v{ModManifest.Version} ===\n" +
-                    $"Loaded Voice Packs: Total={vp.TotalLoadedCount} characters | Vanilla={vp.VanillaLoadedCount} | SVE={vp.SveLoadedCount} (detected={vp.IsSveDetected}) | RSV={vp.RsvLoadedCount} (detected={vp.IsRsvDetected}) | Custom={vp.CustomLoadedCount}\n" +
+                    $"Loaded Voice Packs: Total={vp.TotalLoadedCount} characters | Vanilla={vp.VanillaLoadedCount} | SVE={vp.SveLoadedCount} (detected={vp.IsSveDetected}) | Custom={vp.CustomLoadedCount}\n" +
                     $"20 Supported Scenarios: {scenarios} (+ 'personal')\n" +
                     $"18 Supported Living Micro-Events (vb_test_event): {eventsList}",
                     LogLevel.Info);
@@ -1082,6 +1684,37 @@ public sealed class ModEntry : Mod
                 }
             });
 
+        helper.ConsoleCommands.Add("vb_test_group_banter",
+            "Trigger a 3-NPC Group Town Conversation immediately for testing. Usage: vb_test_group_banter [npcA npcB npcC]",
+            (_, args) =>
+            {
+                string? npcA = args.Length > 0 ? args[0] : null;
+                string? npcB = args.Length > 1 ? args[1] : null;
+                string? npcC = args.Length > 2 ? args[2] : null;
+                if (ValleyBuddies.Systems.AmbientTownBanterService.Instance.TryTriggerTestGroupBanter(npcA, npcB, npcC, out string report))
+                {
+                    Monitor.Log($"[GroupTownBanter] {report}", LogLevel.Info);
+                }
+                else
+                {
+                    Monitor.Log($"[GroupTownBanter] {report}", LogLevel.Warn);
+                }
+            });
+
+        helper.ConsoleCommands.Add("vb_test_work_banter",
+            "Trigger a non-intrusive Farm/Home Work Banter between 2 or 3 working companions/spouses immediately.",
+            (_, _) =>
+            {
+                if (ValleyBuddies.Systems.AmbientTownBanterService.Instance.TryTriggerTestWorkBanter(out string report))
+                {
+                    Monitor.Log($"[FarmWorkBanter] {report}", LogLevel.Info);
+                }
+                else
+                {
+                    Monitor.Log($"[FarmWorkBanter] {report}", LogLevel.Warn);
+                }
+            });
+
         helper.ConsoleCommands.Add("vb_banter_log",
             "Inspect the last 50 Ambient Town & Group Banter transcript lines.",
             (_, _) =>
@@ -1089,7 +1722,7 @@ public sealed class ModEntry : Mod
                 var svc = ValleyBuddies.Systems.AmbientTownBanterService.Instance;
                 var lines = svc.GetRecentTranscript();
                 Monitor.Log(
-                    $"=== Living Town Banter Stats: Pairs={svc.LoadedPairsCount} | Pools={svc.LoadedPoolCount} | Convos={svc.LoadedConversationsCount} | Turns={svc.LoadedTurnsCount} (SVE={svc.IsSveDetected}, RSV={svc.IsRsvDetected}) ===",
+                    $"=== Living Town Banter Stats: Pairs={svc.LoadedPairsCount} | Pools={svc.LoadedPoolCount} | Convos={svc.LoadedConversationsCount} | Turns={svc.LoadedTurnsCount} (SVE={svc.IsSveDetected}) ===",
                     LogLevel.Info);
                 if (lines.Count == 0)
                 {
@@ -1255,6 +1888,418 @@ public sealed class ModEntry : Mod
                         break;
                 }
             });
+
+        helper.ConsoleCommands.Add("vb_test_birthday",
+            "Simulate today as the local farmer's birthday to test pass-by gifts, confetti, spouse cake, and picnic.",
+            (_, _) =>
+            {
+                if (ValleyBuddies.Systems.PlayerBirthdayService.Instance.TryTestBirthday(out string report))
+                    Monitor.Log($"[Birthday] {report}", LogLevel.Info);
+                else
+                    Monitor.Log($"[Birthday] {report}", LogLevel.Warn);
+            });
+
+        helper.ConsoleCommands.Add("vb_test_seasonal",
+            "Trigger any of the 20 dynamic seasonal activities immediately. Usage: vb_test_seasonal [spring|summer|fall|winter] [1..5] [npcName]",
+            (_, args) =>
+            {
+                string? season = args.Length > 0 ? args[0] : null;
+                int? idx = (args.Length > 1 && int.TryParse(args[1], out int p)) ? p : null;
+                string? npcName = args.Length > 2 ? args[2] : null;
+                if (ValleyBuddies.Systems.LivingEvents.SeasonalActivitiesService.Instance.TryTriggerTestSeasonal(season, idx, npcName, out string report))
+                    Monitor.Log($"[SeasonalActivities] {report}", LogLevel.Info);
+                else
+                    Monitor.Log($"[SeasonalActivities] {report}", LogLevel.Warn);
+            });
+
+        helper.ConsoleCommands.Add("vb_test_music",
+            "Trigger a musical villager performance with live pitch-modulated notes. Usage: vb_test_music [npcName]",
+            (_, args) =>
+            {
+                string? npcName = args.Length > 0 ? args[0] : null;
+                if (ValleyBuddies.Systems.LivingTownPerformancesService.Instance.TryTriggerTestMusic(npcName, out string report))
+                    Monitor.Log($"[TownPerformances] {report}", LogLevel.Info);
+                else
+                    Monitor.Log($"[TownPerformances] {report}", LogLevel.Warn);
+            });
+
+        helper.ConsoleCommands.Add("vb_test_world_reaction",
+            "Trigger any Living World Reaction immediately. Usage: vb_test_world_reaction <hat|festival|milestone|saloon|lightning>",
+            (_, args) =>
+            {
+                string? kind = args.Length > 0 ? args[0] : null;
+                if (ValleyBuddies.Systems.LivingEvents.ValleyWorldReactionsService.Instance.TryTriggerTestReaction(kind, out string report))
+                    Monitor.Log($"[WorldReactions] {report}", LogLevel.Info);
+                else
+                    Monitor.Log($"[WorldReactions] {report}", LogLevel.Warn);
+            });
+
+        helper.ConsoleCommands.Add("vb_test_qol",
+            "Trigger any v6.1.0 Spark of Life immediately. Usage: vb_test_qol <birthday|pet|eat|shop>",
+            (_, args) =>
+            {
+                string? kind = args.Length > 0 ? args[0] : null;
+                if (ValleyBuddies.Systems.LivingEvents.ValleyWorldReactionsService.Instance.TryTriggerTestQoL(kind, out string report))
+                    Monitor.Log($"[QoL] {report}", LogLevel.Info);
+                else
+                    Monitor.Log($"[QoL] {report}", LogLevel.Warn);
+            });
+
+        helper.ConsoleCommands.Add("vb_test_spouse_moment",
+            "Trigger any v6.2.0 Marriage Heart Expansion moment immediately. Usage: vb_test_spouse_moment <anniversary|child|late|passed_out|lunchbox|fireplace|redecorate|workday_return>",
+            (_, args) =>
+            {
+                string? kind = args.Length > 0 ? args[0] : null;
+                if (ValleyBuddies.Systems.SpouseEmotionalMomentsService.Instance.TryTriggerTestMoment(kind, out string report))
+                    Monitor.Log($"[SpouseMoments] {report}", LogLevel.Info);
+                else
+                    Monitor.Log($"[SpouseMoments] {report}", LogLevel.Warn);
+            });
+
+        helper.ConsoleCommands.Add("vb_birthday_status",
+            "Inspect whether today counts as the farmer's birthday, configured GMCM date, and Happy Birthday mod status.",
+            (_, _) =>
+            {
+                if (!Context.IsWorldReady || Game1.player == null)
+                {
+                    Monitor.Log($"[Birthday] Not in-game. Configured GMCM Birthday={_config.PlayerBirthdaySeason} {_config.PlayerBirthdayDay}", LogLevel.Info);
+                    return;
+                }
+                Monitor.Log($"[Birthday] {ValleyBuddies.Systems.PlayerBirthdayService.Instance.GetBirthdayDiagnostics(Game1.player)}", LogLevel.Info);
+            });
+
+        helper.ConsoleCommands.Add("vb_set_birthday",
+            "Set and save your farmer birthday in config.json. Usage: vb_set_birthday <spring|summer|fall|winter|none> <0..28>",
+            (_, args) =>
+            {
+                if (args.Length < 2 || !int.TryParse(args[1], out int day) || day < 0 || day > 28)
+                {
+                    Monitor.Log("Usage: vb_set_birthday <spring|summer|fall|winter|none> <0..28>", LogLevel.Warn);
+                    return;
+                }
+                string season = args[0].Trim().ToLowerInvariant();
+                if (season is not ("spring" or "summer" or "fall" or "winter" or "none"))
+                {
+                    Monitor.Log($"Invalid season '{args[0]}'. Use spring, summer, fall, winter, or none.", LogLevel.Warn);
+                    return;
+                }
+                _config.PlayerBirthdaySeason = season;
+                _config.PlayerBirthdayDay = day;
+                Helper.WriteConfig(_config);
+                Monitor.Log($"[Birthday] Saved GMCM birthday in config.json: {season} {day}.", LogLevel.Info);
+            });
+
+        helper.ConsoleCommands.Add("vb_test_museum_gift",
+            "Trigger a villager approaching with a genuine un-donated Museum item (bypasses cooldown & chance). Usage: vb_test_museum_gift [npcName]",
+            (_, args) =>
+            {
+                string? npcName = args.Length > 0 ? args[0] : null;
+                if (ValleyBuddies.Systems.MissingMuseumGiftService.Instance.TryTriggerTestMuseumGift(npcName, out string report))
+                    Monitor.Log($"[MissingMuseumGifts] {report}", LogLevel.Info);
+                else
+                    Monitor.Log($"[MissingMuseumGifts] {report}", LogLevel.Warn);
+            });
+
+        helper.ConsoleCommands.Add("vb_journal",
+            "Open the Companion Memory Journal UI. Usage: vb_journal [npcName]",
+            (_, args) =>
+            {
+                if (!Context.IsWorldReady || Game1.player == null)
+                {
+                    Monitor.Log("[Journal] Load a save first before opening the Companion Memory Journal.", LogLevel.Warn);
+                    return;
+                }
+                string? focusNpc = args.Length > 0 ? string.Join(" ", args).Trim() : null;
+                Game1.activeClickableMenu = new ValleyBuddies.Systems.CompanionJournalMenu(focusNpc);
+                Monitor.Log(string.IsNullOrWhiteSpace(focusNpc)
+                    ? "[Journal] Opened Companion Memory Journal."
+                    : $"[Journal] Opened Companion Memory Journal focused on '{focusNpc}'.", LogLevel.Info);
+            });
+
+        helper.ConsoleCommands.Add("vb_test_umbrella",
+            "Toggle forced rain umbrella preview on companions even in sunny weather. Usage: vb_test_umbrella [on|off|auto]",
+            (_, args) =>
+            {
+                if (!Context.IsWorldReady)
+                {
+                    Monitor.Log("[Umbrella] Load a save first to preview companion umbrellas in the world.", LogLevel.Warn);
+                    return;
+                }
+
+                string modeArg = args.Length > 0 ? args[0].Trim().ToLowerInvariant() : "toggle";
+                var svc = ValleyBuddies.Systems.CompanionUmbrellaService.Instance;
+                var nextMode = modeArg switch
+                {
+                    "on" or "true" or "1" => ValleyBuddies.Systems.CompanionUmbrellaService.UmbrellaPreviewMode.ForceOn,
+                    "off" or "false" or "0" => ValleyBuddies.Systems.CompanionUmbrellaService.UmbrellaPreviewMode.ForceOff,
+                    "auto" => ValleyBuddies.Systems.CompanionUmbrellaService.UmbrellaPreviewMode.Auto,
+                    _ => svc.ForcePreviewMode
+                        ? ValleyBuddies.Systems.CompanionUmbrellaService.UmbrellaPreviewMode.Auto
+                        : ValleyBuddies.Systems.CompanionUmbrellaService.UmbrellaPreviewMode.ForceOn
+                };
+                svc.SetPreviewMode(nextMode);
+                Monitor.Log($"[Umbrella] Preview mode set to '{nextMode}' (Config EnableCompanionUmbrellas={_config.EnableCompanionUmbrellas}).", LogLevel.Info);
+            });
+
+        helper.ConsoleCommands.Add("vb_test_gift_react",
+            "Immediately trigger a companion reaction to gifting another villager. Usage: vb_test_gift_react [companionName] [recipientName]",
+            (_, args) =>
+            {
+                string? compName = args.Length > 0 ? args[0] : null;
+                string? recName = args.Length > 1 ? args[1] : null;
+                if (ValleyBuddies.Systems.CompanionGiftReactionService.Instance.TryTriggerTestGiftReaction(compName, recName, out string report))
+                    Monitor.Log($"[GiftReaction] {report}", LogLevel.Info);
+                else
+                    Monitor.Log($"[GiftReaction] {report}", LogLevel.Warn);
+            });
+
+        helper.ConsoleCommands.Add("vb_stats",
+            "Print persistent Companion Memory Journal statistics. Usage: vb_stats [npcName]",
+            (_, args) =>
+            {
+                if (!Context.IsWorldReady)
+                {
+                    Monitor.Log("[Stats] Load a save first to inspect Companion Journal statistics.", LogLevel.Warn);
+                    return;
+                }
+
+                if (args.Length > 0)
+                {
+                    string target = string.Join(" ", args).Trim();
+                    var rec = _memory.GetStats(target);
+                    if (rec == null)
+                    {
+                        Monitor.Log($"[Stats] No recorded journal statistics yet for '{target}'.", LogLevel.Info);
+                        return;
+                    }
+                    Monitor.Log(
+                        $"[Stats] {target}: DaysTogether={rec.DaysTogether}, Outings={rec.OutingsCount}, Picnics={rec.PicnicsCount}, " +
+                        $"MineFloors={rec.MineFloorsExplored}, FarmTasks={rec.FarmTasksHelped}, GiftsWitnessed={rec.GiftsWitnessed}, " +
+                        $"LastLoc='{rec.LastLocationName}', LastDate='{rec.LastActivityDate}'.",
+                        LogLevel.Info);
+                    return;
+                }
+
+                var all = _memory.GetAllStatsSnapshot();
+                if (all.Count == 0)
+                {
+                    Monitor.Log("[Stats] No companion statistics recorded in this save yet.", LogLevel.Info);
+                    return;
+                }
+
+                all.Sort((a, b) =>
+                {
+                    int scoreA = a.Stats.DaysTogether * 10 + a.Stats.OutingsCount * 5 + a.Stats.PicnicsCount * 5 + a.Stats.FarmTasksHelped + a.Stats.MineFloorsExplored;
+                    int scoreB = b.Stats.DaysTogether * 10 + b.Stats.OutingsCount * 5 + b.Stats.PicnicsCount * 5 + b.Stats.FarmTasksHelped + b.Stats.MineFloorsExplored;
+                    return scoreB.CompareTo(scoreA);
+                });
+
+                int count = Math.Min(10, all.Count);
+                Monitor.Log($"[Stats] Top {count} Companion Journal records (of {all.Count} tracked):", LogLevel.Info);
+                for (int i = 0; i < count; i++)
+                {
+                    var (name, r) = all[i];
+                    Monitor.Log(
+                        $"  {i + 1,2}. {name}: Days={r.DaysTogether}, Outings={r.OutingsCount}, Picnics={r.PicnicsCount}, " +
+                        $"Mines={r.MineFloorsExplored}, Farm={r.FarmTasksHelped}, Gifts={r.GiftsWitnessed} ({r.LastActivityDate})",
+                        LogLevel.Info);
+                }
+            });
+
+        helper.ConsoleCommands.Add("vb_test_spouse_fun",
+            "Immediately trigger one of the 8 v6.5.0 playful spouse/roommate moments without consuming cooldowns. Usage: vb_test_spouse_fun <blanket|quirk|prank|hint|injured|date_night|pet_talk|season_debate> [npcName]",
+            (_, args) =>
+            {
+                string? kind = args.Length > 0 ? args[0] : null;
+                string? npcName = args.Length > 1 ? args[1] : null;
+                if (ValleyBuddies.Systems.SpousePlayfulLifeService.Instance.TryTriggerTestFun(kind, npcName, out string report))
+                    Monitor.Log($"[SpousePlayful] {report}", LogLevel.Info);
+                else
+                    Monitor.Log($"[SpousePlayful] {report}", LogLevel.Warn);
+            });
+
+        helper.ConsoleCommands.Add("vb_dialogue_audit",
+            "Print live RAM inventory of all loaded narrative banks (Banter, Trios, Pools, WorkPools, Chatter, Greetings, Vignettes, Cutscenes, Voices).",
+            (_, _) =>
+            {
+                var banter = ValleyBuddies.Systems.AmbientTownBanterService.Instance;
+                var chatter = ValleyBuddies.Systems.CharacterAmbientChatterService.Instance;
+                var greetings = ValleyBuddies.Systems.PassByGreetingService.Instance;
+                var vignettes = ValleyBuddies.Systems.LivingTownVignetteService.Instance;
+                var cutscenes = ValleyBuddies.Systems.LivingEvents.AmbientCutsceneDirectorService.Instance;
+                var voices = ValleyBuddies.Systems.LivingEvents.CharacterVoicePackService.Instance;
+
+                Monitor.Log("========== VALLEY BUDDIES — LIVE NARRATIVE RAM AUDIT ==========", LogLevel.Info);
+                Monitor.Log($"  Pares Banter:      {banter.LoadedPairsCount} pairs (Vanilla={banter.VanillaLoadedPairs}, SVE={banter.SveLoadedPairs}, Custom={banter.CustomLoadedPairs}) | Total convos={banter.LoadedConversationsCount}, turns={banter.LoadedTurnsCount}", LogLevel.Info);
+                Monitor.Log($"  Tríos Banter:      {banter.LoadedGroupsCount} named trios | Group convos={banter.LoadedGroupConversationsCount} | Group pools={banter.LoadedGroupPoolsCount}", LogLevel.Info);
+                Monitor.Log($"  Pools:             {banter.LoadedPoolCount} pools | {banter.LoadedPoolConversationsCount} conversations", LogLevel.Info);
+                Monitor.Log($"  WorkPools:         {banter.LoadedWorkPoolCount} pair pools + {banter.LoadedWorkGroupPoolsCount} group pools | {banter.LoadedWorkConversationsCount} work conversations", LogLevel.Info);
+                Monitor.Log($"  CharacterChatter:  {chatter.LoadedCharacterCount} characters (Vanilla={chatter.VanillaCharactersLoaded}, SVE={chatter.SveCharactersLoaded}, Custom={chatter.CustomCharactersLoaded}) + {chatter.LoadedArchetypeCount} archetypes | {chatter.TotalLinesLoaded} lines", LogLevel.Info);
+                Monitor.Log($"  Greetings:         {greetings.LoadedCharacterCount} characters + {greetings.LoadedArchetypeCount} archetypes | {greetings.LoadedTotalLines} lines", LogLevel.Info);
+                Monitor.Log($"  Vignettes:         {vignettes.LoadedVignetteCount} staged vignettes", LogLevel.Info);
+                Monitor.Log($"  AmbientCutscenes:  {cutscenes.LoadedSceneCount} scenes | {cutscenes.LoadedScriptCount} scripts", LogLevel.Info);
+                Monitor.Log($"  Voices:            {voices.TotalLoadedCount} voices (Vanilla={voices.VanillaLoadedCount}, SVE={voices.SveLoadedCount}, Custom={voices.CustomLoadedCount})", LogLevel.Info);
+                Monitor.Log("===============================================================", LogLevel.Info);
+            });
+
+        helper.ConsoleCommands.Add("vb_test_date",
+            "Immediately start a player-initiated date/outing with the active or specified companion. Usage: vb_test_date [npcName] [destination]",
+            (_, args) =>
+            {
+                if (!Context.IsWorldReady || Game1.player == null)
+                {
+                    Monitor.Log("[Date] Load a save first.", LogLevel.Warn);
+                    return;
+                }
+
+                NPC? targetNpc = null;
+                string? destArg = null;
+
+                if (args.Length >= 1 && !string.IsNullOrWhiteSpace(args[0]))
+                {
+                    targetNpc = Game1.getCharacterFromName(args[0].Trim());
+                    if (targetNpc != null)
+                    {
+                        destArg = args.Length >= 2 ? args[1] : null;
+                    }
+                    else
+                    {
+                        // Allow shorthand: vb_test_date Beach (when active companion exists)
+                        destArg = args[0];
+                    }
+                }
+
+                if (targetNpc == null)
+                {
+                    var activeNames = NpcActionExecutor.Instance.GetActiveCompanionNames();
+                    if (activeNames.Count > 0)
+                        targetNpc = Game1.getCharacterFromName(activeNames[0]);
+                    else if (!string.IsNullOrWhiteSpace(Game1.player.spouse))
+                        targetNpc = Game1.getCharacterFromName(Game1.player.spouse);
+                }
+
+                if (targetNpc == null)
+                {
+                    Monitor.Log("[Date] No active companion or matching NPC found. Usage: vb_test_date [npcName] [destination]", LogLevel.Warn);
+                    return;
+                }
+
+                if (string.IsNullOrWhiteSpace(destArg))
+                {
+                    var openDests = ValleyBuddies.Systems.LivingEvents.NpcOutingInvitationService.Instance.GetCurrentlyOpenDateDestinations(targetNpc);
+                    destArg = openDests.Count > 0 ? openDests[0].MapName : "Town";
+                }
+
+                if (ValleyBuddies.Systems.LivingEvents.NpcOutingInvitationService.Instance.StartPlayerInitiatedDate(targetNpc, Game1.player, destArg, out string status))
+                    Monitor.Log($"[Date] {status}", LogLevel.Info);
+                else
+                    Monitor.Log($"[Date] {status}", LogLevel.Warn);
+            });
+
+        helper.ConsoleCommands.Add("vb_backpack",
+            "Open the 6-slot volatile temporary backpack for the active or specified companion. Usage: vb_backpack [npcName]",
+            (_, args) =>
+            {
+                if (!Context.IsWorldReady || Game1.player == null)
+                {
+                    Monitor.Log("[Backpack] Load a save first.", LogLevel.Warn);
+                    return;
+                }
+
+                NPC? targetNpc = null;
+                if (args.Length >= 1 && !string.IsNullOrWhiteSpace(args[0]))
+                {
+                    targetNpc = Game1.getCharacterFromName(args[0].Trim());
+                }
+                else
+                {
+                    var activeNames = NpcActionExecutor.Instance.GetActiveCompanionNames();
+                    if (activeNames.Count > 0)
+                        targetNpc = Game1.getCharacterFromName(activeNames[0]);
+                    else if (!string.IsNullOrWhiteSpace(Game1.player.spouse))
+                        targetNpc = Game1.getCharacterFromName(Game1.player.spouse);
+                }
+
+                if (targetNpc == null)
+                {
+                    Monitor.Log("[Backpack] No active companion or matching NPC found. Usage: vb_backpack [npcName]", LogLevel.Warn);
+                    return;
+                }
+
+                if (ValleyBuddies.Systems.CompanionBackpackService.Instance.OpenBackpack(targetNpc, Game1.player))
+                    Monitor.Log($"[Backpack] Opened temporary 6-slot backpack for {targetNpc.Name}.", LogLevel.Info);
+                else
+                    Monitor.Log($"[Backpack] Could not open backpack for {targetNpc.Name} (check EnableCompanionBackpack config).", LogLevel.Warn);
+            });
+
+        helper.ConsoleCommands.Add("vb_test_love_letter",
+            "Immediately schedule a spontaneous love/friendship letter for tomorrow's mailbox. Usage: vb_test_love_letter [npcName]",
+            (_, args) =>
+            {
+                string? npcArg = args.Length > 0 ? args[0] : null;
+                if (ValleyBuddies.Systems.SpontaneousLetterService.Instance.TryQueueTestLetter(npcArg, out string report))
+                    Monitor.Log($"[SpontaneousLetters] {report}", LogLevel.Info);
+                else
+                    Monitor.Log($"[SpontaneousLetters] {report}", LogLevel.Warn);
+            });
+
+        helper.ConsoleCommands.Add("vb_test_spouse_cutscene",
+            "Immediately trigger one of the 6 weekly marriage cutscenes without consuming cooldowns. Usage: vb_test_spouse_cutscene <lazy_morning|cooking_together|rainy_evening|porch_stars|wedding_memory|season_dreams|random>",
+            (_, args) =>
+            {
+                string? sceneArg = args.Length > 0 ? args[0] : "random";
+                if (ValleyBuddies.Systems.SpouseCinematicService.Instance.TryTriggerTestCutscene(sceneArg, out string report))
+                    Monitor.Log($"[SpouseCinematics] {report}", LogLevel.Info);
+                else
+                    Monitor.Log($"[SpouseCinematics] {report}", LogLevel.Warn);
+            });
+
+        helper.ConsoleCommands.Add("vb_test_jealousy",
+            "Test any phase of the Jealousy & Reconciliation system immediately without consuming weekly cooldowns. Usage: vb_test_jealousy <gift|outing|caught|cutscene|pout|reconcile|third_party>",
+            (_, args) =>
+            {
+                string? modeArg = args.Length > 0 ? args[0] : "cutscene";
+                if (ValleyBuddies.Systems.SpouseJealousyService.Instance.TryTriggerTestJealousy(modeArg, out string report))
+                    Monitor.Log($"[SpouseJealousy] {report}", LogLevel.Info);
+                else
+                    Monitor.Log($"[SpouseJealousy] {report}", LogLevel.Warn);
+            });
+
+        helper.ConsoleCommands.Add("vb_test_gossip",
+            "Trigger an immediate Living Valley Gossip event with nearby villagers without consuming daily caps or SaveData. Usage: vb_test_gossip [solo|pair] [jealousy|date|public_gift|anniversary|sleepover|birthday]",
+            (_, args) =>
+            {
+                string? modeArg = args.Length > 0 ? args[0] : "auto";
+                string? kindArg = args.Length > 1 ? args[1] : null;
+                if (ValleyBuddies.Systems.ValleyGossipService.Instance.TryTriggerTestGossip(modeArg, kindArg, out string report))
+                    Monitor.Log($"[ValleyGossip] {report}", LogLevel.Info);
+                else
+                    Monitor.Log($"[ValleyGossip] {report}", LogLevel.Warn);
+            });
+
+        helper.ConsoleCommands.Add("vb_test_household",
+            "Trigger an immediate Shared Household chore-split huddle or banter without consuming daily limits. Usage: vb_test_household [chore_split|harmony|rivalry]",
+            (_, args) =>
+            {
+                string? modeArg = args.Length > 0 ? args[0] : "chore_split";
+                if (ValleyBuddies.Systems.SharedHouseholdService.Instance.TryTriggerTestHousehold(modeArg, out string report))
+                    Monitor.Log($"[SharedHousehold] {report}", LogLevel.Info);
+                else
+                    Monitor.Log($"[SharedHousehold] {report}", LogLevel.Warn);
+            });
+
+        helper.ConsoleCommands.Add("vb_test_social_circle",
+            "Trigger an immediate Social Circle relative/friend reaction without consuming daily limits. Usage: vb_test_social_circle [jealousy|date|shared_home|married|dating]",
+            (_, args) =>
+            {
+                string? ctxArg = args.Length > 0 ? args[0] : null;
+                if (ValleyBuddies.Systems.SocialCircleIntelligenceService.Instance.TryTriggerTestSocialCircle(ctxArg, out string report))
+                    Monitor.Log($"[SocialCircle] {report}", LogLevel.Info);
+                else
+                    Monitor.Log($"[SocialCircle] {report}", LogLevel.Warn);
+            });
+
+        ValleyBuddies.Systems.GrownChildren.GrownChildConsoleCommands.Register(helper, Monitor);
     }
 
     // ──────────────────── GMCM registration ──────────────────────
@@ -1271,6 +2316,165 @@ public sealed class ModEntry : Mod
         }
     }
 
+    /// <summary>
+    /// Applies the language override to I18n/AssetLocalizationService and, only when the effective
+    /// language actually changed, invalidates the AssetRequested-baked game data that embeds translated
+    /// text (Robin's cottage names, letters, grown-child character data) so it re-bakes in the new language.
+    /// Local cache invalidation only; no world mutation, safe for farmhands.
+    /// </summary>
+    private void ApplyLanguageOverrideLive(string? languageOverride, string previousActiveLanguage)
+    {
+        Utilities.I18n.SetLanguageOverride(languageOverride);
+        string currentActiveLanguage = Utilities.I18n.GetActiveLanguageCode();
+        if (string.Equals(previousActiveLanguage, currentActiveLanguage, StringComparison.Ordinal))
+            return;
+
+        if (Helper?.GameContent == null)
+            return;
+
+        try
+        {
+            Helper.GameContent.InvalidateCache("Data/Buildings");
+            ValleyBuddies.Systems.GrownChildren.GrownChildBuildingCatalogService.Instance.InvalidateBuildingsCache();
+            Helper.GameContent.InvalidateCache("Data/Mail");
+            Helper.GameContent.InvalidateCache("Data/Characters");
+            if (Context.IsWorldReady)
+                ValleyBuddies.Systems.GrownChildren.GrownChildRegistryService.Instance.InvalidateAllGrownChildAssets();
+            Monitor.Log($"[I18n] Language changed {previousActiveLanguage} -> {currentActiveLanguage}; localized game data invalidated.", LogLevel.Trace);
+        }
+        catch (Exception ex)
+        {
+            Monitor.Log($"[I18n] Failed to invalidate localized game data after language change: {ex.Message}", LogLevel.Warn);
+        }
+    }
+
+    private void ApplyQuickProfilePresetIfSelected()
+    {
+        string preset = (_config.QuickProfilePreset ?? "Custom").Trim();
+        if (preset.Equals("Custom", StringComparison.OrdinalIgnoreCase))
+            return;
+
+        if (preset.Equals("FullLivingWorld", StringComparison.OrdinalIgnoreCase))
+        {
+            _config.EnableAmbientTownConversations = true;
+            _config.EnableGroupTownConversations = true;
+            _config.EnableCharacterAmbientChatter = true;
+            _config.EnablePassByGreetings = true;
+            _config.EnableLivingTownVignettes = true;
+            _config.EnableValleyGossip = true;
+            _config.ValleyGossipFrequency = "Balanced";
+            _config.EnableSocialCircleReactions = true;
+            _config.EnableAmbientCutscenes = true;
+            _config.EnableSeasonalActivities = true;
+            _config.EnableTownMusicalPerformances = true;
+            _config.EnableLivingWorldReactions = true;
+            _config.EnableMissingMuseumGifts = true;
+            _config.EnableSpontaneousVisits = true;
+            _config.EnableNpcOutingInvitations = true;
+            _config.EnableCinematicOutings = true;
+            _config.EnableLivingMicroEvents = true;
+            _config.EnableToolVisualOverlays = true;
+            _config.EnableOfflineGroupBanter = true;
+            _config.EnableEasterEggs = true;
+            _config.ShowCompanionRadarArrow = true;
+            _config.EnableCompanionUmbrellas = true;
+            _config.EnableOtherNpcGiftReactions = true;
+            _config.EnableSpousePlayfulMoments = true;
+            _config.EnableSpouseCutscenes = true;
+            _config.SpouseCinematicCooldownDays = 7;
+            _config.EnableJealousySystem = true;
+            _config.JealousyCooldownDays = 7;
+            _config.JealousyIntensity = "Balanced";
+            _config.PolyamoryNoCoSpouseJealousy = true;
+            _config.EnableJealousyThirdPartyReactions = true;
+            _config.EnableSharedHouseholdLife = true;
+            _config.EnableSharedHouseholdChoreSplit = true;
+            _config.SharedHouseholdDynamic = "Harmony";
+            _config.EnableCompanionBackpack = true;
+            _config.EnableSpontaneousLetters = true;
+            _config.EnableMorningValleySummary = true;
+            _config.QuietPhotoMode = false;
+        }
+        else if (preset.Equals("CompanionOnly", StringComparison.OrdinalIgnoreCase))
+        {
+            _config.EnableAmbientTownConversations = false;
+            _config.EnableGroupTownConversations = false;
+            _config.EnableCharacterAmbientChatter = false;
+            _config.EnablePassByGreetings = false;
+            _config.EnableLivingTownVignettes = false;
+            _config.EnableValleyGossip = true;
+            _config.ValleyGossipFrequency = "Low";
+            _config.EnableSocialCircleReactions = true;
+            _config.EnableAmbientCutscenes = false;
+            _config.EnableSeasonalActivities = false;
+            _config.EnableTownMusicalPerformances = false;
+            _config.EnableLivingWorldReactions = false;
+            _config.EnableMissingMuseumGifts = false;
+            _config.EnableSpontaneousVisits = false;
+            _config.EnableNpcOutingInvitations = false;
+            _config.EnableCinematicOutings = false;
+            _config.EnableLivingMicroEvents = false;
+            _config.EnableCompanionUmbrellas = true;
+            _config.EnableOtherNpcGiftReactions = true;
+            _config.EnableSpousePlayfulMoments = true;
+            _config.EnableSpouseCutscenes = true;
+            _config.SpouseCinematicCooldownDays = 7;
+            _config.EnableJealousySystem = true;
+            _config.JealousyCooldownDays = 7;
+            _config.JealousyIntensity = "Playful";
+            _config.PolyamoryNoCoSpouseJealousy = true;
+            _config.EnableJealousyThirdPartyReactions = true;
+            _config.EnableSharedHouseholdLife = true;
+            _config.EnableSharedHouseholdChoreSplit = true;
+            _config.SharedHouseholdDynamic = "Harmony";
+            _config.EnableCompanionBackpack = true;
+            _config.EnableSpontaneousLetters = false;
+            _config.EnableMorningValleySummary = true;
+        }
+        else if (preset.Equals("MinimalFps", StringComparison.OrdinalIgnoreCase))
+        {
+            _config.EnableAmbientTownConversations = false;
+            _config.EnableGroupTownConversations = false;
+            _config.EnableCharacterAmbientChatter = false;
+            _config.EnablePassByGreetings = false;
+            _config.EnableLivingTownVignettes = false;
+            _config.EnableValleyGossip = false;
+            _config.ValleyGossipFrequency = "Low";
+            _config.EnableSocialCircleReactions = false;
+            _config.EnableAmbientCutscenes = false;
+            _config.EnableSeasonalActivities = false;
+            _config.EnableTownMusicalPerformances = false;
+            _config.EnableLivingWorldReactions = false;
+            _config.EnableMissingMuseumGifts = false;
+            _config.EnableSpontaneousVisits = false;
+            _config.EnableNpcOutingInvitations = false;
+            _config.EnableCinematicOutings = false;
+            _config.EnableLivingMicroEvents = false;
+            _config.EnableToolVisualOverlays = false;
+            _config.EnableOfflineGroupBanter = false;
+            _config.EnableEasterEggs = false;
+            _config.ShowCompanionRadarArrow = false;
+            _config.EnableCompanionUmbrellas = false;
+            _config.EnableOtherNpcGiftReactions = false;
+            _config.EnableSpousePlayfulMoments = false;
+            _config.EnableSpouseCutscenes = false;
+            _config.SpouseCinematicCooldownDays = 7;
+            _config.EnableJealousySystem = false;
+            _config.JealousyCooldownDays = 7;
+            _config.JealousyIntensity = "Balanced";
+            _config.PolyamoryNoCoSpouseJealousy = true;
+            _config.EnableJealousyThirdPartyReactions = false;
+            _config.EnableSharedHouseholdLife = false;
+            _config.EnableSharedHouseholdChoreSplit = false;
+            _config.SharedHouseholdDynamic = "Harmony";
+            _config.EnableCompanionBackpack = false;
+            _config.EnableSpontaneousLetters = false;
+            _config.EnableMorningValleySummary = false;
+        }
+
+        _config.QuickProfilePreset = "Custom";
+    }
+
     private void RegisterGmcm()
     {
         try
@@ -1279,10 +2483,20 @@ public sealed class ModEntry : Mod
             if (gmcm == null) return;
 
             gmcm.Register(ModManifest,
-                reset: () => _config.ResetToDefaults(),
+                reset: () =>
+                {
+                    string langBeforeReset = Utilities.I18n.GetActiveLanguageCode();
+                    _config.ResetToDefaults();
+                    ApplyLanguageOverrideLive(_config.LanguageOverride, langBeforeReset);
+                    ValleyBuddies.Bridge.TextAboveHeadPatches.ClearLayoutCache();
+                },
                 save:  () =>
                 {
+                    string langBeforeSave = Utilities.I18n.GetActiveLanguageCode();
+                    ApplyQuickProfilePresetIfSelected();
                     Helper.WriteConfig(_config);
+                    ApplyLanguageOverrideLive(_config.LanguageOverride, langBeforeSave);
+                    ValleyBuddies.Bridge.TextAboveHeadPatches.ClearLayoutCache();
                     NpcActionExecutor.Instance.ApplyLiveConfigChanges(_config);
                     if (_active) ApplyConversationBridgeMode();
                 });
@@ -1298,8 +2512,42 @@ public sealed class ModEntry : Mod
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.EnableMod,
                 setValue: v => _config.EnableMod = v,
-                name: () => Helper.Translation.Get("config.EnableMod.label"),
-                tooltip: () => Helper.Translation.Get("config.EnableMod.desc"));
+                name: () => Utilities.I18n.Get("config.EnableMod.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableMod.desc"));
+            gmcm.AddTextOption(ModManifest,
+                getValue: () => Utilities.I18n.NormalizeLanguageCode(_config.LanguageOverride, allowAuto: true),
+                setValue: v =>
+                {
+                    string langBeforeChange = Utilities.I18n.GetActiveLanguageCode();
+                    string normalized = Utilities.I18n.NormalizeLanguageCode(v, allowAuto: true);
+                    _config.LanguageOverride = normalized;
+                    ApplyLanguageOverrideLive(normalized, langBeforeChange);
+                },
+                name: () => Utilities.I18n.Get("config.language_override.name"),
+                tooltip: () => Utilities.I18n.Get("config.language_override.desc"),
+                allowedValues: new[] { "auto", "en", "es", "zh", "pt", "ru", "de", "fr", "it", "ja", "ko" },
+                formatAllowedValue: v => v switch
+                {
+                    "auto" => Utilities.I18n.Get("config.language_override.auto"),
+                    "en" => "English",
+                    "es" => "Español",
+                    "zh" => "Chinese (ZH)",
+                    "pt" => "Português",
+                    "ru" => "Russian (RU)",
+                    "de" => "Deutsch",
+                    "fr" => "Français",
+                    "it" => "Italiano",
+                    "ja" => "Japanese (JA)",
+                    "ko" => "Korean (KO)",
+                    _ => v
+                });
+            gmcm.AddTextOption(ModManifest,
+                getValue: () => _config.QuickProfilePreset,
+                setValue: v => _config.QuickProfilePreset = v,
+                name: () => Utilities.I18n.Get("config.QuickProfilePreset.label"),
+                tooltip: () => Utilities.I18n.Get("config.QuickProfilePreset.desc"),
+                allowedValues: new[] { "Custom", "FullLivingWorld", "CompanionOnly", "MinimalFps" },
+                formatAllowedValue: v => Utilities.I18n.Get($"config.QuickProfilePreset.{v}"));
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.ForceOfflineMode,
                 setValue: v => _config.ForceOfflineMode = v,
@@ -1318,74 +2566,8 @@ public sealed class ModEntry : Mod
             gmcm.AddKeybindList(ModManifest,
                 getValue: () => string.IsNullOrWhiteSpace(_config.DismissKey) ? new KeybindList() : SafeParseKeybind(_config.DismissKey, "End"),
                 setValue: v => _config.DismissKey = v.IsBound ? v.Keybinds[0].Buttons[0].ToString() : string.Empty,
-                name: () => Helper.Translation.Get("config.DismissKey.label"),
-                tooltip: () => Helper.Translation.Get("config.DismissKey.desc"));
-
-            gmcm.AddSectionTitle(
-                ModManifest,
-                () => Utilities.I18n.Get("config.main.section.quick_modules.title"),
-                () => Utilities.I18n.Get("config.main.section.quick_modules.tooltip")
-            );
-            gmcm.AddBoolOption(ModManifest,
-                getValue: () => _config.EnableSpouseLivingHome,
-                setValue: v => _config.EnableSpouseLivingHome = v,
-                name: () => Helper.Translation.Get("config.spouse_living_home.label"),
-                tooltip: () => Helper.Translation.Get("config.spouse_living_home.desc"));
-            gmcm.AddBoolOption(ModManifest,
-                getValue: () => _config.EnableLivingMicroEvents,
-                setValue: v => _config.EnableLivingMicroEvents = v,
-                name: () => Helper.Translation.Get("config.EnableLivingMicroEvents.label"),
-                tooltip: () => Helper.Translation.Get("config.EnableLivingMicroEvents.desc"));
-            gmcm.AddBoolOption(ModManifest,
-                getValue: () => _config.EnableCinematicOutings,
-                setValue: v => _config.EnableCinematicOutings = v,
-                name: () => Helper.Translation.Get("config.EnableCinematicOutings.label"),
-                tooltip: () => Helper.Translation.Get("config.EnableCinematicOutings.desc"));
-            gmcm.AddBoolOption(ModManifest,
-                getValue: () => _config.EnableNpcOutingInvitations,
-                setValue: v => _config.EnableNpcOutingInvitations = v,
-                name: () => Helper.Translation.Get("config.EnableNpcOutingInvitations.label"),
-                tooltip: () => Helper.Translation.Get("config.EnableNpcOutingInvitations.desc"));
-            gmcm.AddBoolOption(ModManifest,
-                getValue: () => _config.EnableTownHangouts,
-                setValue: v => _config.EnableTownHangouts = v,
-                name: () => Helper.Translation.Get("config.EnableTownHangouts.label"),
-                tooltip: () => Helper.Translation.Get("config.EnableTownHangouts.desc"));
-            gmcm.AddBoolOption(ModManifest,
-                getValue: () => _config.EnableAmbientTownConversations,
-                setValue: v => _config.EnableAmbientTownConversations = v,
-                name: () => Helper.Translation.Get("config.EnableAmbientTownConversations.label"),
-                tooltip: () => Helper.Translation.Get("config.EnableAmbientTownConversations.desc"));
-            gmcm.AddBoolOption(ModManifest,
-                getValue: () => _config.EnableCharacterAmbientChatter,
-                setValue: v => _config.EnableCharacterAmbientChatter = v,
-                name: () => Helper.Translation.Get("config.EnableCharacterAmbientChatter.label"),
-                tooltip: () => Helper.Translation.Get("config.EnableCharacterAmbientChatter.desc"));
-            gmcm.AddBoolOption(ModManifest,
-                getValue: () => _config.EnablePassByGreetings,
-                setValue: v => _config.EnablePassByGreetings = v,
-                name: () => Helper.Translation.Get("config.EnablePassByGreetings.label"),
-                tooltip: () => Helper.Translation.Get("config.EnablePassByGreetings.desc"));
-            gmcm.AddBoolOption(ModManifest,
-                getValue: () => _config.EnableLivingTownVignettes,
-                setValue: v => _config.EnableLivingTownVignettes = v,
-                name: () => Helper.Translation.Get("config.EnableLivingTownVignettes.label"),
-                tooltip: () => Helper.Translation.Get("config.EnableLivingTownVignettes.desc"));
-            gmcm.AddBoolOption(ModManifest,
-                getValue: () => _config.EnableAmbientCutscenes,
-                setValue: v => _config.EnableAmbientCutscenes = v,
-                name: () => Helper.Translation.Get("config.EnableAmbientCutscenes.label"),
-                tooltip: () => Helper.Translation.Get("config.EnableAmbientCutscenes.desc"));
-            gmcm.AddBoolOption(ModManifest,
-                getValue: () => _config.AllowFarmWork,
-                setValue: v => _config.AllowFarmWork = v,
-                name: () => Helper.Translation.Get("config.AllowFarmWork.label"),
-                tooltip: () => Helper.Translation.Get("config.AllowFarmWork.desc"));
-            gmcm.AddBoolOption(ModManifest,
-                getValue: () => _config.EnableCompanionCombat,
-                setValue: v => _config.EnableCompanionCombat = v,
-                name: () => Helper.Translation.Get("config.EnableCompanionCombat.label"),
-                tooltip: () => Helper.Translation.Get("config.EnableCompanionCombat.desc"));
+                name: () => Utilities.I18n.Get("config.DismissKey.label"),
+                tooltip: () => Utilities.I18n.Get("config.DismissKey.desc"));
 
             gmcm.AddSectionTitle(
                 ModManifest,
@@ -1417,8 +2599,8 @@ public sealed class ModEntry : Mod
             gmcm.AddNumberOption(ModManifest,
                 getValue: () => _config.BubbleTextScale,
                 setValue: v => _config.BubbleTextScale = v,
-                name: () => Helper.Translation.Get("config.BubbleTextScale.label"),
-                tooltip: () => Helper.Translation.Get("config.BubbleTextScale.desc"),
+                name: () => Utilities.I18n.Get("config.BubbleTextScale.label"),
+                tooltip: () => Utilities.I18n.Get("config.BubbleTextScale.desc"),
                 min: 0.70f,
                 max: 1.00f,
                 interval: 0.05f,
@@ -1426,48 +2608,85 @@ public sealed class ModEntry : Mod
             gmcm.AddNumberOption(ModManifest,
                 getValue: () => _config.BubbleMaxWidthPx,
                 setValue: v => _config.BubbleMaxWidthPx = v,
-                name: () => Helper.Translation.Get("config.BubbleMaxWidthPx.label"),
-                tooltip: () => Helper.Translation.Get("config.BubbleMaxWidthPx.desc"),
+                name: () => Utilities.I18n.Get("config.BubbleMaxWidthPx.label"),
+                tooltip: () => Utilities.I18n.Get("config.BubbleMaxWidthPx.desc"),
                 min: 140,
                 max: 360,
                 interval: 10);
             gmcm.AddNumberOption(ModManifest,
                 getValue: () => _config.BubbleDurationMultiplier,
                 setValue: v => _config.BubbleDurationMultiplier = v,
-                name: () => Helper.Translation.Get("config.BubbleDurationMultiplier.label"),
-                tooltip: () => Helper.Translation.Get("config.BubbleDurationMultiplier.desc"),
+                name: () => Utilities.I18n.Get("config.BubbleDurationMultiplier.label"),
+                tooltip: () => Utilities.I18n.Get("config.BubbleDurationMultiplier.desc"),
                 min: 0.8f,
                 max: 2.0f,
                 interval: 0.1f);
+            gmcm.AddNumberOption(ModManifest,
+                getValue: () => _config.BubbleOpacityPercent,
+                setValue: v => _config.BubbleOpacityPercent = v,
+                name: () => Utilities.I18n.Get("config.BubbleOpacityPercent.label"),
+                tooltip: () => Utilities.I18n.Get("config.BubbleOpacityPercent.desc"),
+                min: 30,
+                max: 100,
+                interval: 5,
+                formatValue: v => $"{v}%");
+            gmcm.AddTextOption(ModManifest,
+                getValue: () => _config.BubbleDisplayMode,
+                setValue: v => _config.BubbleDisplayMode = v,
+                name: () => Utilities.I18n.Get("config.BubbleDisplayMode.label"),
+                tooltip: () => Utilities.I18n.Get("config.BubbleDisplayMode.desc"),
+                allowedValues: new[] { "OverheadAndChat", "OverheadOnly", "ChatOnly" },
+                formatAllowedValue: v => Utilities.I18n.Get($"config.BubbleDisplayMode.{v.ToLowerInvariant()}"));
+            gmcm.AddTextOption(ModManifest,
+                getValue: () => _config.BubbleStyle,
+                setValue: v => _config.BubbleStyle = v,
+                name: () => Utilities.I18n.Get("config.BubbleStyle.label"),
+                tooltip: () => Utilities.I18n.Get("config.BubbleStyle.desc"),
+                allowedValues: new[] { "Parchment", "VanillaCloud" },
+                formatAllowedValue: v => Utilities.I18n.Get($"config.BubbleStyle.{v.ToLowerInvariant()}"));
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.ShowHudMessages,
                 setValue: v => _config.ShowHudMessages = v,
-                name: () => Helper.Translation.Get("config.ShowHudMessages.label"),
-                tooltip: () => Helper.Translation.Get("config.ShowHudMessages.desc"));
+                name: () => Utilities.I18n.Get("config.ShowHudMessages.label"),
+                tooltip: () => Utilities.I18n.Get("config.ShowHudMessages.desc"));
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.EnableToolVisualOverlays,
                 setValue: v => _config.EnableToolVisualOverlays = v,
-                name: () => Helper.Translation.Get("config.tool_overlays.label"),
-                tooltip: () => Helper.Translation.Get("config.tool_overlays.desc"));
+                name: () => Utilities.I18n.Get("config.tool_overlays.label"),
+                tooltip: () => Utilities.I18n.Get("config.tool_overlays.desc"));
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.EnableCompanionUmbrellas,
+                setValue: v => _config.EnableCompanionUmbrellas = v,
+                name: () => Utilities.I18n.Get("config.EnableCompanionUmbrellas.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableCompanionUmbrellas.desc"));
 
-            gmcm.AddSectionTitle(ModManifest, () => Helper.Translation.Get("config.section.living_immersion"));
+            gmcm.AddSectionTitle(ModManifest, () => Utilities.I18n.Get("config.section.living_immersion"));
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.EnableLivingMicroEvents,
                 setValue: v => _config.EnableLivingMicroEvents = v,
-                name: () => Helper.Translation.Get("config.EnableLivingMicroEvents.label"),
-                tooltip: () => Helper.Translation.Get("config.EnableLivingMicroEvents.desc"));
+                name: () => Utilities.I18n.Get("config.EnableLivingMicroEvents.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableLivingMicroEvents.desc"));
             gmcm.AddTextOption(ModManifest,
                 getValue: () => _config.LivingPacingPreset,
                 setValue: v => _config.LivingPacingPreset = v,
-                name: () => Helper.Translation.Get("config.LivingPacingPreset.label"),
-                tooltip: () => Helper.Translation.Get("config.LivingPacingPreset.desc"),
+                name: () => Utilities.I18n.Get("config.LivingPacingPreset.label"),
+                tooltip: () => Utilities.I18n.Get("config.LivingPacingPreset.desc"),
                 allowedValues: new[] { "Relaxed", "Balanced", "Lively" },
-                formatAllowedValue: v => Helper.Translation.Get($"config.LivingPacingPreset.{v.ToLowerInvariant()}"));
+                formatAllowedValue: v => Utilities.I18n.Get($"config.LivingPacingPreset.{v.ToLowerInvariant()}"));
+            gmcm.AddNumberOption(ModManifest,
+                getValue: () => _config.AmbientBubbleMinGapSeconds,
+                setValue: v => _config.AmbientBubbleMinGapSeconds = v,
+                name: () => Utilities.I18n.Get("config.AmbientBubbleMinGapSeconds.label"),
+                tooltip: () => Utilities.I18n.Get("config.AmbientBubbleMinGapSeconds.desc"),
+                min: 5,
+                max: 45,
+                interval: 1,
+                formatValue: v => $"{v}s");
             gmcm.AddNumberOption(ModManifest,
                 getValue: () => _config.MicroEventFrequencyPercent,
                 setValue: v => _config.MicroEventFrequencyPercent = v,
-                name: () => Helper.Translation.Get("config.MicroEventFrequencyPercent.label"),
-                tooltip: () => Helper.Translation.Get("config.MicroEventFrequencyPercent.desc"),
+                name: () => Utilities.I18n.Get("config.MicroEventFrequencyPercent.label"),
+                tooltip: () => Utilities.I18n.Get("config.MicroEventFrequencyPercent.desc"),
                 min: 25,
                 max: 200,
                 interval: 25,
@@ -1475,67 +2694,260 @@ public sealed class ModEntry : Mod
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.EnableEasterEggs,
                 setValue: v => _config.EnableEasterEggs = v,
-                name: () => Helper.Translation.Get("config.EnableEasterEggs.label"),
-                tooltip: () => Helper.Translation.Get("config.EnableEasterEggs.desc"));
+                name: () => Utilities.I18n.Get("config.EnableEasterEggs.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableEasterEggs.desc"));
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.EnableCompanionTenderMoments,
                 setValue: v => _config.EnableCompanionTenderMoments = v,
-                name: () => Helper.Translation.Get("config.companion_tender.label"),
-                tooltip: () => Helper.Translation.Get("config.companion_tender.desc"));
+                name: () => Utilities.I18n.Get("config.companion_tender.label"),
+                tooltip: () => Utilities.I18n.Get("config.companion_tender.desc"));
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.EnableRareFindReactions,
                 setValue: v => _config.EnableRareFindReactions = v,
-                name: () => Helper.Translation.Get("config.EnableRareFindReactions.label"),
-                tooltip: () => Helper.Translation.Get("config.EnableRareFindReactions.desc"));
+                name: () => Utilities.I18n.Get("config.EnableRareFindReactions.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableRareFindReactions.desc"));
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.EnableOtherNpcGiftReactions,
+                setValue: v => _config.EnableOtherNpcGiftReactions = v,
+                name: () => Utilities.I18n.Get("config.EnableOtherNpcGiftReactions.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableOtherNpcGiftReactions.desc"));
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.EnableSeasonalActivities,
+                setValue: v => _config.EnableSeasonalActivities = v,
+                name: () => Utilities.I18n.Get("config.EnableSeasonalActivities.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableSeasonalActivities.desc"));
 
             // ════════════════════════════════════════════════════════════════
             // SUBPÁGINA 2: HOGAR, CÓNYUGES Y PIJAMADAS
             // ════════════════════════════════════════════════════════════════
             gmcm.AddPage(ModManifest, "page_spouse", () => Utilities.I18n.Get("config.page.spouse.title"));
 
-            gmcm.AddSectionTitle(ModManifest, () => Helper.Translation.Get("config.section.home_heart"));
+            gmcm.AddSectionTitle(ModManifest, () => Utilities.I18n.Get("config.section.home_heart"));
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.EnableSpouseLivingHome,
                 setValue: v => _config.EnableSpouseLivingHome = v,
-                name: () => Helper.Translation.Get("config.spouse_living_home.label"),
-                tooltip: () => Helper.Translation.Get("config.spouse_living_home.desc"));
+                name: () => Utilities.I18n.Get("config.spouse_living_home.label"),
+                tooltip: () => Utilities.I18n.Get("config.spouse_living_home.desc"));
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.EnableSpouseMorningKiss,
                 setValue: v => _config.EnableSpouseMorningKiss = v,
-                name: () => Helper.Translation.Get("config.spouse_morning_kiss.label"),
-                tooltip: () => Helper.Translation.Get("config.spouse_morning_kiss.desc"));
+                name: () => Utilities.I18n.Get("config.spouse_morning_kiss.label"),
+                tooltip: () => Utilities.I18n.Get("config.spouse_morning_kiss.desc"));
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.EnableSpouseMorningBreakfast,
                 setValue: v => _config.EnableSpouseMorningBreakfast = v,
-                name: () => Helper.Translation.Get("config.spouse_breakfast.label"),
-                tooltip: () => Helper.Translation.Get("config.spouse_breakfast.desc"));
+                name: () => Utilities.I18n.Get("config.spouse_breakfast.label"),
+                tooltip: () => Utilities.I18n.Get("config.spouse_breakfast.desc"));
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.EnableSpouseFarmChores,
                 setValue: v => _config.EnableSpouseFarmChores = v,
-                name: () => Helper.Translation.Get("config.spouse_chores.label"),
-                tooltip: () => Helper.Translation.Get("config.spouse_chores.desc"));
+                name: () => Utilities.I18n.Get("config.spouse_chores.label"),
+                tooltip: () => Utilities.I18n.Get("config.spouse_chores.desc"));
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.EnableSpouseAutoHarvest,
                 setValue: v => _config.EnableSpouseAutoHarvest = v,
-                name: () => Helper.Translation.Get("config.spouse_harvest.label"),
-                tooltip: () => Helper.Translation.Get("config.spouse_harvest.desc"));
+                name: () => Utilities.I18n.Get("config.spouse_harvest.label"),
+                tooltip: () => Utilities.I18n.Get("config.spouse_harvest.desc"));
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.EnableSpouseSurpriseDates,
                 setValue: v => _config.EnableSpouseSurpriseDates = v,
-                name: () => Helper.Translation.Get("config.EnableSpouseSurpriseDates.label"),
-                tooltip: () => Helper.Translation.Get("config.EnableSpouseSurpriseDates.desc"));
+                name: () => Utilities.I18n.Get("config.EnableSpouseSurpriseDates.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableSpouseSurpriseDates.desc"));
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.EnableSpouseEmotionalMoments,
+                setValue: v => _config.EnableSpouseEmotionalMoments = v,
+                name: () => Utilities.I18n.Get("config.EnableSpouseEmotionalMoments.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableSpouseEmotionalMoments.desc"));
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.EnableSpousePlayfulMoments,
+                setValue: v => _config.EnableSpousePlayfulMoments = v,
+                name: () => Utilities.I18n.Get("config.EnableSpousePlayfulMoments.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableSpousePlayfulMoments.desc"));
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.EnableSpouseCutscenes,
+                setValue: v => _config.EnableSpouseCutscenes = v,
+                name: () => Utilities.I18n.Get("config.EnableSpouseCutscenes.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableSpouseCutscenes.desc"));
+            gmcm.AddNumberOption(ModManifest,
+                getValue: () => _config.SpouseCinematicCooldownDays,
+                setValue: v => _config.SpouseCinematicCooldownDays = v,
+                name: () => Utilities.I18n.Get("config.SpouseCinematicCooldownDays.label"),
+                tooltip: () => Utilities.I18n.Get("config.SpouseCinematicCooldownDays.desc"),
+                min: 3, max: 14, interval: 1);
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.EnableJealousySystem,
+                setValue: v => _config.EnableJealousySystem = v,
+                name: () => Utilities.I18n.Get("config.EnableJealousySystem.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableJealousySystem.desc"));
+            gmcm.AddNumberOption(ModManifest,
+                getValue: () => _config.JealousyCooldownDays,
+                setValue: v => _config.JealousyCooldownDays = v,
+                name: () => Utilities.I18n.Get("config.JealousyCooldownDays.label"),
+                tooltip: () => Utilities.I18n.Get("config.JealousyCooldownDays.desc"),
+                min: 3, max: 14, interval: 1);
+            gmcm.AddTextOption(ModManifest,
+                getValue: () => _config.JealousyIntensity,
+                setValue: v => _config.JealousyIntensity = v,
+                name: () => Utilities.I18n.Get("config.JealousyIntensity.label"),
+                tooltip: () => Utilities.I18n.Get("config.JealousyIntensity.desc"),
+                allowedValues: new[] { "Playful", "Balanced", "Dramatic" },
+                formatAllowedValue: v => Utilities.I18n.Get($"config.JealousyIntensity.{v.ToLowerInvariant()}"));
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.PolyamoryNoCoSpouseJealousy,
+                setValue: v => _config.PolyamoryNoCoSpouseJealousy = v,
+                name: () => Utilities.I18n.Get("config.PolyamoryNoCoSpouseJealousy.label"),
+                tooltip: () => Utilities.I18n.Get("config.PolyamoryNoCoSpouseJealousy.desc"));
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.EnableJealousyThirdPartyReactions,
+                setValue: v => _config.EnableJealousyThirdPartyReactions = v,
+                name: () => Utilities.I18n.Get("gmcm.jealousy_third_party.name"),
+                tooltip: () => Utilities.I18n.Get("gmcm.jealousy_third_party.tooltip"));
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.EnableSharedHouseholdLife,
+                setValue: v => _config.EnableSharedHouseholdLife = v,
+                name: () => Utilities.I18n.Get("gmcm.shared_household.name"),
+                tooltip: () => Utilities.I18n.Get("gmcm.shared_household.tooltip"));
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.EnableSharedHouseholdChoreSplit,
+                setValue: v => _config.EnableSharedHouseholdChoreSplit = v,
+                name: () => Utilities.I18n.Get("gmcm.shared_household_chores.name"),
+                tooltip: () => Utilities.I18n.Get("gmcm.shared_household_chores.tooltip"));
+            gmcm.AddTextOption(ModManifest,
+                getValue: () => _config.SharedHouseholdDynamic,
+                setValue: v => _config.SharedHouseholdDynamic = v,
+                name: () => Utilities.I18n.Get("gmcm.shared_household_dynamic.name"),
+                tooltip: () => Utilities.I18n.Get("gmcm.shared_household_dynamic.tooltip"),
+                allowedValues: new[] { "Harmony", "PlayfulRivalry" },
+                formatAllowedValue: v => Utilities.I18n.Get($"gmcm.shared_household_dynamic.{v.ToLowerInvariant()}"));
+
+            gmcm.AddSectionTitle(ModManifest, () => Utilities.I18n.Get("config.section.grown_children"));
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.EnableGrownChildren,
+                setValue: v => _config.EnableGrownChildren = v,
+                name: () => Utilities.I18n.Get("config.EnableGrownChildren.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableGrownChildren.desc"));
+            gmcm.AddNumberOption(ModManifest,
+                getValue: () => _config.DaysAsToddlerBeforeGrowth,
+                setValue: v => _config.DaysAsToddlerBeforeGrowth = v,
+                name: () => Utilities.I18n.Get("config.DaysAsToddlerBeforeGrowth.label"),
+                tooltip: () => Utilities.I18n.Get("config.DaysAsToddlerBeforeGrowth.desc"),
+                min: 1, max: 112, interval: 1);
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.AllowGrownChildCaveCombat,
+                setValue: v => _config.AllowGrownChildCaveCombat = v,
+                name: () => Utilities.I18n.Get("config.AllowGrownChildCaveCombat.label"),
+                tooltip: () => Utilities.I18n.Get("config.AllowGrownChildCaveCombat.desc"));
+            gmcm.AddNumberOption(ModManifest,
+                getValue: () => _config.DaysBeforeIndependenceRequest,
+                setValue: v => _config.DaysBeforeIndependenceRequest = v,
+                name: () => Utilities.I18n.Get("config.DaysBeforeIndependenceRequest.label"),
+                tooltip: () => Utilities.I18n.Get("config.DaysBeforeIndependenceRequest.desc"),
+                min: 7, max: 224, interval: 7);
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.EnableIndependentChildMiniFarm,
+                setValue: v => _config.EnableIndependentChildMiniFarm = v,
+                name: () => Utilities.I18n.Get("config.EnableIndependentChildMiniFarm.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableIndependentChildMiniFarm.desc"));
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.EnableIndependentChildFarmHelp,
+                setValue: v => _config.EnableIndependentChildFarmHelp = v,
+                name: () => Utilities.I18n.Get("config.EnableIndependentChildFarmHelp.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableIndependentChildFarmHelp.desc"));
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.EnableChildAutonomousEconomy,
+                setValue: v => _config.EnableChildAutonomousEconomy = v,
+                name: () => Utilities.I18n.Get("config.EnableChildAutonomousEconomy.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableChildAutonomousEconomy.desc"));
+            gmcm.AddNumberOption(ModManifest,
+                getValue: () => _config.ChildBigCottageSavingsGoal,
+                setValue: v => _config.ChildBigCottageSavingsGoal = v,
+                name: () => Utilities.I18n.Get("config.ChildBigCottageSavingsGoal.label"),
+                tooltip: () => Utilities.I18n.Get("config.ChildBigCottageSavingsGoal.desc"),
+                min: 2000, max: 25000, interval: 1000,
+                formatValue: v => $"{v}g");
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.AllowGrownChildClearBlockingDebris,
+                setValue: v => _config.AllowGrownChildClearBlockingDebris = v,
+                name: () => Utilities.I18n.Get("config.AllowGrownChildClearBlockingDebris.label"),
+                tooltip: () => Utilities.I18n.Get("config.AllowGrownChildClearBlockingDebris.desc"));
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.EnableVillagerChildRecognition,
+                setValue: v => _config.EnableVillagerChildRecognition = v,
+                name: () => Utilities.I18n.Get("config.EnableVillagerChildRecognition.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableVillagerChildRecognition.desc"));
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.EnableGrownChildMarriage,
+                setValue: v => _config.EnableGrownChildMarriage = v,
+                name: () => Utilities.I18n.Get("config.EnableGrownChildMarriage.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableGrownChildMarriage.desc"));
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.EnableGrownChildSiblingLife,
+                setValue: v => _config.EnableGrownChildSiblingLife = v,
+                name: () => Utilities.I18n.Get("config.EnableGrownChildSiblingLife.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableGrownChildSiblingLife.desc"));
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.EnableChildFullHomeDecoration,
+                setValue: v => _config.EnableChildFullHomeDecoration = v,
+                name: () => Utilities.I18n.Get("config.EnableChildFullHomeDecoration.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableChildFullHomeDecoration.desc"));
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.NotifyParentOnChildSales,
+                setValue: v => _config.NotifyParentOnChildSales = v,
+                name: () => Utilities.I18n.Get("config.NotifyParentOnChildSales.label"),
+                tooltip: () => Utilities.I18n.Get("config.NotifyParentOnChildSales.desc"));
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.ShowFamilyHudButton,
+                setValue: v => _config.ShowFamilyHudButton = v,
+                name: () => Utilities.I18n.Get("config.ShowFamilyHudButton.label"),
+                tooltip: () => Utilities.I18n.Get("config.ShowFamilyHudButton.desc"));
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.EnableChildMorningDigest,
+                setValue: v => _config.EnableChildMorningDigest = v,
+                name: () => Utilities.I18n.Get("config.EnableChildMorningDigest.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableChildMorningDigest.desc"));
+            gmcm.AddKeybindList(ModManifest,
+                getValue: () => _config.ChildLedgerKey,
+                setValue: v => _config.ChildLedgerKey = v,
+                name: () => Utilities.I18n.Get("config.ChildLedgerKey.label"),
+                tooltip: () => Utilities.I18n.Get("config.ChildLedgerKey.desc"));
 
             gmcm.AddSectionTitle(ModManifest, () => Utilities.I18n.Get("config.section.sleepover"));
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.EnableCozyIndoorEvening,
                 setValue: v => _config.EnableCozyIndoorEvening = v,
-                name: () => Helper.Translation.Get("config.EnableCozyIndoorEvening.label"),
-                tooltip: () => Helper.Translation.Get("config.EnableCozyIndoorEvening.desc"));
+                name: () => Utilities.I18n.Get("config.EnableCozyIndoorEvening.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableCozyIndoorEvening.desc"));
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.EnableSleepoverCoffeeLetter,
                 setValue: v => _config.EnableSleepoverCoffeeLetter = v,
-                name: () => Helper.Translation.Get("config.EnableSleepoverCoffeeLetter.label"),
-                tooltip: () => Helper.Translation.Get("config.EnableSleepoverCoffeeLetter.desc"));
+                name: () => Utilities.I18n.Get("config.EnableSleepoverCoffeeLetter.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableSleepoverCoffeeLetter.desc"));
+
+            gmcm.AddSectionTitle(ModManifest, () => Utilities.I18n.Get("config.section.player_birthday"));
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.EnablePlayerBirthdayCelebrations,
+                setValue: v => _config.EnablePlayerBirthdayCelebrations = v,
+                name: () => Utilities.I18n.Get("config.EnablePlayerBirthdayCelebrations.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnablePlayerBirthdayCelebrations.desc"));
+            gmcm.AddTextOption(ModManifest,
+                getValue: () => _config.PlayerBirthdaySeason,
+                setValue: v => _config.PlayerBirthdaySeason = v,
+                name: () => Utilities.I18n.Get("config.PlayerBirthdaySeason.label"),
+                tooltip: () => Utilities.I18n.Get("config.PlayerBirthdaySeason.desc"),
+                allowedValues: new[] { "none", "spring", "summer", "fall", "winter" },
+                formatAllowedValue: v => Utilities.I18n.Get($"config.PlayerBirthdaySeason.{v.ToLowerInvariant()}"));
+            gmcm.AddNumberOption(ModManifest,
+                getValue: () => _config.PlayerBirthdayDay,
+                setValue: v => _config.PlayerBirthdayDay = v,
+                name: () => Utilities.I18n.Get("config.PlayerBirthdayDay.label"),
+                tooltip: () => Utilities.I18n.Get("config.PlayerBirthdayDay.desc"),
+                min: 0, max: 28, interval: 1);
+            gmcm.AddNumberOption(ModManifest,
+                getValue: () => _config.BirthdayGiftApproachChancePercent,
+                setValue: v => _config.BirthdayGiftApproachChancePercent = v,
+                name: () => Utilities.I18n.Get("config.BirthdayGiftApproachChancePercent.label"),
+                tooltip: () => Utilities.I18n.Get("config.BirthdayGiftApproachChancePercent.desc"),
+                min: 0, max: 100, interval: 5, formatValue: v => $"{v}%");
 
             // ════════════════════════════════════════════════════════════════
             // SUBPÁGINA 3: SALIDAS, INVITACIONES Y CINEMÁTICAS
@@ -1546,13 +2958,13 @@ public sealed class ModEntry : Mod
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.EnableNpcOutingInvitations,
                 setValue: v => _config.EnableNpcOutingInvitations = v,
-                name: () => Helper.Translation.Get("config.EnableNpcOutingInvitations.label"),
-                tooltip: () => Helper.Translation.Get("config.EnableNpcOutingInvitations.desc"));
+                name: () => Utilities.I18n.Get("config.EnableNpcOutingInvitations.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableNpcOutingInvitations.desc"));
             gmcm.AddNumberOption(ModManifest,
                 getValue: () => _config.NpcOutingInviteChancePercent,
                 setValue: v => _config.NpcOutingInviteChancePercent = v,
-                name: () => Helper.Translation.Get("config.NpcOutingInviteChancePercent.label"),
-                tooltip: () => Helper.Translation.Get("config.NpcOutingInviteChancePercent.desc"),
+                name: () => Utilities.I18n.Get("config.NpcOutingInviteChancePercent.label"),
+                tooltip: () => Utilities.I18n.Get("config.NpcOutingInviteChancePercent.desc"),
                 min: 0,
                 max: 100,
                 interval: 5,
@@ -1560,58 +2972,74 @@ public sealed class ModEntry : Mod
             gmcm.AddNumberOption(ModManifest,
                 getValue: () => _config.NpcOutingCooldownDays,
                 setValue: v => _config.NpcOutingCooldownDays = v,
-                name: () => Helper.Translation.Get("config.NpcOutingCooldownDays.label"),
-                tooltip: () => Helper.Translation.Get("config.NpcOutingCooldownDays.desc"),
+                name: () => Utilities.I18n.Get("config.NpcOutingCooldownDays.label"),
+                tooltip: () => Utilities.I18n.Get("config.NpcOutingCooldownDays.desc"),
                 min: 1,
                 max: 14,
                 interval: 1);
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.EnableCinematicOutings,
                 setValue: v => _config.EnableCinematicOutings = v,
-                name: () => Helper.Translation.Get("config.EnableCinematicOutings.label"),
-                tooltip: () => Helper.Translation.Get("config.EnableCinematicOutings.desc"));
+                name: () => Utilities.I18n.Get("config.EnableCinematicOutings.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableCinematicOutings.desc"));
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.EnableFavoriteSpotPrompts,
                 setValue: v => _config.EnableFavoriteSpotPrompts = v,
-                name: () => Helper.Translation.Get("config.EnableFavoriteSpotPrompts.label"),
-                tooltip: () => Helper.Translation.Get("config.EnableFavoriteSpotPrompts.desc"));
+                name: () => Utilities.I18n.Get("config.EnableFavoriteSpotPrompts.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableFavoriteSpotPrompts.desc"));
+            gmcm.AddNumberOption(ModManifest,
+                getValue: () => _config.FavoriteSpotPromptChancePercent,
+                setValue: v => _config.FavoriteSpotPromptChancePercent = v,
+                name: () => Utilities.I18n.Get("config.FavoriteSpotPromptChancePercent.label"),
+                tooltip: () => Utilities.I18n.Get("config.FavoriteSpotPromptChancePercent.desc"),
+                min: 0, max: 100, interval: 5, formatValue: v => $"{v}%");
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.EnableSpontaneousLetters,
+                setValue: v => _config.EnableSpontaneousLetters = v,
+                name: () => Utilities.I18n.Get("config.EnableSpontaneousLetters.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableSpontaneousLetters.desc"));
 
-            gmcm.AddSectionTitle(ModManifest, () => Helper.Translation.Get("config.section.hangouts"));
+            gmcm.AddSectionTitle(ModManifest, () => Utilities.I18n.Get("config.section.hangouts"));
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.EnableTownHangouts,
                 setValue: v => _config.EnableTownHangouts = v,
-                name: () => Helper.Translation.Get("config.EnableTownHangouts.label"),
-                tooltip: () => Helper.Translation.Get("config.EnableTownHangouts.desc"));
+                name: () => Utilities.I18n.Get("config.EnableTownHangouts.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableTownHangouts.desc"));
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.EnableCompanionFishing,
                 setValue: v => _config.EnableCompanionFishing = v,
-                name: () => Helper.Translation.Get("config.EnableCompanionFishing.label"),
-                tooltip: () => Helper.Translation.Get("config.EnableCompanionFishing.desc"));
+                name: () => Utilities.I18n.Get("config.EnableCompanionFishing.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableCompanionFishing.desc"));
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.EnableDailyBondingBonus,
                 setValue: v => _config.EnableDailyBondingBonus = v,
-                name: () => Helper.Translation.Get("config.EnableDailyBondingBonus.label"),
-                tooltip: () => Helper.Translation.Get("config.EnableDailyBondingBonus.desc"));
+                name: () => Utilities.I18n.Get("config.EnableDailyBondingBonus.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableDailyBondingBonus.desc"));
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.EnableOfflineGroupBanter,
                 setValue: v => _config.EnableOfflineGroupBanter = v,
-                name: () => Helper.Translation.Get("config.EnableOfflineGroupBanter.label"),
-                tooltip: () => Helper.Translation.Get("config.EnableOfflineGroupBanter.desc"));
+                name: () => Utilities.I18n.Get("config.EnableOfflineGroupBanter.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableOfflineGroupBanter.desc"));
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.EnableAmbientTownConversations,
                 setValue: v => _config.EnableAmbientTownConversations = v,
-                name: () => Helper.Translation.Get("config.EnableAmbientTownConversations.label"),
-                tooltip: () => Helper.Translation.Get("config.EnableAmbientTownConversations.desc"));
+                name: () => Utilities.I18n.Get("config.EnableAmbientTownConversations.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableAmbientTownConversations.desc"));
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.EnableGroupTownConversations,
+                setValue: v => _config.EnableGroupTownConversations = v,
+                name: () => Utilities.I18n.Get("config.EnableGroupTownConversations.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableGroupTownConversations.desc"));
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.EnableCharacterAmbientChatter,
                 setValue: v => _config.EnableCharacterAmbientChatter = v,
-                name: () => Helper.Translation.Get("config.EnableCharacterAmbientChatter.label"),
-                tooltip: () => Helper.Translation.Get("config.EnableCharacterAmbientChatter.desc"));
+                name: () => Utilities.I18n.Get("config.EnableCharacterAmbientChatter.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableCharacterAmbientChatter.desc"));
             gmcm.AddNumberOption(ModManifest,
                 getValue: () => _config.AmbientTownBanterCooldownSeconds,
                 setValue: v => _config.AmbientTownBanterCooldownSeconds = v,
-                name: () => Helper.Translation.Get("config.AmbientTownBanterCooldownSeconds.label"),
-                tooltip: () => Helper.Translation.Get("config.AmbientTownBanterCooldownSeconds.desc"),
+                name: () => Utilities.I18n.Get("config.AmbientTownBanterCooldownSeconds.label"),
+                tooltip: () => Utilities.I18n.Get("config.AmbientTownBanterCooldownSeconds.desc"),
                 min: 10,
                 max: 90,
                 interval: 5,
@@ -1619,32 +3047,49 @@ public sealed class ModEntry : Mod
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.EnablePassByGreetings,
                 setValue: v => _config.EnablePassByGreetings = v,
-                name: () => Helper.Translation.Get("config.EnablePassByGreetings.label"),
-                tooltip: () => Helper.Translation.Get("config.EnablePassByGreetings.desc"));
+                name: () => Utilities.I18n.Get("config.EnablePassByGreetings.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnablePassByGreetings.desc"));
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.EnableLivingTownVignettes,
                 setValue: v => _config.EnableLivingTownVignettes = v,
-                name: () => Helper.Translation.Get("config.EnableLivingTownVignettes.label"),
-                tooltip: () => Helper.Translation.Get("config.EnableLivingTownVignettes.desc"));
+                name: () => Utilities.I18n.Get("config.EnableLivingTownVignettes.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableLivingTownVignettes.desc"));
             gmcm.AddNumberOption(ModManifest,
                 getValue: () => _config.LivingTownVignetteCooldownSeconds,
                 setValue: v => _config.LivingTownVignetteCooldownSeconds = v,
-                name: () => Helper.Translation.Get("config.LivingTownVignetteCooldownSeconds.label"),
-                tooltip: () => Helper.Translation.Get("config.LivingTownVignetteCooldownSeconds.desc"),
+                name: () => Utilities.I18n.Get("config.LivingTownVignetteCooldownSeconds.label"),
+                tooltip: () => Utilities.I18n.Get("config.LivingTownVignetteCooldownSeconds.desc"),
                 min: 20,
                 max: 120,
                 interval: 5,
                 formatValue: v => $"{v}s");
             gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.EnableValleyGossip,
+                setValue: v => _config.EnableValleyGossip = v,
+                name: () => Utilities.I18n.Get("gmcm.valley_gossip.name"),
+                tooltip: () => Utilities.I18n.Get("gmcm.valley_gossip.tooltip"));
+            gmcm.AddTextOption(ModManifest,
+                getValue: () => _config.ValleyGossipFrequency,
+                setValue: v => _config.ValleyGossipFrequency = v,
+                name: () => Utilities.I18n.Get("gmcm.valley_gossip_freq.name"),
+                tooltip: () => Utilities.I18n.Get("gmcm.valley_gossip_freq.tooltip"),
+                allowedValues: new[] { "Low", "Balanced", "Lively" },
+                formatAllowedValue: v => Utilities.I18n.Get($"gmcm.valley_gossip_freq.{v.ToLowerInvariant()}"));
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.EnableSocialCircleReactions,
+                setValue: v => _config.EnableSocialCircleReactions = v,
+                name: () => Utilities.I18n.Get("gmcm.social_circle.name"),
+                tooltip: () => Utilities.I18n.Get("gmcm.social_circle.tooltip"));
+            gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.EnableAmbientCutscenes,
                 setValue: v => _config.EnableAmbientCutscenes = v,
-                name: () => Helper.Translation.Get("config.EnableAmbientCutscenes.label"),
-                tooltip: () => Helper.Translation.Get("config.EnableAmbientCutscenes.desc"));
+                name: () => Utilities.I18n.Get("config.EnableAmbientCutscenes.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableAmbientCutscenes.desc"));
             gmcm.AddNumberOption(ModManifest,
                 getValue: () => _config.AmbientCutsceneChancePercent,
                 setValue: v => _config.AmbientCutsceneChancePercent = v,
-                name: () => Helper.Translation.Get("config.AmbientCutsceneChancePercent.label"),
-                tooltip: () => Helper.Translation.Get("config.AmbientCutsceneChancePercent.desc"),
+                name: () => Utilities.I18n.Get("config.AmbientCutsceneChancePercent.label"),
+                tooltip: () => Utilities.I18n.Get("config.AmbientCutsceneChancePercent.desc"),
                 min: 5,
                 max: 100,
                 interval: 5,
@@ -1652,21 +3097,107 @@ public sealed class ModEntry : Mod
             gmcm.AddNumberOption(ModManifest,
                 getValue: () => _config.MaxAmbientCutscenesPerDay,
                 setValue: v => _config.MaxAmbientCutscenesPerDay = v,
-                name: () => Helper.Translation.Get("config.MaxAmbientCutscenesPerDay.label"),
-                tooltip: () => Helper.Translation.Get("config.MaxAmbientCutscenesPerDay.desc"),
+                name: () => Utilities.I18n.Get("config.MaxAmbientCutscenesPerDay.label"),
+                tooltip: () => Utilities.I18n.Get("config.MaxAmbientCutscenesPerDay.desc"),
                 min: 1,
                 max: 6,
                 interval: 1);
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.EchoNpcConversationsToChat,
                 setValue: v => _config.EchoNpcConversationsToChat = v,
-                name: () => Helper.Translation.Get("config.EchoNpcConversationsToChat.label"),
-                tooltip: () => Helper.Translation.Get("config.EchoNpcConversationsToChat.desc"));
+                name: () => Utilities.I18n.Get("config.EchoNpcConversationsToChat.label"),
+                tooltip: () => Utilities.I18n.Get("config.EchoNpcConversationsToChat.desc"));
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.EnableSpontaneousVisits,
                 setValue: v => _config.EnableSpontaneousVisits = v,
-                name: () => Helper.Translation.Get("config.EnableSpontaneousVisits.label"),
-                tooltip: () => Helper.Translation.Get("config.EnableSpontaneousVisits.desc"));
+                name: () => Utilities.I18n.Get("config.EnableSpontaneousVisits.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableSpontaneousVisits.desc"));
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.EnableTownMusicalPerformances,
+                setValue: v => _config.EnableTownMusicalPerformances = v,
+                name: () => Utilities.I18n.Get("config.EnableTownMusicalPerformances.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableTownMusicalPerformances.desc"));
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.EnableLivingWorldReactions,
+                setValue: v => _config.EnableLivingWorldReactions = v,
+                name: () => Utilities.I18n.Get("config.EnableLivingWorldReactions.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableLivingWorldReactions.desc"));
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.UseElegantBubbleFont,
+                setValue: v => _config.UseElegantBubbleFont = v,
+                name: () => Utilities.I18n.Get("config.UseElegantBubbleFont.label"),
+                tooltip: () => Utilities.I18n.Get("config.UseElegantBubbleFont.desc"));
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.ShowCompanionMiniHud,
+                setValue: v => _config.ShowCompanionMiniHud = v,
+                name: () => Utilities.I18n.Get("config.ShowCompanionMiniHud.label"),
+                tooltip: () => Utilities.I18n.Get("config.ShowCompanionMiniHud.desc"));
+            gmcm.AddTextOption(ModManifest,
+                getValue: () => _config.MiniHudPosition,
+                setValue: v => _config.MiniHudPosition = v,
+                name: () => Utilities.I18n.Get("config.MiniHudPosition.label"),
+                tooltip: () => Utilities.I18n.Get("config.MiniHudPosition.desc"),
+                allowedValues: new[] { "TopLeft", "BottomLeft" },
+                formatAllowedValue: v => Utilities.I18n.Get($"config.MiniHudPosition.{v}"));
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.ShowCompanionRadarArrow,
+                setValue: v => _config.ShowCompanionRadarArrow = v,
+                name: () => Utilities.I18n.Get("config.ShowCompanionRadarArrow.label"),
+                tooltip: () => Utilities.I18n.Get("config.ShowCompanionRadarArrow.desc"));
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.QuietPhotoMode,
+                setValue: v => _config.QuietPhotoMode = v,
+                name: () => Utilities.I18n.Get("config.QuietPhotoMode.label"),
+                tooltip: () => Utilities.I18n.Get("config.QuietPhotoMode.desc"));
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.EnableMorningValleySummary,
+                setValue: v => _config.EnableMorningValleySummary = v,
+                name: () => Utilities.I18n.Get("config.EnableMorningValleySummary.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableMorningValleySummary.desc"));
+            gmcm.AddKeybindList(ModManifest,
+                getValue: () => _config.RegroupWhistleKey,
+                setValue: v => _config.RegroupWhistleKey = v,
+                name: () => Utilities.I18n.Get("config.RegroupWhistleKey.label"),
+                tooltip: () => Utilities.I18n.Get("config.RegroupWhistleKey.desc"));
+            gmcm.AddKeybindList(ModManifest,
+                getValue: () => _config.CompanionQuickBarKey,
+                setValue: v => _config.CompanionQuickBarKey = v,
+                name: () => Utilities.I18n.Get("config.CompanionQuickBarKey.label"),
+                tooltip: () => Utilities.I18n.Get("config.CompanionQuickBarKey.desc"));
+            gmcm.AddKeybindList(ModManifest,
+                getValue: () => _config.CompanionJournalKey,
+                setValue: v => _config.CompanionJournalKey = v,
+                name: () => Utilities.I18n.Get("config.CompanionJournalKey.label"),
+                tooltip: () => Utilities.I18n.Get("config.CompanionJournalKey.desc"));
+            gmcm.AddKeybindList(ModManifest,
+                getValue: () => _config.CompanionBackpackKey,
+                setValue: v => _config.CompanionBackpackKey = v,
+                name: () => Utilities.I18n.Get("config.CompanionBackpackKey.label"),
+                tooltip: () => Utilities.I18n.Get("config.CompanionBackpackKey.desc"));
+            gmcm.AddKeybindList(ModManifest,
+                getValue: () => _config.QuietPhotoModeKey,
+                setValue: v => _config.QuietPhotoModeKey = v,
+                name: () => Utilities.I18n.Get("config.QuietPhotoModeKey.label"),
+                tooltip: () => Utilities.I18n.Get("config.QuietPhotoModeKey.desc"));
+
+            gmcm.AddSectionTitle(ModManifest, () => Utilities.I18n.Get("config.section.museum_gifts"));
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.EnableMissingMuseumGifts,
+                setValue: v => _config.EnableMissingMuseumGifts = v,
+                name: () => Utilities.I18n.Get("config.EnableMissingMuseumGifts.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableMissingMuseumGifts.desc"));
+            gmcm.AddNumberOption(ModManifest,
+                getValue: () => _config.MissingMuseumGiftChancePercent,
+                setValue: v => _config.MissingMuseumGiftChancePercent = v,
+                name: () => Utilities.I18n.Get("config.MissingMuseumGiftChancePercent.label"),
+                tooltip: () => Utilities.I18n.Get("config.MissingMuseumGiftChancePercent.desc"),
+                min: 0, max: 100, interval: 5, formatValue: v => $"{v}%");
+            gmcm.AddNumberOption(ModManifest,
+                getValue: () => _config.MissingMuseumGiftCooldownDays,
+                setValue: v => _config.MissingMuseumGiftCooldownDays = v,
+                name: () => Utilities.I18n.Get("config.MissingMuseumGiftCooldownDays.label"),
+                tooltip: () => Utilities.I18n.Get("config.MissingMuseumGiftCooldownDays.desc"),
+                min: 1, max: 14, interval: 1);
 
             // ════════════════════════════════════════════════════════════════
             // SUBPÁGINA 4: GRANJA, SEGUIMIENTO Y COMBATE EN MINAS
@@ -1677,76 +3208,130 @@ public sealed class ModEntry : Mod
             gmcm.AddNumberOption(ModManifest,
                 getValue: () => _config.FollowDistanceTiles,
                 setValue: v => _config.FollowDistanceTiles = v,
-                name: () => Helper.Translation.Get("config.FollowDistanceTiles.label"),
-                tooltip: () => Helper.Translation.Get("config.FollowDistanceTiles.desc"),
+                name: () => Utilities.I18n.Get("config.FollowDistanceTiles.label"),
+                tooltip: () => Utilities.I18n.Get("config.FollowDistanceTiles.desc"),
                 min: 1, max: 8);
             gmcm.AddNumberOption(ModManifest,
                 getValue: () => _config.ComeHereTimeoutMinutes,
                 setValue: v => _config.ComeHereTimeoutMinutes = v,
-                name: () => Helper.Translation.Get("config.ComeHereTimeoutMinutes.label"),
-                tooltip: () => Helper.Translation.Get("config.ComeHereTimeoutMinutes.desc"),
+                name: () => Utilities.I18n.Get("config.ComeHereTimeoutMinutes.label"),
+                tooltip: () => Utilities.I18n.Get("config.ComeHereTimeoutMinutes.desc"),
                 min: 10, max: 120, interval: 5);
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.AllowCrossMapFollow,
                 setValue: v => _config.AllowCrossMapFollow = v,
-                name: () => Helper.Translation.Get("config.AllowCrossMapFollow.label"),
-                tooltip: () => Helper.Translation.Get("config.AllowCrossMapFollow.desc"));
+                name: () => Utilities.I18n.Get("config.AllowCrossMapFollow.label"),
+                tooltip: () => Utilities.I18n.Get("config.AllowCrossMapFollow.desc"));
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.EnableFollowerActionMenu,
                 setValue: v => _config.EnableFollowerActionMenu = v,
-                name: () => Helper.Translation.Get("config.EnableFollowerActionMenu.label"),
-                tooltip: () => Helper.Translation.Get("config.EnableFollowerActionMenu.desc"));
+                name: () => Utilities.I18n.Get("config.EnableFollowerActionMenu.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableFollowerActionMenu.desc"));
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.AllowHostOverrideCompanion,
                 setValue: v => _config.AllowHostOverrideCompanion = v,
-                name: () => Helper.Translation.Get("config.AllowHostOverrideCompanion.label"),
-                tooltip: () => Helper.Translation.Get("config.AllowHostOverrideCompanion.desc"));
+                name: () => Utilities.I18n.Get("config.AllowHostOverrideCompanion.label"),
+                tooltip: () => Utilities.I18n.Get("config.AllowHostOverrideCompanion.desc"));
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.EnableCompanionBackpack,
+                setValue: v => _config.EnableCompanionBackpack = v,
+                name: () => Utilities.I18n.Get("config.EnableCompanionBackpack.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableCompanionBackpack.desc"));
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.WalkThroughCompanions,
+                setValue: v => _config.WalkThroughCompanions = v,
+                name: () => Utilities.I18n.Get("config.WalkThroughCompanions.label"),
+                tooltip: () => Utilities.I18n.Get("config.WalkThroughCompanions.desc"));
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.EnableAutonomousIdleFishing,
+                setValue: v => _config.EnableAutonomousIdleFishing = v,
+                name: () => Utilities.I18n.Get("config.EnableAutonomousIdleFishing.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableAutonomousIdleFishing.desc"));
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.EnableAutonomousQuarryMining,
+                setValue: v => _config.EnableAutonomousQuarryMining = v,
+                name: () => Utilities.I18n.Get("config.EnableAutonomousQuarryMining.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableAutonomousQuarryMining.desc"));
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.EnableAutonomousForaging,
+                setValue: v => _config.EnableAutonomousForaging = v,
+                name: () => Utilities.I18n.Get("config.EnableAutonomousForaging.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableAutonomousForaging.desc"));
 
             gmcm.AddSectionTitle(ModManifest, () => Utilities.I18n.Get("config.section.farm_work"));
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.AllowFarmWork,
                 setValue: v => _config.AllowFarmWork = v,
-                name: () => Helper.Translation.Get("config.AllowFarmWork.label"),
-                tooltip: () => Helper.Translation.Get("config.AllowFarmWork.desc"));
+                name: () => Utilities.I18n.Get("config.AllowFarmWork.label"),
+                tooltip: () => Utilities.I18n.Get("config.AllowFarmWork.desc"));
             gmcm.AddNumberOption(ModManifest,
                 getValue: () => _config.FarmWorkRadius,
                 setValue: v => _config.FarmWorkRadius = v,
-                name: () => Helper.Translation.Get("config.FarmWorkRadius.label"),
-                tooltip: () => Helper.Translation.Get("config.FarmWorkRadius.desc"),
+                name: () => Utilities.I18n.Get("config.FarmWorkRadius.label"),
+                tooltip: () => Utilities.I18n.Get("config.FarmWorkRadius.desc"),
                 min: 5, max: 100, interval: 5);
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.AllowFullMapFarmScan,
                 setValue: v => _config.AllowFullMapFarmScan = v,
-                name: () => Helper.Translation.Get("config.AllowFullMapFarmScan.label"),
-                tooltip: () => Helper.Translation.Get("config.AllowFullMapFarmScan.desc"));
+                name: () => Utilities.I18n.Get("config.AllowFullMapFarmScan.label"),
+                tooltip: () => Utilities.I18n.Get("config.AllowFullMapFarmScan.desc"));
             gmcm.AddNumberOption(ModManifest,
                 getValue: () => _config.MaxCropsPerWaterJob,
                 setValue: v => _config.MaxCropsPerWaterJob = v,
-                name: () => Helper.Translation.Get("config.MaxCropsPerWaterJob.label"),
-                tooltip: () => Helper.Translation.Get("config.MaxCropsPerWaterJob.desc"),
+                name: () => Utilities.I18n.Get("config.MaxCropsPerWaterJob.label"),
+                tooltip: () => Utilities.I18n.Get("config.MaxCropsPerWaterJob.desc"),
                 min: 10, max: 500, interval: 10);
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.ProtectFlowersNearBeeHouses,
                 setValue: v => _config.ProtectFlowersNearBeeHouses = v,
-                name: () => Helper.Translation.Get("config.ProtectFlowersNearBeeHouses.label"),
-                tooltip: () => Helper.Translation.Get("config.ProtectFlowersNearBeeHouses.desc"));
+                name: () => Utilities.I18n.Get("config.ProtectFlowersNearBeeHouses.label"),
+                tooltip: () => Utilities.I18n.Get("config.ProtectFlowersNearBeeHouses.desc"));
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.ProtectFarmFromCompanion,
+                setValue: v => _config.ProtectFarmFromCompanion = v,
+                name: () => Utilities.I18n.Get("config.ProtectFarmFromCompanion.label"),
+                tooltip: () => Utilities.I18n.Get("config.ProtectFarmFromCompanion.desc"));
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.StoreHarvestInChests,
                 setValue: v => _config.StoreHarvestInChests = v,
-                name: () => Helper.Translation.Get("config.StoreHarvestInChests.label"),
-                tooltip: () => Helper.Translation.Get("config.StoreHarvestInChests.desc"));
+                name: () => Utilities.I18n.Get("config.StoreHarvestInChests.label"),
+                tooltip: () => Utilities.I18n.Get("config.StoreHarvestInChests.desc"));
 
             gmcm.AddSectionTitle(ModManifest, () => Utilities.I18n.Get("config.section.combat"));
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.EnableCompanionCombat,
                 setValue: v => _config.EnableCompanionCombat = v,
-                name: () => Helper.Translation.Get("config.EnableCompanionCombat.label"),
-                tooltip: () => Helper.Translation.Get("config.EnableCompanionCombat.desc"));
+                name: () => Utilities.I18n.Get("config.EnableCompanionCombat.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableCompanionCombat.desc"));
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.ScaleCompanionGearFromOwner,
+                setValue: v => _config.ScaleCompanionGearFromOwner = v,
+                name: () => Utilities.I18n.Get("config.ScaleCompanionGearFromOwner.label"),
+                tooltip: () => Utilities.I18n.Get("config.ScaleCompanionGearFromOwner.desc"));
+            gmcm.AddNumberOption(ModManifest,
+                getValue: () => _config.CompanionWeaponDamagePercent,
+                setValue: v => _config.CompanionWeaponDamagePercent = v,
+                name: () => Utilities.I18n.Get("config.CompanionWeaponDamagePercent.label"),
+                tooltip: () => Utilities.I18n.Get("config.CompanionWeaponDamagePercent.desc"),
+                min: 40, max: 100, interval: 5,
+                formatValue: v => $"{v}%");
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.EnableCompanionBuffs,
                 setValue: v => _config.EnableCompanionBuffs = v,
-                name: () => Helper.Translation.Get("config.EnableCompanionBuffs.label"),
-                tooltip: () => Helper.Translation.Get("config.EnableCompanionBuffs.desc"));
+                name: () => Utilities.I18n.Get("config.EnableCompanionBuffs.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableCompanionBuffs.desc"));
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.DisableCompanionMenuInMines,
+                setValue: v => _config.DisableCompanionMenuInMines = v,
+                name: () => Utilities.I18n.Get("config.DisableCompanionMenuInMines.label"),
+                tooltip: () => Utilities.I18n.Get("config.DisableCompanionMenuInMines.desc"));
+            gmcm.AddTextOption(ModManifest,
+                getValue: () => _config.CaveLootMode,
+                setValue: v => _config.CaveLootMode = v,
+                name: () => Utilities.I18n.Get("config.CaveLootMode.label"),
+                tooltip: () => Utilities.I18n.Get("config.CaveLootMode.desc"),
+                allowedValues: new[] { "Ground", "CompanionBackpack", "PlayerInventory" },
+                formatAllowedValue: v => Utilities.I18n.Get($"config.CaveLootMode.{v.ToLowerInvariant()}"));
 
             // ════════════════════════════════════════════════════════════════
             // SUBPÁGINA 5: REGISTROS, ECONOMÍA, CORAZONES Y DEPURACIÓN
@@ -1754,6 +3339,11 @@ public sealed class ModEntry : Mod
             gmcm.AddPage(ModManifest, "page_advanced", () => Utilities.I18n.Get("config.page.advanced.title"));
 
             gmcm.AddSectionTitle(ModManifest, () => Utilities.I18n.Get("config.section.roster_memory"));
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.AllowAiChatRecruitment,
+                setValue: v => _config.AllowAiChatRecruitment = v,
+                name: () => Utilities.I18n.Get("config.AllowAiChatRecruitment.label"),
+                tooltip: () => Utilities.I18n.Get("config.AllowAiChatRecruitment.desc"));
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.AllowRecruitingChildren,
                 setValue: v => _config.AllowRecruitingChildren = v,
@@ -1767,101 +3357,101 @@ public sealed class ModEntry : Mod
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.EnableMemoryFeed,
                 setValue: v => _config.EnableMemoryFeed = v,
-                name: () => Helper.Translation.Get("config.EnableMemoryFeed.label"),
-                tooltip: () => Helper.Translation.Get("config.EnableMemoryFeed.desc"));
+                name: () => Utilities.I18n.Get("config.EnableMemoryFeed.label"),
+                tooltip: () => Utilities.I18n.Get("config.EnableMemoryFeed.desc"));
             gmcm.AddNumberOption(ModManifest,
                 getValue: () => _config.MemoryDailyLimit,
                 setValue: v => _config.MemoryDailyLimit = v,
-                name: () => Helper.Translation.Get("config.MemoryDailyLimit.label"),
-                tooltip: () => Helper.Translation.Get("config.MemoryDailyLimit.desc"),
+                name: () => Utilities.I18n.Get("config.MemoryDailyLimit.label"),
+                tooltip: () => Utilities.I18n.Get("config.MemoryDailyLimit.desc"),
                 min: 1, max: 20, interval: 1);
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.BypassDailyLimitWhenFollowing,
                 setValue: v => _config.BypassDailyLimitWhenFollowing = v,
-                name: () => Helper.Translation.Get("config.BypassDailyLimitWhenFollowing.label"),
-                tooltip: () => Helper.Translation.Get("config.BypassDailyLimitWhenFollowing.desc"));
+                name: () => Utilities.I18n.Get("config.BypassDailyLimitWhenFollowing.label"),
+                tooltip: () => Utilities.I18n.Get("config.BypassDailyLimitWhenFollowing.desc"));
 
             gmcm.AddSectionTitle(ModManifest, () => Utilities.I18n.Get("config.section.hearts_gifts"));
             gmcm.AddNumberOption(ModManifest,
                 getValue: () => _config.MaxGiftQuantity,
                 setValue: v => _config.MaxGiftQuantity = v,
-                name: () => Helper.Translation.Get("config.MaxGiftQuantity.label"),
-                tooltip: () => Helper.Translation.Get("config.MaxGiftQuantity.desc"),
+                name: () => Utilities.I18n.Get("config.MaxGiftQuantity.label"),
+                tooltip: () => Utilities.I18n.Get("config.MaxGiftQuantity.desc"),
                 min: 1, max: 10);
             gmcm.AddNumberOption(ModManifest,
                 getValue: () => _config.MaxGiftItemValue,
                 setValue: v => _config.MaxGiftItemValue = v,
-                name: () => Helper.Translation.Get("config.MaxGiftItemValue.label"),
-                tooltip: () => Helper.Translation.Get("config.MaxGiftItemValue.desc"),
+                name: () => Utilities.I18n.Get("config.MaxGiftItemValue.label"),
+                tooltip: () => Utilities.I18n.Get("config.MaxGiftItemValue.desc"),
                 min: 50, max: 5000, interval: 50);
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.AllowRareNpcGifts,
                 setValue: v => _config.AllowRareNpcGifts = v,
-                name: () => Helper.Translation.Get("config.AllowRareNpcGifts.label"),
-                tooltip: () => Helper.Translation.Get("config.AllowRareNpcGifts.desc"));
+                name: () => Utilities.I18n.Get("config.AllowRareNpcGifts.label"),
+                tooltip: () => Utilities.I18n.Get("config.AllowRareNpcGifts.desc"));
             gmcm.AddNumberOption(ModManifest,
                 getValue: () => _config.MinHeartsFollow,
                 setValue: v => _config.MinHeartsFollow = v,
-                name: () => Helper.Translation.Get("config.MinHeartsFollow.label"),
+                name: () => Utilities.I18n.Get("config.MinHeartsFollow.label"),
                 min: 0, max: 10);
             gmcm.AddNumberOption(ModManifest,
                 getValue: () => _config.MinHeartsVisitFarm,
                 setValue: v => _config.MinHeartsVisitFarm = v,
-                name: () => Helper.Translation.Get("config.MinHeartsVisitFarm.label"),
+                name: () => Utilities.I18n.Get("config.MinHeartsVisitFarm.label"),
                 min: 0, max: 10);
             gmcm.AddNumberOption(ModManifest,
                 getValue: () => _config.MinHeartsHug,
                 setValue: v => _config.MinHeartsHug = v,
-                name: () => Helper.Translation.Get("config.MinHeartsHug.label"),
+                name: () => Utilities.I18n.Get("config.MinHeartsHug.label"),
                 min: 0, max: 10);
             gmcm.AddNumberOption(ModManifest,
                 getValue: () => _config.MinHeartsFarmWork,
                 setValue: v => _config.MinHeartsFarmWork = v,
-                name: () => Helper.Translation.Get("config.MinHeartsFarmWork.label"),
+                name: () => Utilities.I18n.Get("config.MinHeartsFarmWork.label"),
                 min: 0, max: 10);
             gmcm.AddNumberOption(ModManifest,
                 getValue: () => _config.MinHeartsChestAccess,
                 setValue: v => _config.MinHeartsChestAccess = v,
-                name: () => Helper.Translation.Get("config.MinHeartsChestAccess.label"),
+                name: () => Utilities.I18n.Get("config.MinHeartsChestAccess.label"),
                 min: 0, max: 10);
             gmcm.AddNumberOption(ModManifest,
                 getValue: () => _config.MinHeartsEscort,
                 setValue: v => _config.MinHeartsEscort = v,
-                name: () => Helper.Translation.Get("config.MinHeartsEscort.label"),
+                name: () => Utilities.I18n.Get("config.MinHeartsEscort.label"),
                 min: 0, max: 10);
             gmcm.AddNumberOption(ModManifest,
                 getValue: () => _config.MinHeartsGiveItem,
                 setValue: v => _config.MinHeartsGiveItem = v,
-                name: () => Helper.Translation.Get("config.MinHeartsGiveItem.label"),
+                name: () => Utilities.I18n.Get("config.MinHeartsGiveItem.label"),
                 min: 0, max: 10);
             gmcm.AddNumberOption(ModManifest,
                 getValue: () => _config.MinHeartsEmote,
                 setValue: v => _config.MinHeartsEmote = v,
-                name: () => Helper.Translation.Get("config.MinHeartsEmote.label"),
+                name: () => Utilities.I18n.Get("config.MinHeartsEmote.label"),
                 min: 0, max: 10);
             gmcm.AddNumberOption(ModManifest,
                 getValue: () => _config.MinHeartsMeetAtTime,
                 setValue: v => _config.MinHeartsMeetAtTime = v,
-                name: () => Helper.Translation.Get("config.MinHeartsMeetAtTime.label"),
+                name: () => Utilities.I18n.Get("config.MinHeartsMeetAtTime.label"),
                 min: 0, max: 10);
 
             gmcm.AddSectionTitle(ModManifest, () => Utilities.I18n.Get("config.section.safety_debug"));
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.BlockDuringEvents,
                 setValue: v => _config.BlockDuringEvents = v,
-                name: () => Helper.Translation.Get("config.BlockDuringEvents.label"),
-                tooltip: () => Helper.Translation.Get("config.BlockDuringEvents.desc"));
+                name: () => Utilities.I18n.Get("config.BlockDuringEvents.label"),
+                tooltip: () => Utilities.I18n.Get("config.BlockDuringEvents.desc"));
             gmcm.AddNumberOption(ModManifest,
                 getValue: () => _config.MaxActionsPerNpcPerDay,
                 setValue: v => _config.MaxActionsPerNpcPerDay = v,
-                name: () => Helper.Translation.Get("config.MaxActionsPerNpcPerDay.label"),
-                tooltip: () => Helper.Translation.Get("config.MaxActionsPerNpcPerDay.desc"),
+                name: () => Utilities.I18n.Get("config.MaxActionsPerNpcPerDay.label"),
+                tooltip: () => Utilities.I18n.Get("config.MaxActionsPerNpcPerDay.desc"),
                 min: 5, max: 200, interval: 5);
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.DebugLogging,
                 setValue: v => _config.DebugLogging = v,
-                name: () => Helper.Translation.Get("config.DebugLogging.label"),
-                tooltip: () => Helper.Translation.Get("config.DebugLogging.desc"));
+                name: () => Utilities.I18n.Get("config.DebugLogging.label"),
+                tooltip: () => Utilities.I18n.Get("config.DebugLogging.desc"));
         }
         catch (Exception ex)
         {

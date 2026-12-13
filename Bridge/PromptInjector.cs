@@ -59,8 +59,33 @@ public sealed class PromptInjector
     private string Provide(object hookContext)
     {
         OfficialInjectionConfirmed = true;
-        try { return _provider(ReactionInterceptor.CurrentNpcName ?? ""); }
+        try
+        {
+            string? npcName = ExtractNpcNameFromContext(hookContext) ?? ReactionInterceptor.CurrentNpcName;
+            if (string.IsNullOrWhiteSpace(npcName))
+                return string.Empty;
+            return _provider(npcName);
+        }
         catch (Exception ex) { _monitor.Log("PromptInjector.Provide error: " + ex.Message, LogLevel.Trace); return ""; }
+    }
+
+    private static string? ExtractNpcNameFromContext(object? hookContext)
+    {
+        if (hookContext == null) return null;
+        try
+        {
+            var t = hookContext.GetType();
+            var nameProp = t.GetProperty("NpcName") ?? t.GetProperty("CharacterName") ?? t.GetProperty("TargetNpcName");
+            if (nameProp?.GetValue(hookContext) is string s && !string.IsNullOrWhiteSpace(s))
+                return s;
+
+            var npcProp = t.GetProperty("Npc") ?? t.GetProperty("Character");
+            var npcObj = npcProp?.GetValue(hookContext);
+            if (npcObj is StardewValley.Character ch && !string.IsNullOrWhiteSpace(ch.Name))
+                return ch.Name;
+        }
+        catch { }
+        return null;
     }
 
     private static void SetProp(Type t, object? obj, string name, object val)

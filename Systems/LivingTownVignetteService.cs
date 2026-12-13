@@ -11,6 +11,7 @@ using StardewValley.Locations;
 using StardewValley.Monsters;
 using ValleyBuddies.Execution;
 using ValleyBuddies.Systems.LivingEvents;
+using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Systems;
 
@@ -133,6 +134,14 @@ public sealed class LivingTownVignetteService
         _recentVignetteIds.Clear();
     }
 
+    public void CancelIfDisabled(Config.ActionsConfig? cfg)
+    {
+        if (cfg != null && (!cfg.EnableMod || !cfg.EnableLivingTownVignettes))
+        {
+            _activeSessions.Clear();
+        }
+    }
+
     public bool IsNpcInActiveVignette(string? npcName)
     {
         if (string.IsNullOrWhiteSpace(npcName) || _activeSessions.Count == 0)
@@ -149,6 +158,15 @@ public sealed class LivingTownVignetteService
         return false;
     }
 
+    public bool HasActiveSessionInLocation(string? locationName)
+    {
+        if (string.IsNullOrWhiteSpace(locationName) || _activeSessions.Count == 0)
+            return false;
+
+        return _activeSessions.Any(s =>
+            string.Equals(s.LocationName, locationName, StringComparison.OrdinalIgnoreCase));
+    }
+
     private void LoadVignettePacks()
     {
         _vignettes.Clear();
@@ -163,12 +181,9 @@ public sealed class LivingTownVignetteService
 
         bool hasSve = _helper.ModRegistry.IsLoaded("FlashShifter.StardewValleyExpandedCP")
             || _helper.ModRegistry.IsLoaded("FlashShifter.SVECode");
-        bool hasRsv = _helper.ModRegistry.IsLoaded("Rafseazz.RidgesideVillage")
-            || _helper.ModRegistry.IsLoaded("Rafseazz.RSVCP");
 
         var filesToLoad = new List<string> { "vignettes_vanilla.json" };
         if (hasSve) filesToLoad.Add("vignettes_sve.json");
-        if (hasRsv) filesToLoad.Add("vignettes_rsv.json");
 
         try
         {
@@ -219,13 +234,21 @@ public sealed class LivingTownVignetteService
         }
 
         _monitor?.Log(
-            $"[LivingTownVignettes] Loaded {_vignettes.Count} staged vignettes across {SupportedCategories.Length} categories (SVE={hasSve}, RSV={hasRsv}).",
+            $"[LivingTownVignettes] Loaded {_vignettes.Count} staged vignettes across {SupportedCategories.Length} categories (SVE={hasSve}).",
             LogLevel.Debug);
     }
 
     public void Update(ulong gameTick)
     {
-        if (!Context.IsWorldReady || !Context.IsMainPlayer) return;
+        if (!Context.IsWorldReady || !Context.IsMainPlayer || Game1.paused) return;
+        if (!Context.IsMultiplayer && Game1.activeClickableMenu != null) return;
+
+        if (ModEntry.Config?.EnableMod == false || ModEntry.Config?.EnableLivingTownVignettes == false || ModEntry.Config?.QuietPhotoMode == true)
+        {
+            if (_activeSessions.Count > 0)
+                _activeSessions.Clear();
+            return;
+        }
 
         // Primero avanzar sesiones activas o cancelarlas limpiamente si el contexto cambió
         if (_activeSessions.Count > 0)
@@ -233,7 +256,6 @@ public sealed class LivingTownVignetteService
             TickActiveSessions(gameTick);
         }
 
-        if (ModEntry.Config?.EnableLivingTownVignettes == false) return;
         if (gameTick % ScanIntervalTicks != 0) return;
 
         if (_vignettes.Count == 0 || _activeSessions.Count >= MaxActiveGlobal) return;
@@ -339,7 +361,7 @@ public sealed class LivingTownVignetteService
                 continue;
 
             GameLocation loc = witnessFarmers[0].currentLocation;
-            if (loc?.characters == null || loc.characters.Count == 0) continue;
+            if (loc?.characters == null || loc.characters.Count < 2) continue;
 
             // Recolectar NPCs disponibles cercanos (<= 16 casillas de algún granjero en el mapa)
             var eligibleNpcs = new Dictionary<string, (NPC Npc, Farmer Witness)>(StringComparer.OrdinalIgnoreCase);
@@ -412,6 +434,19 @@ public sealed class LivingTownVignetteService
             int topScore = pool.Max(c => c.Score);
             var topPool = pool.Where(c => c.Score >= topScore - 1).ToList();
             var chosen = topPool[Game1.random.Next(topPool.Count)];
+
+            if (!BubbleBreathingDirector.Instance.CanStartAmbientSpeech(loc, chosen.NpcA, gameTick)
+                || (chosen.NpcB != null && BubbleBreathingDirector.HasActiveBubble(chosen.NpcB)))
+            {
+                continue;
+            }
+
+            // Reducción ligera (~28%) para evitar escenas encadenadas en la misma plaza
+            if (Game1.random.NextDouble() > 0.72)
+            {
+                _globalCooldownUntilTick = gameTick + 1200UL;
+                return;
+            }
 
             StartSession(chosen.Def, chosen.NpcA, chosen.NpcB, chosen.Pet, chosen.Witness, gameTick);
             return;
@@ -625,24 +660,38 @@ public sealed class LivingTownVignetteService
         }
 
         Farmer wf = session.WitnessFarmer ?? Game1.player;
-        string farmNameEn = string.IsNullOrWhiteSpace(wf?.farmName.Value) ? "the farm" : wf.farmName.Value;
-        string farmNameEs = string.IsNullOrWhiteSpace(wf?.farmName.Value) ? "la granja" : wf.farmName.Value;
-        string farmerName = wf?.Name ?? "Farmer";
-        string petName = session.NearPet?.displayName ?? session.NearPet?.Name ?? "buddy";
+        string activeLang = ValleyBuddies.Utilities.I18n.GetActiveLanguageCode();
+        // v9.0.2: {farm}/{farmer}/{pet} fallbacks localized for all 11 languages via i18n
+        string? rawFarm = wf?.farmName?.Value;
+        string farmNameEn = ValleyBuddies.Utilities.AssetLocalizationService.ResolveFarmNameOrDefault(rawFarm, "en");
+        string farmNameEs = ValleyBuddies.Utilities.AssetLocalizationService.ResolveFarmNameOrDefault(rawFarm, "es");
+        string farmNameLocal = ValleyBuddies.Utilities.AssetLocalizationService.ResolveFarmNameOrDefault(rawFarm, activeLang);
+        string farmerName = wf?.displayName ?? wf?.Name ?? ValleyBuddies.Utilities.AssetLocalizationService.GetFarmerFallback(activeLang);
+        string petName = session.NearPet?.displayName ?? session.NearPet?.Name ?? ValleyBuddies.Utilities.AssetLocalizationService.GetPetFallback(activeLang);
 
         string enText = FormatTokens(beat.En, farmerName, farmNameEn, petName);
         string esText = FormatTokens(beat.Es, farmerName, farmNameEs, petName);
 
-        bool hostIsSpanish = LocalizedContentManager.CurrentLanguageCode == LocalizedContentManager.LanguageCode.es;
-        string localText = hostIsSpanish ? esText : enText;
+        string localTemplate = ValleyBuddies.Utilities.AssetLocalizationService.Resolve(beat.En, beat.Es);
+        string localText = FormatTokens(localTemplate, farmerName, farmNameLocal, petName);
 
         if (!string.IsNullOrWhiteSpace(localText))
         {
-            speaker.showTextAboveHead(localText, duration: DefaultBeatDurationMs);
-            AmbientTownBanterService.Instance.RecordExternalTranscriptLine(
-                $"[Vignette:{session.Definition.Category}] {speaker.Name}: {localText}");
+            if (session.BeatIndex > 0)
+                ValleyBuddies.Bridge.TextAboveHeadPatches.ShortenBubbleForHandoff(listener);
 
-            EchoVignetteToNearbyFarmers(loc, speaker, localText, enText, esText);
+            speaker.showTextAboveHead(localText, duration: DefaultBeatDurationMs);
+            BubbleBreathingDirector.Instance.RecordSpeech(loc, speaker, ModEntry.CurrentTick, DefaultBeatDurationMs);
+            AmbientTownBanterService.Instance.RecordExternalTranscriptLine(
+                $"[Vignette:{session.Definition.Category}] {speaker.displayName}: {localText}");
+
+            var chatTokens = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["{farmer}"] = farmerName,
+                ["{farm}"] = farmNameLocal,
+                ["{pet}"] = petName
+            };
+            EchoVignetteToNearbyFarmers(loc, speaker, localText, enText, esText, beat.En, beat.Es, chatTokens);
         }
     }
 
@@ -706,7 +755,10 @@ public sealed class LivingTownVignetteService
         NPC speaker,
         string localText,
         string enText,
-        string esText)
+        string esText,
+        string? enTemplate,
+        string? esTemplate,
+        Dictionary<string, string> chatTokens)
     {
         float maxSq = MaxWitnessDistanceTiles * MaxWitnessDistanceTiles;
 
@@ -721,8 +773,8 @@ public sealed class LivingTownVignetteService
 
             if (peer.UniqueMultiplayerID == Game1.player?.UniqueMultiplayerID)
             {
-                if (ModEntry.Config?.EchoNpcConversationsToChat != false)
-                    Game1.chatBox?.addMessage($"{speaker.displayName}: {localText}", VignetteChatColor);
+                if (ModEntry.Config?.EchoNpcConversationsToChat != false && !string.Equals(ModEntry.Config?.BubbleDisplayMode, "OverheadOnly", StringComparison.OrdinalIgnoreCase))
+                    Bridge.TextAboveHeadPatches.TryAddDeduplicatedNpcChatMessage(speaker.displayName, localText, VignetteChatColor);
             }
             else if (Context.IsMultiplayer)
             {
@@ -734,7 +786,10 @@ public sealed class LivingTownVignetteService
                     esText,
                     isCompanionChat: false,
                     isPersonalChatter: true,
-                    maxDistanceTiles: MaxWitnessDistanceTiles);
+                    maxDistanceTiles: MaxWitnessDistanceTiles,
+                    enTemplate: enTemplate,
+                    esTemplate: esTemplate,
+                    chatTokens: chatTokens);
             }
         }
     }
@@ -752,6 +807,11 @@ public sealed class LivingTownVignetteService
         if (AmbientTownBanterService.Instance.IsNpcInActiveBanter(npc.Name)) return false;
         if (LivingEventManager.Instance.IsNpcWalkingInApproach(npc.Name)) return false;
         if (NpcOutingInvitationService.Instance.HasActiveOutingForNpc(npc.Name)) return false;
+        if (MissingMuseumGiftService.Instance.IsNpcWalkingForMuseumGift(npc.Name)) return false;
+        if (PlayerBirthdayService.Instance.IsNpcApproachingForBirthday(npc.Name)) return false;
+        if (LivingTownPerformancesService.Instance.IsNpcPerforming(npc.Name)) return false;
+        if (ValleyGossipService.Instance.IsNpcInActiveGossip(npc.Name)) return false;
+        if (SharedHouseholdService.Instance.IsNpcInActiveHouseholdChat(npc.Name)) return false;
 
         if (NpcActionExecutor.Instance != null)
         {
@@ -786,17 +846,17 @@ public sealed class LivingTownVignetteService
 
         if (v.Seasons != null && v.Seasons.Length > 0)
         {
-            string curSeason = (loc.GetSeason().ToString() ?? Game1.currentSeason ?? "spring").ToLowerInvariant();
+            string curSeason = LocationClimateHelper.GetEffectiveSeasonKey(loc);
             if (!v.Seasons.Any(s => string.Equals(s, curSeason, StringComparison.OrdinalIgnoreCase)))
                 return false;
         }
 
         if (v.Weather != null && v.Weather.Length > 0)
         {
-            bool greenRain = loc.IsOutdoors && loc is not Desert && Game1.isGreenRain;
-            bool storm = loc.IsOutdoors && loc is not Desert && loc.IsLightningHere();
-            bool snow = loc.IsOutdoors && loc.IsSnowingHere();
-            bool rain = loc.IsOutdoors && loc.IsRainingHere();
+            bool greenRain = loc.IsOutdoors && !LocationClimateHelper.IsDesertOrArid(loc) && !loc.IsGreenhouse && loc.InValleyContext() && Game1.isGreenRain;
+            bool storm = LocationClimateHelper.IsLightningEffectively(loc);
+            bool snow = LocationClimateHelper.IsSnowingEffectively(loc);
+            bool rain = LocationClimateHelper.IsRainingEffectively(loc);
             bool sun = !greenRain && !storm && !snow && !rain;
 
             bool weatherMatch = v.Weather.Any(w => w.ToLowerInvariant() switch

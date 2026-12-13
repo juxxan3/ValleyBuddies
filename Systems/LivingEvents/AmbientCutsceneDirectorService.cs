@@ -10,6 +10,7 @@ using StardewValley;
 using StardewValley.Characters;
 using StardewValley.Monsters;
 using ValleyBuddies.Execution;
+using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Systems.LivingEvents;
 
@@ -73,6 +74,11 @@ public sealed class CutscenePackFile
     public List<CutsceneSceneData> Scenes { get; set; } = new();
 }
 
+public sealed class AmbientCutsceneHistorySaveData
+{
+    public Dictionary<string, string> LastPlayedSeasonYearByScene { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+}
+
 /// <summary>
 /// Director de cinemáticas ambientales aleatorias al entrar a interiores y lugares del valle.
 /// Corre localmente en el cliente que entra a la escena, sin congelar el tiempo en Co-op,
@@ -82,6 +88,7 @@ public sealed class AmbientCutsceneDirectorService
 {
     public static AmbientCutsceneDirectorService Instance { get; } = new();
 
+    private const string HistorySaveDataKey = "Juxxan.ValleyBuddies.AmbientCutsceneHistory";
     private const ulong WarpDelayTicks = 75UL;
     private const int SceneCooldownDays = 3;
     private const int MaxActorsPerScene = 5;
@@ -99,11 +106,13 @@ public sealed class AmbientCutsceneDirectorService
 
     private readonly List<CutsceneSceneData> _scenes = new();
     private readonly Dictionary<string, int> _lastPlayedDayByScene = new(StringComparer.OrdinalIgnoreCase);
+    private Dictionary<string, string> _lastPlayedSeasonYearByScene = new(StringComparer.OrdinalIgnoreCase);
     private readonly Queue<string> _recentScriptIds = new();
 
     private GameLocation? _pendingWarpLocation;
     private ulong _pendingCheckTick;
     private int _todayCutsceneCount;
+    private bool _isStartingFade;
 
     public int LoadedSceneCount => _scenes.Count;
     public int LoadedScriptCount => _scenes.Sum(s => s.Scripts?.Count ?? 0);
@@ -117,18 +126,77 @@ public sealed class AmbientCutsceneDirectorService
         LoadCutscenePacks();
     }
 
+    public void OnSaveLoaded()
+    {
+        ResetDaily();
+        if (_helper != null && Context.IsMainPlayer)
+        {
+            try
+            {
+                var saved = _helper.Data.ReadSaveData<AmbientCutsceneHistorySaveData>(HistorySaveDataKey);
+                _lastPlayedSeasonYearByScene = new Dictionary<string, string>(
+                    saved?.LastPlayedSeasonYearByScene ?? new Dictionary<string, string>(),
+                    StringComparer.OrdinalIgnoreCase);
+            }
+            catch
+            {
+                _lastPlayedSeasonYearByScene = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            }
+        }
+        else
+        {
+            _lastPlayedSeasonYearByScene = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        }
+    }
+
+    private void SaveHistory()
+    {
+        if (_helper != null && Context.IsMainPlayer && Context.IsWorldReady)
+        {
+            try
+            {
+                _helper.Data.WriteSaveData(HistorySaveDataKey, new AmbientCutsceneHistorySaveData
+                {
+                    LastPlayedSeasonYearByScene = _lastPlayedSeasonYearByScene
+                });
+            }
+            catch (Exception ex)
+            {
+                _monitor?.Log($"[AmbientCutscenes] Save failed: {ex.Message}", LogLevel.Warn);
+            }
+        }
+    }
+
+    private static string GetCurrentSeasonYearKey()
+    {
+        string season = (Game1.currentSeason ?? "spring").Trim().ToLowerInvariant();
+        return $"{season}_Y{Game1.year}";
+    }
+
     public void ResetDaily()
     {
         _todayCutsceneCount = 0;
         _pendingWarpLocation = null;
         _pendingCheckTick = 0UL;
+        _isStartingFade = false;
     }
 
     public void ResetAll()
     {
         ResetDaily();
         _lastPlayedDayByScene.Clear();
+        _lastPlayedSeasonYearByScene.Clear();
         _recentScriptIds.Clear();
+    }
+
+    public void CancelIfDisabled(Config.ActionsConfig? cfg)
+    {
+        if (cfg != null && (!cfg.EnableMod || !cfg.EnableAmbientCutscenes || cfg.QuietPhotoMode))
+        {
+            _pendingWarpLocation = null;
+            _pendingCheckTick = 0UL;
+            _isStartingFade = false;
+        }
     }
 
     public void OnPlayerWarped(GameLocation? newLoc, ulong gameTick)
@@ -139,7 +207,7 @@ public sealed class AmbientCutsceneDirectorService
             return;
         }
 
-        if (ModEntry.Config?.EnableAmbientCutscenes == false)
+        if (ModEntry.Config?.EnableAmbientCutscenes == false || ModEntry.Config?.QuietPhotoMode == true)
         {
             _pendingWarpLocation = null;
             return;
@@ -151,7 +219,7 @@ public sealed class AmbientCutsceneDirectorService
 
     public void Update(ulong gameTick)
     {
-        if (!Context.IsWorldReady || Game1.player == null)
+        if (!Context.IsWorldReady || Game1.player == null || Game1.paused)
             return;
 
         if (_pendingWarpLocation == null || gameTick < _pendingCheckTick)
@@ -160,7 +228,7 @@ public sealed class AmbientCutsceneDirectorService
         var loc = _pendingWarpLocation;
         _pendingWarpLocation = null;
 
-        if (ModEntry.Config?.EnableAmbientCutscenes == false)
+        if (ModEntry.Config?.EnableAmbientCutscenes == false || ModEntry.Config?.QuietPhotoMode == true)
             return;
 
         if (Game1.player.currentLocation != loc)
@@ -235,15 +303,11 @@ public sealed class AmbientCutsceneDirectorService
 
         bool hasSve = _helper.ModRegistry.IsLoaded("FlashShifter.StardewValleyExpandedCP")
                    || _helper.ModRegistry.IsLoaded("FlashShifter.SVECode");
-        bool hasRsv = _helper.ModRegistry.IsLoaded("Rafseazz.RidgesideVillage")
-                   || _helper.ModRegistry.IsLoaded("Rafseazz.RSVCP");
 
         var files = new List<string>();
         files.AddRange(Directory.GetFiles(dir, "vanilla_*.json", SearchOption.TopDirectoryOnly).OrderBy(f => f, StringComparer.OrdinalIgnoreCase));
         if (hasSve)
             files.AddRange(Directory.GetFiles(dir, "sve_*.json", SearchOption.TopDirectoryOnly).OrderBy(f => f, StringComparer.OrdinalIgnoreCase));
-        if (hasRsv)
-            files.AddRange(Directory.GetFiles(dir, "rsv_*.json", SearchOption.TopDirectoryOnly).OrderBy(f => f, StringComparer.OrdinalIgnoreCase));
         files.AddRange(Directory.GetFiles(dir, "custom_*.json", SearchOption.TopDirectoryOnly).OrderBy(f => f, StringComparer.OrdinalIgnoreCase));
 
         foreach (string fullPath in files.Distinct(StringComparer.OrdinalIgnoreCase))
@@ -277,7 +341,7 @@ public sealed class AmbientCutsceneDirectorService
             }
         }
 
-        _monitor?.Log($"[AmbientCutscenes] Loaded {LoadedSceneCount} scenes and {LoadedScriptCount} scripts (SVE={hasSve}, RSV={hasRsv}).", LogLevel.Info);
+        _monitor?.Log($"[AmbientCutscenes] Loaded {LoadedSceneCount} scenes and {LoadedScriptCount} scripts (SVE={hasSve}).", LogLevel.Info);
     }
 
     private bool TryTriggerSceneInLocation(
@@ -313,6 +377,10 @@ public sealed class AmbientCutsceneDirectorService
             if (!ignoreGuards)
             {
                 if (!MatchesContextFilters(scene, loc))
+                    continue;
+
+                if (_lastPlayedSeasonYearByScene.TryGetValue(scene.Id, out string? lastSeasonYear)
+                    && string.Equals(lastSeasonYear, GetCurrentSeasonYearKey(), StringComparison.OrdinalIgnoreCase))
                     continue;
 
                 if (_lastPlayedDayByScene.TryGetValue(scene.Id, out int lastDay) && (todayTotalDays - lastDay) < SceneCooldownDays)
@@ -355,7 +423,11 @@ public sealed class AmbientCutsceneDirectorService
         }
 
         if (!ignoreGuards)
+        {
             _todayCutsceneCount++;
+            _lastPlayedSeasonYearByScene[chosen.Scene.Id] = GetCurrentSeasonYearKey();
+            SaveHistory();
+        }
 
         _lastPlayedDayByScene[chosen.Scene.Id] = todayTotalDays;
         RecordRecentScript(chosenScript.Id);
@@ -386,10 +458,10 @@ public sealed class AmbientCutsceneDirectorService
             _recentScriptIds.Dequeue();
     }
 
-    private static bool IsWorldSafeForCutscene(GameLocation loc)
+    private bool IsWorldSafeForCutscene(GameLocation loc)
     {
-        if (loc == null) return false;
-        if (Game1.fadeToBlack || Game1.isWarping || Game1.eventUp || Game1.CurrentEvent != null || loc.currentEvent != null)
+        if (loc == null || _isStartingFade) return false;
+        if (Game1.fadeToBlack || Game1.globalFade || Game1.isWarping || Game1.eventUp || Game1.CurrentEvent != null || loc.currentEvent != null)
             return false;
         if (Game1.activeClickableMenu != null || Game1.dialogueUp)
             return false;
@@ -452,7 +524,7 @@ public sealed class AmbientCutsceneDirectorService
 
         if (scene.Seasons != null && scene.Seasons.Length > 0)
         {
-            string season = (loc.GetSeason().ToString() ?? Game1.currentSeason ?? "spring").ToLowerInvariant();
+            string season = LocationClimateHelper.GetEffectiveSeasonKey(loc);
             if (!scene.Seasons.Any(s => string.Equals(s?.Trim(), season, StringComparison.OrdinalIgnoreCase)))
                 return false;
         }
@@ -469,28 +541,28 @@ public sealed class AmbientCutsceneDirectorService
 
     private static string GetWeatherKey(GameLocation loc)
     {
+        if (LocationClimateHelper.IsDesertOrArid(loc) || loc.IsGreenhouse)
+            return "sun";
+
         if (loc.IsOutdoors)
         {
-            if (loc.IsSnowingHere()) return "snow";
-            if (loc.IsLightningHere()) return "storm";
-            if (loc.IsRainingHere()) return "rain";
+            if (LocationClimateHelper.IsSnowingEffectively(loc)) return "snow";
+            if (LocationClimateHelper.IsLightningEffectively(loc)) return "storm";
+            if (LocationClimateHelper.IsRainingEffectively(loc)) return "rain";
             return "sun";
         }
 
         string ctxId = loc.GetLocationContextId();
-        if (string.Equals(ctxId, "Desert", StringComparison.OrdinalIgnoreCase))
-            return "sun";
-
         var ctxWeather = Game1.netWorldState?.Value?.GetWeatherForLocation(ctxId);
         if (ctxWeather != null)
         {
-            if (ctxWeather.IsSnowing) return "snow";
+            if (!LocationClimateHelper.IsWarmClimate(loc) && ctxWeather.IsSnowing) return "snow";
             if (ctxWeather.IsLightning) return "storm";
             if (ctxWeather.IsRaining) return "rain";
             return "sun";
         }
 
-        if (Game1.isSnowing) return "snow";
+        if (!LocationClimateHelper.IsWarmClimate(loc) && Game1.isSnowing) return "snow";
         if (Game1.isLightning) return "storm";
         if (Game1.isRaining) return "rain";
         return "sun";
@@ -591,11 +663,14 @@ public sealed class AmbientCutsceneDirectorService
             return false;
         }
 
-        // Nunca interrumpir acompañantes, salidas o eventos activos de ValleyBuddies
+        // Nunca interrumpir acompañantes, salidas, entregas o eventos activos de ValleyBuddies
         if (LivingEventManager.Instance.IsNpcWalkingInApproach(npc.Name)) return false;
         if (NpcOutingInvitationService.Instance.HasActiveOutingForNpc(npc.Name)) return false;
         if (LivingTownVignetteService.Instance.IsNpcInActiveVignette(npc.Name)) return false;
         if (AmbientTownBanterService.Instance.IsNpcInActiveBanter(npc.Name)) return false;
+        if (MissingMuseumGiftService.Instance.IsNpcWalkingForMuseumGift(npc.Name)) return false;
+        if (PlayerBirthdayService.Instance.IsNpcApproachingForBirthday(npc.Name)) return false;
+        if (LivingTownPerformancesService.Instance.IsNpcPerforming(npc.Name)) return false;
 
         if (NpcActionExecutor.Instance != null)
         {
@@ -619,44 +694,92 @@ public sealed class AmbientCutsceneDirectorService
         error = string.Empty;
         try
         {
-            bool useEs = LocalizedContentManager.CurrentLanguageCode == LocalizedContentManager.LanguageCode.es
-                      || (_helper?.Translation.Locale?.StartsWith("es", StringComparison.OrdinalIgnoreCase) == true);
-
-            // 1. Asignar posiciones sin colisiones entre actores ni con farmer
-            var occupiedTiles = new HashSet<Point>();
-            var placedActors = new List<(string RawSpec, NPC Actor, Point Tile, int Dir)>();
-
-            foreach (var (rawSpec, actor) in actors)
-            {
-                Point tile = actor.TilePoint;
-                if (occupiedTiles.Contains(tile))
-                {
-                    tile = FindFreeNearbyTile(loc, tile, occupiedTiles, actor);
-                }
-                occupiedTiles.Add(tile);
-                int dir = Math.Clamp(actor.FacingDirection, 0, 3);
-                placedActors.Add((rawSpec, actor, tile, dir));
-            }
-
-            Point farmerTile = player.TilePoint;
-            if (occupiedTiles.Contains(farmerTile))
-            {
-                farmerTile = FindFreeNearbyTile(loc, farmerTile, occupiedTiles, npc: null);
-            }
-            occupiedTiles.Add(farmerTile);
-            int farmerDir = Math.Clamp(player.FacingDirection, 0, 3);
-
-            // 2. Centroide de cámara clampeado al mapa
-            int sumX = 0, sumY = 0;
-            foreach (var p in placedActors)
-            {
-                sumX += p.Tile.X;
-                sumY += p.Tile.Y;
-            }
             int mapW = loc.map?.Layers != null && loc.map.Layers.Count > 0 ? loc.map.Layers[0].LayerWidth : 30;
             int mapH = loc.map?.Layers != null && loc.map.Layers.Count > 0 ? loc.map.Layers[0].LayerHeight : 30;
-            int camX = Math.Clamp(sumX / Math.Max(1, placedActors.Count), 4, Math.Max(4, mapW - 5));
-            int camY = Math.Clamp(sumY / Math.Max(1, placedActors.Count), 4, Math.Max(4, mapH - 5));
+
+            // 1. Puesta en escena agrupada en torno a un ancla interior segura
+            var occupiedTiles = new HashSet<Point>();
+            var rawPlaced = new List<(string RawSpec, NPC Actor, Point Tile, int Dir)>();
+
+            Point anchorTile = actors[0].Actor.TilePoint;
+            var anchorWarpBox = new Rectangle(anchorTile.X * 64 + 8, anchorTile.Y * 64 + 8, 48, 48);
+            bool anchorAtEdgeOrWarp = anchorTile.X < 2 || anchorTile.Y < 2 || anchorTile.X >= mapW - 2 || anchorTile.Y >= mapH - 2
+                || loc.isCollidingWithWarp(anchorWarpBox, actors[0].Actor) != null;
+            if (anchorAtEdgeOrWarp)
+            {
+                anchorTile = FindFreeNearbyTile(loc, anchorTile, occupiedTiles, actors[0].Actor, maxRadius: 4, minEdgeMargin: 2);
+            }
+            occupiedTiles.Add(anchorTile);
+            rawPlaced.Add((actors[0].RawSpec, actors[0].Actor, anchorTile, Math.Clamp(actors[0].Actor.FacingDirection, 0, 3)));
+
+            for (int idx = 1; idx < actors.Count; idx++)
+            {
+                var (rawSpec, actor) = actors[idx];
+                Point tile = actor.TilePoint;
+                if (occupiedTiles.Contains(tile) || Vector2.Distance(tile.ToVector2(), anchorTile.ToVector2()) > 3.5f)
+                {
+                    tile = FindFreeNearbyTile(loc, anchorTile, occupiedTiles, actor, maxRadius: 3, minEdgeMargin: 1);
+                    if (occupiedTiles.Contains(tile))
+                        tile = FindFreeNearbyTile(loc, actor.TilePoint, occupiedTiles, actor, maxRadius: 3, minEdgeMargin: 0);
+                }
+                occupiedTiles.Add(tile);
+                rawPlaced.Add((rawSpec, actor, tile, Math.Clamp(actor.FacingDirection, 0, 3)));
+            }
+
+            // Centroide del grupo de NPCs y orientación mutua cara a cara / hacia el grupo
+            int groupCenterX = rawPlaced.Sum(p => p.Tile.X) / Math.Max(1, rawPlaced.Count);
+            int groupCenterY = rawPlaced.Sum(p => p.Tile.Y) / Math.Max(1, rawPlaced.Count);
+            Point groupCenterPoint = new(groupCenterX, groupCenterY);
+
+            var placedActors = new List<(string RawSpec, NPC Actor, Point Tile, int Dir)>(rawPlaced.Count);
+            for (int idx = 0; idx < rawPlaced.Count; idx++)
+            {
+                var p = rawPlaced[idx];
+                int dir = p.Dir;
+                if (rawPlaced.Count == 2)
+                {
+                    var other = rawPlaced[1 - idx];
+                    if (other.Tile != p.Tile)
+                        dir = GetDirectionBetween(p.Tile, other.Tile);
+                }
+                else if (rawPlaced.Count >= 3 && p.Tile != groupCenterPoint)
+                {
+                    dir = GetDirectionBetween(p.Tile, groupCenterPoint);
+                }
+                placedActors.Add((p.RawSpec, p.Actor, p.Tile, dir));
+            }
+
+            // Posición segura para el granjero dentro del encuadre cuando NoticeFarmer = true
+            Point farmerTile = player.TilePoint;
+            if (script.NoticeFarmer && Vector2.Distance(farmerTile.ToVector2(), new Vector2(groupCenterX, groupCenterY)) > 6.5f)
+            {
+                Point stagedFarmer = FindFreeNearbyTile(loc, groupCenterPoint, occupiedTiles, npc: null, maxRadius: 4, minEdgeMargin: 1, minDistanceFromOrigin: 2f);
+                if (!occupiedTiles.Contains(stagedFarmer))
+                    farmerTile = stagedFarmer;
+            }
+            if (occupiedTiles.Contains(farmerTile))
+            {
+                farmerTile = FindFreeNearbyTile(loc, farmerTile, occupiedTiles, npc: null, maxRadius: 3, minEdgeMargin: 1);
+            }
+            occupiedTiles.Add(farmerTile);
+            int farmerDir = script.NoticeFarmer
+                ? GetDirectionBetween(farmerTile, groupCenterPoint)
+                : Math.Clamp(player.FacingDirection, 0, 3);
+
+            // 2. Cámara centrada real usando bounding-box de los participantes
+            int minX = placedActors.Min(p => p.Tile.X);
+            int maxX = placedActors.Max(p => p.Tile.X);
+            int minY = placedActors.Min(p => p.Tile.Y);
+            int maxY = placedActors.Max(p => p.Tile.Y);
+            if (script.NoticeFarmer || Vector2.Distance(farmerTile.ToVector2(), new Vector2(groupCenterX, groupCenterY)) <= 6.5f)
+            {
+                minX = Math.Min(minX, farmerTile.X);
+                maxX = Math.Max(maxX, farmerTile.X);
+                minY = Math.Min(minY, farmerTile.Y);
+                maxY = Math.Max(maxY, farmerTile.Y);
+            }
+            int camX = Math.Clamp((minX + maxX) / 2, 1, Math.Max(1, mapW - 2));
+            int camY = Math.Clamp((minY + maxY) / 2, 1, Math.Max(1, mapH - 2));
 
             // 3. Header de actores: farmer + NPCs presentes
             var actorDefs = new List<string> { $"farmer {farmerTile.X} {farmerTile.Y} {farmerDir}" };
@@ -673,11 +796,17 @@ public sealed class AmbientCutsceneDirectorService
                 string.Join(" ", actorDefs),
                 "ignoreEventTileOffset",
                 "skippable",
-                "pause 450"
+                "globalFadeToClear 0.02",
+                "pause 350"
             };
 
-            string playerName = player.displayName ?? player.Name ?? "Farmer";
-            string farmName = Game1.MasterPlayer?.farmName.Value ?? player.farmName.Value ?? "the farm";
+            // v9.0.2: farmName.Value is "" (not null) when unnamed, so the old ?? "the farm" never applied; localized fallback for 11 languages
+            string activeSceneLang = ValleyBuddies.Utilities.I18n.GetActiveLanguageCode();
+            string playerName = player.displayName ?? player.Name ?? ValleyBuddies.Utilities.AssetLocalizationService.GetFarmerFallback(activeSceneLang);
+            string? rawSceneFarm = Game1.MasterPlayer?.farmName?.Value;
+            if (string.IsNullOrWhiteSpace(rawSceneFarm))
+                rawSceneFarm = player.farmName?.Value;
+            string farmName = ValleyBuddies.Utilities.AssetLocalizationService.ResolveFarmNameOrDefault(rawSceneFarm, activeSceneLang);
 
             static string ApplySceneTokens(string text, string pName, string fName)
             {
@@ -703,8 +832,7 @@ public sealed class AmbientCutsceneDirectorService
                 if (line.Emote.HasValue)
                     cmds.Add($"emote {speaker.Name} {line.Emote.Value}");
 
-                string rawText = useEs ? (string.IsNullOrWhiteSpace(line.Es) ? line.En : line.Es)
-                                       : (string.IsNullOrWhiteSpace(line.En) ? line.Es : line.En);
+                string rawText = ValleyBuddies.Utilities.AssetLocalizationService.Resolve(line.En, line.Es);
                 rawText = ApplySceneTokens(rawText, playerName, farmName);
                 string cleanText = SanitizeEventText(rawText);
                 cmds.Add($"speak {speaker.Name} \"{cleanText}\"");
@@ -728,29 +856,32 @@ public sealed class AmbientCutsceneDirectorService
                 var noticerEntry = placedActors.First(p => ReferenceEquals(p.Actor, noticer));
                 int dirToFarmer = GetDirectionBetween(noticerEntry.Tile, farmerTile);
 
+                if (Math.Abs(noticerEntry.Tile.X - camX) > 3 || Math.Abs(noticerEntry.Tile.Y - camY) > 3
+                    || Math.Abs(farmerTile.X - camX) > 3 || Math.Abs(farmerTile.Y - camY) > 3)
+                {
+                    int midX = Math.Clamp((noticerEntry.Tile.X + farmerTile.X) / 2, 1, Math.Max(1, mapW - 2));
+                    int midY = Math.Clamp((noticerEntry.Tile.Y + farmerTile.Y) / 2, 1, Math.Max(1, mapH - 2));
+                    cmds.Add($"viewport {midX} {midY} true");
+                }
+
                 cmds.Add("pause 250");
                 cmds.Add($"faceDirection {noticer.Name} {dirToFarmer}");
                 cmds.Add($"emote {noticer.Name} 16");
 
-                string introRaw = useEs ? (string.IsNullOrWhiteSpace(fn.IntroEs) ? fn.IntroEn : fn.IntroEs)
-                                        : (string.IsNullOrWhiteSpace(fn.IntroEn) ? fn.IntroEs : fn.IntroEn);
+                string introRaw = ValleyBuddies.Utilities.AssetLocalizationService.Resolve(fn.IntroEn, fn.IntroEs);
                 introRaw = ApplySceneTokens(introRaw, playerName, farmName);
                 cmds.Add($"speak {noticer.Name} \"{SanitizeEventText(introRaw)}\"");
 
-                string opt1Src = useEs ? (string.IsNullOrWhiteSpace(fn.Opt1Es) ? fn.Opt1En : fn.Opt1Es)
-                                       : (string.IsNullOrWhiteSpace(fn.Opt1En) ? fn.Opt1Es : fn.Opt1En);
-                string opt2Src = useEs ? (string.IsNullOrWhiteSpace(fn.Opt2Es) ? fn.Opt2En : fn.Opt2Es)
-                                       : (string.IsNullOrWhiteSpace(fn.Opt2En) ? fn.Opt2Es : fn.Opt2En);
+                string opt1Src = ValleyBuddies.Utilities.AssetLocalizationService.Resolve(fn.Opt1En, fn.Opt1Es);
+                string opt2Src = ValleyBuddies.Utilities.AssetLocalizationService.Resolve(fn.Opt2En, fn.Opt2Es);
                 string opt1 = SanitizeEventText(ApplySceneTokens(opt1Src, playerName, farmName));
                 string opt2 = SanitizeEventText(ApplySceneTokens(opt2Src, playerName, farmName));
 
                 NPC rep1Npc = ResolveSpeaker(fn.Reply1Speaker, placedActors) ?? noticer;
                 NPC rep2Npc = ResolveSpeaker(fn.Reply2Speaker, placedActors) ?? noticer;
 
-                string rep1Src = useEs ? (string.IsNullOrWhiteSpace(fn.Reply1Es) ? fn.Reply1En : fn.Reply1Es)
-                                       : (string.IsNullOrWhiteSpace(fn.Reply1En) ? fn.Reply1Es : fn.Reply1En);
-                string rep2Src = useEs ? (string.IsNullOrWhiteSpace(fn.Reply2Es) ? fn.Reply2En : fn.Reply2Es)
-                                       : (string.IsNullOrWhiteSpace(fn.Reply2En) ? fn.Reply2Es : fn.Reply2En);
+                string rep1Src = ValleyBuddies.Utilities.AssetLocalizationService.Resolve(fn.Reply1En, fn.Reply1Es);
+                string rep2Src = ValleyBuddies.Utilities.AssetLocalizationService.Resolve(fn.Reply2En, fn.Reply2Es);
                 string rep1Raw = ApplySceneTokens(rep1Src, playerName, farmName);
                 string rep2Raw = ApplySceneTokens(rep2Src, playerName, farmName);
 
@@ -764,7 +895,9 @@ public sealed class AmbientCutsceneDirectorService
                 );
             }
 
-            cmds.Add("pause 350");
+            cmds.Add("pause 300");
+            cmds.Add("globalFade 0.02");
+            cmds.Add("viewport -1000 -1000");
             cmds.Add("end");
 
             string eventScript = string.Join("/", cmds);
@@ -775,8 +908,53 @@ public sealed class AmbientCutsceneDirectorService
             var actorListSnapshot = placedActors.Select(p => p.Actor).ToList();
             evt.onEventFinished = () => OnAmbientEventFinished(player, scene, script, actorListSnapshot);
 
-            loc.startEvent(evt);
-            return true;
+            _isStartingFade = true;
+            try
+            {
+                Game1.globalFadeToBlack(() =>
+                {
+                    _isStartingFade = false;
+                    try
+                    {
+                        bool stillSafe = Context.IsWorldReady
+                            && Game1.player != null
+                            && Game1.player.currentLocation == loc
+                            && !Game1.isWarping
+                            && !Game1.eventUp
+                            && Game1.CurrentEvent == null
+                            && loc.currentEvent == null
+                            && Game1.activeClickableMenu == null
+                            && !Game1.dialogueUp
+                            && !Utility.isFestivalDay()
+                            && !Game1.isFestival()
+                            && !Game1.weddingToday
+                            && Game1.currentMinigame == null;
+
+                        if (stillSafe)
+                        {
+                            loc.startEvent(evt);
+                        }
+                        else
+                        {
+                            Game1.globalFadeToClear(fadeSpeed: 0.02f);
+                        }
+                    }
+                    catch (Exception startEx)
+                    {
+                        _monitor?.Log($"[AmbientCutscenes] Failed inside fade callback for '{scene.Id}': {startEx.Message}", LogLevel.Warn);
+                        try { Game1.globalFadeToClear(fadeSpeed: 0.02f); } catch { }
+                    }
+                }, 0.02f);
+                return true;
+            }
+            catch (Exception fadeEx)
+            {
+                _isStartingFade = false;
+                try { Game1.globalFadeToClear(fadeSpeed: 0.02f); } catch { }
+                error = $"Failed to fade into ambient event '{scene.Id}': {fadeEx.Message}";
+                _monitor?.Log($"[AmbientCutscenes] {error}", LogLevel.Warn);
+                return false;
+            }
         }
         catch (Exception ex)
         {
@@ -838,36 +1016,65 @@ public sealed class AmbientCutsceneDirectorService
         return dy >= 0 ? 2 : 0;
     }
 
-    private static Point FindFreeNearbyTile(GameLocation loc, Point origin, HashSet<Point> occupied, NPC? npc)
+    private static Point FindFreeNearbyTile(
+        GameLocation loc,
+        Point origin,
+        HashSet<Point> occupied,
+        NPC? npc,
+        int maxRadius = 2,
+        int minEdgeMargin = 0,
+        float minDistanceFromOrigin = 0f)
     {
-        Point[] offsets =
+        int mapW = loc.map?.Layers != null && loc.map.Layers.Count > 0 ? loc.map.Layers[0].LayerWidth : 999;
+        int mapH = loc.map?.Layers != null && loc.map.Layers.Count > 0 ? loc.map.Layers[0].LayerHeight : 999;
+
+        for (int r = 1; r <= maxRadius; r++)
         {
-            new(1, 0), new(-1, 0), new(0, 1), new(0, -1),
-            new(1, 1), new(-1, 1), new(1, -1), new(-1, -1),
-            new(2, 0), new(-2, 0), new(0, 2), new(0, -2)
-        };
-
-        foreach (var off in offsets)
-        {
-            Point cand = new(origin.X + off.X, origin.Y + off.Y);
-            if (occupied.Contains(cand)) continue;
-            if (!loc.isTileOnMap(cand.X, cand.Y)) continue;
-
-            if (NpcActionExecutor.Instance?.Navigator != null)
+            for (int dy = -r; dy <= r; dy++)
             {
-                if (!NpcActionExecutor.Instance.Navigator.IsTileWalkable(loc, cand, npc))
-                    continue;
-            }
-            else if (!loc.isTilePassable(new xTile.Dimensions.Location(cand.X, cand.Y), Game1.viewport))
-            {
-                continue;
-            }
+                for (int dx = -r; dx <= r; dx++)
+                {
+                    if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != r) continue;
 
-            var box = new Rectangle(cand.X * 64 + 8, cand.Y * 64 + 8, 48, 48);
-            if (loc.isCollidingWithWarp(box, npc) != null)
-                continue;
+                    Point cand = new(origin.X + dx, origin.Y + dy);
+                    if (occupied.Contains(cand)) continue;
+                    if (!loc.isTileOnMap(cand.X, cand.Y)) continue;
 
-            return cand;
+                    if (minEdgeMargin > 0 && (cand.X < minEdgeMargin || cand.Y < minEdgeMargin || cand.X >= mapW - minEdgeMargin || cand.Y >= mapH - minEdgeMargin))
+                        continue;
+
+                    if (minDistanceFromOrigin > 0f && Vector2.Distance(cand.ToVector2(), origin.ToVector2()) < minDistanceFromOrigin)
+                        continue;
+
+                    if (NpcActionExecutor.Instance?.Navigator != null)
+                    {
+                        if (!NpcActionExecutor.Instance.Navigator.IsTileWalkable(loc, cand, npc))
+                            continue;
+                    }
+                    else if (!loc.isTilePassable(new xTile.Dimensions.Location(cand.X, cand.Y), Game1.viewport))
+                    {
+                        continue;
+                    }
+
+                    var tileVec = cand.ToVector2();
+                    if (loc.objects != null && loc.objects.ContainsKey(tileVec))
+                        continue;
+
+                    try
+                    {
+                        var furn = loc.GetFurnitureAt(tileVec);
+                        if (furn != null && furn.furniture_type.Value != StardewValley.Objects.Furniture.rug)
+                            continue;
+                    }
+                    catch { }
+
+                    var box = new Rectangle(cand.X * 64 + 8, cand.Y * 64 + 8, 48, 48);
+                    if (loc.isCollidingWithWarp(box, npc) != null)
+                        continue;
+
+                    return cand;
+                }
+            }
         }
 
         return origin;

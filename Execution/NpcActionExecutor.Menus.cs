@@ -13,6 +13,30 @@ namespace ValleyBuddies.Execution;
 
 public sealed partial class NpcActionExecutor
 {
+    /// <summary>
+    /// N-07: TriggerFreeChat recorta los puntos de amistad ganados en la misma llamada (anti +20 diario),
+    /// lo que anularia un regalo. Si el jugador lleva un objeto en la mano, se delega al flujo vanilla.
+    /// </summary>
+    private static void TriggerFreeChatOrVanillaGift(NPC npc, Farmer who)
+    {
+        if (who?.ActiveObject == null)
+        {
+            ValleyBuddies.Bridge.DialogueBypassPatches.TriggerFreeChat(npc, who!);
+            return;
+        }
+
+        bool previousAllow = ValleyBuddies.Bridge.DialogueBypassPatches.AllowVanillaTalkOnce;
+        ValleyBuddies.Bridge.DialogueBypassPatches.AllowVanillaTalkOnce = true;
+        try
+        {
+            npc.checkAction(who, who.currentLocation ?? npc.currentLocation);
+        }
+        finally
+        {
+            ValleyBuddies.Bridge.DialogueBypassPatches.AllowVanillaTalkOnce = previousAllow;
+        }
+    }
+
     public void OpenCompanionHubMenu(NPC npc, Farmer who) =>
         HandlePlayerInteraction(npc, who);
 
@@ -36,7 +60,7 @@ public sealed partial class NpcActionExecutor
                     _multiplayerSync?.SendSpouseGift(player.UniqueMultiplayerID, giftItem.QualifiedItemId, giftItem.Stack, npc.Name);
                 Game1.currentLocation.playSound("coin");
                 npc.doEmote(20); // Heart
-                npc.showTextAboveHead(Utilities.I18n.Get("speech.spontaneous_gift", new { playerName = player.displayName, item = giftItem.DisplayName }), duration: 4000);
+                npc.showTextAboveHead(Utilities.I18n.Get("speech.spontaneous_gift", new { playerName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, player), item = giftItem.DisplayName }), duration: 4000);
                 RecordMemory(npc.Name, $"I paid a surprise visit to the farm and gave the farmer a special gift I brought for them: {giftItem.DisplayName}.");
             }
             actJob.Data["spontaneousGiftGiven"] = true;
@@ -50,7 +74,7 @@ public sealed partial class NpcActionExecutor
         {
             string ownerName = !string.IsNullOrWhiteSpace(compInfo.FarmerName)
                 ? compInfo.FarmerName
-                : ((Game1.GetPlayer(compInfo.FarmerId, true) ?? Game1.MasterPlayer)?.Name ?? "el granjero");
+                : ((Game1.GetPlayer(compInfo.FarmerId, true) ?? Game1.MasterPlayer)?.Name ?? Utilities.I18n.Get("common.other_farmer"));
 
             npc.controller = null;
             npc.Halt();
@@ -72,25 +96,26 @@ public sealed partial class NpcActionExecutor
                 new Response("greet", Utilities.I18n.Get("menu.hub.greet")),
             };
 
-            Game1.currentLocation.afterQuestion = (Farmer who, string answer) =>
-            {
-                if (answer == "chat")
-                {
-                    DelayedAction.functionAfterDelay(() =>
-                    {
-                        ValleyBuddies.Bridge.DialogueBypassPatches.TriggerFreeChat(npc, who);
-                    }, 100);
-                }
-                else
-                {
-                    npc.doEmote(32);
-                }
-            };
-
+            MarkVbDialogueOpened();
             Game1.currentLocation.createQuestionDialogue(
                 Utilities.I18n.Get("speech.greet_kindly", new { name = npc.displayName }),
                 otherResponses.ToArray(),
-                "afterQuestion");
+                (Farmer who, string answer) =>
+                {
+                    if (answer == "chat")
+                    {
+                        DelayedAction.functionAfterDelay(() =>
+                        {
+                            PrepareTransitionFromQuestionDialogue(who, Game1.currentLocation);
+                            TriggerFreeChatOrVanillaGift(npc, who);
+                        }, 100);
+                    }
+                    else
+                    {
+                        npc.doEmote(32);
+                        DelayedAction.functionAfterDelay(() => EnsurePlayerControlReleased(who, Game1.currentLocation), 280);
+                    }
+                });
             return;
         }
 
@@ -115,6 +140,27 @@ public sealed partial class NpcActionExecutor
         bool isOutdoors = npc.currentLocation != null && npc.currentLocation.IsOutdoors && !isIndoors;
         int hearts = player != null ? player.getFriendshipHeartLevelForNPC(npc.Name) : 0;
         bool isFollowing = _companions.TryGetValue(npc.Name, out var comp) && comp.IsFollowing;
+        bool isSpouseOrDating = player != null && (
+            string.Equals(player.spouse, npc.Name, StringComparison.OrdinalIgnoreCase)
+            || (player.friendshipData.TryGetValue(npc.Name, out var relFs) && (relFs.IsMarried() || relFs.IsDating() || relFs.IsRoommate())));
+        bool isMarriedSpouse = player != null && (
+            string.Equals(player.spouse, npc.Name, StringComparison.OrdinalIgnoreCase)
+            || (player.friendshipData.TryGetValue(npc.Name, out var spFs) && (spFs.IsMarried() || spFs.IsRoommate())));
+        bool isFamilyDependent = Systems.GrownChildren.GrownChildRegistryService.Instance.IsPlayerChildOrNonRomanticDependent(npc);
+        bool canShowSpouseFamilyHub = isMarriedSpouse
+            && !isFamilyDependent
+            && ModEntry.Config?.EnableGrownChildren != false
+            && Systems.GrownChildren.GrownChildFamilyStatusService.Instance.HasAnyChildForOwner(player);
+        bool isResidentInHome = Systems.GrownChildren.GrownChildRegistryService.Instance.IsLivingOnPlayerFarm(npc);
+        bool canEditChildAppearance = Systems.GrownChildren.GrownChildRegistryService.Instance.TryGetProfile(npc.Name, out var editableChildProfile)
+            && editableChildProfile != null
+            && player != null
+            && (editableChildProfile.OwnerFarmerId == player.UniqueMultiplayerID || (!Game1.IsMultiplayer && Context.IsMainPlayer));
+        bool canOfferCottageTalk = Systems.GrownChildren.GrownChildIndependenceService.CanOfferCottageTalkInHub(editableChildProfile, player);
+        bool canInviteDate = (hearts >= 4 || isSpouseOrDating)
+            && npc.Age != NPC.child && !CavePersonalityRegistry.ResolveProfile(npc).IsChildProtected
+            && ValleyBuddies.Systems.LivingEvents.NpcOutingInvitationService.Instance.GetCurrentlyOpenDateDestinations(npc).Count > 0;
+        bool showBackpack = _config?.EnableCompanionBackpack != false;
 
         string locName = npc.currentLocation?.NameOrUniqueName ?? string.Empty;
         bool isBeach = npc.currentLocation is StardewValley.Locations.Beach || locName.Contains("Beach", StringComparison.OrdinalIgnoreCase) || locName.Contains("IslandSouth", StringComparison.OrdinalIgnoreCase);
@@ -127,7 +173,8 @@ public sealed partial class NpcActionExecutor
         EveningResolutionState res = comp?.EveningResolution ?? GetEveningResolution(npc.Name);
 
         // FASE 1: Matriz estricta de opciones nocturnas (solo si Undecided y a partir de las 18:00)
-        if (isEvening && res == EveningResolutionState.Undecided)
+        // Ocultar opciones de invitado de pijamada para hijos/dependientes que ya viven en casa
+        if (isEvening && res == EveningResolutionState.Undecided && !isResidentInHome)
         {
             if (isIndoors)
             {
@@ -158,6 +205,48 @@ public sealed partial class NpcActionExecutor
             {
                 responses.Add(new Response("cave_tactics", Utilities.I18n.Get("menu.cave.tactics")));
             }
+            if (canInviteDate)
+            {
+                string outingKey = isFamilyDependent ? "menu.hub.family_outing" : "menu.hub.invite_date";
+                responses.Add(new Response("invite_date", Utilities.I18n.Get(outingKey)));
+            }
+            if (showBackpack)
+            {
+                responses.Add(new Response("companion_backpack", Utilities.I18n.Get("menu.hub.backpack")));
+            }
+            if (canEditChildAppearance)
+            {
+                string progressLabel = (editableChildProfile != null && editableChildProfile.IsIndependent)
+                    ? Utilities.I18n.Get("menu.hub.child_progress_balance", new { savings = editableChildProfile.SavingsGold.ToString("N0") })
+                    : Utilities.I18n.Get("menu.hub.child_progress");
+                responses.Add(new Response("child_progress", progressLabel));
+                if (editableChildProfile != null && editableChildProfile.IsIndependent
+                    && Systems.GrownChildren.GrownChildTerritoryHelper.CanPerformFarming(editableChildProfile))
+                {
+                    responses.Add(new Response("pick_child_farm_zone", Utilities.I18n.Get("grown_child.farm_zone.btn_pick")));
+                }
+                else if (editableChildProfile != null && editableChildProfile.IsIndependent && editableChildProfile.IsRancher
+                    && string.IsNullOrWhiteSpace(editableChildProfile.PendingRobinErrandKind))
+                {
+                    var ownedCoop = Systems.GrownChildren.GrownChildRanchService.FindOwnedCoop(editableChildProfile);
+                    if (ownedCoop == null && !editableChildProfile.CoopRequested)
+                        responses.Add(new Response("place_child_coop", Utilities.I18n.Get("grown_child.ranch_place.btn_pick_coop")));
+                    else if (ownedCoop != null && ownedCoop.daysOfConstructionLeft.Value <= 0
+                        && Systems.GrownChildren.GrownChildRanchService.FindOwnedBarn(editableChildProfile) == null
+                        && !editableChildProfile.BarnRequested)
+                        responses.Add(new Response("place_child_barn", Utilities.I18n.Get("grown_child.ranch_place.btn_pick_barn")));
+                }
+                responses.Add(new Response("edit_child_appearance", Utilities.I18n.Get("menu.hub.edit_child_appearance")));
+            }
+            if (canOfferCottageTalk)
+            {
+                responses.Add(new Response("child_cottage_talk", Utilities.I18n.Get("menu.hub.child_cottage_talk")));
+            }
+            if (canShowSpouseFamilyHub)
+            {
+                responses.Add(new Response("spouse_family_hub", Utilities.I18n.Get("menu.hub.spouse_family_hub")));
+            }
+            responses.Add(new Response("companion_journal", Utilities.I18n.Get("menu.hub.journal")));
             responses.Add(new Response("dismiss", Utilities.I18n.Get("menu.hub.dismiss")));
             responses.Add(new Response("cancel", Utilities.I18n.Get("menu.hub.close")));
         }
@@ -165,11 +254,17 @@ public sealed partial class NpcActionExecutor
         {
             responses.Add(new Response("chat", Utilities.I18n.Get("menu.hub.chat", new { npcName = npc.displayName })));
             responses.Add(new Response("follow_toggle", isFollowing ? Utilities.I18n.Get("menu.hub.wait") : Utilities.I18n.Get("menu.hub.follow")));
+            responses.Add(new Response("whistle_regroup", Utilities.I18n.Get("menu.hub.whistle")));
             if (_config?.AllowFarmWork != false)
             {
                 responses.Add(new Response("work_submenu", Utilities.I18n.Get("menu.hub.tasks")));
             }
             responses.Add(new Response("activities_submenu", Utilities.I18n.Get("menu.hub.activities")));
+            if (canInviteDate)
+            {
+                string outingKey = isFamilyDependent ? "menu.hub.family_outing" : "menu.hub.invite_date";
+                responses.Add(new Response("invite_date", Utilities.I18n.Get(outingKey)));
+            }
             if (isBeach)
             {
                 responses.Add(new Response("beach_pebbles", Utilities.I18n.Get("menu.hub.beach_pebbles")));
@@ -182,6 +277,43 @@ public sealed partial class NpcActionExecutor
             {
                 responses.Add(new Response("cave_tactics", Utilities.I18n.Get("menu.cave.tactics")));
             }
+            if (showBackpack)
+            {
+                responses.Add(new Response("companion_backpack", Utilities.I18n.Get("menu.hub.backpack")));
+            }
+            if (canEditChildAppearance)
+            {
+                string progressLabel = (editableChildProfile != null && editableChildProfile.IsIndependent)
+                    ? Utilities.I18n.Get("menu.hub.child_progress_balance", new { savings = editableChildProfile.SavingsGold.ToString("N0") })
+                    : Utilities.I18n.Get("menu.hub.child_progress");
+                responses.Add(new Response("child_progress", progressLabel));
+                if (editableChildProfile != null && editableChildProfile.IsIndependent
+                    && Systems.GrownChildren.GrownChildTerritoryHelper.CanPerformFarming(editableChildProfile))
+                {
+                    responses.Add(new Response("pick_child_farm_zone", Utilities.I18n.Get("grown_child.farm_zone.btn_pick")));
+                }
+                else if (editableChildProfile != null && editableChildProfile.IsIndependent && editableChildProfile.IsRancher
+                    && string.IsNullOrWhiteSpace(editableChildProfile.PendingRobinErrandKind))
+                {
+                    var ownedCoop = Systems.GrownChildren.GrownChildRanchService.FindOwnedCoop(editableChildProfile);
+                    if (ownedCoop == null && !editableChildProfile.CoopRequested)
+                        responses.Add(new Response("place_child_coop", Utilities.I18n.Get("grown_child.ranch_place.btn_pick_coop")));
+                    else if (ownedCoop != null && ownedCoop.daysOfConstructionLeft.Value <= 0
+                        && Systems.GrownChildren.GrownChildRanchService.FindOwnedBarn(editableChildProfile) == null
+                        && !editableChildProfile.BarnRequested)
+                        responses.Add(new Response("place_child_barn", Utilities.I18n.Get("grown_child.ranch_place.btn_pick_barn")));
+                }
+                responses.Add(new Response("edit_child_appearance", Utilities.I18n.Get("menu.hub.edit_child_appearance")));
+            }
+            if (canOfferCottageTalk)
+            {
+                responses.Add(new Response("child_cottage_talk", Utilities.I18n.Get("menu.hub.child_cottage_talk")));
+            }
+            if (canShowSpouseFamilyHub)
+            {
+                responses.Add(new Response("spouse_family_hub", Utilities.I18n.Get("menu.hub.spouse_family_hub")));
+            }
+            responses.Add(new Response("companion_journal", Utilities.I18n.Get("menu.hub.journal")));
             responses.Add(new Response("dismiss", Utilities.I18n.Get("menu.hub.dismiss")));
             responses.Add(new Response("cancel", Utilities.I18n.Get("menu.hub.close")));
         }
@@ -191,14 +323,22 @@ public sealed partial class NpcActionExecutor
             responses.Insert(0, new Response("pack_picnic", Utilities.I18n.Get("menu.picnic.pack")));
         }
 
-        Game1.currentLocation.afterQuestion = (Farmer who, string answer) =>
+        GameLocation.afterQuestionBehavior hubCallback = (Farmer who, string answer) =>
         {
             bool hasActivePicnic = ValleyBuddies.Systems.PicnicSceneService.Instance.HasActivePicnicForNpc(npc.Name);
             bool isSubmenuOrNonDisruptive =
                 answer == "work_submenu"
                 || answer == "activities_submenu"
                 || answer == "night_activities_submenu"
+                || answer == "invite_date"
                 || answer == "cave_tactics"
+                || answer == "companion_backpack"
+                || answer == "companion_journal"
+                || answer == "edit_child_appearance"
+                || answer == "pick_child_farm_zone"
+                || answer == "child_progress"
+                || answer == "spouse_family_hub"
+                || answer == "child_cottage_talk"
                 || answer == "cancel"
                 || answer == "chat"
                 || answer == "night_chat"
@@ -223,7 +363,7 @@ public sealed partial class NpcActionExecutor
                 case "pack_picnic":
                     if (ValleyBuddies.Systems.PicnicSceneService.Instance.HasActivePicnicForNpc(npc.Name))
                     {
-                        string finishMsg = Utilities.I18n.Get("picnic.finished", new { playerName = activeFarmer.displayName ?? activeFarmer.Name, npcName = npc.displayName });
+                        string finishMsg = Utilities.I18n.Get("picnic.finished", new { playerName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, activeFarmer), npcName = npc.displayName });
                         ModEntry.ConversationBridge.ShowCompanionBubble(npc, finishMsg, 3500);
                         npc.doEmote(20);
                     }
@@ -233,6 +373,10 @@ public sealed partial class NpcActionExecutor
 
                 case "stay_in_house":
                 case "sleep_in":
+                    if (TryHandleSpouseSleepoverJoke(npc, activeFarmer))
+                    {
+                        break;
+                    }
                     if (Game1.IsMultiplayer && !Context.IsMainPlayer)
                     {
                         _multiplayerSync?.SendNightActionRequest(npc.Name, myFarmerId, "stay_in_house", npc.currentLocation?.NameOrUniqueName);
@@ -251,6 +395,7 @@ public sealed partial class NpcActionExecutor
                         break;
                     }
                     ExecuteCampfireEvent(npc, activeFarmer);
+                    ValleyBuddies.ModEntry.BroadcastJob(npc.Name, JobKind.Campfire, myFarmerId, myFarmerName);
                     BroadcastNightStateSync(npc.Name);
                     break;
 
@@ -266,10 +411,11 @@ public sealed partial class NpcActionExecutor
                         comp.NightState = NightLifecycleState.DismissedForNight;
                     }
                     SetEveningResolution(npc.Name, EveningResolutionState.Leaving);
-                    var leavePlayerName = activeFarmer?.Name ?? Game1.player?.Name ?? "Player";
+                    var leavePlayerName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, activeFarmer ?? Game1.player);
                     SpeakNonRepeating(npc, "night.menu.leave_night_bye", new { playerName = leavePlayerName, npcName = npc.displayName, farmerName = leavePlayerName });
                     WakeAndExtractNpcFromBed(npc, npc.currentLocation, comp, activeFarmer);
                     DismissCompanion(npc.Name);
+                    ValleyBuddies.ModEntry.BroadcastJob(npc.Name, JobKind.Done, myFarmerId, myFarmerName);
                     BroadcastNightStateSync(npc.Name);
                     break;
 
@@ -280,10 +426,11 @@ public sealed partial class NpcActionExecutor
                 case "chat":
                     DelayedAction.functionAfterDelay(() =>
                     {
+                        PrepareTransitionFromQuestionDialogue(activeFarmer, Game1.currentLocation);
                         ValleyBuddies.Bridge.DialogueBypassPatches.AllowVanillaTalkOnce = true;
                         try
                         {
-                            ValleyBuddies.Bridge.DialogueBypassPatches.TriggerFreeChat(npc, activeFarmer);
+                            TriggerFreeChatOrVanillaGift(npc, activeFarmer);
                         }
                         finally
                         {
@@ -298,17 +445,20 @@ public sealed partial class NpcActionExecutor
                         npc.controller = null;
                         npc.Halt();
                         npc.doEmote(32);
+                        if (activeFarmer != null && npc.GetBoundingBox().Intersects(activeFarmer.GetBoundingBox()))
+                            npc.farmerPassesThrough = true;
                         if (_companions.TryGetValue(npc.Name, out var compState))
                         {
                             compState.IsFollowing = false;
                             compState.IsRestingInPlace = true;
                             if (!Game1.IsMultiplayer || Context.IsMainPlayer)
                             {
-                                Enqueue(new NpcJob { NpcName = npc.Name, Kind = JobKind.SitOrRest, FarmerId = myFarmerId, FarmerName = myFarmerName, CreatedTick = Game1.ticks });
+                                Enqueue(new NpcJob { NpcName = npc.Name, Kind = JobKind.SitOrRest, FarmerId = myFarmerId, FarmerName = myFarmerName, CreatedTick = unchecked((int)ModEntry.CurrentTick) });
                             }
                             ValleyBuddies.ModEntry.BroadcastJob(npc.Name, JobKind.SitOrRest, myFarmerId, myFarmerName);
                         }
-                        Game1.addHUDMessage(new HUDMessage(Utilities.I18n.Get("speech.wait_confirm", new { playerName = activeFarmer.displayName }), HUDMessage.newQuest_type));
+                        Game1.addHUDMessage(new HUDMessage(Utilities.I18n.Get("speech.wait_confirm", new { playerName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, activeFarmer) }), HUDMessage.newQuest_type));
+                        DelayedAction.functionAfterDelay(() => EnsurePlayerControlReleased(activeFarmer, Game1.currentLocation), 280);
                     }
                     else
                     {
@@ -323,60 +473,353 @@ public sealed partial class NpcActionExecutor
                             compState.NightState = NightLifecycleState.DaytimeActive;
                         }
                         SetCompanion(npc.Name, myFarmerId, isVisitingFarm: false, isFollowing: true, farmerName: myFarmerName);
-                        WakeAndExtractNpcFromBed(npc, npc.currentLocation, compState, activeFarmer);
+                        if (npc.isSleeping.Value || (npc.currentLocation != null && IsNpcInsideBedFootprint(npc, npc.currentLocation, out _)))
+                        {
+                            WakeAndExtractNpcFromBed(npc, npc.currentLocation, compState, activeFarmer);
+                        }
+                        // Ensure immediate pass-through while close so the farmer is NEVER pinned by the companion hitbox
+                        npc.farmerPassesThrough = true;
                         if (!Game1.IsMultiplayer || Context.IsMainPlayer)
                         {
-                            Enqueue(new NpcJob { NpcName = npc.Name, Kind = JobKind.Follow, FarmerId = myFarmerId, FarmerName = myFarmerName, CreatedTick = Game1.ticks });
+                            Enqueue(new NpcJob { NpcName = npc.Name, Kind = JobKind.Follow, FarmerId = myFarmerId, FarmerName = myFarmerName, CreatedTick = unchecked((int)ModEntry.CurrentTick) });
                         }
                         ValleyBuddies.ModEntry.BroadcastJob(npc.Name, JobKind.Follow, myFarmerId, myFarmerName);
                         BroadcastNightStateSync(npc.Name);
-                        Game1.addHUDMessage(new HUDMessage(Utilities.I18n.Get("speech.follow_confirm", new { playerName = activeFarmer.displayName }), HUDMessage.newQuest_type));
+                        Game1.addHUDMessage(new HUDMessage(Utilities.I18n.Get("speech.follow_confirm", new { playerName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, activeFarmer) }), HUDMessage.newQuest_type));
+                        DelayedAction.functionAfterDelay(() => EnsurePlayerControlReleased(activeFarmer, Game1.currentLocation), 280);
                     }
                     break;
+                case "whistle_regroup":
+                    if (activeFarmer != null) TriggerRegroupWhistle(activeFarmer);
+                    DelayedAction.functionAfterDelay(() => EnsurePlayerControlReleased(activeFarmer, Game1.currentLocation), 280);
+                    break;
                 case "work_submenu":
-                    DelayedAction.functionAfterDelay(() => ShowWorkSubmenu(npc, myFarmerId, myFarmerName), 100);
+                    DelayedAction.functionAfterDelay(() =>
+                    {
+                        PrepareTransitionFromQuestionDialogue(activeFarmer, Game1.currentLocation);
+                        ShowWorkSubmenu(npc, myFarmerId, myFarmerName);
+                    }, 100);
                     break;
                 case "activities_submenu":
-                    DelayedAction.functionAfterDelay(() => ShowActivitiesSubmenu(npc, myFarmerId, myFarmerName), 100);
+                    DelayedAction.functionAfterDelay(() =>
+                    {
+                        PrepareTransitionFromQuestionDialogue(activeFarmer, Game1.currentLocation);
+                        ShowActivitiesSubmenu(npc, myFarmerId, myFarmerName);
+                    }, 100);
                     break;
                 case "night_activities_submenu":
-                    DelayedAction.functionAfterDelay(() => ShowNightActivitiesSubmenu(npc, myFarmerId, myFarmerName), 100);
+                    DelayedAction.functionAfterDelay(() =>
+                    {
+                        PrepareTransitionFromQuestionDialogue(activeFarmer, Game1.currentLocation);
+                        ShowNightActivitiesSubmenu(npc, myFarmerId, myFarmerName);
+                    }, 100);
                     break;
                 case "beach_pebbles":
                     if (activeFarmer != null) ExecuteBeachPebbleSkimming(npc, activeFarmer);
                     ResumeDefault();
+                    DelayedAction.functionAfterDelay(() => EnsurePlayerControlReleased(activeFarmer, Game1.currentLocation), 280);
                     break;
                 case "secret_spirits":
                     if (activeFarmer != null) ExecuteSecretWoodsSpirits(npc, activeFarmer);
                     ResumeDefault();
+                    DelayedAction.functionAfterDelay(() => EnsurePlayerControlReleased(activeFarmer, Game1.currentLocation), 280);
                     break;
                 case "cave_tactics":
-                    DelayedAction.functionAfterDelay(() => ShowCaveTacticsSubmenu(npc, activeFarmer), 100);
+                    DelayedAction.functionAfterDelay(() =>
+                    {
+                        PrepareTransitionFromQuestionDialogue(activeFarmer, Game1.currentLocation);
+                        ShowCaveTacticsSubmenu(npc, activeFarmer);
+                    }, 100);
+                    break;
+                case "invite_date":
+                    DelayedAction.functionAfterDelay(() =>
+                    {
+                        PrepareTransitionFromQuestionDialogue(activeFarmer, Game1.currentLocation);
+                        ShowInviteDateSubmenu(npc, activeFarmer);
+                    }, 100);
+                    break;
+                case "companion_backpack":
+                    DelayedAction.functionAfterDelay(() =>
+                    {
+                        PrepareTransitionFromQuestionDialogue(activeFarmer, Game1.currentLocation);
+                        CompanionBackpackService.Instance.OpenBackpack(npc, activeFarmer);
+                    }, 60);
+                    ResumeDefault();
+                    break;
+                case "companion_journal":
+                    DelayedAction.functionAfterDelay(() =>
+                    {
+                        PrepareTransitionFromQuestionDialogue(activeFarmer, Game1.currentLocation);
+                        Game1.activeClickableMenu = new CompanionJournalMenu(npc.Name);
+                    }, 60);
+                    ResumeDefault();
+                    break;
+                case "child_progress":
+                    if (Systems.GrownChildren.GrownChildRegistryService.Instance.TryGetProfile(npc.Name, out var progProf) && progProf != null)
+                    {
+                        DelayedAction.functionAfterDelay(() =>
+                        {
+                            PrepareTransitionFromQuestionDialogue(activeFarmer, Game1.currentLocation);
+                            Game1.activeClickableMenu = new Systems.GrownChildren.GrownChildFamilyHubMenu(activeFarmer, progProf.ChildNpcId, Systems.GrownChildren.FamilyHubTab.Overview);
+                        }, 60);
+                    }
+                    ResumeDefault();
+                    break;
+                case "spouse_family_hub":
+                    DelayedAction.functionAfterDelay(() =>
+                    {
+                        PrepareTransitionFromQuestionDialogue(activeFarmer, Game1.currentLocation);
+                        Game1.activeClickableMenu = new Systems.GrownChildren.GrownChildFamilyHubMenu(activeFarmer);
+                    }, 60);
+                    ResumeDefault();
+                    break;
+                case "pick_child_farm_zone":
+                    if (Systems.GrownChildren.GrownChildRegistryService.Instance.TryGetProfile(npc.Name, out var zoneProf)
+                        && zoneProf != null
+                        && zoneProf.IsIndependent
+                        && Systems.GrownChildren.GrownChildTerritoryHelper.CanPerformFarming(zoneProf))
+                    {
+                        DelayedAction.functionAfterDelay(() =>
+                        {
+                            PrepareTransitionFromQuestionDialogue(activeFarmer, Game1.currentLocation);
+                            Game1.activeClickableMenu = new Systems.GrownChildren.GrownChildFarmZoneMenu(activeFarmer, zoneProf);
+                        }, 60);
+                    }
+                    ResumeDefault();
+                    break;
+                case "place_child_coop":
+                case "place_child_barn":
+                    if (Systems.GrownChildren.GrownChildRegistryService.Instance.TryGetProfile(npc.Name, out var ranchProf)
+                        && ranchProf != null
+                        && ranchProf.IsIndependent
+                        && ranchProf.IsRancher)
+                    {
+                        string placeKind = answer == "place_child_barn" ? "Barn" : "Coop";
+                        DelayedAction.functionAfterDelay(() =>
+                        {
+                            PrepareTransitionFromQuestionDialogue(activeFarmer, Game1.currentLocation);
+                            Game1.activeClickableMenu = new Systems.GrownChildren.GrownChildRanchPlacementMenu(activeFarmer, ranchProf, placeKind);
+                        }, 60);
+                    }
+                    ResumeDefault();
+                    break;
+                case "edit_child_appearance":
+                    if (Systems.GrownChildren.GrownChildRegistryService.Instance.TryGetProfile(npc.Name, out var profToEdit) && profToEdit != null)
+                    {
+                        DelayedAction.functionAfterDelay(() =>
+                        {
+                            PrepareTransitionFromQuestionDialogue(activeFarmer, Game1.currentLocation);
+                            Game1.activeClickableMenu = Systems.GrownChildren.GrownChildCreatorMenu.CreateForEditing(
+                                activeFarmer,
+                                profToEdit,
+                                updated =>
+                                {
+                                    if (Context.IsMainPlayer)
+                                        Systems.GrownChildren.GrownChildRegistryService.Instance.UpdatePromotedChild(updated, out _);
+                                    else
+                                        _multiplayerSync?.SendChildProfileUpsertRequest(updated, isNewPromotion: false, slotIndex: updated.SlotIndex, sourceChildName: updated.SourceChildName);
+                                });
+                        }, 60);
+                    }
+                    ResumeDefault();
+                    break;
+                case "child_cottage_talk":
+                    if (Systems.GrownChildren.GrownChildRegistryService.Instance.TryGetProfile(npc.Name, out var cottageProf) && cottageProf != null)
+                    {
+                        DelayedAction.functionAfterDelay(() =>
+                        {
+                            PrepareTransitionFromQuestionDialogue(activeFarmer, Game1.currentLocation);
+                            Systems.GrownChildren.GrownChildIndependenceService.Instance.ShowIndependenceRequestDialogue(cottageProf, activeFarmer);
+                        }, 60);
+                    }
+                    ResumeDefault();
                     break;
                 case "dismiss":
                     SetEveningResolution(npc.Name, EveningResolutionState.Leaving);
-                    if (npc.isSleeping.Value || (npc.currentLocation != null && IsNpcInsideBedFootprint(npc, npc.currentLocation, out _)))
+                    if ((!Game1.IsMultiplayer || Context.IsMainPlayer)
+                        && (npc.isSleeping.Value || (npc.currentLocation != null && IsNpcInsideBedFootprint(npc, npc.currentLocation, out _))))
                     {
                         WakeAndExtractNpcFromBed(npc, npc.currentLocation, _companions.TryGetValue(npc.Name, out var cDis) ? cDis : null, activeFarmer);
                     }
                     DismissCompanion(npc.Name);
+                    if (activeFarmer != null && npc.GetBoundingBox().Intersects(activeFarmer.GetBoundingBox()))
+                        npc.farmerPassesThrough = true;
                     ValleyBuddies.ModEntry.BroadcastJob(npc.Name, JobKind.Done, myFarmerId, myFarmerName);
-                    Game1.addHUDMessage(new HUDMessage(Utilities.I18n.Get("speech.dismiss_confirm", new { playerName = activeFarmer.displayName }), HUDMessage.newQuest_type));
+                    Game1.addHUDMessage(new HUDMessage(Utilities.I18n.Get("speech.dismiss_confirm", new { playerName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, activeFarmer) }), HUDMessage.newQuest_type));
+                    DelayedAction.functionAfterDelay(() => EnsurePlayerControlReleased(activeFarmer, Game1.currentLocation), 280);
                     break;
                 case "cancel":
                 default:
+                    if (activeFarmer != null && npc.GetBoundingBox().Intersects(activeFarmer.GetBoundingBox()))
+                        npc.farmerPassesThrough = true;
                     ResumeDefault();
+                    DelayedAction.functionAfterDelay(() => EnsurePlayerControlReleased(activeFarmer, Game1.currentLocation), 280);
                     break;
             }
         };
 
+        var hudSnap = player != null ? GetCompanionHudSnapshot(player.UniqueMultiplayerID) : null;
+        string hubTitle = hudSnap != null && !isNight
+            ? Utilities.I18n.Get("menu.hub.title_status", new { npcName = npc.displayName, status = Utilities.I18n.Get(hudSnap.Value.StatusI18nKey) })
+            : Utilities.I18n.Get(isNight ? "menu.night.title" : "menu.hub.title", new { npcName = npc.displayName });
+
+        MarkVbDialogueOpened();
         Game1.currentLocation.createQuestionDialogue(
-            Utilities.I18n.Get(isNight ? "menu.night.title" : "menu.hub.title", new { npcName = npc.displayName }),
+            hubTitle,
             responses.ToArray(),
-            "afterQuestion");
+            hubCallback);
     }
 
-    private void ResumeCompanionDefaultJob(NPC npc, Farmer? activeFarmer, bool keepActivePicnic = false)
+    private static void ShowGrownChildProgressDialog(Systems.GrownChildren.GrownChildProfile profile, Farmer owner)
+    {
+        if (profile == null || owner == null || Game1.currentLocation == null)
+            return;
+
+        int stage = Math.Clamp(profile.GrowthStage, 1, 4);
+        string stageName = Utilities.I18n.Get($"grown_child.progress.stage_name.{stage}");
+        int maxTiles = Systems.GrownChildren.GrownChildMiniFarmService.GetMaxMiniFarmTilesForProfile(profile);
+        int purchasedCount = Systems.GrownChildren.GrownChildEconomyService.CountActiveCatalogPurchases(profile);
+        int totalCatalog = Systems.GrownChildren.GrownChildEconomyService.GetCatalogForProfile(profile).Length;
+        int goal = Systems.GrownChildren.GrownChildEconomyService.GetConfiguredBigCottageGoal();
+        string careerLabel = Utilities.I18n.Get(Systems.GrownChildren.GrownChildCareerRegistry.Resolve(profile).DisplayNameI18nKey);
+
+        string cottageStatusKey = profile.BigCottageUpgraded
+            ? "grown_child.progress.cottage_big"
+            : (profile.BigCottageUpgradeRequested
+                ? "grown_child.progress.cottage_upgrading"
+                : (profile.IsIndependent ? "grown_child.progress.cottage_starter" : "grown_child.progress.cottage_home"));
+
+        string summary;
+        if (profile.IsRancher)
+        {
+            var coop = Systems.GrownChildren.GrownChildRanchService.FindOwnedCoop(profile);
+            var barn = Systems.GrownChildren.GrownChildRanchService.FindOwnedBarn(profile);
+            int animalCount = Systems.GrownChildren.GrownChildRanchService.GetOwnedAnimals(profile).Count;
+            string coopState = coop == null
+                ? Utilities.I18n.Get("grown_child.progress.ranch_none")
+                : (coop.daysOfConstructionLeft.Value > 0
+                    ? Utilities.I18n.Get("grown_child.progress.ranch_building")
+                    : Utilities.I18n.Get("grown_child.progress.ranch_ready"));
+            string barnState = barn == null
+                ? Utilities.I18n.Get("grown_child.progress.ranch_none")
+                : (barn.daysOfConstructionLeft.Value > 0
+                    ? Utilities.I18n.Get("grown_child.progress.ranch_building")
+                    : Utilities.I18n.Get("grown_child.progress.ranch_ready"));
+
+            summary = Utilities.I18n.Get("grown_child.progress.summary_rancher", new
+            {
+                childName = profile.DisplayName,
+                career = careerLabel,
+                stage = stage.ToString(),
+                stageName,
+                savings = profile.SavingsGold.ToString(),
+                totalEarned = profile.TotalGoldEarned.ToString(),
+                goal = goal.ToString(),
+                coopStatus = coopState,
+                barnStatus = barnState,
+                animals = animalCount.ToString(),
+                animalProducts = profile.TotalAnimalProductsSold.ToString(),
+                purchased = purchasedCount.ToString(),
+                totalItems = totalCatalog.ToString(),
+                cottageStatus = Utilities.I18n.Get(cottageStatusKey)
+            });
+        }
+        else
+        {
+            summary = Utilities.I18n.Get("grown_child.progress.summary", new
+            {
+                childName = profile.DisplayName,
+                career = careerLabel,
+                stage = stage.ToString(),
+                stageName,
+                savings = profile.SavingsGold.ToString(),
+                totalEarned = profile.TotalGoldEarned.ToString(),
+                goal = goal.ToString(),
+                crops = profile.TotalCropsHarvested.ToString(),
+                purchased = purchasedCount.ToString(),
+                totalItems = totalCatalog.ToString(),
+                gardenTiles = maxTiles.ToString(),
+                cottageStatus = Utilities.I18n.Get(cottageStatusKey)
+            });
+        }
+
+        string romanceStatus;
+        if (profile.IsMarried && !string.IsNullOrWhiteSpace(profile.PartnerNpcId))
+        {
+            var pNpc = Game1.getCharacterFromName(profile.PartnerNpcId, mustBeVillager: false);
+            romanceStatus = Utilities.I18n.Get("grown_child.progress.romance_married", new { partnerName = pNpc?.displayName ?? profile.PartnerNpcId });
+        }
+        else if (profile.CourtshipStage == 3 && !string.IsNullOrWhiteSpace(profile.PartnerNpcId))
+        {
+            var pNpc = Game1.getCharacterFromName(profile.PartnerNpcId, mustBeVillager: false);
+            romanceStatus = Utilities.I18n.Get("grown_child.progress.romance_engaged", new { partnerName = pNpc?.displayName ?? profile.PartnerNpcId });
+        }
+        else if (profile.CourtshipStage >= 1 && !string.IsNullOrWhiteSpace(profile.PartnerNpcId))
+        {
+            romanceStatus = Utilities.I18n.Get("grown_child.progress.romance_visiting");
+        }
+        else
+        {
+            romanceStatus = Utilities.I18n.Get("grown_child.progress.romance_single");
+        }
+
+        summary = $"{summary}^{Utilities.I18n.Get("grown_child.progress.romance_line", new { romanceStatus })}";
+
+        bool canOfferBigUpgrade = Systems.GrownChildren.GrownChildEconomyService.CanOfferBigCottageInHub(profile, owner);
+        bool canOfferRanchBuild = Systems.GrownChildren.GrownChildRanchService.CanOfferRanchBuildInProgressMenu(profile, owner, out string ranchKind);
+        bool canOfferMarriageTalk = Systems.GrownChildren.GrownChildMarriageService.CanOfferMarriageTalkInProgressMenu(profile, owner);
+        if (canOfferBigUpgrade || canOfferRanchBuild || canOfferMarriageTalk)
+        {
+            var opts = new List<Response>();
+            if (canOfferMarriageTalk)
+            {
+                opts.Add(new Response("ask_marriage", Utilities.I18n.Get("grown_child.progress.opt_ask_marriage", new { childName = profile.DisplayName })));
+            }
+            if (canOfferRanchBuild)
+            {
+                string optKey = ranchKind == "Barn"
+                    ? "grown_child.progress.opt_ask_barn"
+                    : "grown_child.progress.opt_ask_coop";
+                opts.Add(new Response("ask_ranch_build", Utilities.I18n.Get(optKey, new { childName = profile.DisplayName })));
+            }
+            if (canOfferBigUpgrade)
+            {
+                opts.Add(new Response("ask_big_cottage", Utilities.I18n.Get("grown_child.progress.opt_ask_big_cottage", new { childName = profile.DisplayName })));
+            }
+            opts.Add(new Response("close", Utilities.I18n.Get("menu.hub.close")));
+
+            Game1.currentLocation.createQuestionDialogue(summary, opts.ToArray(), (_, ans) =>
+            {
+                if (ans == "ask_marriage")
+                {
+                    DelayedAction.functionAfterDelay(() =>
+                    {
+                        Systems.GrownChildren.GrownChildMarriageService.Instance.ShowMarriageAnnouncementDialogue(profile, owner);
+                    }, 60);
+                }
+                else if (ans == "ask_ranch_build")
+                {
+                    DelayedAction.functionAfterDelay(() =>
+                    {
+                        Systems.GrownChildren.GrownChildRanchService.Instance.ShowRanchBuildRequestDialogue(profile, owner, ranchKind);
+                    }, 60);
+                }
+                else if (ans == "ask_big_cottage")
+                {
+                    DelayedAction.functionAfterDelay(() =>
+                    {
+                        Systems.GrownChildren.GrownChildEconomyService.Instance.ShowBigCottageUpgradeRequestDialogue(profile, owner);
+                    }, 60);
+                }
+            });
+        }
+        else
+        {
+            Game1.drawObjectDialogue(summary);
+        }
+    }
+
+    internal void ResumeCompanionDefaultJob(NPC npc, Farmer? activeFarmer, bool keepActivePicnic = false)
     {
         if (npc == null) return;
         if (Game1.IsMultiplayer && !Context.IsMainPlayer) return;
@@ -400,11 +843,11 @@ public sealed partial class NpcActionExecutor
             long fid = activeFarmer?.UniqueMultiplayerID ?? cResume.FarmerId;
             string fName = activeFarmer?.Name ?? cResume.FarmerName ?? string.Empty;
             if (cResume.IsFollowing)
-                Enqueue(new NpcJob { NpcName = npc.Name, Kind = JobKind.Follow, FarmerId = fid, FarmerName = fName, CreatedTick = Game1.ticks });
+                Enqueue(new NpcJob { NpcName = npc.Name, Kind = JobKind.Follow, FarmerId = fid, FarmerName = fName, CreatedTick = unchecked((int)ModEntry.CurrentTick) });
             else if (cResume.IsRestingInPlace)
-                Enqueue(new NpcJob { NpcName = npc.Name, Kind = JobKind.SitOrRest, FarmerId = fid, FarmerName = fName, CreatedTick = Game1.ticks });
+                Enqueue(new NpcJob { NpcName = npc.Name, Kind = JobKind.SitOrRest, FarmerId = fid, FarmerName = fName, CreatedTick = unchecked((int)ModEntry.CurrentTick) });
             else if (cResume.IsVisitingFarm)
-                Enqueue(new NpcJob { NpcName = npc.Name, Kind = JobKind.VisitFarm, FarmerId = fid, FarmerName = fName, CreatedTick = Game1.ticks });
+                Enqueue(new NpcJob { NpcName = npc.Name, Kind = JobKind.VisitFarm, FarmerId = fid, FarmerName = fName, CreatedTick = unchecked((int)ModEntry.CurrentTick) });
         }
     }
 
@@ -431,7 +874,7 @@ public sealed partial class NpcActionExecutor
                     RequestChoreExecution(npc, () =>
                     {
                         if (!Game1.IsMultiplayer || Context.IsMainPlayer)
-                            Enqueue(new NpcJob { NpcName = npc.Name, Kind = JobKind.ClearDebris, FarmerId = farmerId, FarmerName = farmerName, CreatedTick = Game1.ticks });
+                            Enqueue(new NpcJob { NpcName = npc.Name, Kind = JobKind.ClearDebris, FarmerId = farmerId, FarmerName = farmerName, CreatedTick = unchecked((int)ModEntry.CurrentTick) });
                         ValleyBuddies.ModEntry.BroadcastJob(npc.Name, JobKind.ClearDebris, farmerId, farmerName);
                         Game1.addHUDMessage(new HUDMessage(Utilities.I18n.Get("hud.help_debris", new { npcName = npc.displayName }), HUDMessage.newQuest_type));
                     }, who);
@@ -443,7 +886,7 @@ public sealed partial class NpcActionExecutor
                     RequestChoreExecution(npc, () =>
                     {
                         if (!Game1.IsMultiplayer || Context.IsMainPlayer)
-                            Enqueue(new NpcJob { NpcName = npc.Name, Kind = JobKind.ChopWood, FarmerId = farmerId, FarmerName = farmerName, CreatedTick = Game1.ticks });
+                            Enqueue(new NpcJob { NpcName = npc.Name, Kind = JobKind.ChopWood, FarmerId = farmerId, FarmerName = farmerName, CreatedTick = unchecked((int)ModEntry.CurrentTick) });
                         ValleyBuddies.ModEntry.BroadcastJob(npc.Name, JobKind.ChopWood, farmerId, farmerName);
                         Game1.addHUDMessage(new HUDMessage(Utilities.I18n.Get("hud.help_twigs", new { npcName = npc.displayName }), HUDMessage.newQuest_type));
                     }, who);
@@ -452,7 +895,7 @@ public sealed partial class NpcActionExecutor
                     RequestChoreExecution(npc, () =>
                     {
                         if (!Game1.IsMultiplayer || Context.IsMainPlayer)
-                            Enqueue(new NpcJob { NpcName = npc.Name, Kind = JobKind.MineNearbyRock, FarmerId = farmerId, FarmerName = farmerName, CreatedTick = Game1.ticks });
+                            Enqueue(new NpcJob { NpcName = npc.Name, Kind = JobKind.MineNearbyRock, FarmerId = farmerId, FarmerName = farmerName, CreatedTick = unchecked((int)ModEntry.CurrentTick) });
                         ValleyBuddies.ModEntry.BroadcastJob(npc.Name, JobKind.MineNearbyRock, farmerId, farmerName);
                         Game1.addHUDMessage(new HUDMessage(Utilities.I18n.Get("hud.help_mine", new { npcName = npc.displayName }), HUDMessage.newQuest_type));
                     }, who);
@@ -461,7 +904,7 @@ public sealed partial class NpcActionExecutor
                     RequestChoreExecution(npc, () =>
                     {
                         if (!Game1.IsMultiplayer || Context.IsMainPlayer)
-                            Enqueue(new NpcJob { NpcName = npc.Name, Kind = JobKind.WaterCrops, FarmerId = farmerId, FarmerName = farmerName, CreatedTick = Game1.ticks });
+                            Enqueue(new NpcJob { NpcName = npc.Name, Kind = JobKind.WaterCrops, FarmerId = farmerId, FarmerName = farmerName, CreatedTick = unchecked((int)ModEntry.CurrentTick) });
                         ValleyBuddies.ModEntry.BroadcastJob(npc.Name, JobKind.WaterCrops, farmerId, farmerName);
                         Game1.addHUDMessage(new HUDMessage(Utilities.I18n.Get("hud.help_water", new { npcName = npc.displayName }), HUDMessage.newQuest_type));
                     }, who);
@@ -475,7 +918,7 @@ public sealed partial class NpcActionExecutor
                     {
                         RequestChoreExecution(npc, () =>
                         {
-                            var job = new NpcJob { NpcName = npc.Name, Kind = JobKind.HarvestCrops, FarmerId = farmerId, FarmerName = farmerName, CreatedTick = Game1.ticks };
+                            var job = new NpcJob { NpcName = npc.Name, Kind = JobKind.HarvestCrops, FarmerId = farmerId, FarmerName = farmerName, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
                             if (!Game1.IsMultiplayer || Context.IsMainPlayer)
                                 Enqueue(job);
                             ValleyBuddies.ModEntry.BroadcastJob(npc.Name, JobKind.HarvestCrops, farmerId, farmerName);
@@ -487,7 +930,7 @@ public sealed partial class NpcActionExecutor
                     RequestChoreExecution(npc, () =>
                     {
                         if (!Game1.IsMultiplayer || Context.IsMainPlayer)
-                            Enqueue(new NpcJob { NpcName = npc.Name, Kind = JobKind.PetAnimals, FarmerId = farmerId, FarmerName = farmerName, CreatedTick = Game1.ticks });
+                            Enqueue(new NpcJob { NpcName = npc.Name, Kind = JobKind.PetAnimals, FarmerId = farmerId, FarmerName = farmerName, CreatedTick = unchecked((int)ModEntry.CurrentTick) });
                         ValleyBuddies.ModEntry.BroadcastJob(npc.Name, JobKind.PetAnimals, farmerId, farmerName);
                         Game1.addHUDMessage(new HUDMessage(Utilities.I18n.Get("hud.help_pet", new { npcName = npc.displayName }), HUDMessage.newQuest_type));
                     }, who);
@@ -544,22 +987,22 @@ public sealed partial class NpcActionExecutor
             {
                 case "coffee":
                     if (!Game1.IsMultiplayer || Context.IsMainPlayer)
-                        Enqueue(new NpcJob { NpcName = npc.Name, Kind = JobKind.TakeBreak, FarmerId = farmerId, FarmerName = farmerName, CreatedTick = Game1.ticks });
+                        Enqueue(new NpcJob { NpcName = npc.Name, Kind = JobKind.TakeBreak, FarmerId = farmerId, FarmerName = farmerName, CreatedTick = unchecked((int)ModEntry.CurrentTick) });
                     ValleyBuddies.ModEntry.BroadcastJob(npc.Name, JobKind.TakeBreak, farmerId, farmerName);
                     break;
                 case "photo":
                     if (!Game1.IsMultiplayer || Context.IsMainPlayer)
-                        Enqueue(new NpcJob { NpcName = npc.Name, Kind = JobKind.TakePhoto, FarmerId = farmerId, FarmerName = farmerName, CreatedTick = Game1.ticks });
+                        Enqueue(new NpcJob { NpcName = npc.Name, Kind = JobKind.TakePhoto, FarmerId = farmerId, FarmerName = farmerName, CreatedTick = unchecked((int)ModEntry.CurrentTick) });
                     ValleyBuddies.ModEntry.BroadcastJob(npc.Name, JobKind.TakePhoto, farmerId, farmerName);
                     break;
                 case "picnic":
                     if (!Game1.IsMultiplayer || Context.IsMainPlayer)
-                        Enqueue(new NpcJob { NpcName = npc.Name, Kind = JobKind.Picnic, FarmerId = farmerId, FarmerName = farmerName, CreatedTick = Game1.ticks });
+                        Enqueue(new NpcJob { NpcName = npc.Name, Kind = JobKind.Picnic, FarmerId = farmerId, FarmerName = farmerName, CreatedTick = unchecked((int)ModEntry.CurrentTick) });
                     ValleyBuddies.ModEntry.BroadcastJob(npc.Name, JobKind.Picnic, farmerId, farmerName);
                     break;
                 case "admire":
                     if (!Game1.IsMultiplayer || Context.IsMainPlayer)
-                        Enqueue(new NpcJob { NpcName = npc.Name, Kind = JobKind.AdmireFarm, FarmerId = farmerId, FarmerName = farmerName, CreatedTick = Game1.ticks });
+                        Enqueue(new NpcJob { NpcName = npc.Name, Kind = JobKind.AdmireFarm, FarmerId = farmerId, FarmerName = farmerName, CreatedTick = unchecked((int)ModEntry.CurrentTick) });
                     ValleyBuddies.ModEntry.BroadcastJob(npc.Name, JobKind.AdmireFarm, farmerId, farmerName);
                     break;
                 case "cinematic_moment":
@@ -630,13 +1073,21 @@ public sealed partial class NpcActionExecutor
             {
                 case "coffee":
                     if (!Game1.IsMultiplayer || Context.IsMainPlayer)
-                        Enqueue(new NpcJob { NpcName = npc.Name, Kind = JobKind.TakeBreak, FarmerId = farmerId, FarmerName = farmerName, CreatedTick = Game1.ticks });
+                    {
+                        Enqueue(new NpcJob { NpcName = npc.Name, Kind = JobKind.TakeBreak, FarmerId = farmerId, FarmerName = farmerName, CreatedTick = unchecked((int)ValleyBuddies.ModEntry.CurrentTick) });
+                        if (Game1.IsMultiplayer)
+                            ValleyBuddies.ModEntry.BroadcastJob(npc.Name, JobKind.TakeBreak, farmerId, farmerName);
+                    }
                     else
                         ValleyBuddies.ModEntry.BroadcastJob(npc.Name, JobKind.TakeBreak, farmerId, farmerName);
                     break;
                 case "photo":
                     if (!Game1.IsMultiplayer || Context.IsMainPlayer)
-                        Enqueue(new NpcJob { NpcName = npc.Name, Kind = JobKind.TakePhoto, FarmerId = farmerId, FarmerName = farmerName, CreatedTick = Game1.ticks });
+                    {
+                        Enqueue(new NpcJob { NpcName = npc.Name, Kind = JobKind.TakePhoto, FarmerId = farmerId, FarmerName = farmerName, CreatedTick = unchecked((int)ValleyBuddies.ModEntry.CurrentTick) });
+                        if (Game1.IsMultiplayer)
+                            ValleyBuddies.ModEntry.BroadcastJob(npc.Name, JobKind.TakePhoto, farmerId, farmerName);
+                    }
                     else
                         ValleyBuddies.ModEntry.BroadcastJob(npc.Name, JobKind.TakePhoto, farmerId, farmerName);
                     break;
@@ -789,7 +1240,7 @@ public sealed partial class NpcActionExecutor
                     Kind = JobKind.ChopTrees,
                     FarmerId = farmerId,
                     FarmerName = farmerName,
-                    CreatedTick = Game1.ticks
+                    CreatedTick = unchecked((int)ModEntry.CurrentTick)
                 };
                 job.Data["treeFilter"] = answer;
                 if (!Game1.IsMultiplayer || Context.IsMainPlayer)
@@ -841,7 +1292,7 @@ public sealed partial class NpcActionExecutor
                     Kind = JobKind.FetchFromChest,
                     FarmerId = farmerId,
                     FarmerName = farmerName,
-                    CreatedTick = Game1.ticks
+                    CreatedTick = unchecked((int)ModEntry.CurrentTick)
                 };
                 job.Data["fetchCategory"] = answer;
                 if (!Game1.IsMultiplayer || Context.IsMainPlayer)
@@ -928,7 +1379,7 @@ public sealed partial class NpcActionExecutor
                         Kind = JobKind.HarvestCrops,
                         FarmerId = farmerId,
                         FarmerName = farmerName,
-                        CreatedTick = Game1.ticks
+                        CreatedTick = unchecked((int)ModEntry.CurrentTick)
                     };
                     job.Data["harvestFlowers"] = includeFlowers;
                     if (!Game1.IsMultiplayer || Context.IsMainPlayer)
@@ -972,7 +1423,8 @@ public sealed partial class NpcActionExecutor
         };
 
         int hearts = initialFarmer != null ? initialFarmer.getFriendshipHeartLevelForNPC(npc.Name) : 0;
-        if (hearts < 4)
+        bool isFamilyMember = Systems.GrownChildren.GrownChildRegistryService.Instance.IsPlayerChildOrNonRomanticDependent(npc);
+        if (hearts < 4 && !isFamilyMember)
         {
             var responses = new List<Response>
             {
@@ -1006,9 +1458,8 @@ public sealed partial class NpcActionExecutor
                             return;
                         }
 
-                        if (payer != null && payer.Money >= 100)
+                        if (payer != null && Utilities.CoopWalletHelper.TrySpendFarmerMoney(payer, 100))
                         {
-                            payer.Money -= 100;
                             Game1.currentLocation?.playSound("coin");
                             npc.doEmote(20);
                             npc.showTextAboveHead(Utilities.I18n.Get("bubble.hire_deal"), duration: 2500);
@@ -1043,5 +1494,54 @@ public sealed partial class NpcActionExecutor
             RecordMemory(npc.Name, "I happily helped my friend the farmer with chores on the farm today.");
             choreWithWake(initialFarmer);
         }
+    }
+
+    private void ShowInviteDateSubmenu(NPC npc, Farmer player)
+    {
+        if (npc == null || player == null || Game1.currentLocation == null) return;
+
+        var openDests = ValleyBuddies.Systems.LivingEvents.NpcOutingInvitationService.Instance.GetCurrentlyOpenDateDestinations(npc);
+        if (openDests.Count == 0)
+        {
+            string closedMsg = Utilities.I18n.Get("date.dest_closed", new
+            {
+                playerName = ValleyBuddies.Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, player),
+                npcName = npc.displayName ?? npc.Name,
+                destination = Utilities.I18n.Get("outing.loc.town")
+            });
+            ModEntry.ConversationBridge.ShowCompanionBubble(npc, closedMsg, 4000);
+            ResumeCompanionDefaultJob(npc, player);
+            return;
+        }
+
+        var responses = new List<Response>();
+        foreach (var (mapName, displayName) in openDests.Take(6))
+        {
+            responses.Add(new Response(mapName, displayName));
+        }
+        responses.Add(new Response("back", Utilities.I18n.Get("menu.tasks.back")));
+
+        Game1.currentLocation.afterQuestion = (Farmer who, string answer) =>
+        {
+            Farmer activeFarmer = who ?? player ?? Game1.player;
+            if (string.IsNullOrWhiteSpace(answer) || answer == "back")
+            {
+                DelayedAction.functionAfterDelay(() => ShowFollowerActionMenu(npc, activeFarmer), 80);
+                return;
+            }
+
+            if (ValleyBuddies.Systems.LivingEvents.NpcOutingInvitationService.Instance.StartPlayerInitiatedDate(npc, activeFarmer, answer, out _))
+            {
+                bool isNonRomanticFamily = Systems.GrownChildren.GrownChildRegistryService.Instance.IsPlayerChildOrNonRomanticDependent(npc);
+                ValleyBuddies.Systems.SpouseJealousyService.Instance.NotifyOutingOrDateWithVillager(activeFarmer, npc, isDate: !isNonRomanticFamily);
+            }
+            else
+            {
+                ResumeCompanionDefaultJob(npc, activeFarmer);
+            }
+        };
+
+        string title = Utilities.I18n.Get("menu.invite_date.title", new { npcName = npc.displayName ?? npc.Name });
+        Game1.currentLocation.createQuestionDialogue(title, responses.ToArray(), "afterQuestion");
     }
 }

@@ -29,7 +29,7 @@ public sealed class WaterCropsAction : IPhysicalAction
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
-        new() { NpcName = req.NpcName, Kind = JobKind.WaterCrops, CreatedTick = Game1.ticks };
+        new() { NpcName = req.NpcName, Kind = JobKind.WaterCrops, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
 }
 
 public sealed class HarvestCropsAction : IPhysicalAction
@@ -53,7 +53,7 @@ public sealed class HarvestCropsAction : IPhysicalAction
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
-        new() { NpcName = req.NpcName, Kind = JobKind.HarvestCrops, CreatedTick = Game1.ticks };
+        new() { NpcName = req.NpcName, Kind = JobKind.HarvestCrops, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
 }
 
 public sealed class HarvestForageAction : IPhysicalAction
@@ -77,7 +77,7 @@ public sealed class HarvestForageAction : IPhysicalAction
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
-        new() { NpcName = req.NpcName, Kind = JobKind.HarvestForage, CreatedTick = Game1.ticks };
+        new() { NpcName = req.NpcName, Kind = JobKind.HarvestForage, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
 }
 
 public sealed class ClearDebrisAction : IPhysicalAction
@@ -101,7 +101,7 @@ public sealed class ClearDebrisAction : IPhysicalAction
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
-        new() { NpcName = req.NpcName, Kind = JobKind.ClearDebris, CreatedTick = Game1.ticks };
+        new() { NpcName = req.NpcName, Kind = JobKind.ClearDebris, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
 }
 
 public sealed class PetAnimalsAction : IPhysicalAction
@@ -125,7 +125,7 @@ public sealed class PetAnimalsAction : IPhysicalAction
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
-        new() { NpcName = req.NpcName, Kind = JobKind.PetAnimals, CreatedTick = Game1.ticks };
+        new() { NpcName = req.NpcName, Kind = JobKind.PetAnimals, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
 }
 
 public sealed class MineNearbyRockAction : IPhysicalAction
@@ -149,7 +149,7 @@ public sealed class MineNearbyRockAction : IPhysicalAction
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
-        new() { NpcName = req.NpcName, Kind = JobKind.MineNearbyRock, CreatedTick = Game1.ticks };
+        new() { NpcName = req.NpcName, Kind = JobKind.MineNearbyRock, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
 }
 
 public sealed class ChopWoodAction : IPhysicalAction
@@ -173,7 +173,7 @@ public sealed class ChopWoodAction : IPhysicalAction
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
-        new() { NpcName = req.NpcName, Kind = JobKind.ChopWood, CreatedTick = Game1.ticks };
+        new() { NpcName = req.NpcName, Kind = JobKind.ChopWood, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
 }
 
 public sealed class TakeFromChestAction : IPhysicalAction
@@ -199,7 +199,7 @@ public sealed class TakeFromChestAction : IPhysicalAction
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx)
     {
-        var job = new NpcJob { NpcName = req.NpcName, Kind = JobKind.TakeFromChest, CreatedTick = Game1.ticks };
+        var job = new NpcJob { NpcName = req.NpcName, Kind = JobKind.TakeFromChest, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
         string? item = req.GetString("item");
         if (!string.IsNullOrWhiteSpace(item))
             job.Data["item"] = item;
@@ -229,7 +229,7 @@ public sealed class ChopTreesAction : IPhysicalAction
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx)
     {
-        var job = new NpcJob { NpcName = req.NpcName, Kind = JobKind.ChopTrees, CreatedTick = Game1.ticks };
+        var job = new NpcJob { NpcName = req.NpcName, Kind = JobKind.ChopTrees, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
         string? type = req.GetString("tree_type");
         job.Data["treeFilter"] = !string.IsNullOrWhiteSpace(type) ? type.ToLowerInvariant() : "all";
         return job;
@@ -258,7 +258,7 @@ public sealed class FetchFromChestAction : IPhysicalAction
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx)
     {
-        var job = new NpcJob { NpcName = req.NpcName, Kind = JobKind.FetchFromChest, CreatedTick = Game1.ticks };
+        var job = new NpcJob { NpcName = req.NpcName, Kind = JobKind.FetchFromChest, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
         string? cat = req.GetString("category");
         job.Data["fetchCategory"] = !string.IsNullOrWhiteSpace(cat) ? cat.ToLowerInvariant() : "fetch_last";
         return job;
@@ -290,7 +290,7 @@ public sealed class FeedAnimalsAction : IPhysicalAction
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
-        new() { NpcName = req.NpcName, Kind = JobKind.FeedAnimals, CreatedTick = Game1.ticks };
+        new() { NpcName = req.NpcName, Kind = JobKind.FeedAnimals, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
 }
 
 public sealed class CollectAnimalProductsAction : IPhysicalAction
@@ -314,7 +314,7 @@ public sealed class CollectAnimalProductsAction : IPhysicalAction
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
-        new() { NpcName = req.NpcName, Kind = JobKind.CollectAnimalProducts, CreatedTick = Game1.ticks };
+        new() { NpcName = req.NpcName, Kind = JobKind.CollectAnimalProducts, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
 }
 
 public sealed class WaterPetBowlAction : IPhysicalAction
@@ -338,7 +338,7 @@ public sealed class WaterPetBowlAction : IPhysicalAction
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
-        new() { NpcName = req.NpcName, Kind = JobKind.WaterPetBowl, CreatedTick = Game1.ticks };
+        new() { NpcName = req.NpcName, Kind = JobKind.WaterPetBowl, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
 }
 
 public sealed class CollectMachinesAction : IPhysicalAction
@@ -362,7 +362,7 @@ public sealed class CollectMachinesAction : IPhysicalAction
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
-        new() { NpcName = req.NpcName, Kind = JobKind.CollectMachines, CreatedTick = Game1.ticks };
+        new() { NpcName = req.NpcName, Kind = JobKind.CollectMachines, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
 }
 
 public sealed class PlantSeedsAction : IPhysicalAction
@@ -387,7 +387,7 @@ public sealed class PlantSeedsAction : IPhysicalAction
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx)
     {
-        var job = new NpcJob { NpcName = req.NpcName, Kind = JobKind.PlantSeeds, CreatedTick = Game1.ticks };
+        var job = new NpcJob { NpcName = req.NpcName, Kind = JobKind.PlantSeeds, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
         string? seed = req.GetStringAny("seed_type", "seed", "semilla");
         if (!string.IsNullOrWhiteSpace(seed))
             job.Data["seedType"] = seed;
@@ -416,5 +416,5 @@ public sealed class RepairFencesAction : IPhysicalAction
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
-        new() { NpcName = req.NpcName, Kind = JobKind.RepairFences, CreatedTick = Game1.ticks };
+        new() { NpcName = req.NpcName, Kind = JobKind.RepairFences, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
 }

@@ -466,14 +466,14 @@ public sealed partial class NpcActionExecutor
         if (farm.Objects.Pairs.Any(kv => ValleyBuddies.AgencyCore.FarmTaskHelper.IsAnimalProductObject(farm, kv.Value)))
             return true;
 
-        if (farm.animals.Values.Any(a => ValleyBuddies.AgencyCore.FarmTaskHelper.IsReadyForToolHarvest(a) && (!_claimedAnimalIds.TryGetValue(a.myID.Value, out var hc) || string.Equals(hc, state.SpouseName, StringComparison.OrdinalIgnoreCase))))
+        if (farm.animals.Values.Any(a => ValleyBuddies.AgencyCore.FarmTaskHelper.IsReadyForToolHarvest(a) && !a.modData.ContainsKey(ValleyBuddies.Systems.GrownChildren.GrownChildRanchService.AnimalOwnerModDataKey) && (!_claimedAnimalIds.TryGetValue(a.myID.Value, out var hc) || string.Equals(hc, state.SpouseName, StringComparison.OrdinalIgnoreCase))))
             return true;
 
         if (state.PettedCount < 100)
         {
-            if (farm.buildings.Any(b => b != null && b.indoors.Value is AnimalHouse ah && !state.VisitedAnimalHousesToday.Contains(ah.NameOrUniqueName) && (!_claimedAnimalHouses.TryGetValue(ah.NameOrUniqueName, out var hc) || string.Equals(hc, state.SpouseName, StringComparison.OrdinalIgnoreCase)) && (
+            if (farm.buildings.Any(b => b != null && !b.modData.ContainsKey(ValleyBuddies.Systems.GrownChildren.GrownChildRanchService.RanchOwnerModDataKey) && b.indoors.Value is AnimalHouse ah && !state.VisitedAnimalHousesToday.Contains(ah.NameOrUniqueName) && (!_claimedAnimalHouses.TryGetValue(ah.NameOrUniqueName, out var hc) || string.Equals(hc, state.SpouseName, StringComparison.OrdinalIgnoreCase)) && (
                 ah.Objects.Pairs.Any(kv => ValleyBuddies.AgencyCore.FarmTaskHelper.IsAnimalProductObject(ah, kv.Value))
-                || ah.animals.Values.Any(a => a != null && (!a.wasPet.Value || ValleyBuddies.AgencyCore.FarmTaskHelper.IsReadyForToolHarvest(a)) && (!_claimedAnimalIds.TryGetValue(a.myID.Value, out var ac) || string.Equals(ac, state.SpouseName, StringComparison.OrdinalIgnoreCase))))))
+                || ah.animals.Values.Any(a => a != null && (!a.wasPet.Value || (ValleyBuddies.AgencyCore.FarmTaskHelper.IsReadyForToolHarvest(a) && !a.modData.ContainsKey(ValleyBuddies.Systems.GrownChildren.GrownChildRanchService.AnimalOwnerModDataKey))) && (!_claimedAnimalIds.TryGetValue(a.myID.Value, out var ac) || string.Equals(ac, state.SpouseName, StringComparison.OrdinalIgnoreCase))))))
                 return true;
         }
 
@@ -501,6 +501,19 @@ public sealed partial class NpcActionExecutor
         }
 
         if (state.HarvestBasket.Count > 0) return true;
+
+        if (config?.EnableSharedHouseholdLife == true
+            && config.EnableSharedHouseholdChoreSplit
+            && owner != null
+            && ValleyBuddies.Systems.SharedHouseholdService.Instance.TryGetAssignedFarmRole(owner.UniqueMultiplayerID, state.SpouseName, out string assignedRole)
+            && assignedRole == ValleyBuddies.Systems.SharedHouseholdService.RoleYard)
+        {
+            foreach (var obj in farm.Objects.Values)
+            {
+                if (obj is Fence f && f.health.Value < f.maxHealth.Value)
+                    return true;
+            }
+        }
 
         return false;
     }
@@ -701,7 +714,7 @@ public sealed partial class NpcActionExecutor
         foreach (var kv in farm.terrainFeatures.Pairs)
         {
             if (kv.Value is not HoeDirt dirt || dirt.crop == null) continue;
-            if (dirt.state.Value != HoeDirt.dry || dirt.crop.dead.Value) continue;
+            if (dirt.isWatered() || dirt.state.Value != HoeDirt.dry || dirt.crop.dead.Value) continue;
 
             Point p = new Point((int)kv.Key.X, (int)kv.Key.Y);
             int dx = Math.Abs(p.X - center.X);
@@ -750,6 +763,7 @@ public sealed partial class NpcActionExecutor
         foreach (var kv in farm.terrainFeatures.Pairs)
         {
             if (kv.Value is not HoeDirt dirt || dirt.crop == null) continue;
+            if (dirt.modData.ContainsKey(ValleyBuddies.Systems.GrownChildren.GrownChildMiniFarmService.MiniFarmOwnerModDataKey)) continue;
             if (dirt.crop.dead.Value) continue;
             if (!dirt.readyForHarvest()) continue;
 

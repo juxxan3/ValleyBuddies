@@ -34,6 +34,7 @@ public static class WarpTracePatches
         public string OldLocName;
         public Point OldTile;
         public bool Captured;
+        public bool IncrementedDepth;
     }
 
     public static void EnableAll()
@@ -80,7 +81,8 @@ public static class WarpTracePatches
             {
                 harmony.Patch(warpByLoc,
                     prefix: new HarmonyMethod(typeof(WarpTracePatches), nameof(WarpByLoc_Prefix)),
-                    postfix: new HarmonyMethod(typeof(WarpTracePatches), nameof(WarpByLoc_Postfix)));
+                    postfix: new HarmonyMethod(typeof(WarpTracePatches), nameof(WarpByLoc_Postfix)),
+                    finalizer: new HarmonyMethod(typeof(WarpTracePatches), nameof(ResetDepth_Finalizer)));
             }
 
             var warpByName = AccessTools.Method(typeof(Game1), nameof(Game1.warpCharacter), new[] { typeof(NPC), typeof(string), typeof(Vector2) });
@@ -88,7 +90,8 @@ public static class WarpTracePatches
             {
                 harmony.Patch(warpByName,
                     prefix: new HarmonyMethod(typeof(WarpTracePatches), nameof(WarpByName_Prefix)),
-                    postfix: new HarmonyMethod(typeof(WarpTracePatches), nameof(WarpByName_Postfix)));
+                    postfix: new HarmonyMethod(typeof(WarpTracePatches), nameof(WarpByName_Postfix)),
+                    finalizer: new HarmonyMethod(typeof(WarpTracePatches), nameof(ResetDepth_Finalizer)));
             }
 
             var setTileLoc = AccessTools.Method(typeof(Character), nameof(Character.setTileLocation), new[] { typeof(Vector2) });
@@ -96,7 +99,8 @@ public static class WarpTracePatches
             {
                 harmony.Patch(setTileLoc,
                     prefix: new HarmonyMethod(typeof(WarpTracePatches), nameof(SetTile_Prefix)),
-                    postfix: new HarmonyMethod(typeof(WarpTracePatches), nameof(SetTile_Postfix)));
+                    postfix: new HarmonyMethod(typeof(WarpTracePatches), nameof(SetTile_Postfix)),
+                    finalizer: new HarmonyMethod(typeof(WarpTracePatches), nameof(ResetDepth_Finalizer)));
             }
 
             var setTilePos = AccessTools.Method(typeof(Character), "setTilePosition", new[] { typeof(Point) });
@@ -104,7 +108,8 @@ public static class WarpTracePatches
             {
                 harmony.Patch(setTilePos,
                     prefix: new HarmonyMethod(typeof(WarpTracePatches), nameof(SetTile_Prefix)),
-                    postfix: new HarmonyMethod(typeof(WarpTracePatches), nameof(SetTile_Postfix)));
+                    postfix: new HarmonyMethod(typeof(WarpTracePatches), nameof(SetTile_Postfix)),
+                    finalizer: new HarmonyMethod(typeof(WarpTracePatches), nameof(ResetDepth_Finalizer)));
             }
 
             _monitor.Log("WarpTracePatches registered cleanly (disabled until vb_warp_trace on).", LogLevel.Debug);
@@ -122,11 +127,12 @@ public static class WarpTracePatches
             return default;
 
         _depth++;
-        if (_depth > 1) return default;
+        if (_depth > 1) return new WarpSnapshot { IncrementedDepth = true };
 
         return new WarpSnapshot
         {
             Captured = true,
+            IncrementedDepth = true,
             OldLocName = npc.currentLocation?.NameOrUniqueName ?? "null",
             OldTile = npc.TilePoint
         };
@@ -162,7 +168,7 @@ public static class WarpTracePatches
             string callers = BuildCompactCallStack();
 
             string line =
-                $"tick={Game1.ticks} time={Game1.timeOfDay} api={apiName} npc={npc.Name} " +
+                $"tick={ModEntry.CurrentTick} time={Game1.timeOfDay} api={apiName} npc={npc.Name} " +
                 $"{state.OldLocName}@({state.OldTile.X},{state.OldTile.Y})->{newLocName}@({newTile.X},{newTile.Y}) " +
                 $"jump={tileJump:F1}t distToPlayer={distStr} companion={isComp} job={activeKind} spouseHome={isSpouseHome} | stack=[{callers}]";
 
@@ -232,4 +238,13 @@ public static class WarpTracePatches
 
     public static void SetTile_Prefix(Character __instance, out WarpSnapshot __state) => __state = CapturePrefix(__instance as NPC);
     public static void SetTile_Postfix(Character __instance, WarpSnapshot __state) => FinishPostfix(__instance as NPC, __state, "setTile");
+
+    public static Exception? ResetDepth_Finalizer(WarpSnapshot __state, Exception? __exception)
+    {
+        if (__exception != null && __state.IncrementedDepth && _depth > 0)
+        {
+            _depth--;
+        }
+        return __exception;
+    }
 }

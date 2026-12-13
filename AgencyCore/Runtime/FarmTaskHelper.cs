@@ -19,7 +19,7 @@ public static class FarmTaskHelper
     {
         if (item == null || item.Stack <= 0) return;
 
-        if (pendingByQid != null && item.GetType() == typeof(StardewValley.Object) && item.Quality == 0)
+        if (pendingByQid != null && IsSimpleObjectSafeForGiftSync(item) && item.Quality == 0)
         {
             string qid = item.QualifiedItemId;
             int cur = pendingByQid.TryGetValue(qid, out int existingQty) ? existingQty : 0;
@@ -40,6 +40,20 @@ public static class FarmTaskHelper
         pendingItems.Add(item);
     }
 
+    /// <summary>
+    /// Returns true only for plain StardewValley.Object instances without preserve/flavor metadata or modData,
+    /// so flavored artisan goods (Smoked Fish, Flower Honey, Dried Mushrooms, etc.) fall back to intact Debris in Co-op.
+    /// </summary>
+    public static bool IsSimpleObjectSafeForGiftSync(Item? item)
+    {
+        return item is StardewValley.Object o
+            && o.GetType() == typeof(StardewValley.Object)
+            && !string.IsNullOrWhiteSpace(o.QualifiedItemId)
+            && o.preserve.Value == null
+            && string.IsNullOrEmpty(o.preservedParentSheetIndex.Value)
+            && o.modData.Count() == 0;
+    }
+
     public static void DeliverItemCoopSafe(JobExecutionContext ctx, Farmer? player, Item? item)
     {
         if (player == null || item == null) return;
@@ -50,9 +64,9 @@ public static class FarmTaskHelper
             return;
         }
 
-        if (item.GetType() == typeof(StardewValley.Object) && item.Quality == 0 && ModEntry.MultiplayerSync != null)
+        if (IsSimpleObjectSafeForGiftSync(item) && ModEntry.MultiplayerSync != null)
         {
-            ModEntry.MultiplayerSync.SendSpouseGift(player.UniqueMultiplayerID, item.QualifiedItemId, item.Stack, ctx.Npc?.Name ?? string.Empty);
+            ModEntry.MultiplayerSync.SendSpouseGift(player.UniqueMultiplayerID, item.QualifiedItemId, item.Stack, ctx.Npc?.Name ?? string.Empty, item.Quality);
             return;
         }
 
@@ -74,7 +88,7 @@ public static class FarmTaskHelper
             return true;
         }
 
-        if (loc is AnimalHouse && obj.IsSpawnedObject)
+        if (loc is AnimalHouse && (obj.IsSpawnedObject || obj.HasContextTag("animal_product") || obj.isForage()))
             return true;
 
         return obj.IsSpawnedObject && obj.Name.Contains("Egg", StringComparison.OrdinalIgnoreCase);
@@ -119,46 +133,70 @@ public static class FarmTaskHelper
 
         int mapW = ah.map.Layers[0].LayerWidth;
         int mapH = ah.map.Layers[0].LayerHeight;
-        int maxAllowedY = mapH - 3;
+        int exitWarpY = mapH - 1;
         Point basePt = new Point(mapW / 2, Math.Max(2, mapH - 3));
 
         if (ah.warps != null && ah.warps.Count > 0)
         {
             var w = ah.warps.FirstOrDefault(wp => wp.TargetName.Equals("Farm", StringComparison.OrdinalIgnoreCase)) ?? ah.warps[0];
-            maxAllowedY = w.Y - 2;
-            basePt = new Point(w.X, Math.Max(2, maxAllowedY));
+            exitWarpY = w.Y;
+            basePt = new Point(w.X, Math.Max(2, w.Y - 2));
+        }
+
+        int maxAllowedY = Math.Max(2, exitWarpY - 2);
+
+        bool HasAnimalAt(Point pt) => ah.animals?.Values.Any(a => a != null && a.TilePoint == pt) == true;
+
+        bool IsCleanInteriorTile(Point pt)
+        {
+            if (pt.X < 1 || pt.X >= mapW - 1 || pt.Y < 2 || pt.Y > maxAllowedY)
+                return false;
+            return NpcActionExecutor.IsTileWalkable(ah, pt, npc, ignoreDynamicCharacters: true, allowWarpTile: false)
+                && !HasAnimalAt(pt);
+        }
+
+        // BFS corta desde el pasillo interior (nunca el nicho del warp ni junto al comedero)
+        var visited = new HashSet<Point>();
+        var queue = new Queue<Point>();
+        for (int dy = 0; dy >= -4; dy--)
+        {
+            for (int dx = -2; dx <= 2; dx++)
+            {
+                Point seed = new Point(basePt.X + dx, Math.Max(2, basePt.Y + dy));
+                if (seed.Y <= maxAllowedY && visited.Add(seed))
+                    queue.Enqueue(seed);
+            }
         }
 
         Point bestTwoNeighbors = Point.Zero;
         float bestTwoDist = float.MaxValue;
         Point bestSingle = Point.Zero;
         float bestSingleDist = float.MaxValue;
+        int explored = 0;
 
-        for (int dy = 0; dy >= -3; dy--)
+        while (queue.Count > 0 && explored < 64)
         {
-            for (int dx = -2; dx <= 2; dx++)
-            {
-                Point cand = new Point(basePt.X + dx, Math.Max(2, basePt.Y + dy));
-                if (cand.Y > maxAllowedY) continue;
-                if (!NpcActionExecutor.IsTileWalkable(ah, cand, npc, ignoreDynamicCharacters: true, allowWarpTile: false))
-                    continue;
+            Point cand = queue.Dequeue();
+            explored++;
 
-                int interiorWalkableNeighbors = 0;
-                Point[] neighbors = new[]
+            if (IsCleanInteriorTile(cand))
+            {
+                int freeNeighbors = 0;
+                Point[] cardinals =
                 {
-                    new Point(cand.X, cand.Y - 1),
-                    new Point(cand.X - 1, cand.Y),
-                    new Point(cand.X + 1, cand.Y),
-                    new Point(cand.X, cand.Y + 1)
+                    new(cand.X, cand.Y - 1),
+                    new(cand.X - 1, cand.Y),
+                    new(cand.X + 1, cand.Y),
+                    new(cand.X, cand.Y + 1)
                 };
-                foreach (var n in neighbors)
+                foreach (var n in cardinals)
                 {
-                    if (n.Y <= maxAllowedY && NpcActionExecutor.IsTileWalkable(ah, n, npc, ignoreDynamicCharacters: true, allowWarpTile: false))
-                        interiorWalkableNeighbors++;
+                    if (IsCleanInteriorTile(n))
+                        freeNeighbors++;
                 }
 
                 float d = (cand.X - basePt.X) * (cand.X - basePt.X) + (cand.Y - basePt.Y) * (cand.Y - basePt.Y);
-                if (interiorWalkableNeighbors >= 2 && d < bestTwoDist)
+                if (freeNeighbors >= 2 && d < bestTwoDist)
                 {
                     bestTwoDist = d;
                     bestTwoNeighbors = cand;
@@ -169,6 +207,19 @@ public static class FarmTaskHelper
                     bestSingle = cand;
                 }
             }
+
+            Point[] expand =
+            {
+                new(cand.X, cand.Y - 1),
+                new(cand.X - 1, cand.Y),
+                new(cand.X + 1, cand.Y),
+                new(cand.X, cand.Y + 1)
+            };
+            foreach (var next in expand)
+            {
+                if (next.X >= 1 && next.X < mapW - 1 && next.Y >= 2 && next.Y <= maxAllowedY && visited.Add(next))
+                    queue.Enqueue(next);
+            }
         }
 
         if (bestTwoNeighbors != Point.Zero)
@@ -177,14 +228,65 @@ public static class FarmTaskHelper
             return bestSingle;
 
         Point cardinal = NpcActionExecutor.FindClosestWalkableCardinalNeighbor(ah, basePt, npc, preferCloserTo: new Point(basePt.X, Math.Max(2, basePt.Y - 1)));
-        if (cardinal != Point.Zero)
+        if (cardinal != Point.Zero && cardinal.Y <= exitWarpY - 1)
             return cardinal;
 
         return new Point(mapW / 2, Math.Max(2, mapH - 3));
     }
+
+    public static bool TryNudgeAnimalHouseThresholdIfStuck(AnimalHouse? ah, NPC? npc)
+    {
+        if (ah == null || npc == null || ah.warps == null || ah.warps.Count == 0)
+            return false;
+
+        var w = ah.warps.FirstOrDefault(wp => wp.TargetName.Equals("Farm", StringComparison.OrdinalIgnoreCase)) ?? ah.warps[0];
+        Point cur = npc.TilePoint;
+
+        // Si el NPC cayó en el nicho del warp (ej. (2, 9)) o está atorado en el umbral (Y >= w.Y - 1), empujar 1 paso suave hacia el pasillo interior
+        if (cur.Y >= w.Y - 1)
+        {
+            Point northStep = new Point(cur.X, cur.Y - 1);
+            Point[] candidates =
+            {
+                northStep,
+                new(w.X, Math.Max(2, w.Y - 2)),
+                new(cur.X + 1, cur.Y - 1),
+                new(cur.X - 1, cur.Y - 1),
+                FindSafeAnimalHouseEntryTile(ah, npc)
+            };
+
+            foreach (var cand in candidates)
+            {
+                if (cand != cur && cand.Y <= w.Y - 2 && NpcActionExecutor.IsTileWalkable(ah, cand, npc, ignoreDynamicCharacters: true, allowWarpTile: false))
+                {
+                    npc.controller = null;
+                    npc.Halt();
+                    npc.setTilePosition(cand);
+                    npc.Position = new Vector2(cand.X * 64f, cand.Y * 64f);
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
     /// <summary>
-    /// Returns true if the object is a player-placed or functional entity (big craftable, chest, fence, sign, or machine holding an item)
-    /// that must never be targeted for debris/stone/wood destruction.
+    /// Kind of destructive/world-altering action a companion wants to perform on a tile.
+    /// </summary>
+    public enum FarmWorldActionKind
+    {
+        ChopTree,
+        BreakRock,
+        ClearDebris,
+        ChopTwig,
+        AutoBreakBlockingDebris,
+        HarvestForage
+    }
+
+    /// <summary>
+    /// Returns true if the object is a player-placed or functional entity (big craftable, chest, fence, sign,
+    /// sprinkler, torch, crab pot, indoor pot, furniture, or machine holding an item)
+    /// that must never be targeted for debris/stone/wood destruction or foraging.
     /// </summary>
     public static bool IsProtectedPlayerObject(StardewValley.Object? obj)
     {
@@ -193,8 +295,110 @@ public static class FarmTaskHelper
         if (obj is StardewValley.Objects.Chest) return true;
         if (obj is StardewValley.Fence) return true;
         if (obj is StardewValley.Objects.Sign) return true;
+        if (obj.IsSprinkler()) return true;
+        if (obj is StardewValley.Torch) return true;
+        if (obj is StardewValley.Objects.CrabPot) return true;
+        if (obj is StardewValley.Objects.IndoorPot) return true;
+        if (obj is StardewValley.Objects.Furniture) return true;
         if (obj.heldObject.Value != null) return true;
         return false;
+    }
+
+    /// <summary>
+    /// Returns true if the location is a player farm property (main Farm or Ginger Island West farm).
+    /// </summary>
+    public static bool IsProtectedFarmLocation(GameLocation? loc)
+    {
+        return loc is Farm || loc is StardewValley.Locations.IslandWest;
+    }
+
+    /// <summary>
+    /// Returns true when the ProtectFarmFromCompanion shield is enabled and applies to the given location.
+    /// </summary>
+    public static bool IsFarmProtectionActive(GameLocation? loc)
+    {
+        return ModEntry.Config?.ProtectFarmFromCompanion != false && IsProtectedFarmLocation(loc);
+    }
+
+    /// <summary>
+    /// Returns true if a tree must be protected from companion chopping (tapped trees and young saplings always;
+    /// mossy, mushroom, mahogany, mystic, and palm trees when farm protection is active on Farm/IslandWest).
+    /// </summary>
+    public static bool IsProtectedTree(GameLocation? loc, Vector2 tile, StardewValley.TerrainFeatures.Tree? tree)
+    {
+        if (tree == null) return true;
+        if (tree.tapped.Value) return true;
+        if (tree.growthStage.Value < 5 && !tree.stump.Value) return true;
+
+        if (IsFarmProtectionActive(loc))
+        {
+            if (tree.hasMoss.Value) return true;
+            // Protect Palm (6, 9), Mushroom (7), Mahogany (8), Green Rain (10, 11, 12), Mystic (13)
+            if (tree.treeType.Value is "6" or "7" or "8" or "9" or "10" or "11" or "12" or "13")
+                return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Single centralized gate checking whether a companion may alter a world tile on Farm/IslandWest or elsewhere.
+    /// When ProtectFarmFromCompanion is ON (default), blocks all destructive companion actions on Farm and IslandWest,
+    /// except active axe mimicking on the exact single non-tapped tree tile the player is actively chopping.
+    /// </summary>
+    public static bool CanCompanionAlterWorldTile(
+        GameLocation? loc,
+        Vector2 tile,
+        FarmWorldActionKind actionKind,
+        bool isAutonomousOrMimic,
+        Vector2? activePlayerChoppedTreeTile = null)
+    {
+        if (loc == null) return false;
+
+        // Always protect placed player objects (for non-tree actions)
+        if (actionKind != FarmWorldActionKind.ChopTree
+            && loc.objects.TryGetValue(tile, out var tileObj)
+            && IsProtectedPlayerObject(tileObj))
+        {
+            return false;
+        }
+
+        if (actionKind == FarmWorldActionKind.ChopTree)
+        {
+            if (!loc.terrainFeatures.TryGetValue(tile, out var tf) || tf is not StardewValley.TerrainFeatures.Tree tree)
+                return false;
+            if (tree.tapped.Value)
+                return false;
+            if (tree.growthStage.Value < 5 && !tree.stump.Value)
+                return false;
+        }
+
+        if (actionKind == FarmWorldActionKind.HarvestForage)
+        {
+            bool isTruffle = loc.objects.TryGetValue(tile, out var fObj)
+                && fObj != null
+                && (fObj.QualifiedItemId == "(O)430" || fObj.ItemId == "430");
+            if (IsFarmProtectionActive(loc) && (isAutonomousOrMimic || isTruffle))
+                return false;
+            return true;
+        }
+
+        if (IsFarmProtectionActive(loc))
+        {
+            // Strict exception: player is actively swinging their Axe at THIS exact tree tile right now
+            if (actionKind == FarmWorldActionKind.ChopTree
+                && isAutonomousOrMimic
+                && activePlayerChoppedTreeTile.HasValue
+                && activePlayerChoppedTreeTile.Value == tile)
+            {
+                return true;
+            }
+
+            // All other destructive tasks (ChopTrees, ChopTwig, BreakRock, ClearDebris, AutoBreakBlockingDebris)
+            // are strictly blocked on Farm and IslandWest while ProtectFarmFromCompanion is ON.
+            return false;
+        }
+
+        return true;
     }
 
     private sealed class ChestFallbackWorldService : IFarmWorldService
@@ -647,7 +851,7 @@ public static class FarmTaskHelper
         var npc = ctx.Npc;
         var player = ctx.Owner ?? Game1.player;
         ctx.Navigator.StopCleanly(npc);
-        string pName = player?.displayName ?? player?.Name ?? Game1.player.Name;
+        string pName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, player ?? Game1.player);
         string bubbleText = Utilities.I18n.Get("chore.path_blocked", new { playerName = pName });
         if (string.IsNullOrWhiteSpace(bubbleText))
             bubbleText = $"{pName}, I can't reach that spot!";
@@ -698,7 +902,7 @@ public static class FarmTaskHelper
         if (failedList.Count >= 6)
         {
             ctx.Navigator.StopCleanly(npc);
-            string pName = player?.displayName ?? player?.Name ?? Game1.player.Name;
+            string pName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, player ?? Game1.player);
             string bubbleText = Utilities.I18n.Get("chore.path_blocked", new { playerName = pName });
             if (string.IsNullOrWhiteSpace(bubbleText))
             {
@@ -708,6 +912,9 @@ public static class FarmTaskHelper
             npc.doEmote(28);
 
             ModEntry.ModMonitor?.Log($"[TaskDispatch] {npc.Name} job={jobName} loc={loc.NameOrUniqueName} aborted_unreachable (failed {failedList.Count} targets)", LogLevel.Debug);
+
+            // Rescue any already-gathered items before marking the job Done so nothing is ever lost
+            RescuePendingItemsOnAbort(ctx, state);
 
             state.StuckTicks = 0;
             ctx.Job.Data.Remove("task_stuck_ticks");
@@ -881,6 +1088,16 @@ public static class FarmTaskHelper
             if (kv.Value is StardewValley.TerrainFeatures.HoeDirt hd
                 && hd.readyForHarvest())
             {
+                if (hd.modData.ContainsKey(ValleyBuddies.Systems.GrownChildren.GrownChildMiniFarmService.MiniFarmOwnerModDataKey))
+                    continue;
+                if (loc.resourceClumps != null && loc.resourceClumps.Any(rc =>
+                    rc is StardewValley.TerrainFeatures.GiantCrop gc
+                    && kv.Key.X >= gc.Tile.X && kv.Key.X < gc.Tile.X + gc.width.Value
+                    && kv.Key.Y >= gc.Tile.Y && kv.Key.Y < gc.Tile.Y + gc.height.Value))
+                {
+                    continue;
+                }
+
                 if (IsFlowerCrop(hd.crop))
                 {
                     if (!includeFlowers) continue;

@@ -1,0 +1,638 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Microsoft.Xna.Framework;
+using StardewModdingAPI;
+using StardewValley;
+using StardewValley.GameData.Characters;
+using StardewValley.Locations;
+using StardewValley.Objects;
+using StardewValley.Pathfinding;
+using StardewValley.TerrainFeatures;
+using ValleyBuddies.Config;
+using ValleyBuddies.Execution;
+using ValleyBuddies.Systems.LivingEvents;
+using ValleyBuddies.Utilities;
+
+namespace ValleyBuddies.Systems.GrownChildren;
+
+public sealed partial class GrownChildMarriageService
+{
+    public static bool IsInRelationshipWithAnyFarmer(NPC? npc)
+    {
+        if (npc == null || string.IsNullOrWhiteSpace(npc.Name))
+            return false;
+
+        foreach (var f in Game1.getAllFarmers())
+        {
+            if (f == null) continue;
+            if (!string.IsNullOrWhiteSpace(f.spouse)
+                && string.Equals(f.spouse, npc.Name, StringComparison.OrdinalIgnoreCase))
+                return true;
+
+            if (f.friendshipData != null && f.friendshipData.TryGetValue(npc.Name, out var fs) && fs != null)
+            {
+                if (fs.IsMarried() || fs.IsDating() || fs.IsEngaged() || fs.IsRoommate())
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
+    public static bool IsEligibleSurprisePartnerCandidate(NPC? npc, GrownChildProfile forProfile)
+    {
+        if (npc == null || forProfile == null)
+            return false;
+        if (npc.GetType() != typeof(NPC) || !npc.IsVillager || !npc.CanSocialize || npc.IsInvisible || npc.currentLocation == null)
+            return false;
+        if (npc.Age == NPC.child)
+            return false;
+
+        CharacterData? data = null;
+        try { data = npc.GetData(); } catch (Exception swallowedEx) { GrownChildDiag.Ignored("Courtship", swallowedEx); }
+        if (data == null || !data.CanBeRomanced || data.Age == NpcAge.Child)
+            return false;
+
+        // Opposite-gender partner filter (v8.5.0): Male child -> Female NPC, Female child -> Male NPC, Neutral -> any romanceable gender
+        string pronouns = (forProfile.Appearance?.Pronouns ?? string.Empty).Trim();
+        bool childIsNeutral = string.Equals(pronouns, "Neutral", StringComparison.OrdinalIgnoreCase);
+        bool childIsMale = !childIsNeutral
+            && (forProfile.Appearance?.IsMale == true || string.Equals(pronouns, "Male", StringComparison.OrdinalIgnoreCase));
+        bool childIsFemale = !childIsNeutral && !childIsMale;
+
+        if (childIsMale && (npc.Gender != Gender.Female || data.Gender != Gender.Female))
+            return false;
+        if (childIsFemale && (npc.Gender != Gender.Male || data.Gender != Gender.Male))
+            return false;
+
+        if (IsInRelationshipWithAnyFarmer(npc))
+            return false;
+
+        if (GrownChildRegistryService.Instance.IsPlayerChildOrNonRomanticDependent(npc))
+            return false;
+
+        // Exclude NPCs already paired with another grown child
+        foreach (var other in GrownChildRegistryService.Instance.GetAllProfiles())
+        {
+            if (other == null || string.Equals(other.ChildNpcId, forProfile.ChildNpcId, StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (!string.IsNullOrWhiteSpace(other.PartnerNpcId)
+                && string.Equals(other.PartnerNpcId, npc.Name, StringComparison.OrdinalIgnoreCase))
+                return false;
+        }
+
+        return true;
+    }
+
+    public bool TrySelectSurprisePartner(GrownChildProfile profile, Farmer? owner, out string report)
+    {
+        report = string.Empty;
+        if (!Context.IsMainPlayer || profile == null)
+        {
+            report = "Host-only operation.";
+            return false;
+        }
+
+        var farmer = owner ?? Game1.GetPlayer(profile.OwnerFarmerId, onlyOnline: false) ?? Game1.MasterPlayer ?? Game1.player;
+        var allCandidates = new List<(NPC Npc, int Hearts)>();
+
+        foreach (var npc in Utility.getAllCharacters())
+        {
+            if (!IsEligibleSurprisePartnerCandidate(npc, profile))
+                continue;
+
+            int hearts = farmer != null ? farmer.getFriendshipHeartLevelForNPC(npc.Name) : 0;
+            allCandidates.Add((npc, hearts));
+        }
+
+        if (allCandidates.Count == 0)
+        {
+            report = "No eligible unmarried/non-dating romanceable villager found in the valley or installed mods.";
+            return false;
+        }
+
+        // Tier 1 (Preferred): <= 3 hearts with owner
+        var tier1 = allCandidates.Where(c => c.Hearts <= 3).ToList();
+        // Tier 2 (Fallback): <= 6 hearts, ordered by fewest hearts first
+        var tier2 = allCandidates.Where(c => c.Hearts <= 6).OrderBy(c => c.Hearts).ToList();
+        // Tier 3 (Emergency fallback if player maxed friendship with everyone): fewest hearts
+        var tier3 = allCandidates.OrderBy(c => c.Hearts).ToList();
+
+        NPC chosen;
+        string tierLabel;
+        if (tier1.Count > 0)
+        {
+            chosen = tier1[Game1.random.Next(tier1.Count)].Npc;
+            tierLabel = "Tier1 (<=3 hearts)";
+        }
+        else if (tier2.Count > 0)
+        {
+            int minH = tier2[0].Hearts;
+            var bestBand = tier2.Where(c => c.Hearts <= minH + 1).ToList();
+            chosen = bestBand[Game1.random.Next(bestBand.Count)].Npc;
+            tierLabel = "Tier2 (<=6 hearts)";
+        }
+        else
+        {
+            int minH = tier3[0].Hearts;
+            var bestBand = tier3.Where(c => c.Hearts <= minH + 1).ToList();
+            chosen = bestBand[Game1.random.Next(bestBand.Count)].Npc;
+            tierLabel = "Tier3 (lowest hearts)";
+        }
+
+        profile.PartnerNpcId = chosen.Name;
+        profile.CourtshipStage = 1;
+        profile.CourtshipVisitsCompleted = 0;
+        profile.MarriageDeclined = false;
+        GrownChildRegistryService.Instance.SaveAndSyncProfileMutation(profile, refreshAssetsAndNpc: false);
+
+        report = $"Selected surprise partner '{chosen.displayName}' ({chosen.Name}) for '{profile.DisplayName}' via {tierLabel} (from {allCandidates.Count} valley/mod candidates).";
+        ModEntry.ModMonitor?.Log($"[GrownChildren][Marriage] {report}", LogLevel.Info);
+        return true;
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // 2.2 - 2.5 Update Loop: Quiet-Moment Prompts, Weekly Visits & Married Life
+    // ─────────────────────────────────────────────────────────────────────────
+
+    private void TickWeeklyCourtshipVisit(GameLocation terrLoc, NPC childNpc, NPC partner, GrownChildProfile profile, ulong gameTick)
+    {
+        bool isVisitWindow = Game1.timeOfDay >= 830 && Game1.timeOfDay < 1200;
+        bool isActive = _activeVisitChildrenToday.Contains(profile.ChildNpcId);
+
+        if (!isActive && !_completedVisitChildrenToday.Contains(profile.ChildNpcId) && isVisitWindow)
+        {
+            int dow = Game1.dayOfMonth % 7; // 3=Wed, 6=Sat
+            bool dueBySchedule = (dow == 3 || dow == 6) && (Game1.Date.TotalDays - profile.LastCourtshipVisitTotalDay) >= 5;
+            if (dueBySchedule)
+            {
+                BeginCourtshipVisitNow(terrLoc, childNpc, partner, profile, gameTick);
+                isActive = true;
+            }
+        }
+
+        if (!isActive)
+            return;
+
+        // End visit gracefully at 12:00 (unless a QA visit grace timer is still active)
+        bool qaKeepActive = _qaVisitKeepUntilTick.TryGetValue(profile.ChildNpcId, out ulong keepUntil) && gameTick < keepUntil;
+        if (Game1.timeOfDay >= 1200 && !qaKeepActive)
+        {
+            FinishCourtshipVisit(partner, profile);
+            return;
+        }
+
+        // Physical helping action in child's territory + partner follows child closely when not busy helping
+        if (ReferenceEquals(partner.currentLocation, terrLoc))
+        {
+            bool busyHelping = TickPartnerFarmHelpStep(terrLoc, partner, profile, isMarried: false, gameTick);
+            if (!busyHelping)
+            {
+                TickPartnerFollowChild(terrLoc, childNpc, partner, profile, gameTick);
+            }
+
+            // Trigger sweet courtship banter when child & partner are near each other and player is in territory
+            if (!_triggeredVisitBanterToday.Contains(profile.ChildNpcId)
+                && ReferenceEquals(childNpc.currentLocation, terrLoc)
+                && Vector2.Distance(partner.Tile, childNpc.Tile) <= 9f
+                && Game1.getOnlineFarmers().Any(f => ReferenceEquals(f?.currentLocation, terrLoc)))
+            {
+                _triggeredVisitBanterToday.Add(profile.ChildNpcId);
+                AmbientTownBanterService.Instance.TryTriggerCourtshipOrMarriedBanter(profile, childNpc, partner, isMarried: false, gameTick);
+            }
+        }
+        else if (!string.IsNullOrWhiteSpace(profile.AssignedCottageIndoorsName)
+            && ((childNpc.currentLocation != null && string.Equals(childNpc.currentLocation.NameOrUniqueName, profile.AssignedCottageIndoorsName, StringComparison.OrdinalIgnoreCase))
+                || (partner.currentLocation != null && string.Equals(partner.currentLocation.NameOrUniqueName, profile.AssignedCottageIndoorsName, StringComparison.OrdinalIgnoreCase))))
+        {
+            var followLoc = childNpc.currentLocation ?? partner.currentLocation ?? terrLoc;
+            TickPartnerFollowChild(followLoc, childNpc, partner, profile, gameTick);
+        }
+    }
+
+    public bool BeginCourtshipVisitNow(GameLocation terrLoc, NPC childNpc, NPC partner, GrownChildProfile profile, ulong gameTick)
+    {
+        if (!Context.IsMainPlayer || terrLoc == null || childNpc == null || partner == null || profile == null)
+            return false;
+
+        Point porch = GrownChildIndependenceService.GetCottageDoorExteriorTile(profile);
+        if (porch == Point.Zero)
+        {
+            int w = terrLoc.map?.Layers?.Count > 0 ? terrLoc.map.Layers[0].LayerWidth : 80;
+            int h = terrLoc.map?.Layers?.Count > 0 ? terrLoc.map.Layers[0].LayerHeight : 65;
+            porch = terrLoc is Farm ? new Point(64, 16) : new Point(Math.Max(2, w / 2), Math.Max(2, h / 2));
+        }
+
+        LockPartnerToChildHousehold(partner);
+        partner.Halt();
+
+        Point arrival = FindViewportFreeStandTile(terrLoc, new Point(porch.X + 2, porch.Y + 1), porch, partner);
+        if (arrival == Point.Zero) arrival = porch;
+        Game1.warpCharacter(partner, terrLoc.NameOrUniqueName, arrival.ToVector2());
+        partner.faceGeneralDirection(porch.ToVector2() * 64f);
+        partner.doEmote(20);
+
+        if (!ReferenceEquals(childNpc.currentLocation, terrLoc)
+            && !GrownChildControlArbiter.IsBusyForWarpOrRespawn(childNpc.Name))
+        {
+            Point childStand = FindViewportFreeStandTile(terrLoc, porch, porch, childNpc);
+            if (childStand == Point.Zero) childStand = porch;
+            Game1.warpCharacter(childNpc, terrLoc.NameOrUniqueName, childStand.ToVector2());
+        }
+
+        _activeVisitChildrenToday.Add(profile.ChildNpcId);
+        _partnerWateredCountToday[profile.ChildNpcId] = 0;
+        _partnerNextStepTick[profile.ChildNpcId] = gameTick + 30UL;
+        return true;
+    }
+
+    private void FinishCourtshipVisit(NPC partner, GrownChildProfile profile)
+    {
+        _activeVisitChildrenToday.Remove(profile.ChildNpcId);
+        _completedVisitChildrenToday.Add(profile.ChildNpcId);
+
+        ReleasePartnerBackToValleySchedule(partner);
+
+        profile.CourtshipVisitsCompleted++;
+        profile.LastCourtshipVisitTotalDay = Game1.Date.TotalDays;
+
+        int requiredVisits = GrownChildLiveQaService.Instance.IsActive ? 1 : 3;
+        if (profile.CourtshipStage == 1 && profile.CourtshipVisitsCompleted >= requiredVisits)
+        {
+            profile.CourtshipStage = 2; // Ready to announce & ask for blessing!
+        }
+
+        GrownChildRegistryService.Instance.SaveAndSyncProfileMutation(profile, refreshAssetsAndNpc: false);
+    }
+
+    public static bool IsEligibleForBlessingAnnouncement(GrownChildProfile? profile)
+    {
+        if (profile == null || !HasMarriageReadyHome(profile) || profile.MarriageDeclined)
+            return false;
+        if (GrownChildRegistryService.Instance.HasBlockingMilestonePending(profile))
+            return false;
+        if (profile.CourtshipStage != 2 || string.IsNullOrWhiteSpace(profile.PartnerNpcId))
+            return false;
+        return Game1.Date.TotalDays >= profile.MarriageDeferredUntilTotalDay;
+    }
+
+    public static bool IsReadyForWeddingCutscene(GrownChildProfile? profile)
+    {
+        if (profile == null || !profile.IsIndependent || profile.WeddingCutscenePlayed)
+            return false;
+        if (profile.CourtshipStage != 3 || string.IsNullOrWhiteSpace(profile.PartnerNpcId))
+            return false;
+        var pNpc = Game1.getCharacterFromName(profile.PartnerNpcId, mustBeVillager: false);
+        if (pNpc != null && IsInRelationshipWithAnyFarmer(pNpc))
+            return false;
+        return profile.WeddingScheduledTotalDay > 0 && Game1.Date.TotalDays >= profile.WeddingScheduledTotalDay;
+    }
+
+    public static bool CanOfferMarriageTalkInProgressMenu(GrownChildProfile? profile, Farmer? farmer)
+    {
+        if (profile == null || farmer == null || !profile.IsIndependent || string.IsNullOrWhiteSpace(profile.PartnerNpcId))
+            return false;
+        if (profile.OwnerFarmerId != farmer.UniqueMultiplayerID && !(!Game1.IsMultiplayer && Context.IsMainPlayer))
+            return false;
+        return (profile.CourtshipStage == 2 && (profile.MarriageDeclined || profile.MarriageDeferredUntilTotalDay > 0))
+            || (profile.MarriageDeclined && profile.CourtshipStage >= 1 && profile.CourtshipStage < 3);
+    }
+
+    private void ArmWeddingOrAnnouncementIfEligible()
+    {
+        var localFarmer = Game1.player;
+        if (localFarmer == null) return;
+
+        foreach (var p in GrownChildRegistryService.Instance.GetAllProfiles())
+        {
+            if (p == null || !p.IsIndependent) continue;
+            if (p.OwnerFarmerId != localFarmer.UniqueMultiplayerID && !(!Game1.IsMultiplayer && Context.IsMainPlayer))
+                continue;
+
+            // Scheduled wedding day takes priority; never overwrite an already-armed countdown!
+            if (!_pendingWeddingArmed && !_weddingShownToday && IsReadyForWeddingCutscene(p))
+            {
+                _pendingWeddingChildId = p.ChildNpcId;
+                _weddingEarliestTick = ModEntry.CurrentTick + WeddingCutsceneDelayTicks;
+                _pendingWeddingArmed = true;
+                return;
+            }
+            if (GrownChildRegistryService.Instance.HasBlockingMilestonePending(p))
+                continue;
+            if (!_pendingAnnounceArmed && !_announceShownToday && IsEligibleForBlessingAnnouncement(p))
+            {
+                _pendingAnnounceChildId = p.ChildNpcId;
+                _announceEarliestTick = ModEntry.CurrentTick + AnnouncementDelayTicks;
+                _pendingAnnounceArmed = true;
+                return;
+            }
+        }
+    }
+
+    public void ShowMarriageAnnouncementDialogue(GrownChildProfile profile, Farmer owner)
+    {
+        if (profile == null || owner == null || Game1.currentLocation == null || !HasMarriageReadyHome(profile))
+            return;
+
+        var partnerNpc = Game1.getCharacterFromName(profile.PartnerNpcId, mustBeVillager: false);
+        string partnerName = partnerNpc?.displayName ?? profile.PartnerNpcId;
+        string parentTitle = GrownChildRegistryService.ResolveEffectiveParentTitle(profile, owner);
+        var npc = Game1.getCharacterFromName(profile.ChildNpcId, mustBeVillager: false);
+        var tokens = new
+        {
+            parentTitle,
+            childName = profile.DisplayName,
+            partnerName
+        };
+
+        string speech = I18n.Get("grown_child.marriage.announce_speech", tokens);
+
+        Action openChoices = () =>
+        {
+            if (!Context.IsWorldReady || Game1.currentLocation == null)
+                return;
+
+            string question = I18n.Get("grown_child.marriage.request_question", tokens);
+            var responses = new[]
+            {
+                new Response("approve_marriage", I18n.Get("grown_child.marriage.opt_approve", tokens)),
+                new Response("defer_marriage", I18n.Get("grown_child.marriage.opt_defer")),
+                new Response("decline_marriage", I18n.Get("grown_child.marriage.opt_decline"))
+            };
+
+            NpcActionExecutor.MarkVbDialogueOpened();
+            Game1.currentLocation.createQuestionDialogue(question, responses, (_, answer) =>
+            {
+                if (string.IsNullOrWhiteSpace(answer)) return;
+                ApplyMarriageDecision(profile.ChildNpcId, answer, owner.UniqueMultiplayerID, showFeedbackToLocalPlayer: true);
+            });
+        };
+
+        if (npc != null)
+        {
+            try
+            {
+                npc.faceGeneralDirection(owner.Position);
+                npc.doEmote(20);
+                Game1.afterDialogues = () => openChoices();
+                Game1.DrawDialogue(new Dialogue(npc, null, $"{speech}$h"));
+                return;
+            }
+            catch (Exception swallowedEx) { GrownChildDiag.Ignored("Courtship", swallowedEx); }
+        }
+
+        openChoices();
+    }
+
+    public void ApplyMarriageDecision(string childNpcId, string decision, long fromFarmerId, bool showFeedbackToLocalPlayer)
+    {
+        if (string.IsNullOrWhiteSpace(childNpcId) || string.IsNullOrWhiteSpace(decision))
+            return;
+
+        var reg = GrownChildRegistryService.Instance;
+        if (!reg.TryGetProfile(childNpcId, out var profile) || profile == null)
+            return;
+
+        var owner = Game1.GetPlayer(fromFarmerId, onlyOnline: false) ?? Game1.player;
+        string parentTitle = GrownChildRegistryService.ResolveEffectiveParentTitle(profile, owner);
+        var npc = Game1.getCharacterFromName(profile.ChildNpcId, mustBeVillager: false);
+        var partnerNpc = Game1.getCharacterFromName(profile.PartnerNpcId, mustBeVillager: false);
+        string partnerName = partnerNpc?.displayName ?? profile.PartnerNpcId;
+
+        int daysUntilWedding = GrownChildLiveQaService.Instance.IsActive ? 1 : 3;
+        var tokens = new
+        {
+            parentTitle,
+            childName = profile.DisplayName,
+            partnerName,
+            days = daysUntilWedding.ToString()
+        };
+
+        if (Game1.IsMultiplayer && !Context.IsMainPlayer)
+        {
+            ModEntry.MultiplayerSync?.SendChildIndependenceDecisionRequest(childNpcId, decision);
+            if (showFeedbackToLocalPlayer)
+            {
+                if (decision == "approve_marriage")
+                {
+                    Game1.playSound("getNewSpecialItem");
+                    npc?.doEmote(20);
+                    ShowResponse(npc, I18n.Get("grown_child.marriage.reply_approved", tokens));
+                    Game1.addHUDMessage(new HUDMessage(I18n.Get("grown_child.marriage.hud_engaged", tokens), HUDMessage.newQuest_type));
+                }
+                else if (decision == "defer_marriage")
+                {
+                    npc?.doEmote(32);
+                    ShowResponse(npc, I18n.Get("grown_child.marriage.reply_defer", tokens));
+                }
+                else if (decision == "decline_marriage")
+                {
+                    npc?.doEmote(20);
+                    ShowResponse(npc, I18n.Get("grown_child.marriage.reply_decline", tokens));
+                }
+                else
+                {
+                    Game1.playSound("smallSelect");
+                }
+            }
+            return;
+        }
+
+        switch (decision)
+        {
+            case "approve_marriage":
+                if (profile.CourtshipStage >= 3)
+                    break;
+                profile.CourtshipStage = 3;
+                profile.MarriageDeclined = false;
+                profile.MarriageDeferredUntilTotalDay = 0;
+                profile.WeddingScheduledTotalDay = Game1.Date.TotalDays + daysUntilWedding;
+                reg.SaveAndSyncProfileMutation(profile, refreshAssetsAndNpc: false);
+
+                if (npc != null && owner != null)
+                {
+                    try { owner.changeFriendship(250, npc); } catch (Exception swallowedEx) { GrownChildDiag.Ignored("Courtship", swallowedEx); }
+                }
+                if (showFeedbackToLocalPlayer)
+                {
+                    Game1.playSound("getNewSpecialItem");
+                    npc?.doEmote(20);
+                    ShowResponse(npc, I18n.Get("grown_child.marriage.reply_approved", tokens));
+                    Game1.addHUDMessage(new HUDMessage(I18n.Get("grown_child.marriage.hud_engaged", tokens), HUDMessage.newQuest_type));
+                }
+                break;
+
+            case "defer_marriage":
+                profile.MarriageDeferredUntilTotalDay = Game1.Date.TotalDays + 14;
+                reg.SaveAndSyncProfileMutation(profile, refreshAssetsAndNpc: false);
+                if (showFeedbackToLocalPlayer)
+                {
+                    npc?.doEmote(32);
+                    ShowResponse(npc, I18n.Get("grown_child.marriage.reply_defer", tokens));
+                }
+                break;
+
+            case "decline_marriage":
+                profile.MarriageDeclined = true;
+                reg.SaveAndSyncProfileMutation(profile, refreshAssetsAndNpc: false);
+                if (showFeedbackToLocalPlayer)
+                {
+                    npc?.doEmote(20);
+                    ShowResponse(npc, I18n.Get("grown_child.marriage.reply_decline", tokens));
+                }
+                break;
+
+            case "complete_wedding":
+                CompleteWeddingForProfile(profile, owner ?? Game1.MasterPlayer ?? Game1.player);
+                break;
+        }
+    }
+
+    public void OpenWeddingCutscene(GrownChildProfile profile, Farmer owner)
+    {
+        if (profile == null || owner == null)
+            return;
+
+        // v8.8.0 Primary: Live Pelican Town Square Wedding Ceremony with Mayor Lewis & dynamic guests!
+        if (GrownChildTownWeddingService.Instance.TryStartTownWeddingCeremony(
+            profile,
+            owner,
+            onCompleted: () => CompleteWeddingForProfile(profile, owner),
+            out _))
+        {
+            return;
+        }
+
+        // Safe fallback (e.g., if a festival/event is already running or Town is unavailable)
+        var childNpc = Game1.getCharacterFromName(profile.ChildNpcId, mustBeVillager: false);
+        var partnerNpc = Game1.getCharacterFromName(profile.PartnerNpcId, mustBeVillager: false);
+
+        Game1.activeClickableMenu = new GrownChildWeddingCutsceneMenu(
+            owner,
+            profile,
+            childNpc,
+            partnerNpc,
+            onCompleted: () => CompleteWeddingForProfile(profile, owner));
+    }
+
+    public void CompleteWeddingForProfile(GrownChildProfile profile, Farmer owner)
+    {
+        if (profile == null || profile.WeddingCutscenePlayed || profile.CourtshipStage >= 4)
+            return;
+
+        var childNpc = Game1.getCharacterFromName(profile.ChildNpcId, mustBeVillager: false);
+        var partnerNpc = Game1.getCharacterFromName(profile.PartnerNpcId, mustBeVillager: false);
+        string partnerName = partnerNpc?.displayName ?? profile.PartnerNpcId;
+
+        if (Context.IsMainPlayer)
+        {
+            profile.CourtshipStage = 4;
+            profile.WeddingCutscenePlayed = true;
+            profile.MarriageDeclined = false;
+            profile.PartnerMarriedOnTotalDay = Game1.Date.TotalDays;
+
+            EnsureDoubleBedInCottage(profile);
+            GrownChildRegistryService.Instance.SaveAndSyncProfileMutation(profile, refreshAssetsAndNpc: true);
+            GrownChildRegistryService.Instance.RefreshPartnerSocialMarriageState(profile.PartnerNpcId, isMarriedToChild: true);
+
+            // Immediately celebrate & settle the newlyweds together at their home (or porch if owner is in territory)!
+            if (partnerNpc != null)
+            {
+                LockPartnerToChildHousehold(partnerNpc);
+                partnerNpc.Halt();
+                var terrLoc = GrownChildTerritoryHelper.ResolveTerritoryLocation(profile) ?? Game1.getFarm();
+                var cottageLoc = !string.IsNullOrWhiteSpace(profile.AssignedCottageIndoorsName)
+                    ? Game1.getLocationFromName(profile.AssignedCottageIndoorsName)
+                    : null;
+
+                if (terrLoc != null && (ReferenceEquals(owner?.currentLocation, terrLoc) || ReferenceEquals(Game1.currentLocation, terrLoc)))
+                {
+                    Point porch = GrownChildIndependenceService.GetCottageDoorExteriorTile(profile);
+                    if (porch != Point.Zero)
+                    {
+                        Point cPos = FindViewportFreeStandTile(terrLoc, porch, porch, childNpc);
+                        Point pPos = FindViewportFreeStandTile(terrLoc, new Point(porch.X + 1, porch.Y + 1), porch, partnerNpc);
+                        if (childNpc != null && GrownChildControlArbiter.GetActiveOwner(childNpc.Name) != ChildControlOwner.CompanionOrJob)
+                        {
+                            childNpc.controller = null;
+                            childNpc.Halt();
+                            Game1.warpCharacter(childNpc, terrLoc.NameOrUniqueName, (cPos != Point.Zero ? cPos : porch).ToVector2());
+                            childNpc.doEmote(20);
+                        }
+                        Game1.warpCharacter(partnerNpc, terrLoc.NameOrUniqueName, (pPos != Point.Zero ? pPos : porch).ToVector2());
+                        partnerNpc.doEmote(20);
+                        if (childNpc != null)
+                        {
+                            partnerNpc.faceGeneralDirection(childNpc.Position);
+                            childNpc.faceGeneralDirection(partnerNpc.Position);
+                        }
+                    }
+                }
+                else if (cottageLoc != null)
+                {
+                    Point cSpot = GrownChildRegistryService.ResolveSafeGrownChildSpawnTile(cottageLoc, profile.SlotIndex);
+                    Point pSpot = FindViewportFreeStandTile(cottageLoc, new Point(cSpot.X + 1, cSpot.Y), cSpot, partnerNpc);
+                    if (pSpot == Point.Zero)
+                        pSpot = GrownChildRegistryService.ResolveSafeGrownChildSpawnTile(cottageLoc, profile.SlotIndex + 1);
+                    if (childNpc != null && GrownChildControlArbiter.GetActiveOwner(childNpc.Name) != ChildControlOwner.CompanionOrJob)
+                    {
+                        childNpc.controller = null;
+                        childNpc.Halt();
+                        Game1.warpCharacter(childNpc, cottageLoc.NameOrUniqueName, cSpot.ToVector2());
+                        childNpc.doEmote(20);
+                    }
+                    Game1.warpCharacter(partnerNpc, cottageLoc.NameOrUniqueName, pSpot.ToVector2());
+                    partnerNpc.doEmote(20);
+                    if (childNpc != null)
+                    {
+                        partnerNpc.faceGeneralDirection(childNpc.Position);
+                        childNpc.faceGeneralDirection(partnerNpc.Position);
+                    }
+                }
+                _partnerReturnedEveningToday.Add(profile.ChildNpcId);
+            }
+
+            if (owner != null)
+            {
+                if (childNpc != null) { try { owner.changeFriendship(250, childNpc); } catch (Exception swallowedEx) { GrownChildDiag.Ignored("Courtship", swallowedEx); } }
+                if (partnerNpc != null) { try { owner.changeFriendship(250, partnerNpc); } catch (Exception swallowedEx) { GrownChildDiag.Ignored("Courtship", swallowedEx); } }
+            }
+
+            // Queue newlywed heartfelt letter for next morning's mailbox
+            if (DynamicMailService.Instance != null)
+            {
+                string parentTitle = GrownChildRegistryService.ResolveEffectiveParentTitle(profile, owner);
+                var mailTokens = new
+                {
+                    parentTitle,
+                    childName = profile.DisplayName,
+                    partnerName
+                };
+                DynamicMailService.Instance.QueueLetter(
+                    profile.ChildNpcId,
+                    I18n.Get("grown_child.mail.wedding_title", mailTokens),
+                    I18n.Get("grown_child.mail.wedding_body", mailTokens),
+                    itemQualifiedId: "(O)221", // Pink Cake
+                    targetPlayerId: owner?.UniqueMultiplayerID ?? 0L,
+                    syncService: ModEntry.MultiplayerSync);
+            }
+        }
+        else
+        {
+            if (Game1.player == null || profile.OwnerFarmerId != Game1.player.UniqueMultiplayerID)
+                return;
+            // Co-op Farmhand: ask Host to persist CourtshipStage=4, Double bed, friendship & wedding letter
+            profile.CourtshipStage = 4;
+            profile.WeddingCutscenePlayed = true;
+            ModEntry.MultiplayerSync?.SendChildIndependenceDecisionRequest(profile.ChildNpcId, "complete_wedding");
+        }
+
+        string hudMsg = I18n.Get("grown_child.marriage.hud_married", new
+        {
+            childName = profile.DisplayName,
+            partnerName
+        });
+        Game1.addHUDMessage(new HUDMessage(hudMsg, HUDMessage.newQuest_type));
+    }
+}

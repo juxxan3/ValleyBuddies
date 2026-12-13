@@ -34,9 +34,30 @@ public sealed partial class NpcActionExecutor
         if (_active.TryGetValue(npcName, out var activeJob) && !activeJob.Done)
         {
             isManagedCompanion = true;
-            if (activeJob.Kind == JobKind.Sleepover
-                || activeJob.Kind == JobKind.Campfire
-                || activeJob.Kind == JobKind.CampSleepTogether)
+            if (activeJob.Kind is JobKind.Sleepover
+                or JobKind.Campfire
+                or JobKind.CampSleepTogether
+                or JobKind.ExternalTask
+                or JobKind.WaterCrops
+                or JobKind.HarvestCrops
+                or JobKind.HarvestForage
+                or JobKind.ClearDebris
+                or JobKind.PetAnimals
+                or JobKind.MineNearbyRock
+                or JobKind.ChopWood
+                or JobKind.ChopTrees
+                or JobKind.TakeFromChest
+                or JobKind.FetchFromChest
+                or JobKind.FeedAnimals
+                or JobKind.CollectAnimalProducts
+                or JobKind.WaterPetBowl
+                or JobKind.CollectMachines
+                or JobKind.PlantSeeds
+                or JobKind.RepairFences
+                or JobKind.Picnic
+                or JobKind.TakePhoto
+                or JobKind.TakeBreak
+                or JobKind.EscortHome)
             {
                 return true;
             }
@@ -49,18 +70,65 @@ public sealed partial class NpcActionExecutor
     // 1. Real Fishing Together 2.0 (3s wait, separated stand tile, 0 teleports)
     // ─────────────────────────────────────────────────────────────────────────
 
+    public bool TryGetActiveFishingVisual(string? npcName, out Point waterTile, out bool isExpert)
+    {
+        waterTile = Point.Zero;
+        isExpert = false;
+        if (string.IsNullOrWhiteSpace(npcName)) return false;
+        if (_companions.TryGetValue(npcName, out var comp) && comp.IsFishingTogether && comp.FishingWaterTile != Point.Zero)
+        {
+            waterTile = comp.FishingWaterTile;
+            isExpert = npcName is "Willy" or "Elliott" or "Pam" or "Linus" or "Leo";
+            return true;
+        }
+        return false;
+    }
+
     public void TickCompanionFishing(NpcJob job, NPC npc, CompanionState comp, Farmer owner, ulong gameTick)
     {
         if (_config?.EnableCompanionFishing == false) return;
         var loc = npc.currentLocation;
         if (loc == null || loc != owner.currentLocation) return;
 
-        bool ownerIsFishing = owner.CurrentTool is FishingRod rod && (rod.isFishing || rod.isCasting || rod.isNibbling || rod.isReeling);
+        bool ownerIsFishing = owner.CurrentTool is FishingRod rod
+            && (rod.isFishing || rod.isCasting || rod.isNibbling || rod.isReeling || rod.pullingOutOfWater || rod.fishCaught || rod.showingTreasure);
         bool manualFishJob = job.Kind == JobKind.FishTogether;
+        bool canIdleFish = !ownerIsFishing
+            && !manualFishJob
+            && _config?.EnableAutonomousIdleFishing == true
+            && !IsUndergroundDangerLocation(loc)
+            && loc.IsOutdoors
+            && comp.OwnerIdleTicks >= 480
+            && !owner.isMoving()
+            && !owner.UsingTool
+            && Vector2.Distance(npc.Tile, owner.Tile) <= 6.5f;
 
-        // Espera de 3 segundos (180 ticks) antes de unirse en modo automático
+        // Cancelación inmediata de pesca autónoma por inactividad si el dueño se mueve, usa herramienta o se aleja
+        if (comp.IsAutonomousIdleFishing && !ownerIsFishing && !manualFishJob)
+        {
+            if (owner.isMoving() || owner.UsingTool || Vector2.Distance(npc.Tile, owner.Tile) > 6.0f)
+            {
+                bool wasFishing = comp.IsFishingTogether;
+                comp.IsFishingTogether = false;
+                comp.IsWalkingToFishingSpot = false;
+                comp.IsAutonomousIdleFishing = false;
+                comp.FishingStandTile = Point.Zero;
+                comp.FishingWaterTile = Point.Zero;
+                comp.OwnerFishingTicks = 0;
+                comp.OwnerNotFishingGraceTicks = 0;
+                comp.ShownFishingStartBubble = false;
+                comp.FishingCooldownUntilTick = gameTick + 180UL;
+                if (wasFishing) ToolAnimationService.BroadcastFishingStop(loc, npc.Name);
+                npc.Halt();
+                npc.controller = null;
+                return;
+            }
+        }
+
+        // Espera de 3 segundos (180 ticks) antes de unirse en modo automático cuando el dueño pesca
         if (ownerIsFishing)
         {
+            comp.IsAutonomousIdleFishing = false;
             comp.OwnerNotFishingGraceTicks = 0;
             comp.OwnerFishingTicks++;
 
@@ -69,24 +137,39 @@ public sealed partial class NpcActionExecutor
                 return;
             }
         }
+        else if (canIdleFish)
+        {
+            comp.OwnerNotFishingGraceTicks = 0;
+            comp.IsAutonomousIdleFishing = true;
+        }
         else if (!manualFishJob)
         {
+            // Nunca iniciar pesca ni buscar puesto de agua si el dueño NO está pescando (salvo EnableAutonomousIdleFishing)
+            if (!comp.IsFishingTogether && !comp.IsWalkingToFishingSpot)
+            {
+                comp.OwnerFishingTicks = 0;
+                comp.OwnerNotFishingGraceTicks = 0;
+                comp.IsAutonomousIdleFishing = false;
+                return;
+            }
+
             comp.OwnerNotFishingGraceTicks++;
             float distToOwner = Vector2.Distance(npc.Tile, owner.Tile);
             if (comp.OwnerNotFishingGraceTicks > 90 || distToOwner > 10f)
             {
-                if (comp.IsFishingTogether || comp.IsWalkingToFishingSpot)
-                {
-                    comp.IsFishingTogether = false;
-                    comp.IsWalkingToFishingSpot = false;
-                    comp.FishingStandTile = Point.Zero;
-                    comp.FishingWaterTile = Point.Zero;
-                    comp.OwnerFishingTicks = 0;
-                    comp.OwnerNotFishingGraceTicks = 0;
-                    comp.ShownFishingStartBubble = false;
-                    npc.Halt();
-                    npc.controller = null;
-                }
+                bool wasFishing = comp.IsFishingTogether;
+                comp.IsFishingTogether = false;
+                comp.IsWalkingToFishingSpot = false;
+                comp.IsAutonomousIdleFishing = false;
+                comp.FishingStandTile = Point.Zero;
+                comp.FishingWaterTile = Point.Zero;
+                comp.OwnerFishingTicks = 0;
+                comp.OwnerNotFishingGraceTicks = 0;
+                comp.ShownFishingStartBubble = false;
+                comp.FishingCooldownUntilTick = gameTick + 180UL;
+                if (wasFishing) ToolAnimationService.BroadcastFishingStop(loc, npc.Name);
+                npc.Halt();
+                npc.controller = null;
                 return;
             }
         }
@@ -103,7 +186,7 @@ public sealed partial class NpcActionExecutor
                     npc.jumpWithoutSound(3.2f);
                     npc.doEmote(32); // Happy wave
                     int v = Game1.random.Next(1, 4);
-                    string cheer = I18n.Get($"hangout.fish.cheer.v{v}", new { playerName = owner.displayName ?? owner.Name, npcName = npc.displayName });
+                    string cheer = I18n.Get($"hangout.fish.cheer.v{v}", new { playerName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, owner), npcName = npc.displayName });
                     ModEntry.ConversationBridge.ShowCompanionBubble(npc, cheer, 3000);
                 }
             }
@@ -114,14 +197,14 @@ public sealed partial class NpcActionExecutor
                 ToolAnimationService.PlayFishingBobberPulse(loc, comp.FishingWaterTile);
             }
 
-            // Occasional companion catch / gift fish (max 2 per day)
-            if (comp.FishingGiftsGivenToday < 2)
+            // Occasional companion catch / gift fish (max 1 per day)
+            if (comp.FishingGiftsGivenToday < 1)
             {
                 bool isExpert = npc.Name is "Willy" or "Elliott" or "Pam" or "Linus" or "Leo";
                 ulong giftCooldown = isExpert ? 2400UL : 3600UL;
                 if (gameTick - comp.LastFishingGiftTick > giftCooldown && gameTick - comp.FishingCastTick > 600)
                 {
-                    if (gameTick % 120 == 0 && Game1.random.NextDouble() < (isExpert ? 0.35 : 0.20))
+                    if (gameTick % 120 == 0 && Game1.random.NextDouble() < (isExpert ? 0.16 : 0.08))
                     {
                         comp.FishingGiftsGivenToday++;
                         comp.LastFishingGiftTick = gameTick;
@@ -166,7 +249,7 @@ public sealed partial class NpcActionExecutor
                                 GiveItemToFarmerDirectly(owner, giftFish);
                             }
                             int v = Game1.random.Next(1, 4);
-                            string giftMsg = I18n.Get($"hangout.fish.gift.v{v}", new { playerName = owner.displayName ?? owner.Name, npcName = npc.displayName, fishName = giftFish.DisplayName });
+                            string giftMsg = I18n.Get($"hangout.fish.gift.v{v}", new { playerName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, owner), npcName = npc.displayName, fishName = giftFish.DisplayName });
                             ModEntry.ConversationBridge.ShowCompanionBubble(npc, giftMsg, 3500);
                             owner.changeFriendship(10, npc);
                         }
@@ -181,13 +264,15 @@ public sealed partial class NpcActionExecutor
         {
             npc.speed = 2;
             npc.addedSpeed = 0;
-            var navRes = HumanNavigateToTarget(job, npc, loc, comp.FishingStandTile, gameTick, arrivalChebyshev: 0, maxStuckTicks: 240, tickStep: 4);
+            var navRes = HumanNavigateToTarget(job, npc, loc, comp.FishingStandTile, gameTick, arrivalChebyshev: 0, maxStuckTicks: 240, tickStep: 1);
             if (navRes == HumanNavResult.Unreachable)
             {
                 comp.IsWalkingToFishingSpot = false;
+                comp.IsAutonomousIdleFishing = false;
                 comp.FishingStandTile = Point.Zero;
                 comp.FishingWaterTile = Point.Zero;
                 comp.OwnerFishingTicks = 0;
+                comp.FishingCooldownUntilTick = gameTick + 180UL;
                 npc.Halt();
                 npc.controller = null;
                 return;
@@ -214,6 +299,9 @@ public sealed partial class NpcActionExecutor
             return;
         }
 
+        if (!manualFishJob && gameTick < comp.FishingCooldownUntilTick)
+            return;
+
         // Buscar puesto propio separado en la orilla
         var spot = FindSeparatedFishingSpot(loc, owner, npc);
         if (spot.standTile != Point.Zero && spot.waterTile != Point.Zero)
@@ -223,7 +311,11 @@ public sealed partial class NpcActionExecutor
             comp.IsWalkingToFishingSpot = true;
             npc.speed = 2;
             npc.addedSpeed = 0;
-            HumanNavigateToTarget(job, npc, loc, comp.FishingStandTile, gameTick, arrivalChebyshev: 0, maxStuckTicks: 240, tickStep: 4);
+            HumanNavigateToTarget(job, npc, loc, comp.FishingStandTile, gameTick, arrivalChebyshev: 0, maxStuckTicks: 240, tickStep: 1);
+        }
+        else
+        {
+            comp.FishingCooldownUntilTick = gameTick + 120UL;
         }
     }
 
@@ -316,8 +408,14 @@ public sealed partial class NpcActionExecutor
     // 2. Submerged BathHouse Swimming (BathHouse_Pool)
     // ─────────────────────────────────────────────────────────────────────────
 
+    private static readonly Dictionary<string, (Point dryEdgeTile, Point waterEntryTile)> _bathHouseWaterEntryCache = new(StringComparer.OrdinalIgnoreCase);
+
     private static (Point dryEdgeTile, Point waterEntryTile) FindBathHouseWaterEntry(BathHousePool loc)
     {
+        string cacheKey = loc.NameOrUniqueName ?? "BathHouse_Pool";
+        if (_bathHouseWaterEntryCache.TryGetValue(cacheKey, out var cached))
+            return cached;
+
         int mapW = loc.map?.Layers[0]?.LayerWidth ?? 30;
         int mapH = loc.map?.Layers[0]?.LayerHeight ?? 30;
         int midX = mapW / 2;
@@ -344,8 +442,9 @@ public sealed partial class NpcActionExecutor
             }
         }
 
-        if (best.HasValue) return best.Value;
-        return (new Point(14, 20), new Point(14, 21));
+        var result = best ?? (new Point(14, 20), new Point(14, 21));
+        _bathHouseWaterEntryCache[cacheKey] = result;
+        return result;
     }
 
     public bool TickSpaPoolSwimming(NpcJob job, NPC npc, CompanionState comp, Farmer owner, ulong gameTick)
@@ -386,7 +485,7 @@ public sealed partial class NpcActionExecutor
                 float distToEdge = Vector2.Distance(npc.Tile, dryEdgeTile.ToVector2());
                 if (distToEdge > 1.4f)
                 {
-                    HumanNavigateToTarget(job, npc, loc, dryEdgeTile, gameTick, arrivalChebyshev: 0, maxStuckTicks: 240, tickStep: 4);
+                    HumanNavigateToTarget(job, npc, loc, dryEdgeTile, gameTick, arrivalChebyshev: 0, maxStuckTicks: 240, tickStep: 1);
                     try { npc.animateInFacingDirection(Game1.currentGameTime); } catch { }
                 }
                 else
@@ -596,8 +695,8 @@ public sealed partial class NpcActionExecutor
         }
 
         // D. Beach / IslandSouth (+10 friendship)
-        bool isBeach = loc is StardewValley.Locations.Beach || locName.Contains("Beach", StringComparison.OrdinalIgnoreCase) || locName.Contains("IslandSouth", StringComparison.OrdinalIgnoreCase);
-        if (isBeach && !loc.IsRainingHere() && Game1.timeOfDay < 1800)
+        bool isBeach = loc is StardewValley.Locations.Beach || locName.Contains("Beach", StringComparison.OrdinalIgnoreCase) || LocationClimateHelper.IsTropicalOrIsland(loc);
+        if (isBeach && !LocationClimateHelper.IsRainingEffectively(loc) && Game1.timeOfDay < 1800)
         {
             if (!comp.TriggeredHangoutLocationsToday.Contains("Beach"))
             {
@@ -616,7 +715,7 @@ public sealed partial class NpcActionExecutor
         }
 
         // E. Scenic Nature Rest (standing still >= 6s, daytime, outdoor)
-        if (loc.IsOutdoors && !loc.IsRainingHere() && Game1.timeOfDay < 1800)
+        if (loc.IsOutdoors && !LocationClimateHelper.IsRainingEffectively(loc) && Game1.timeOfDay < 1800)
         {
             if (!comp.TriggeredHangoutLocationsToday.Contains("ScenicNature"))
             {
@@ -631,7 +730,7 @@ public sealed partial class NpcActionExecutor
                         npc.doEmote(20);
                         owner.changeFriendship(10, npc);
                         int v = Game1.random.Next(1, 5);
-                        string line = I18n.Get($"hangout.nature.v{v}", new { playerName = owner.displayName ?? owner.Name, npcName = npc.displayName });
+                        string line = I18n.Get($"hangout.nature.v{v}", new { playerName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, owner), npcName = npc.displayName });
                         ModEntry.ConversationBridge.ShowCompanionBubble(npc, line, 3500);
                     }
                 }
@@ -656,13 +755,14 @@ public sealed partial class NpcActionExecutor
         if (comp.TriggeredHangoutLocationsToday.Contains("SeasonWeatherFlavor")) return;
 
         comp.OutdoorWeatherFlavorTicks += 120;
-        if (comp.OutdoorWeatherFlavorTicks >= 2700) // ~45 segundos juntos al aire libre
+        if (comp.OutdoorWeatherFlavorTicks >= 2700 && !ValleyBuddies.Systems.LivingEvents.BubbleBreathingDirector.HasActiveBubble(npc)) // ~45 segundos juntos al aire libre
         {
             comp.TriggeredHangoutLocationsToday.Add("SeasonWeatherFlavor");
             npc.faceGeneralDirection(owner.Position);
             npc.doEmote(20);
             string line = NpcPersonalityDialogueService.GetSeasonWeatherFlavorLine(npc, owner, loc);
             ModEntry.ConversationBridge.ShowCompanionBubble(npc, line, 3800);
+            ValleyBuddies.Systems.LivingEvents.BubbleBreathingDirector.Instance.RecordSpeech(loc, npc, gameTick, 3800);
         }
     }
 
@@ -689,7 +789,7 @@ public sealed partial class NpcActionExecutor
                 try { loc.playSound("dwop"); } catch { }
                 npc.doEmote(20); // Heart
                 string tierKey = $"hangout.bonding.tier{comp.BondingTiersPaidToday}";
-                string msg = I18n.Get(tierKey, new { playerName = owner.displayName ?? owner.Name, npcName = npc.displayName });
+                string msg = I18n.Get(tierKey, new { playerName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, owner), npcName = npc.displayName });
                 ModEntry.ConversationBridge.ShowCompanionBubble(npc, msg, 3200);
             }
         }
@@ -760,7 +860,7 @@ public sealed partial class NpcActionExecutor
             try { loc.playSound("getNewSpecialItem"); } catch { }
 
             int v = Game1.random.Next(1, 3);
-            string line = I18n.Get($"{baseI18nKey}.v{v}", new { playerName = owner.displayName ?? owner.Name, npcName = npc.displayName });
+            string line = I18n.Get($"{baseI18nKey}.v{v}", new { playerName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, owner), npcName = npc.displayName });
             ModEntry.ConversationBridge.ShowCompanionBubble(npc, line, 3800);
         }
         else
@@ -804,8 +904,8 @@ public sealed partial class NpcActionExecutor
 
         var candidates = new List<(string EventId, double Chance, Action Trigger)>();
 
-        // 1. RainyChillBreakEvent (bajo lluvia al aire libre)
-        if (loc.IsOutdoors && loc.IsRainingHere() && dist <= 5.0f &&
+        // 1. RainyChillBreakEvent (bajo lluvia fría al aire libre; en clima tropical la lluvia es cálida)
+        if (LocationClimateHelper.IsRainingEffectively(loc) && !LocationClimateHelper.IsTropicalOrIsland(loc) && dist <= 5.0f &&
             mgr.CanTriggerNow("rainy_chill_break", owner, npc))
         {
             candidates.Add(("rainy_chill_break", 0.08 * pf, () => ValleyBuddies.Systems.LivingEvents.Events.RainyChillBreakEvent.Instance.TriggerRainBreak(npc, owner)));
@@ -824,7 +924,7 @@ public sealed partial class NpcActionExecutor
         }
 
         // 3. SpontaneousViewEvent (atardecer soleado 17:00-19:30 al aire libre)
-        if (loc.IsOutdoors && !loc.IsRainingHere() &&
+        if (loc.IsOutdoors && !LocationClimateHelper.IsRainingEffectively(loc) && !LocationClimateHelper.IsSnowingEffectively(loc) &&
             Game1.timeOfDay >= 1700 && Game1.timeOfDay <= 1930 &&
             dist <= 5.5f && mgr.CanTriggerNow("spontaneous_view", owner, npc))
         {
@@ -914,20 +1014,22 @@ public sealed partial class NpcActionExecutor
                                  locName.Contains("Woods", StringComparison.OrdinalIgnoreCase);
             if (isEligibleMap)
             {
-                candidates.Add(("shiny_farm_find", 0.07 * pf, () => ValleyBuddies.Systems.LivingEvents.Events.ShinyFarmFindEvent.Instance.TriggerFind(npc, owner)));
+                candidates.Add(("shiny_farm_find", 0.035 * pf, () => ValleyBuddies.Systems.LivingEvents.Events.ShinyFarmFindEvent.Instance.TriggerFind(npc, owner)));
             }
         }
 
-        // 9. FireflyMomentEvent (exteriores despejados Primavera/Verano/Otoño >= 19:30)
-        if (loc.IsOutdoors && !loc.IsRainingHere() && !Game1.IsWinter && Game1.timeOfDay >= 1930 &&
+        // 9. FireflyMomentEvent (exteriores despejados no áridos ni invernales >= 19:30)
+        if (loc.IsOutdoors && !LocationClimateHelper.IsDesertOrArid(loc) && !LocationClimateHelper.IsRainingEffectively(loc) && !LocationClimateHelper.IsColdOrWinterAllowed(loc) && Game1.timeOfDay >= 1930 &&
             dist <= 5.5f && mgr.CanTriggerNow("firefly_moment", owner, npc))
         {
             candidates.Add(("firefly_moment", 0.09 * pf, () => ValleyBuddies.Systems.LivingEvents.Events.FireflyMomentEvent.Instance.TriggerFireflies(npc, owner)));
         }
 
-        // 10. WildflowerCrownEvent (exteriores soleados Primavera/Verano en Forest, Mountain o Farm)
-        if (loc.IsOutdoors && !loc.IsRainingHere() && (Game1.IsSpring || Game1.IsSummer) &&
+        // 10. WildflowerCrownEvent (exteriores soleados Primavera/Verano efectivo, no áridos)
+        if (loc.IsOutdoors && !LocationClimateHelper.IsDesertOrArid(loc) && !LocationClimateHelper.IsRainingEffectively(loc) &&
+            LocationClimateHelper.GetEffectiveSeasonKey(loc) is "spring" or "summer" &&
             (loc is StardewValley.Locations.Forest || loc is StardewValley.Locations.Mountain || loc is Farm ||
+             LocationClimateHelper.IsTropicalOrIsland(loc) ||
              locName.Contains("Forest", StringComparison.OrdinalIgnoreCase) || locName.Contains("Mountain", StringComparison.OrdinalIgnoreCase)) &&
             dist <= 5.5f && mgr.CanTriggerNow("wildflower_crown", owner, npc))
         {
@@ -943,21 +1045,21 @@ public sealed partial class NpcActionExecutor
             candidates.Add(("street_music_hum", 0.07 * pf, () => ValleyBuddies.Systems.LivingEvents.Events.StreetMusicHumEvent.Instance.TriggerMusic(npc, owner)));
         }
 
-        // 12. SnowballPlayEvent (exteriores en Invierno)
-        if (loc.IsOutdoors && Game1.IsWinter && dist <= 5.5f && mgr.CanTriggerNow("snowball_play", owner, npc))
+        // 12. SnowballPlayEvent (SOLO exteriores fríos de Invierno; jamás Isla, Desierto ni Invernadero)
+        if (LocationClimateHelper.IsColdOrWinterAllowed(loc) && dist <= 5.5f && mgr.CanTriggerNow("snowball_play", owner, npc))
         {
             candidates.Add(("snowball_play", 0.09 * pf, () => ValleyBuddies.Systems.LivingEvents.Events.SnowballPlayEvent.Instance.TriggerSnowball(npc, owner)));
         }
 
         // 13. StargazingWishEvent (exteriores despejados >= 20:00)
-        if (loc.IsOutdoors && !loc.IsRainingHere() && Game1.timeOfDay >= 2000 &&
+        if (loc.IsOutdoors && !LocationClimateHelper.IsRainingEffectively(loc) && !LocationClimateHelper.IsSnowingEffectively(loc) && Game1.timeOfDay >= 2000 &&
             dist <= 5.5f && mgr.CanTriggerNow("stargazing_wish", owner, npc))
         {
             candidates.Add(("stargazing_wish", 0.08 * pf, () => ValleyBuddies.Systems.LivingEvents.Events.StargazingWishEvent.Instance.TriggerStar(npc, owner)));
         }
 
-        // 14. KindUmbrellaShareEvent (exteriores bajo la lluvia)
-        if (loc.IsOutdoors && loc.IsRainingHere() && dist <= 5.5f && mgr.CanTriggerNow("kind_umbrella_share", owner, npc))
+        // 14. KindUmbrellaShareEvent (exteriores bajo la lluvia efectiva)
+        if (LocationClimateHelper.IsRainingEffectively(loc) && dist <= 5.5f && mgr.CanTriggerNow("kind_umbrella_share", owner, npc))
         {
             candidates.Add(("kind_umbrella_share", 0.08 * pf, () => ValleyBuddies.Systems.LivingEvents.Events.KindUmbrellaShareEvent.Instance.TriggerUmbrella(npc, owner)));
         }
@@ -1002,28 +1104,35 @@ public sealed partial class NpcActionExecutor
 
         string scene = ValleyBuddies.Systems.LivingEvents.CinematicDirectorService.ResolveSceneType(loc);
         if (ValleyBuddies.Systems.LivingEvents.CinematicDirectorService.Instance.HasCompletedSceneToday(owner.UniqueMultiplayerID, npc.Name, scene)) return false;
+        if (ValleyBuddies.Systems.LivingEvents.ValleyPacingDirector.Instance.HasPlayedCinematicThisSeason(owner.UniqueMultiplayerID, npc.Name, scene)) return false;
         if (!ValleyBuddies.Systems.LivingEvents.CharacterVoicePackService.Instance.IsPreferredDestination(npc, loc)) return false;
 
         comp.FavoriteSpotTicks += 60;
-        if (comp.FavoriteSpotTicks < 600) return false;
+        if (comp.FavoriteSpotTicks < 2700) return false;
         if (Vector2.Distance(npc.Tile, owner.Tile) > 5.5f) return false;
 
-        ValleyBuddies.Systems.LivingEvents.ValleyPacingDirector.Instance.MarkFavoriteSpotOfferedToday(owner.UniqueMultiplayerID);
+        int chancePct = Math.Clamp(ModEntry.Config?.FavoriteSpotPromptChancePercent ?? 10, 0, 100);
         comp.FavoriteSpotTicks = 0;
+        ValleyBuddies.Systems.LivingEvents.ValleyPacingDirector.Instance.MarkFavoriteSpotOfferedToday(owner.UniqueMultiplayerID);
+        if (chancePct <= 0 || Game1.random.Next(100) >= chancePct)
+            return false;
 
         npc.faceGeneralDirection(owner.Position);
         npc.doEmote(20);
 
         string destDisplay = I18n.Get($"outing.loc.{scene}");
+        int introVar = Game1.random.Next(1, 5);
+        string introKey = introVar == 1 ? "cinematic.fav_spot.intro" : $"cinematic.fav_spot.intro.v{introVar}";
+        string promptKey = introVar == 1 ? "cinematic.fav_spot.prompt" : $"cinematic.fav_spot.prompt.v{introVar}";
         ValleyBuddies.Systems.LivingEvents.LivingEventManager.Instance.TriggerDirectPrompt(
             "favorite_spot_cinematic",
             npc,
             owner,
-            "cinematic.fav_spot.prompt",
+            promptKey,
             "watch", "cinematic.fav_spot.opt_watch",
             "skip", "cinematic.fav_spot.opt_skip",
             itemDisplayName: destDisplay,
-            introKey: "cinematic.fav_spot.intro",
+            introKey: introKey,
             emotionTag: "$h"
         );
         return true;

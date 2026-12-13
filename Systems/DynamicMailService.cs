@@ -31,6 +31,7 @@ public sealed class DynamicMailService
     public void ClearState()
     {
         _mailEntries.Clear();
+        InvalidateLocalizedMailCache();
     }
 
     public void LoadFromSave()
@@ -213,9 +214,10 @@ public sealed class DynamicMailService
         _helper.GameContent.InvalidateCache(asset => asset.NameWithoutLocale.IsEquivalentTo("Data/Mail"));
     }
 
-    private static string SanitizeId(string raw)
+    private static string SanitizeId(string? raw)
     {
-        Span<char> buf = stackalloc char[raw.Length];
+        if (string.IsNullOrEmpty(raw)) return "Friend";
+        Span<char> buf = raw.Length <= 256 ? stackalloc char[raw.Length] : new char[raw.Length];
         int len = 0;
         foreach (char c in raw)
             if (char.IsLetterOrDigit(c) || c == '_') buf[len++] = c;

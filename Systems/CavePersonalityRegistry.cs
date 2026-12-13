@@ -262,80 +262,57 @@ public static class CavePersonalityRegistry
         Register("GuntherSilvian", ProfileCautiousFortune);
         Register("Martin", ProfileCautiousFortune);
         Register("MorrisTod", ProfileCautiousFortune);
-
-        // ── 3. RIDGESIDE VILLAGE (RSV) (43 NPCs) ──
-        // Vanguard (11)
-        Register("Jio", ProfileVanguard);
-        Register("Kiwi", ProfileVanguard);
-        Register("Daia", ProfileVanguard);
-        Register("Shiro", ProfileVanguard);
-        Register("Ezekiel", ProfileVanguard);
-        Register("Freddie", ProfileVanguard);
-        Register("Jeric", ProfileVanguard);
-        Register("Corine", ProfileVanguard);
-        Register("Anton", ProfileVanguard);
-        Register("Bryle", ProfileVanguard);
-        Register("Belinda", ProfileVanguard);
-
-        // MinerArtisan (4)
-        Register("Ian", ProfileMinerArtisan);
-        Register("Lenny", ProfileMinerArtisan);
-        Register("Carmen", ProfileMinerArtisan);
-        Register("Blair", ProfileMinerArtisan);
-
-        // SupportHealer (11)
-        Register("Philip", ProfileSupportHealer);
-        Register("Faye", ProfileSupportHealer);
-        Register("Paula", ProfileSupportHealer);
-        Register("Flor", ProfileSupportHealer);
-        Register("Pika", ProfileSupportHealer);
-        Register("Lola", ProfileSupportHealer);
-        Register("Naomi", ProfileSupportHealer);
-        Register("Richard", ProfileSupportHealer);
-        Register("Bert", ProfileSupportHealer);
-        Register("Olga", ProfileSupportHealer);
-        Register("Alissa", ProfileSupportHealer);
-
-        // TechnicalArcane (6)
-        Register("Kenneth", ProfileTechnicalArcane);
-        Register("Maddie", ProfileTechnicalArcane);
-        Register("Malaya", ProfileTechnicalArcane);
-        Register("Raeriyala", ProfileTechnicalArcane);
-        Register("Bliss", ProfileTechnicalArcane);
-        Register("Sari", ProfileTechnicalArcane);
-
-        // CautiousFortune (8)
-        Register("Ysabelle", ProfileCautiousFortune);
-        Register("Kiarra", ProfileCautiousFortune);
-        Register("Sean", ProfileCautiousFortune);
-        Register("Maive", ProfileCautiousFortune);
-        Register("Sonny", ProfileCautiousFortune);
-        Register("Lorenzo", ProfileCautiousFortune);
-        Register("Shanice", ProfileCautiousFortune);
-        Register("Torts", ProfileCautiousFortune);
-
-        // ChildProtected (4)
-        Register("Keahi", ProfileChildProtected);
-        Register("Trinnie", ProfileChildProtected);
-        Register("Yuuma", ProfileChildProtected);
-        Register("Louie", ProfileChildProtected);
     }
+
+    private static readonly Dictionary<string, CavePersonalityProfile> _dynamicRegistry = new(StringComparer.OrdinalIgnoreCase);
 
     private static void Register(string name, CavePersonalityProfile profile)
     {
         _registry[name] = profile;
     }
 
+    public static CavePersonalityProfile GetProfileByArchetype(CaveArchetype archetype)
+    {
+        return archetype switch
+        {
+            CaveArchetype.Vanguard => ProfileVanguard,
+            CaveArchetype.MinerArtisan => ProfileMinerArtisan,
+            CaveArchetype.SupportHealer => ProfileSupportHealer,
+            CaveArchetype.TechnicalArcane => ProfileTechnicalArcane,
+            CaveArchetype.CautiousFortune => ProfileCautiousFortune,
+            CaveArchetype.ChildProtected => ProfileChildProtected,
+            _ => ProfileMinerArtisan
+        };
+    }
+
+    public static void RegisterDynamicProfile(string npcName, CaveArchetype archetype)
+    {
+        if (string.IsNullOrWhiteSpace(npcName)) return;
+        _dynamicRegistry[npcName] = GetProfileByArchetype(archetype);
+    }
+
+    public static void UnregisterDynamicProfile(string npcName)
+    {
+        if (string.IsNullOrWhiteSpace(npcName)) return;
+        _dynamicRegistry.Remove(npcName);
+    }
+
+    public static void ClearDynamicProfiles()
+    {
+        _dynamicRegistry.Clear();
+    }
+
     /// <summary>
-    /// Total of explicitly mapped characters in the registry (Vanilla + SVE + RSV).
+    /// Total of explicitly mapped characters in the registry (Vanilla + SVE).
+    /// All other external/modded NPCs are classified automatically via Data/Characters.
     /// </summary>
     public static int ExplicitlyMappedCount => _registry.Count;
 
     /// <summary>
     /// Resolves the cave personality profile for any NPC.
     /// Priority 1: Child age check -> ChildProtected.
-    /// Priority 2: Explicit mapping (Vanilla, SVE, RSV).
-    /// Priority 3: Automatic fallback classifier using SDV 1.6 Data/Characters (Manner, SocialAnxiety).
+    /// Priority 2: Dynamic registry (grown children) & explicit mapping (Vanilla, SVE).
+    /// Priority 3: CustomFields["Juxxan.ValleyBuddies/CaveArchetype"] & Data/Characters classifier.
     /// </summary>
     public static CavePersonalityProfile ResolveProfile(NPC? npc)
     {
@@ -346,16 +323,39 @@ public static class CavePersonalityRegistry
         if (npc.Age == NPC.child)
             return ProfileChildProtected;
 
+        // Paso 1.5: Registro dinámico (hijos crecidos v8.0.0) respetando AllowGrownChildCaveCombat
+        if (_dynamicRegistry.TryGetValue(npc.Name, out var dynProfile))
+        {
+            if (GrownChildren.GrownChildRegistryService.Instance.IsPlayerChildNpcName(npc.Name)
+                && ModEntry.Config?.AllowGrownChildCaveCombat == false)
+            {
+                return ProfileChildProtected;
+            }
+            return dynProfile;
+        }
+
         // Paso 2: Búsqueda en el registro explícito
         if (_registry.TryGetValue(npc.Name, out var registered))
             return registered;
 
-        // Paso 3: Clasificador automático genérico para East Scarp, Sunberry o custom NPCs
+        // Paso 3: Clasificador declarativo CustomFields y automático Data/Characters
         try
         {
             var data = npc.GetData();
             if (data != null)
             {
+                if (data.CustomFields != null
+                    && data.CustomFields.TryGetValue(GrownChildren.GrownChildRegistryService.CustomFieldCaveArchetype, out string? customArch)
+                    && Enum.TryParse<CaveArchetype>(customArch, ignoreCase: true, out var parsedArch))
+                {
+                    if (GrownChildren.GrownChildRegistryService.Instance.IsPlayerChildNpcName(npc.Name)
+                        && ModEntry.Config?.AllowGrownChildCaveCombat == false)
+                    {
+                        return ProfileChildProtected;
+                    }
+                    return GetProfileByArchetype(parsedArch);
+                }
+
                 if (data.Age == NpcAge.Child)
                     return ProfileChildProtected;
 

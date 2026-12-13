@@ -111,7 +111,9 @@ public sealed class PetAnimalsHandler : INpcJobHandler
                 try { player?.changeFriendship(15, ctx.Npc); } catch { }
                 farmWork.playSound("coin");
                 ctx.RecordMemory(ctx.Npc.Name, $"I tended the animals and stored {state.CollectedProductsCount} animal products safely in the chest.");
-                state.CompletionMsg = Utilities.I18n.Get("bubble.harvest_chest", new { count = state.CollectedProductsCount, activity = Utilities.I18n.Get("activity.collecting") });
+                state.CompletionMsg = state.CollectedProductsCount > 0
+                    ? Utilities.I18n.Get("chore.eggs_deposited_chest", new { count = state.CollectedProductsCount, npcName = ctx.Npc.displayName, playerName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(ctx.Npc, player) })
+                    : Utilities.I18n.Get("bubble.harvest_chest", new { count = state.CollectedProductsCount, activity = Utilities.I18n.Get("activity.collecting") });
                 state.Phase = "returning";
                 return;
             }
@@ -127,43 +129,13 @@ public sealed class PetAnimalsHandler : INpcJobHandler
         // Si está dentro de un corral/establo (AnimalHouse)
         if (ctx.Npc.currentLocation is AnimalHouse ah)
         {
+            ctx.Npc.farmerPassesThrough = true;
             ctx.Navigator.StepControllerIfLocationUnattended(ctx.Npc, ah);
 
-            // 1. Prioridad: recoger productos animales en el suelo (despeja el pasillo)
-            var floorProduct = ah.Objects.Pairs
-                .Where(kv => FarmTaskHelper.IsAnimalProductObject(ah, kv.Value) && !state.FailedFloorProducts.Contains(kv.Key))
-                .OrderBy(kv => Vector2.DistanceSquared(ctx.Npc.Tile, kv.Key))
-                .FirstOrDefault();
+            var ahExitWarp = ah.warps?.FirstOrDefault(wp => wp.TargetName.Equals("Farm", StringComparison.OrdinalIgnoreCase)) ?? ah.warps?.FirstOrDefault();
+            int exitWarpY = ahExitWarp?.Y ?? (ah.map?.Layers[0]?.LayerHeight - 1 ?? 9);
 
-            if (floorProduct.Value != null)
-            {
-                Vector2 prodTile = floorProduct.Key;
-                float dist = Vector2.Distance(ctx.Npc.Tile, prodTile);
-                if (dist > 2.2f)
-                {
-                    if (FarmTaskHelper.TryMonitorAndRescueStuckWorker(ctx, state, ah, prodTile, rescueThreshold: 200))
-                    {
-                        if (!state.FailedFloorProducts.Contains(prodTile))
-                            state.FailedFloorProducts.Add(prodTile);
-                        return;
-                    }
-                    Point walkTile = ctx.Navigator.GetAdjacentWalkableTile(ah, new Point((int)prodTile.X, (int)prodTile.Y), ctx.Npc.TilePoint, ctx.Npc);
-                    ctx.Navigator.MoveTowards(ctx.Job, ctx.Npc, ah, walkTile, ctx.GameTick);
-                    return;
-                }
-
-                FarmTaskHelper.ResetTaskStuckState(state, ctx.Npc);
-                ctx.Npc.controller = null;
-                ctx.Navigator.StopCleanly(ctx.Npc);
-                ctx.Npc.faceGeneralDirection(prodTile * 64f);
-                ah.Objects.Remove(prodTile);
-                state.AddPendingItem(floorProduct.Value);
-                state.CollectedProductsCount++;
-                ah.playSound("coin");
-                ctx.Npc.doEmote(20);
-                return;
-            }
-
+            // 1. Acariciar animales sin acariciar en este AnimalHouse
             var unpettedInAh = ah.animals.Values
                 .Where(a => a != null && !a.wasPet.Value && !state.PettedIds.Contains("animal_" + a.myID.Value))
                 .OrderBy(a => Vector2.DistanceSquared(ctx.Npc.Tile, a.Tile))
@@ -171,14 +143,20 @@ public sealed class PetAnimalsHandler : INpcJobHandler
 
             if (unpettedInAh != null && state.PettedCount < maxPet)
             {
+                if (ctx.Npc.TilePoint.Y >= exitWarpY)
+                    FarmTaskHelper.TryNudgeAnimalHouseThresholdIfStuck(ah, ctx.Npc);
+
                 float dist = Vector2.Distance(ctx.Npc.Tile, unpettedInAh.Tile);
                 if (dist > 2.5f)
                 {
                     if (FarmTaskHelper.TryMonitorAndRescueStuckWorker(ctx, state, ah, unpettedInAh.Tile, rescueThreshold: 240))
                     {
-                        state.PettedIds.Add("animal_" + unpettedInAh.myID.Value);
+                        if (!FarmTaskHelper.TryNudgeAnimalHouseThresholdIfStuck(ah, ctx.Npc))
+                            state.PettedIds.Add("animal_" + unpettedInAh.myID.Value);
                         return;
                     }
+                    if (state.StuckTicks == 45)
+                        FarmTaskHelper.TryNudgeAnimalHouseThresholdIfStuck(ah, ctx.Npc);
                     Point walkTile = ctx.Navigator.GetAdjacentWalkableTile(ah, new Point((int)unpettedInAh.Tile.X, (int)unpettedInAh.Tile.Y), ctx.Npc.TilePoint, ctx.Npc);
                     ctx.Navigator.MoveTowards(ctx.Job, ctx.Npc, ah, walkTile, ctx.GameTick);
                     return;
@@ -207,7 +185,8 @@ public sealed class PetAnimalsHandler : INpcJobHandler
                         unpettedInAh.happiness.Value = (byte)Math.Min(255, (int)unpettedInAh.happiness.Value + 30);
                     }
 
-                    if (FarmTaskHelper.TryHarvestAnimalProduce(unpettedInAh, ah) is Item inlineProd)
+                    if (!unpettedInAh.modData.ContainsKey(ValleyBuddies.Systems.GrownChildren.GrownChildRanchService.AnimalOwnerModDataKey)
+                        && FarmTaskHelper.TryHarvestAnimalProduce(unpettedInAh, ah) is Item inlineProd)
                     {
                         state.AddPendingItem(inlineProd);
                         state.CollectedProductsCount++;
@@ -222,9 +201,52 @@ public sealed class PetAnimalsHandler : INpcJobHandler
                 }
             }
 
+            // 2. Recoger huevos y productos animales sueltos en el suelo (preservando calidad)
+            string ahKey = ah.NameOrUniqueName ?? string.Empty;
+            var floorProduct = ah.Objects.Pairs
+                .Where(kv => FarmTaskHelper.IsAnimalProductObject(ah, kv.Value) && !state.FailedFloorProducts.Contains((ahKey, kv.Key)))
+                .OrderBy(kv => Vector2.DistanceSquared(ctx.Npc.Tile, kv.Key))
+                .FirstOrDefault();
+
+            if (floorProduct.Value != null)
+            {
+                if (ctx.Npc.TilePoint.Y >= exitWarpY)
+                    FarmTaskHelper.TryNudgeAnimalHouseThresholdIfStuck(ah, ctx.Npc);
+
+                Vector2 prodTile = floorProduct.Key;
+                float dist = Vector2.Distance(ctx.Npc.Tile, prodTile);
+                if (dist > 2.2f)
+                {
+                    if (FarmTaskHelper.TryMonitorAndRescueStuckWorker(ctx, state, ah, prodTile, rescueThreshold: 200))
+                    {
+                        if (!FarmTaskHelper.TryNudgeAnimalHouseThresholdIfStuck(ah, ctx.Npc))
+                            state.FailedFloorProducts.Add((ahKey, prodTile));
+                        return;
+                    }
+                    if (state.StuckTicks == 45)
+                        FarmTaskHelper.TryNudgeAnimalHouseThresholdIfStuck(ah, ctx.Npc);
+                    Point walkTile = ctx.Navigator.GetAdjacentWalkableTile(ah, new Point((int)prodTile.X, (int)prodTile.Y), ctx.Npc.TilePoint, ctx.Npc);
+                    ctx.Navigator.MoveTowards(ctx.Job, ctx.Npc, ah, walkTile, ctx.GameTick);
+                    return;
+                }
+
+                FarmTaskHelper.ResetTaskStuckState(state, ctx.Npc);
+                ctx.Npc.controller = null;
+                ctx.Navigator.StopCleanly(ctx.Npc);
+                ctx.Npc.faceGeneralDirection(prodTile * 64f);
+                ah.Objects.Remove(prodTile);
+                state.AddPendingItem(floorProduct.Value);
+                state.CollectedProductsCount++;
+                ah.playSound("coin");
+                ctx.Npc.doEmote(20);
+                return;
+            }
+
             // 3. Ordeñar/esquilar animales con producto listo en este AnimalHouse
             var harvestableInAh = ah.animals.Values
-                .Where(a => FarmTaskHelper.IsReadyForToolHarvest(a) && !state.PettedIds.Contains("harvest_" + a.myID.Value))
+                .Where(a => FarmTaskHelper.IsReadyForToolHarvest(a)
+                    && !a.modData.ContainsKey(ValleyBuddies.Systems.GrownChildren.GrownChildRanchService.AnimalOwnerModDataKey)
+                    && !state.PettedIds.Contains("harvest_" + a.myID.Value))
                 .OrderBy(a => Vector2.DistanceSquared(ctx.Npc.Tile, a.Tile))
                 .FirstOrDefault();
 
@@ -235,7 +257,8 @@ public sealed class PetAnimalsHandler : INpcJobHandler
                 {
                     if (FarmTaskHelper.TryMonitorAndRescueStuckWorker(ctx, state, ah, harvestableInAh.Tile, rescueThreshold: 240))
                     {
-                        state.PettedIds.Add("harvest_" + harvestableInAh.myID.Value);
+                        if (!FarmTaskHelper.TryNudgeAnimalHouseThresholdIfStuck(ah, ctx.Npc))
+                            state.PettedIds.Add("harvest_" + harvestableInAh.myID.Value);
                         return;
                     }
                     Point walkTile = ctx.Navigator.GetAdjacentWalkableTile(ah, new Point((int)harvestableInAh.Tile.X, (int)harvestableInAh.Tile.Y), ctx.Npc.TilePoint, ctx.Npc);
@@ -257,26 +280,29 @@ public sealed class PetAnimalsHandler : INpcJobHandler
                 return;
             }
 
-            // Ya no hay más animales ni productos pendientes en este edificio: salir a Farm
+            // Ya no hay más animales ni productos pendientes en este edificio: salir a Farm (justo arriba del warp)
             Point exitTile = Point.Zero;
-            if (ah.warps != null && ah.warps.Count > 0)
+            if (ahExitWarp != null)
             {
-                var w = ah.warps.FirstOrDefault(wp => wp.TargetName.Equals("Farm", StringComparison.OrdinalIgnoreCase)) ?? ah.warps[0];
-                exitTile = new Point(w.X, Math.Max(1, w.Y - 1));
+                exitTile = new Point(ahExitWarp.X, Math.Max(1, ahExitWarp.Y - 1));
             }
             if (exitTile == Point.Zero)
             {
-                exitTile = new Point(ah.map.Layers[0].LayerWidth / 2, ah.map.Layers[0].LayerHeight - 2);
+                int mapW = ah.map?.Layers.Count > 0 ? ah.map.Layers[0].LayerWidth : 16;
+                int mapH = ah.map?.Layers.Count > 0 ? ah.map.Layers[0].LayerHeight : 12;
+                exitTile = new Point(mapW / 2, Math.Max(1, mapH - 2));
             }
 
             float distToExit = Vector2.Distance(ctx.Npc.Tile, exitTile.ToVector2());
-            if (distToExit > 1.8f)
+            if (distToExit > 2.1f)
             {
-                if (FarmTaskHelper.TryMonitorAndRescueStuckWorker(ctx, state, ah, exitTile.ToVector2(), rescueThreshold: 200))
+                if (FarmTaskHelper.TryMonitorAndRescueStuckWorker(ctx, state, ah, exitTile.ToVector2(), rescueThreshold: 180))
                 {
                     ExitAnimalHouseToFarm(ctx, state, ah);
                     return;
                 }
+                if (state.StuckTicks == 45)
+                    FarmTaskHelper.TryNudgeAnimalHouseThresholdIfStuck(ah, ctx.Npc);
                 ctx.Navigator.MoveTowards(ctx.Job, ctx.Npc, ah, exitTile, ctx.GameTick);
                 return;
             }
@@ -290,8 +316,9 @@ public sealed class PetAnimalsHandler : INpcJobHandler
         // Recoger productos animales en el suelo exterior (trufas, huevos, etc.)
         if (loc is Farm exteriorFarm)
         {
+            string extKey = exteriorFarm.NameOrUniqueName ?? "Farm";
             var extFloorProd = exteriorFarm.Objects.Pairs
-                .Where(kv => FarmTaskHelper.IsAnimalProductObject(exteriorFarm, kv.Value) && !state.FailedFloorProducts.Contains(kv.Key))
+                .Where(kv => FarmTaskHelper.IsAnimalProductObject(exteriorFarm, kv.Value) && !state.FailedFloorProducts.Contains((extKey, kv.Key)))
                 .OrderBy(kv => Vector2.DistanceSquared(ctx.Npc.Tile, kv.Key))
                 .FirstOrDefault();
 
@@ -303,8 +330,7 @@ public sealed class PetAnimalsHandler : INpcJobHandler
                 {
                     if (FarmTaskHelper.TryMonitorAndRescueStuckWorker(ctx, state, exteriorFarm, prodTile, rescueThreshold: 200))
                     {
-                        if (!state.FailedFloorProducts.Contains(prodTile))
-                            state.FailedFloorProducts.Add(prodTile);
+                        state.FailedFloorProducts.Add((extKey, prodTile));
                         return;
                     }
                     Point walkTile = ctx.Navigator.GetAdjacentWalkableTile(exteriorFarm, new Point((int)prodTile.X, (int)prodTile.Y), ctx.Npc.TilePoint, ctx.Npc);
@@ -454,7 +480,8 @@ public sealed class PetAnimalsHandler : INpcJobHandler
                         targetFarmAnimal.happiness.Value = (byte)Math.Min(255, (int)targetFarmAnimal.happiness.Value + 30);
                     }
 
-                    if (FarmTaskHelper.TryHarvestAnimalProduce(targetFarmAnimal, loc) is Item extInlineProd)
+                    if (!targetFarmAnimal.modData.ContainsKey(ValleyBuddies.Systems.GrownChildren.GrownChildRanchService.AnimalOwnerModDataKey)
+                        && FarmTaskHelper.TryHarvestAnimalProduce(targetFarmAnimal, loc) is Item extInlineProd)
                     {
                         state.AddPendingItem(extInlineProd);
                         state.CollectedProductsCount++;
@@ -474,7 +501,9 @@ public sealed class PetAnimalsHandler : INpcJobHandler
         if (loc is Farm extFarmHarvest)
         {
             var extHarvestAnimal = extFarmHarvest.animals.Values
-                .Where(a => FarmTaskHelper.IsReadyForToolHarvest(a) && !state.PettedIds.Contains("harvest_" + a.myID.Value))
+                .Where(a => FarmTaskHelper.IsReadyForToolHarvest(a)
+                    && !a.modData.ContainsKey(ValleyBuddies.Systems.GrownChildren.GrownChildRanchService.AnimalOwnerModDataKey)
+                    && !state.PettedIds.Contains("harvest_" + a.myID.Value))
                 .OrderBy(a => Vector2.DistanceSquared(ctx.Npc.Tile, a.Tile))
                 .FirstOrDefault();
 
@@ -513,12 +542,13 @@ public sealed class PetAnimalsHandler : INpcJobHandler
         {
             var targetBuilding = farmMap.buildings
                 .Where(b => b != null
+                    && !b.modData.ContainsKey(ValleyBuddies.Systems.GrownChildren.GrownChildRanchService.RanchOwnerModDataKey)
                     && b.indoors.Value is AnimalHouse inAh
                     && !state.VisitedAnimalHouses.Contains(inAh.NameOrUniqueName)
-                    && (inAh.Objects.Pairs.Any(kv => FarmTaskHelper.IsAnimalProductObject(inAh, kv.Value) && !state.FailedFloorProducts.Contains(kv.Key))
+                    && (inAh.Objects.Pairs.Any(kv => FarmTaskHelper.IsAnimalProductObject(inAh, kv.Value) && !state.FailedFloorProducts.Contains((inAh.NameOrUniqueName ?? string.Empty, kv.Key)))
                         || inAh.animals.Values.Any(a => a != null
                             && ((!a.wasPet.Value && state.PettedCount < maxPet && !state.PettedIds.Contains("animal_" + a.myID.Value))
-                                || (FarmTaskHelper.IsReadyForToolHarvest(a) && !state.PettedIds.Contains("harvest_" + a.myID.Value))))))
+                                || (FarmTaskHelper.IsReadyForToolHarvest(a) && !a.modData.ContainsKey(ValleyBuddies.Systems.GrownChildren.GrownChildRanchService.AnimalOwnerModDataKey) && !state.PettedIds.Contains("harvest_" + a.myID.Value))))))
                 .OrderBy(b => Vector2.DistanceSquared(ctx.Npc.Tile, new Vector2(b.getPointForHumanDoor().X, b.getPointForHumanDoor().Y)))
                 .FirstOrDefault();
 
@@ -587,6 +617,10 @@ public sealed class PetAnimalsHandler : INpcJobHandler
         {
             FarmTaskHelper.RescuePendingItemsOnAbort(ctx, state);
         }
+        if (ctx.Npc != null && ModEntry.Config?.WalkThroughCompanions != true && ctx.Npc.currentLocation is not AnimalHouse)
+        {
+            ctx.Npc.farmerPassesThrough = false;
+        }
     }
 
     private static void ExitAnimalHouseToFarm(JobExecutionContext ctx, PetAnimalsState state, AnimalHouse ah)
@@ -602,6 +636,8 @@ public sealed class PetAnimalsHandler : INpcJobHandler
             Game1.warpCharacter(ctx.Npc, "Farm", farmDoor.ToVector2());
             if (Game1.currentLocation == ah || Game1.currentLocation is Farm) farm.playSound("doorClose");
             ctx.Navigator.StopCleanly(ctx.Npc);
+            if (ModEntry.Config?.WalkThroughCompanions != true)
+                ctx.Npc.farmerPassesThrough = false;
         }
         state.InsideAnimalBuilding = false;
         state.SubBuildingFarmDoorTile = null;

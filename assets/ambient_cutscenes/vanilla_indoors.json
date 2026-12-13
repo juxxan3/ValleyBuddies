@@ -11,8 +11,7 @@
       "OptionalActors": [
         "Leo",
         "Elliott",
-        "Gunther",
-        "Flor"
+        "Gunther"
       ],
       "MinTime": 900,
       "MaxTime": 1630,
@@ -2547,6 +2546,316 @@
             "Reply2Es": "¡Los tonos pastel salen perfectos en cámara! ¡Tienes buen ojo, {farmer}!",
             "Reply2Emote": 32
           }
+        }
+      ]
+    },
+    {
+      "Id": "solarian_chronicles_night",
+      "Locations": [
+        "SebastianRoom",
+        "Saloon"
+      ],
+      "RequiredActors": [
+        "Sebastian",
+        "Sam"
+      ],
+      "OptionalActors": [
+        "Abigail"
+      ],
+      "MinTime": 1400,
+      "MaxTime": 2300,
+      "Scripts": [
+        {
+          "Id": "solarian_v60_01",
+          "NoticeFarmer": false,
+          "Music": "none",
+          "Lines": [
+            {
+              "Speaker": "Sam",
+              "En": "No way! Natural one again?! This twenty-sided die is cursed!",
+              "Es": "¡No puede ser! ¿Uno natural otra vez? ¡Este dado de veinte caras está maldito!",
+              "PauseMs": 250,
+              "Emote": 16
+            },
+            {
+              "Speaker": "Sebastian",
+              "En": "Sam, you tried to backflip over a lava pit wearing plate armor. The die just respects physics.",
+              "Es": "Sam, intentaste dar una voltereta sobre lava con armadura pesada. El dado solo respeta la física.",
+              "PauseMs": 250,
+              "Emote": 28
+            },
+            {
+              "Speaker": "Sam",
+              "En": "Rule of cool, Seb! My bard had at least a ten percent chance of looking awesome!",
+              "Es": "¡Regla de lo épico, Seb! ¡Mi bardo tenía al menos un diez por ciento de verse genial!",
+              "PauseMs": 250,
+              "Emote": 32
+            },
+            {
+              "Speaker": "Sebastian",
+              "En": "Fine. Your lute catches fire, and the goblin applauds before knocking you out.",
+              "Es": "Bien. Tu laúd se incendia y el duende aplaude antes de noquearte.",
+              "PauseMs": 250,
+              "Emote": 20
+            }
+          ]
+        },
+        {
+          "Id": "solarian_v60_02",
+          "NoticeFarmer": false,
+          "Music": "none",
+          "Lines": [
+            {
+              "Speaker": "Sebastian",
+              "En": "Hold on, who wrote 'infinite snacks' under my wizard's inventory sheet?",
+              "Es": "Espera, ¿quién escribió 'botanas infinitas' en la hoja de inventario de mi mago?",
+              "PauseMs": 250,
+              "Emote": 8
+            },
+            {
+              "Speaker": "Sam",
+              "En": "Hey, a dungeon crawl without pizza slices is basically a tragedy.",
+              "Es": "Oye, una mazmorra sin rebanadas de pizza es prácticamente una tragedia.",
+              "PauseMs": 250,
+              "Emote": 32
+            },
+            {
+              "Speaker": "Sebastian",
+              "En": "Fair enough. Roll for stealth before the Necromancer smells the pepperoni.",
+              "Es": "Tiene sentido. Tira sigilo antes de que el Nigromante huela el pepperoni.",
+              "PauseMs": 250,
+              "Emote": 20
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Id": "ranch_charlie_debate",
+      "Location": "AnimalShop",
+      "RequiredActors": [
+        "Shane",
+        "Marnie"
+      ],
+      "OptionalActors": [
+        "Jas"
+      ],
+      "MinTime": 900,
+      "MaxTime": 1700,
+      "Scripts": [
+        {
+          "Id": "charlie_v60_01",
+          "NoticeFarmer": false,
+          "Music": "none",
+          "Lines": [
+            {
+              "Speaker": "Shane",
+              "En": "Aunt Marnie, hear me out: one tiny velvet pillow by the fireplace. Just for Charlie.",
+              "Es": "Tía Marnie, escúchame: un cojincito de terciopelo junto a la chimenea. Solo para Charlie.",
+              "PauseMs": 250,
+              "Emote": 32
+            },
+            {
+              "Speaker": "Marnie",
+              "En": "Shane, sweetie, last time Charlie came indoors she laid an egg inside my knitting basket.",
+              "Es": "Shane, cariño, la última vez que Charlie entró puso un huevo en mi canasta de tejido.",
+              "PauseMs": 250,
+              "Emote": 28
+            },
+            {
+              "Speaker": "Shane",
+              "En": "That was a sign of high architectural taste! She respects craftsmanship.",
+              "Es": "¡Eso fue señal de buen gusto arquitectónico! Ella respeta la artesanía.",
+              "PauseMs": 250,
+              "Emote": 20
+            },
+            {
+              "Speaker": "Marnie",
+              "En": "She stays in the coop, Shane. Though I might knit her a winter scarf.",
+              "Es": "Se queda en el gallinero, Shane. Aunque tal vez le teja una bufanda de invierno.",
+              "PauseMs": 250,
+              "Emote": 32
+            }
+          ]
+        },
+        {
+          "Id": "charlie_v60_02",
+          "NoticeFarmer": false,
+          "Music": "none",
+          "Lines": [
+            {
+              "Speaker": "Marnie",
+              "En": "Did you really buy organic sweet corn just for Charlie while eating frozen pizza yourself?",
+              "Es": "¿De verdad compraste maíz orgánico solo para Charlie mientras tú cenas pizza congelada?",
+              "PauseMs": 250,
+              "Emote": 8
+            },
+            {
+              "Speaker": "Shane",
+              "En": "Charlie has a championship sheen to maintain. I do not.",
+              "Es": "Charlie tiene un brillo de campeona que mantener. Yo no.",
+              "PauseMs": 250,
+              "Emote": 32
+            },
+            {
+              "Speaker": "Marnie",
+              "En": "Oh, Shane... you are a big softie under that grumble.",
+              "Es": "Ay, Shane... eres un pan de Dios bajo ese gruñido.",
+              "PauseMs": 250,
+              "Emote": 20
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Id": "seedshop_organic_clash",
+      "Location": "SeedShop",
+      "RequiredActors": [
+        "Pierre",
+        "Caroline"
+      ],
+      "OptionalActors": [
+        "Clint",
+        "Pam"
+      ],
+      "MinTime": 900,
+      "MaxTime": 1700,
+      "Scripts": [
+        {
+          "Id": "organic_v60_01",
+          "NoticeFarmer": false,
+          "Music": "none",
+          "Lines": [
+            {
+              "Speaker": "Pierre",
+              "En": "Behold! 'Pierre's Artisanal Sun-Kissed Heirloom Turnip Seeds' -- only triple the regular price!",
+              "Es": "¡Contempla! 'Semillas Artesanales Premium de Pierre'... ¡a solo el triple del precio normal!",
+              "PauseMs": 250,
+              "Emote": 32
+            },
+            {
+              "Speaker": "Caroline",
+              "En": "Pierre, dear, those are literally the exact same packets from yesterday with gold tape on them.",
+              "Es": "Pierre, cariño, son literalmente los mismos sobres de ayer con cinta dorada encima.",
+              "PauseMs": 250,
+              "Emote": 28
+            },
+            {
+              "Speaker": "Pierre",
+              "En": "Presentation is ninety percent of retail magic, Caroline!",
+              "Es": "¡La presentación es el noventa por ciento de la magia comercial, Caroline!",
+              "PauseMs": 250,
+              "Emote": 16
+            },
+            {
+              "Speaker": "Caroline",
+              "En": "Take the tape off before I make you sleep in the sunroom tonight.",
+              "Es": "Quita esa cinta antes de que te mande a dormir al invernadero esta noche.",
+              "PauseMs": 250,
+              "Emote": 32
+            }
+          ]
+        },
+        {
+          "Id": "organic_v60_02",
+          "NoticeFarmer": false,
+          "Music": "none",
+          "Lines": [
+            {
+              "Speaker": "Pierre",
+              "En": "If I call this parsnip 'mountain-foraged boutique produce', Zuzu tourists will pay extra!",
+              "Es": "Si llamo a esta chirivía 'cosecha boutique de montaña', ¡los turistas de Zuzu pagarán extra!",
+              "PauseMs": 250,
+              "Emote": 32
+            },
+            {
+              "Speaker": "Caroline",
+              "En": "Honestly, Pierre, just sell honest seeds and pour yourself some green tea.",
+              "Es": "Por favor, Pierre, vende semillas honestas y sírvete un poco de té verde.",
+              "PauseMs": 250,
+              "Emote": 28
+            },
+            {
+              "Speaker": "Pierre",
+              "En": "Fine, fine... though 'boutique parsnip' really had a nice ring to it.",
+              "Es": "Está bien, está bien... aunque 'chirivía boutique' sí sonaba elegante.",
+              "PauseMs": 250,
+              "Emote": 20
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Id": "library_tea_and_books",
+      "Location": "ArchaeologyHouse",
+      "RequiredActors": [
+        "Penny",
+        "Maru"
+      ],
+      "OptionalActors": [
+        "Harvey",
+        "Elliott"
+      ],
+      "MinTime": 1000,
+      "MaxTime": 1700,
+      "Scripts": [
+        {
+          "Id": "libtea_v60_01",
+          "NoticeFarmer": false,
+          "Music": "libraryTheme",
+          "Lines": [
+            {
+              "Speaker": "Penny",
+              "En": "Maru, listen to this line from my history book: ancient sailors navigated by glowing sea algae!",
+              "Es": "Maru, escucha esta línea de mi libro de historia: ¡los antiguos marinos se guiaban con algas brillantes!",
+              "PauseMs": 250,
+              "Emote": 32
+            },
+            {
+              "Speaker": "Maru",
+              "En": "Bioluminescence! If I replicate that enzyme, I could build a lantern that never needs batteries!",
+              "Es": "¡Bioluminiscencia! ¡Si replico esa enzima, podría armar una linterna que nunca use pilas!",
+              "PauseMs": 250,
+              "Emote": 16
+            },
+            {
+              "Speaker": "Penny",
+              "En": "Just promise it will not start humming loudly during quiet reading hour, alright?",
+              "Es": "Solo promete que no empezará a zumbar fuerte en la hora de lectura silenciosa, ¿sí?",
+              "PauseMs": 250,
+              "Emote": 20
+            }
+          ]
+        },
+        {
+          "Id": "libtea_v60_02",
+          "NoticeFarmer": false,
+          "Music": "libraryTheme",
+          "Lines": [
+            {
+              "Speaker": "Maru",
+              "En": "I brought two thermoses of chamomile tea, Penny. Figured we both earned a quiet chapter.",
+              "Es": "Traje dos termos de té de manzanilla, Penny. Pensé que ambas merecíamos un capítulo en paz.",
+              "PauseMs": 250,
+              "Emote": 20
+            },
+            {
+              "Speaker": "Penny",
+              "En": "You are a lifesaver, Maru! After teaching multiplication all morning, tea and books feel like heaven.",
+              "Es": "¡Eres un ángel, Maru! Tras enseñar multiplicaciones toda la mañana, té y libros saben a gloria.",
+              "PauseMs": 250,
+              "Emote": 32
+            },
+            {
+              "Speaker": "Maru",
+              "En": "Agreed. Science and poetry both run better on warm tea.",
+              "Es": "Totalmente. Tanto la ciencia como la poesía funcionan mejor con té caliente.",
+              "PauseMs": 250,
+              "Emote": 20
+            }
+          ]
         }
       ]
     }

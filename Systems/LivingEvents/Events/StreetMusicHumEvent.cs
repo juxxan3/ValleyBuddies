@@ -16,7 +16,7 @@ public sealed class StreetMusicHumEvent : ILivingEvent
     {
         if (npc == null || owner == null) return;
 
-        try { npc.currentLocation?.playSound("flute"); } catch { }
+        LivingVisualFxService.SpawnMusicalNotesWave(npc.currentLocation, npc, noteCount: 5);
         npc.doEmote(56); // Musical note
 
         LivingEventManager.Instance.TriggerPrompt(

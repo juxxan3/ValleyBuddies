@@ -1,10 +1,25 @@
 using System;
 using System.Collections.Generic;
 using StardewModdingAPI;
+using StardewValley;
 
 namespace ValleyBuddies.Memory;
 
-/// <summary>Persistent per-save tracking: daily action counts, agreed meetings, NPC job history.</summary>
+/// <summary>Persistent per-NPC statistics for the Companion Memory Journal (v6.4.0, 100% save-safe).</summary>
+public sealed class CompanionStatsRecord
+{
+    public int DaysTogether { get; set; }
+    public int OutingsCount { get; set; }
+    public int PicnicsCount { get; set; }
+    public int MineFloorsExplored { get; set; }
+    public int FarmTasksHelped { get; set; }
+    public int GiftsWitnessed { get; set; }
+    public string LastLocationName { get; set; } = string.Empty;
+    public string LastActivityDate { get; set; } = string.Empty;
+    public int LastDayTogetherTotalDays { get; set; } = -1;
+}
+
+/// <summary>Persistent per-save tracking: daily action counts, agreed meetings, NPC job history, and Companion Journal stats.</summary>
 public sealed class ActionMemory
 {
     private readonly IModHelper _helper;
@@ -21,6 +36,12 @@ public sealed class ActionMemory
 
     public void Load()
     {
+        if (!Context.IsMainPlayer)
+        {
+            _data = new SaveData();
+            return;
+        }
+
         try { _data = _helper.Data.ReadSaveData<SaveData>("ValleyBuddies.Save") ?? new SaveData(); }
         catch { _data = new SaveData(); }
 
@@ -30,12 +51,23 @@ public sealed class ActionMemory
         _data.History = new Dictionary<string, List<string>>(
             _data.History ?? new Dictionary<string, List<string>>(),
             StringComparer.OrdinalIgnoreCase);
+        _data.Stats = new Dictionary<string, CompanionStatsRecord>(
+            _data.Stats ?? new Dictionary<string, CompanionStatsRecord>(),
+            StringComparer.OrdinalIgnoreCase);
     }
 
     public void Save()
     {
+        if (!Context.IsMainPlayer)
+            return;
+
         try { _helper.Data.WriteSaveData("ValleyBuddies.Save", _data); }
-        catch (System.Exception ex) { _monitor.Log("Save failed: " + ex.Message, LogLevel.Warn); }
+        catch (Exception ex) { _monitor.Log("Save failed: " + ex.Message, LogLevel.Warn); }
+    }
+
+    public void Clear()
+    {
+        _data = new SaveData();
     }
 
     public void ResetDaily()
@@ -61,25 +93,141 @@ public sealed class ActionMemory
 
     public void RecordEvent(string npcName, string description)
     {
+        if (string.IsNullOrWhiteSpace(npcName) || string.IsNullOrWhiteSpace(description))
+            return;
+
         if (!_data.History.TryGetValue(npcName, out var list))
             _data.History[npcName] = list = new List<string>();
         if (list.Count > 20) list.RemoveAt(0);
-        list.Add($"[Day {StardewValley.Game1.dayOfMonth}] {description}");
+        list.Add($"[Day {Game1.dayOfMonth}] {description}");
     }
 
     public List<string> GetRecentEvents(string npcName, int max = 5)
     {
-        if (_data.History.TryGetValue(npcName, out var list) && list.Count > 0)
+        if (!string.IsNullOrWhiteSpace(npcName) && _data.History.TryGetValue(npcName, out var list) && list.Count > 0)
         {
-            int start = System.Math.Max(0, list.Count - max);
+            int start = Math.Max(0, list.Count - max);
             return list.GetRange(start, list.Count - start);
         }
         return new List<string>();
     }
 
+    // ── Companion Journal Statistics (v6.4.0) ─────────────────────
+
+    private static string FormatCurrentGameDate()
+    {
+        try
+        {
+            string season = Game1.CurrentSeasonDisplayName;
+            if (string.IsNullOrWhiteSpace(season))
+                season = Game1.currentSeason ?? string.Empty;
+            return $"{season} {Game1.dayOfMonth}, Y{Game1.year}";
+        }
+        catch
+        {
+            return $"Day {Game1.dayOfMonth}, Y{Game1.year}";
+        }
+    }
+
+    private CompanionStatsRecord GetOrCreateStats(string npcName)
+    {
+        if (!_data.Stats.TryGetValue(npcName, out var rec) || rec == null)
+        {
+            rec = new CompanionStatsRecord();
+            _data.Stats[npcName] = rec;
+        }
+        return rec;
+    }
+
+    private static void TouchLocationAndDate(CompanionStatsRecord rec, string? locationName)
+    {
+        if (!string.IsNullOrWhiteSpace(locationName))
+            rec.LastLocationName = locationName;
+        rec.LastActivityDate = FormatCurrentGameDate();
+    }
+
+    public void RecordDayTogether(string npcName, string? locationName = null)
+    {
+        if (string.IsNullOrWhiteSpace(npcName)) return;
+        var rec = GetOrCreateStats(npcName);
+        int today = Game1.Date?.TotalDays ?? Game1.dayOfMonth;
+        if (rec.LastDayTogetherTotalDays != today)
+        {
+            rec.LastDayTogetherTotalDays = today;
+            rec.DaysTogether++;
+        }
+        TouchLocationAndDate(rec, locationName);
+    }
+
+    public void RecordOutingCompleted(string npcName, string? locationName = null)
+    {
+        if (string.IsNullOrWhiteSpace(npcName)) return;
+        var rec = GetOrCreateStats(npcName);
+        rec.OutingsCount++;
+        TouchLocationAndDate(rec, locationName);
+    }
+
+    public void RecordPicnicCompleted(string npcName, string? locationName = null)
+    {
+        if (string.IsNullOrWhiteSpace(npcName)) return;
+        var rec = GetOrCreateStats(npcName);
+        rec.PicnicsCount++;
+        TouchLocationAndDate(rec, locationName);
+    }
+
+    public void RecordMineFloorExplored(string npcName, string? locationName = null)
+    {
+        if (string.IsNullOrWhiteSpace(npcName)) return;
+        var rec = GetOrCreateStats(npcName);
+        rec.MineFloorsExplored++;
+        TouchLocationAndDate(rec, locationName);
+    }
+
+    public void RecordFarmTaskHelped(string npcName, string? locationName = null)
+    {
+        if (string.IsNullOrWhiteSpace(npcName)) return;
+        var rec = GetOrCreateStats(npcName);
+        rec.FarmTasksHelped++;
+        TouchLocationAndDate(rec, locationName);
+    }
+
+    public void RecordGiftWitnessed(string npcName, string? locationName = null)
+    {
+        if (string.IsNullOrWhiteSpace(npcName)) return;
+        var rec = GetOrCreateStats(npcName);
+        rec.GiftsWitnessed++;
+        TouchLocationAndDate(rec, locationName);
+    }
+
+    public CompanionStatsRecord? GetStats(string npcName)
+    {
+        if (string.IsNullOrWhiteSpace(npcName)) return null;
+        return _data.Stats.TryGetValue(npcName, out var rec) ? rec : null;
+    }
+
+    public List<(string NpcName, CompanionStatsRecord Stats)> GetAllStatsSnapshot()
+    {
+        var result = new List<(string, CompanionStatsRecord)>(_data.Stats.Count);
+        foreach (var kv in _data.Stats)
+        {
+            if (kv.Value != null)
+                result.Add((kv.Key, kv.Value));
+        }
+        return result;
+    }
+
+    public HashSet<string> GetAllTrackedNpcNames()
+    {
+        var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var k in _data.Stats.Keys) set.Add(k);
+        foreach (var k in _data.History.Keys) set.Add(k);
+        return set;
+    }
+
     private sealed class SaveData
     {
-        public Dictionary<string, int>          DailyActionCounts { get; set; } = new(System.StringComparer.OrdinalIgnoreCase);
-        public Dictionary<string, List<string>> History           { get; set; } = new(System.StringComparer.OrdinalIgnoreCase);
+        public Dictionary<string, int>                  DailyActionCounts { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+        public Dictionary<string, List<string>>         History           { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+        public Dictionary<string, CompanionStatsRecord> Stats             { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     }
 }

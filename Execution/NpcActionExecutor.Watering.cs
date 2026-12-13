@@ -110,6 +110,7 @@ public sealed partial class NpcActionExecutor
             else
             {
                 job.Data["water_phase"] = "returning";
+                return;
             }
         }
 

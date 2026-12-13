@@ -84,10 +84,27 @@ public sealed partial class NpcActionExecutor
 
     private readonly ConcurrentQueue<NpcJob>               _incoming     = new();
     private readonly Dictionary<string, NpcJob>             _active       = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string>                        _releasedNpcGuard = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, (Vector2 Pos, string LocName, ulong LastLogTick)> _teleportGuardTrackers = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, int>                _dailyCounts  = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<(string LocationName, Vector2 Tile), ulong> _modOpenedGates = new();
     private readonly Dictionary<string, ulong> _lastGateSoundTickByLoc = new(StringComparer.OrdinalIgnoreCase);
+
+    // Reusable buffers to eliminate per-tick GC allocations at 60 FPS (PC + Android)
+    private readonly List<string> _reusableActiveKeys = new(16);
+    private readonly List<NPC> _reusableGateNpcs = new(16);
+    private readonly List<Vector2> _reusableGateGroup = new(8);
+    private readonly List<(string LocationName, Vector2 Tile)> _reusableGateKeys = new(16);
+    private readonly List<(string LocationName, Vector2 Tile)> _reusableGateGroupKeys = new(8);
+    private readonly HashSet<(string LocationName, Vector2 Tile)> _reusableProcessedGates = new();
+    private readonly List<Farmer> _reusableFarmers = new(8);
+    private static readonly Vector2[] CardinalTileOffsets =
+    {
+        new(0f, -1f),
+        new(0f, 1f),
+        new(-1f, 0f),
+        new(1f, 0f)
+    };
 
     public void ResetGateTracking()
     {
@@ -128,12 +145,89 @@ public sealed partial class NpcActionExecutor
         return list;
     }
 
+    internal static List<string> GetAllSpousesAndRoommatesForFarmer(Farmer? farmer)
+    {
+        var list = new List<string>();
+        if (farmer == null) return list;
+
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (!string.IsNullOrWhiteSpace(farmer.spouse) && farmer.isMarriedOrRoommates())
+        {
+            if (seen.Add(farmer.spouse))
+                list.Add(farmer.spouse);
+        }
+
+        if (farmer.friendshipData != null)
+        {
+            foreach (var kv in farmer.friendshipData.Pairs)
+            {
+                if (string.IsNullOrWhiteSpace(kv.Key) || kv.Value == null)
+                    continue;
+                if ((kv.Value.IsMarried() || kv.Value.IsRoommate()) && seen.Add(kv.Key))
+                    list.Add(kv.Key);
+            }
+        }
+
+        return list;
+    }
+
+    // N-02: cache O(1) de conyuges/roommates de todos los farmers. Evita listas, HashSets y LINQ por NPC y por tick
+    // en los hooks Harmony calientes. Se reconstruye en OnSaveLoaded, OnDayStarted y cada ~600 ticks desde Tick.
+    private readonly HashSet<string> _spouseNameCache = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, Farmer> _spouseOwnerCache = new(StringComparer.OrdinalIgnoreCase);
+    private readonly List<Farmer> _spouseCacheFarmerBuffer = new(8);
+    private ulong _spouseCacheLastRebuildTick;
+    private bool _spouseCacheBuilt;
+    private const ulong SpouseCacheRebuildIntervalTicks = 600;
+
+    private void RebuildSpouseCache()
+    {
+        _spouseNameCache.Clear();
+        _spouseOwnerCache.Clear();
+        _spouseCacheLastRebuildTick = ModEntry.CurrentTick;
+        if (!Context.IsWorldReady)
+        {
+            _spouseCacheBuilt = false;
+            return;
+        }
+
+        _spouseCacheFarmerBuffer.Clear();
+        foreach (var f in Game1.getAllFarmers())
+            _spouseCacheFarmerBuffer.Add(f);
+
+        foreach (var farmer in _spouseCacheFarmerBuffer)
+        {
+            foreach (var name in GetAllSpousesAndRoommatesForFarmer(farmer))
+            {
+                _spouseNameCache.Add(name);
+                // Conserva el primer farmer que reclama al NPC (mismo criterio que FirstOrDefault original).
+                if (!_spouseOwnerCache.ContainsKey(name))
+                    _spouseOwnerCache[name] = farmer;
+            }
+        }
+
+        _spouseCacheFarmerBuffer.Clear();
+        _spouseCacheBuilt = true;
+    }
+
+    private void InvalidateSpouseCache()
+    {
+        _spouseCacheBuilt = false;
+        _spouseNameCache.Clear();
+        _spouseOwnerCache.Clear();
+    }
+
     public bool IsSpouseInHomeRoutine(string npcName)
     {
         if (string.IsNullOrWhiteSpace(npcName)) return false;
         if (_config?.EnableSpouseLivingHome == false) return false;
-        var spouseFarmer = Game1.getAllFarmers().FirstOrDefault(f => f.isMarriedOrRoommates() && string.Equals(f.spouse, npcName, StringComparison.OrdinalIgnoreCase));
-        if (spouseFarmer == null) return false;
+        if (!_spouseCacheBuilt)
+        {
+            RebuildSpouseCache();
+            if (!_spouseCacheBuilt) return false;
+        }
+        if (!_spouseNameCache.Contains(npcName)) return false;
+        if (!_spouseOwnerCache.TryGetValue(npcName, out var spouseFarmer)) return false;
 
         if (TryGetSpouseHomeState(npcName, out var sState) && sState.YieldedToTownScheduleToday)
         {
@@ -157,7 +251,7 @@ public sealed partial class NpcActionExecutor
         if (npc.isMarried() || npc.isRoommate()) return true;
         foreach (var f in Game1.getAllFarmers())
         {
-            if (f != null && !string.IsNullOrWhiteSpace(f.spouse) && string.Equals(f.spouse, npc.Name, StringComparison.OrdinalIgnoreCase))
+            if (GetAllSpousesAndRoommatesForFarmer(f).Any(s => string.Equals(s, npc.Name, StringComparison.OrdinalIgnoreCase)))
                 return true;
         }
         return false;
@@ -234,6 +328,9 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
     private readonly ConcurrentDictionary<string, OvernightGuestInfo> _overnightGuests     = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string>                                 _nightPromptedTonight = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string>                                 _caveGreetedNPCs      = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<long>                                   _receivedNatureSurpriseGiftToday = new();
+    private readonly Dictionary<string, HashSet<string>>             _dailyActivitiesByNpc = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, ulong>                       _lastQuickAffectionTickByNpc = new(StringComparer.OrdinalIgnoreCase);
     private static string?                                            _pendingMorningNote;
 
     private static readonly Dictionary<string, int> _dailyActivityFriendship = new(StringComparer.OrdinalIgnoreCase);
@@ -383,11 +480,66 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
             _spouseNavJobs.Clear();
             ValleyBuddies.Systems.LivingEvents.NpcOutingInvitationService.Instance.ClearPendingSpouseDates();
         }
+
+        if (!cfg.EnableMod)
+        {
+            ValleyBuddies.Systems.LivingEvents.LivingVisualFxService.Reset();
+        }
+
+        // v7.2.0: Aplicar o limpiar WalkThroughCompanions en vivo sobre acompañantes activos sin romper excepciones activas
+        foreach (var compName in _companions.Keys.Concat(_active.Keys).Distinct(StringComparer.OrdinalIgnoreCase).ToList())
+        {
+            var cNpc = FindNpc(compName);
+            if (cNpc == null) continue;
+            if (cfg.WalkThroughCompanions && IsManagedCompanion(compName))
+            {
+                cNpc.farmerPassesThrough = true;
+            }
+            else
+            {
+                bool keepDueToOtherSystem = cNpc.currentLocation is AnimalHouse
+                    || ValleyBuddies.Systems.NpcScheduleResumeService.Instance.IsNpcResuming(compName)
+                    || ValleyBuddies.Systems.PlayerBirthdayService.Instance.IsNpcApproachingForBirthday(compName)
+                    || ValleyBuddies.Systems.MissingMuseumGiftService.Instance.IsNpcWalkingForMuseumGift(compName);
+                if (!keepDueToOtherSystem)
+                    cNpc.farmerPassesThrough = false;
+            }
+        }
+
+        ValleyBuddies.Systems.AmbientTownBanterService.Instance.CancelIfDisabled(cfg);
+        ValleyBuddies.Systems.CharacterAmbientChatterService.Instance.CancelIfDisabled(cfg);
+        ValleyBuddies.Systems.PassByGreetingService.Instance.CancelIfDisabled(cfg);
+        ValleyBuddies.Systems.LivingTownVignetteService.Instance.CancelIfDisabled(cfg);
+        ValleyBuddies.Systems.LivingEvents.AmbientCutsceneDirectorService.Instance.CancelIfDisabled(cfg);
+        ValleyBuddies.Systems.LivingEvents.SeasonalActivitiesService.Instance.CancelIfDisabled(cfg);
+        ValleyBuddies.Systems.LivingEvents.ValleyWorldReactionsService.Instance.CancelIfDisabled(cfg);
+        ValleyBuddies.Systems.LivingTownPerformancesService.Instance.CancelIfDisabled(cfg);
+        ValleyBuddies.Systems.PlayerBirthdayService.Instance.CancelIfDisabled(cfg);
+        ValleyBuddies.Systems.MissingMuseumGiftService.Instance.CancelIfDisabled(cfg);
+        ValleyBuddies.Systems.SpouseEmotionalMomentsService.Instance.CancelIfDisabled(cfg);
+        ValleyBuddies.Systems.SpousePlayfulLifeService.Instance.CancelIfDisabled(cfg);
+        ValleyBuddies.Systems.SpouseCinematicService.Instance.CancelIfDisabled(cfg);
+        ValleyBuddies.Systems.SpouseJealousyService.Instance.CancelIfDisabled(cfg);
+        ValleyBuddies.Systems.ValleyGossipService.Instance.CancelIfDisabled(cfg);
+        ValleyBuddies.Systems.SharedHouseholdService.Instance.CancelIfDisabled(cfg);
+        ValleyBuddies.Systems.SocialCircleIntelligenceService.Instance.CancelIfDisabled(cfg);
+        ValleyBuddies.Systems.PostDialogueInviteMonitor.CancelIfDisabled(cfg);
+        ValleyBuddies.Systems.CompanionSynergyManager.Instance.CancelIfDisabled(cfg);
+        ValleyBuddies.Systems.CompanionGiftReactionService.Instance.CancelIfDisabled(cfg);
+        ValleyBuddies.Systems.CompanionBackpackService.Instance.CancelIfDisabled(cfg);
+        ValleyBuddies.Systems.SpontaneousLetterService.Instance.CancelIfDisabled(cfg);
+        ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.CancelIfDisabled(cfg);
+        if (!cfg.EnableMorningValleySummary)
+        {
+            // Evaluated live on day start and inside delayed morning summary callbacks.
+        }
     }
 
     internal void EndOutingCompanionSilently(string npcName)
     {
         if (string.IsNullOrWhiteSpace(npcName)) return;
+        var outingOwner = GetCompanionOwner(npcName) ?? Game1.player;
+        ValleyBuddies.Systems.CompanionBackpackService.Instance.RescueBackpackForNpc(npcName, outingOwner);
         if (_companions.TryGetValue(npcName, out var state))
         {
             state.IsPausedWhileOwnerOutsideHouse = false;
@@ -411,8 +563,11 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
         npc.controller = null;
         npc.temporaryController = null;
         npc.Halt();
+        if (npc.currentLocation is not AnimalHouse && !ValleyBuddies.Systems.NpcScheduleResumeService.Instance.IsNpcResuming(npc.Name))
+            npc.farmerPassesThrough = false;
 
-        var marriedFarmer = Game1.getAllFarmers().FirstOrDefault(f => f != null && f.isMarriedOrRoommates() && string.Equals(f.spouse, npc.Name, StringComparison.OrdinalIgnoreCase));
+        var marriedFarmer = Game1.getAllFarmers().FirstOrDefault(f =>
+            GetAllSpousesAndRoommatesForFarmer(f).Any(s => string.Equals(s, npc.Name, StringComparison.OrdinalIgnoreCase)));
         if (marriedFarmer != null && _config?.EnableSpouseLivingHome != false)
         {
             ResumeSpouseHomeAfterDismiss(npc, marriedFarmer, ModEntry.CurrentTick);
@@ -432,14 +587,35 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
         }
     }
 
-    public void Enqueue(NpcJob job) => _incoming.Enqueue(job);
+    public void RecordCompanionFarmTaskHelped(string npcName)
+    {
+        if (string.IsNullOrWhiteSpace(npcName)) return;
+        var npc = FindNpc(npcName);
+        _memory?.RecordFarmTaskHelped(npcName, npc?.currentLocation?.DisplayName ?? npc?.currentLocation?.NameOrUniqueName);
+    }
+
+    public void Enqueue(NpcJob job)
+    {
+        if (!string.IsNullOrWhiteSpace(job?.NpcName))
+            _releasedNpcGuard.Remove(job.NpcName);
+        if (job != null)
+            _incoming.Enqueue(job);
+    }
 
     public void SetCompanion(string name, long farmerId, bool isVisitingFarm, bool isFollowing, string farmerName = "")
     {
+        if (!string.IsNullOrWhiteSpace(name))
+            _releasedNpcGuard.Remove(name);
         if (string.IsNullOrEmpty(farmerName) && farmerId != 0)
         {
             var f = Game1.GetPlayer(farmerId, true) ?? Game1.MasterPlayer;
-            farmerName = f?.Name ?? Game1.player?.Name ?? "el granjero";
+            farmerName = f?.Name ?? Game1.player?.Name ?? Utilities.I18n.Get("common.other_farmer");
+        }
+
+        if (isFollowing || isVisitingFarm)
+        {
+            var cNpc = FindNpc(name);
+            _memory?.RecordDayTogether(name, cNpc?.currentLocation?.DisplayName ?? cNpc?.currentLocation?.NameOrUniqueName);
         }
 
         if (!_companions.TryGetValue(name, out var state))
@@ -465,7 +641,8 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
                 else if (farmerId != state.FarmerId)
                 {
                     var prevOwner = Game1.GetPlayer(state.FarmerId, onlyOnline: true);
-                    if (prevOwner != null && _config?.AllowHostOverrideCompanion != true)
+                    bool isMasterOverride = _config?.AllowHostOverrideCompanion == true && farmerId == Game1.MasterPlayer.UniqueMultiplayerID;
+                    if (prevOwner != null && !isMasterOverride)
                     {
                         // NO sobrescribas state.FarmerId ni state.FarmerName (mantén siempre al jugador que lo invitó primero!)
                     }
@@ -519,6 +696,142 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
         }
 
         ReleaseSpouseClaims(name);
+
+        if (isFollowing || isVisitingFarm)
+        {
+            ValleyBuddies.Systems.NpcScheduleResumeService.Instance.CancelForNpc(name);
+            var compNpc = FindNpc(name);
+            if (compNpc != null)
+            {
+                var ownerForPass = Game1.GetPlayer(farmerId, true) ?? Game1.player;
+                bool closeOrOverlap = ownerForPass != null
+                    && compNpc.currentLocation == ownerForPass.currentLocation
+                    && (Vector2.Distance(compNpc.Tile, ownerForPass.Tile) <= 3.0f
+                        || compNpc.GetBoundingBox().Intersects(ownerForPass.GetBoundingBox()));
+                if (_config?.WalkThroughCompanions == true || (isFollowing && closeOrOverlap))
+                    compNpc.farmerPassesThrough = true;
+            }
+        }
+    }
+
+    /// <summary>
+    /// v8.9.4 Guarantees the local farmer immediately regains full movement control after follow/menu/dialogue exits
+    /// (clears stale dialogue/question/speaker locks and overlapping NPC collision without touching active cutscenes or open menus).
+    /// </summary>
+    private static ulong _lastVbDialogueOpenedTick;
+
+    internal static void MarkVbDialogueOpened()
+    {
+        _lastVbDialogueOpenedTick = ModEntry.CurrentTick;
+    }
+
+    internal static bool ConsumeRecentVbDialogueFlag()
+    {
+        if (_lastVbDialogueOpenedTick == 0UL)
+            return false;
+        ulong now = ModEntry.CurrentTick;
+        bool recent = now >= _lastVbDialogueOpenedTick && (now - _lastVbDialogueOpenedTick) <= 18000UL;
+        _lastVbDialogueOpenedTick = 0UL;
+        return recent;
+    }
+
+    internal static void EnsurePlayerControlReleased(Farmer? farmer, GameLocation? loc = null, bool forceWhileMenuClosing = false, bool allowForceCanMove = false)
+    {
+        try
+        {
+            Farmer? f = farmer ?? Game1.player;
+            if (Game1.eventUp || Game1.CurrentEvent != null || Game1.fadeToBlack || Game1.globalFade || Game1.isWarping || Game1.currentMinigame != null)
+                return;
+
+            // v8.9.9 CRITICAL FIX: NEVER interrupt active eating, drinking, tool use, horse mounting, or single-shot farmer animations!
+            // Calling f.forceCanMove() while f.isEating / f.itemToEat != null clears isEating & PauseForSingleAnimation
+            // before Farmer.doneEating() fires, eating the item with 0 stamina/health/buffs!
+            if (f != null && (f.isEating || f.itemToEat != null || f.UsingTool || f.isRidingHorse() || f.FarmerSprite?.PauseForSingleAnimation == true))
+                return;
+
+            Game1.freezeControls = false;
+            if (forceWhileMenuClosing || Game1.activeClickableMenu == null)
+            {
+                Game1.dialogueUp = false;
+                Game1.currentSpeaker = null;
+                if (Game1.activeClickableMenu == null && Game1.currentObjectDialogue.Count > 0)
+                {
+                    Game1.currentObjectDialogue.Clear();
+                }
+                if (f != null)
+                {
+                    f.CanMove = true;
+                    if (allowForceCanMove && !f.isEating && f.itemToEat == null && !f.UsingTool && f.FarmerSprite?.PauseForSingleAnimation != true)
+                    {
+                        f.forceCanMove();
+                    }
+                }
+                GameLocation? targetLoc = loc ?? f?.currentLocation ?? Game1.currentLocation;
+                if (targetLoc != null)
+                {
+                    if (string.Equals(targetLoc.lastQuestionKey, "afterQuestion", StringComparison.OrdinalIgnoreCase))
+                    {
+                        targetLoc.lastQuestionKey = null;
+                        targetLoc.afterQuestion = null;
+                    }
+
+                    // If any NPC's hitbox overlaps the farmer upon menu exit, allow pass-through so the player is never pinned
+                    if (f != null && targetLoc.characters != null)
+                    {
+                        Rectangle playerBox = f.GetBoundingBox();
+                        for (int i = 0; i < targetLoc.characters.Count; i++)
+                        {
+                            var ch = targetLoc.characters[i];
+                            if (ch != null && !ch.farmerPassesThrough && ch.GetBoundingBox().Intersects(playerBox))
+                            {
+                                ch.farmerPassesThrough = true;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        catch { }
+    }
+
+    /// <summary>
+    /// v8.9.4 Safely finalizes a closing question DialogueBox before replacing Game1.activeClickableMenu
+    /// with a custom menu or submenu. Prevents SDV's 200ms questionFinishPauseTimer from skipping
+    /// DialogueBox.closeDialogue() and stranding Game1.player.CanMove = false permanently.
+    /// </summary>
+    internal static void PrepareTransitionFromQuestionDialogue(Farmer? farmer, GameLocation? loc = null)
+    {
+        try
+        {
+            if (Game1.eventUp || Game1.CurrentEvent != null || Game1.fadeToBlack || Game1.isWarping)
+                return;
+
+            if (Game1.activeClickableMenu is StardewValley.Menus.DialogueBox db && db.isQuestion)
+            {
+                db.closeDialogue();
+            }
+
+            Farmer? f = farmer ?? Game1.player;
+            if (f != null && (f.isEating || f.itemToEat != null || f.UsingTool))
+                return;
+
+            Game1.dialogueUp = false;
+            Game1.currentSpeaker = null;
+            Game1.freezeControls = false;
+            if (f != null)
+            {
+                f.CanMove = true;
+                f.freezePause = 0;
+            }
+
+            GameLocation? targetLoc = loc ?? f?.currentLocation ?? Game1.currentLocation;
+            if (targetLoc != null && string.Equals(targetLoc.lastQuestionKey, "afterQuestion", StringComparison.OrdinalIgnoreCase))
+            {
+                targetLoc.lastQuestionKey = null;
+                targetLoc.afterQuestion = null;
+            }
+        }
+        catch { }
     }
 
     public bool TryGetCompanionState(string npcName, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out CompanionState? state)
@@ -535,16 +848,123 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
         }
         if (_active.TryGetValue(npcName, out var job) && !job.Done)
         {
-            info = (job.FarmerId, job.FarmerName, job.Kind == JobKind.Follow, job.Kind == JobKind.VisitFarm || Game1.getFarm() != null);
+            info = (job.FarmerId, job.FarmerName, job.Kind == JobKind.Follow, job.Kind == JobKind.VisitFarm || job.Kind == JobKind.HangOut);
             return true;
         }
         info = default;
         return false;
     }
 
+    private readonly Dictionary<string, ulong> _dismissCooldownUntilTick = new(StringComparer.OrdinalIgnoreCase);
+
+    public bool IsNpcDismissingOrReturning(string? npcName)
+    {
+        if (string.IsNullOrWhiteSpace(npcName)) return false;
+        if (_dismissCooldownUntilTick.TryGetValue(npcName, out ulong untilTick) && ModEntry.CurrentTick < untilTick)
+            return true;
+        return ValleyBuddies.Systems.NpcScheduleResumeService.Instance.IsNpcResuming(npcName);
+    }
+
+    internal static bool ResolveCurrentScheduleDestination(
+        NPC npc,
+        out string targetMap,
+        out Vector2 targetTile,
+        out int targetFacing,
+        out string? expectedEndMessage)
+    {
+        expectedEndMessage = null;
+
+        // Grown children use Valley Buddies' own Host scheduler (0 SpaceCore route warnings)
+        if (Systems.GrownChildren.GrownChildHouseholdRoutineService.Instance.TryResolveScheduledDestination(
+            npc, out string gcMap, out Vector2 gcTile, out int gcFacing))
+        {
+            targetMap = gcMap;
+            targetTile = gcTile;
+            targetFacing = gcFacing;
+            return true;
+        }
+
+        string defaultMap = !string.IsNullOrWhiteSpace(npc.DefaultMap) ? npc.DefaultMap : "BusStop";
+        GameLocation? fallbackLoc = Game1.getLocationFromName(defaultMap)
+            ?? Game1.getLocationFromName("BusStop")
+            ?? Game1.getLocationFromName("Town")
+            ?? Game1.currentLocation;
+
+        targetMap = fallbackLoc?.NameOrUniqueName ?? "BusStop";
+        targetTile = (npc.DefaultPosition != Vector2.Zero) ? (npc.DefaultPosition / 64f) : new Vector2(10, 10);
+        if (fallbackLoc != null && !fallbackLoc.isTileOnMap(targetTile))
+        {
+            int w = fallbackLoc.Map?.Layers[0]?.LayerWidth ?? 20;
+            int h = fallbackLoc.Map?.Layers[0]?.LayerHeight ?? 20;
+            targetTile = new Vector2(Math.Clamp((int)targetTile.X, 1, Math.Max(1, w - 2)), Math.Clamp((int)targetTile.Y, 1, Math.Max(1, h - 2)));
+        }
+        targetFacing = Math.Clamp(npc.DefaultFacingDirection, 0, 3);
+
+        if (Game1.timeOfDay < 2300)
+        {
+            if (npc.Schedule == null || npc.Schedule.Count == 0)
+            {
+                try { npc.TryLoadSchedule(); } catch { }
+            }
+
+            if (npc.Schedule != null && npc.Schedule.Count > 0)
+            {
+                int bestKey = -1;
+                SchedulePathDescription? bestDesc = null;
+                foreach (var kv in npc.Schedule)
+                {
+                    if (kv.Key <= Game1.timeOfDay && kv.Key > bestKey && kv.Value != null && !string.IsNullOrWhiteSpace(kv.Value.targetLocationName))
+                    {
+                        bestKey = kv.Key;
+                        bestDesc = kv.Value;
+                    }
+                }
+
+                if (bestDesc != null)
+                {
+                    GameLocation? destLoc = Game1.getLocationFromName(bestDesc.targetLocationName);
+                    bool isResident = Systems.GrownChildren.GrownChildRegistryService.Instance.IsLivingOnPlayerFarm(npc);
+                    bool isPrivateFarmerLoc = destLoc == null
+                        || (!isResident && destLoc is Farm or StardewValley.Locations.FarmHouse or StardewValley.Locations.Cabin)
+                        || destLoc is AnimalHouse or StardewValley.Locations.MineShaft or StardewValley.Locations.VolcanoDungeon
+                        || destLoc.IsGreenhouse
+                        || (!isResident && destLoc.NameOrUniqueName.Contains("Cabin", StringComparison.OrdinalIgnoreCase));
+
+                    if (!isPrivateFarmerLoc && destLoc != null && destLoc.isTileOnMap(bestDesc.targetTile))
+                    {
+                        targetMap = bestDesc.targetLocationName;
+                        targetTile = new Vector2(bestDesc.targetTile.X, bestDesc.targetTile.Y);
+                        targetFacing = Math.Clamp(bestDesc.facingDirection, 0, 3);
+                        expectedEndMessage = bestDesc.endOfRouteMessage;
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return fallbackLoc != null;
+    }
+
+    public static bool IsCompanionRecruitingJob(JobKind kind) => kind is
+        JobKind.Follow or JobKind.VisitFarm or JobKind.HangOut or JobKind.EscortHome or
+        JobKind.Sleepover or JobKind.Campfire or JobKind.CampSleepTogether or JobKind.Picnic;
+
+    internal static void ClearStaleLocationDialogue(NPC? npc)
+    {
+        if (npc == null) return;
+        try
+        {
+            npc.endOfRouteMessage.Value = null;
+            npc.CurrentDialogue?.Clear();
+            npc.resetCurrentDialogue();
+        }
+        catch { }
+    }
+
     public void DismissCompanion(string name)
     {
         var dismissOwner = GetCompanionOwner(name) ?? Game1.player;
+        ValleyBuddies.Systems.CompanionBackpackService.Instance.RescueBackpackForNpc(name, dismissOwner);
 
         // v4.3.3: Limpiar anclaje de posición en casa al despedir
         if (_companions.TryGetValue(name, out var stateToClean))
@@ -557,6 +977,10 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
         var npc = FindNpc(name);
         _companions.TryRemove(name, out _);
         AbortCurrentJob(name);
+
+        // Co-op Farmhand guard: only clear local backpack & shadow state; let Host perform authoritative NPC schedule/attire/warp mutations via JobKind.Done
+        if (Game1.IsMultiplayer && !Context.IsMainPlayer)
+            return;
 
         if (npc == null || npc.currentLocation == null)
         {
@@ -574,25 +998,131 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
         npc.addedSpeed = 0;
         npc.controller = null;
         npc.Halt();
+        if (npc.currentLocation is not AnimalHouse && !ValleyBuddies.Systems.NpcScheduleResumeService.Instance.IsNpcResuming(npc.Name))
+            npc.farmerPassesThrough = false;
         if (dismissOwner != null)
             npc.faceGeneralDirection(dismissOwner.Position);
 
         // v4.5.1: Si es el cónyuge casado/roommate de algún granjero, devolver el control a SpouseHome mediante ResumeSpouseHomeAfterDismiss
-        var marriedFarmer = Game1.getAllFarmers().FirstOrDefault(f => f.isMarriedOrRoommates() && string.Equals(f.spouse, npc.Name, StringComparison.OrdinalIgnoreCase));
+        var marriedFarmer = Game1.getAllFarmers().FirstOrDefault(f =>
+            GetAllSpousesAndRoommatesForFarmer(f).Any(s => string.Equals(s, npc.Name, StringComparison.OrdinalIgnoreCase)));
         if (marriedFarmer != null)
         {
             ResumeSpouseHomeAfterDismiss(npc, marriedFarmer, ModEntry.CurrentTick);
             return;
         }
 
-        npc.showTextAboveHead(Utilities.I18n.Get("bubble.leave_farewell"), duration: 3800);
+        string farewellKey = ResolvePersonalizedFarewellKey(name);
+        npc.showTextAboveHead(Utilities.I18n.Get(farewellKey), duration: 3800);
 
         int[] emotes = new[] { 32, 20, 56 };
         npc.doEmote(emotes[Game1.random.Next(emotes.Length)]);
 
         RecordMemory(npc.Name, "I had a wonderful time hanging out with the farmer today, and then headed back home.");
 
-        // 3-second delay so the user can enjoy the farewell animation and message before the teleport sound & warp
+        _dismissCooldownUntilTick[npc.Name] = ModEntry.CurrentTick + 360UL; // ~6s breathing room to prevent stray chatter
+
+        ResolveCurrentScheduleDestination(npc, out string destMap, out Vector2 destTile, out int destFacing, out string? expectedEndMsg);
+
+        var initialLoc = npc.currentLocation ?? loc;
+        bool isFarmResident = Systems.GrownChildren.GrownChildRegistryService.Instance.IsLivingOnPlayerFarm(npc);
+        if (isFarmResident && initialLoc != null && (initialLoc is Farm or StardewValley.Locations.FarmHouse or StardewValley.Locations.Cabin || initialLoc.NameOrUniqueName.Contains("Cabin", StringComparison.OrdinalIgnoreCase) || Systems.GrownChildren.GrownChildRegistryService.Instance.IsChildCottageLocation(initialLoc)))
+        {
+            npc.speed = 2;
+            npc.addedSpeed = 0;
+            npc.swimming.Value = false;
+            npc.drawOffset = Vector2.Zero;
+            npc.followSchedule = true;
+            npc.ignoreScheduleToday = false;
+            npc.DirectionsToNewLocation = null;
+            try
+            {
+                npc.shouldWearIslandAttire.Value = false;
+                IsRestoringNormalClothes = true;
+                try
+                {
+                    npc.wearNormalClothes();
+                    npc.ChooseAppearance();
+                }
+                finally
+                {
+                    IsRestoringNormalClothes = false;
+                }
+            }
+            catch { }
+            return;
+        }
+
+        bool isRestrictedOrLate =
+            initialLoc == null ||
+            initialLoc is Farm or StardewValley.Locations.FarmHouse or StardewValley.Locations.Cabin or AnimalHouse or StardewValley.Locations.MineShaft or StardewValley.Locations.VolcanoDungeon ||
+            initialLoc.IsGreenhouse ||
+            initialLoc.NameOrUniqueName.Contains("Cabin", StringComparison.OrdinalIgnoreCase) ||
+            initialLoc.NameOrUniqueName.Equals("BathHouse_Pool", StringComparison.OrdinalIgnoreCase) ||
+            initialLoc.NameOrUniqueName.Equals("Greenhouse", StringComparison.OrdinalIgnoreCase) ||
+            Game1.timeOfDay >= 2300;
+
+        bool alreadyOnScheduledMap = !isRestrictedOrLate &&
+            (string.Equals(initialLoc!.Name, destMap, StringComparison.OrdinalIgnoreCase)
+             || string.Equals(initialLoc.NameOrUniqueName, destMap, StringComparison.OrdinalIgnoreCase));
+
+        if (alreadyOnScheduledMap)
+        {
+            // RAMA A: Already on real scheduled map for this hour — walk physically back to destTile without warping home
+            npc.speed = 2;
+            npc.addedSpeed = 0;
+            npc.swimming.Value = false;
+            npc.drawOffset = Vector2.Zero;
+            npc.followSchedule = true;
+            npc.ignoreScheduleToday = false;
+            npc.DirectionsToNewLocation = null;
+            try
+            {
+                npc.shouldWearIslandAttire.Value = false;
+                IsRestoringNormalClothes = true;
+                try
+                {
+                    npc.wearNormalClothes();
+                    npc.ChooseAppearance();
+                }
+                finally
+                {
+                    IsRestoringNormalClothes = false;
+                }
+            }
+            catch { }
+
+            DelayedAction.functionAfterDelay(() =>
+            {
+                try
+                {
+                    if (IsManagedCompanion(npc.Name) || _companions.ContainsKey(npc.Name) ||
+                        (_active.TryGetValue(npc.Name, out var activeAfterDismiss) && !activeAfterDismiss.Done))
+                    {
+                        return;
+                    }
+
+                    npc.controller = null;
+                    npc.temporaryController = null;
+                    npc.Halt();
+                    npc.speed = 2;
+                    npc.addedSpeed = 0;
+                    npc.followSchedule = true;
+                    npc.ignoreScheduleToday = false;
+                    npc.DirectionsToNewLocation = null;
+                    ValleyBuddies.Systems.NpcScheduleResumeService.Instance.WalkBackToScheduleTileOrSnap(npc, destMap, destTile.ToPoint(), destFacing);
+                    _debug_log($"[Actions] Dismissed {npc.Name} on scheduled map ({destMap}) — walking back to {destTile}.");
+                }
+                catch (Exception ex)
+                {
+                    _monitor?.Log($"[Actions] Error walking {npc.Name} back to schedule tile: {ex.Message}", LogLevel.Trace);
+                    ReleaseNpc(name);
+                }
+            }, 1200);
+            return;
+        }
+
+        // RAMA B: On another map, Farm/Mines, or late night — return cleanly after 2.5s to actual scheduled destination (destMap @ destTile)
         DelayedAction.functionAfterDelay(() =>
         {
             try
@@ -605,7 +1135,6 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
 
                 var curLoc = npc.currentLocation ?? loc;
                 curLoc.playSound("wand");
-                // curLoc.playSound("warp"); - removed non-existent sound
 
                 Vector2 centerPixel = new Vector2(npc.TilePoint.X * 64f + 32f, npc.TilePoint.Y * 64f + 32f);
                 for (int i = 0; i < 20; i++)
@@ -634,17 +1163,40 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
                     interval = 80f
                 });
 
-                string targetMap = !string.IsNullOrWhiteSpace(npc.DefaultMap) ? npc.DefaultMap : "BusStop";
-                Vector2 targetTile = (npc.DefaultPosition != Vector2.Zero) ? (npc.DefaultPosition / 64f) : new Vector2(10, 10);
+                // Re-resolve in case a 10-minute schedule block rolled over during the 2.5s farewell pause
+                ResolveCurrentScheduleDestination(npc, out string finalMap, out Vector2 finalTile, out int finalFacing, out string? finalEndMsg);
+                GameLocation? targetLoc = Game1.getLocationFromName(finalMap) ?? Game1.getLocationFromName(destMap);
+                if (targetLoc == null)
+                {
+                    ReleaseNpc(name);
+                    return;
+                }
 
-                Game1.warpCharacter(npc, targetMap, targetTile);
-                npc.faceDirection(npc.DefaultFacingDirection);
+                SafeWarpNpc(npc, targetLoc, finalTile);
+                if (npc.currentLocation != targetLoc)
+                {
+                    Game1.warpCharacter(npc, targetLoc, finalTile);
+                }
+
+                ClearStaleLocationDialogue(npc);
+                if (!string.IsNullOrWhiteSpace(finalEndMsg))
+                {
+                    npc.endOfRouteMessage.Value = finalEndMsg;
+                }
+
+                npc.DirectionsToNewLocation = null;
                 npc.controller = null;
+                npc.temporaryController = null;
                 npc.Halt();
+                npc.faceDirection(finalFacing);
                 npc.speed = 2;
+                npc.addedSpeed = 0;
                 npc.followSchedule = true;
+                npc.ignoreScheduleToday = false;
                 npc.swimming.Value = false;
                 npc.drawOffset = Vector2.Zero;
+                if (npc.currentLocation is not AnimalHouse)
+                    npc.farmerPassesThrough = false;
                 try
                 {
                     npc.shouldWearIslandAttire.Value = false;
@@ -660,38 +1212,29 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
                     }
                 }
                 catch { }
-                try
-                {
-                    npc.checkSchedule(Game1.timeOfDay);
-                }
-                catch { }
 
                 if (_spouseHomeStates.TryGetValue(npc.Name, out var sState))
                 {
                     sState.NextActionTick = ModEntry.CurrentTick + 60;
                 }
 
-                var destLoc = Game1.getLocationFromName(targetMap);
-                if (destLoc != null)
+                Vector2 destPixel = finalTile * 64f;
+                BroadcastTemporarySprite(targetLoc, new TemporaryAnimatedSprite(
+                    28,
+                    destPixel,
+                    Color.MediumPurple)
                 {
-                    Vector2 destPixel = targetTile * 64f;
-                    BroadcastTemporarySprite(destLoc, new TemporaryAnimatedSprite(
-                        28,
-                        destPixel,
-                        Color.MediumPurple)
-                    {
-                        interval = 60f
-                    });
-                }
+                    interval = 60f
+                });
 
-                _debug_log($"[Actions] Dismissed and warped {npc.Name} to {targetMap} at {targetTile}.");
+                _monitor?.Log($"[Actions] Dismissed and returned {npc.Name} to scheduled destination {finalMap}@{finalTile}.", LogLevel.Debug);
             }
             catch (Exception ex)
             {
-                _monitor?.Log($"[Actions] Error teleporting {npc.Name} back to schedule: {ex.Message}", LogLevel.Trace);
+                _monitor?.Log($"[Actions] Error returning {npc.Name} to scheduled destination: {ex.Message}", LogLevel.Trace);
                 ReleaseNpc(name);
             }
-        }, 3000);
+        }, 2500);
     }
 
     public NPC? GetActiveFollower()
@@ -757,6 +1300,372 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
     {
         var kv = _active.FirstOrDefault(j => (j.Value.Kind == JobKind.Follow || j.Value.Kind == JobKind.EscortHome) && !j.Value.Done);
         return kv.Key;
+    }
+
+    // ─────────────────── QoL UI, Mini-HUD, Whistle & Personalized Farewell (v6.1.0) ───────────────────
+
+    public void RecordDailyCompanionActivity(string? npcName, string category)
+    {
+        if (string.IsNullOrWhiteSpace(npcName) || string.IsNullOrWhiteSpace(category)) return;
+        if (!_dailyActivitiesByNpc.TryGetValue(npcName, out var set))
+        {
+            set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            _dailyActivitiesByNpc[npcName] = set;
+        }
+        set.Add(category);
+    }
+
+    private void TrackActivityForJob(NpcJob job)
+    {
+        switch (job.Kind)
+        {
+            case JobKind.WaterCrops:
+            case JobKind.HarvestCrops:
+            case JobKind.HarvestForage:
+            case JobKind.PlantSeeds:
+            case JobKind.ClearDebris:
+            case JobKind.ChopWood:
+            case JobKind.ChopTrees:
+            case JobKind.PetAnimals:
+            case JobKind.FeedAnimals:
+            case JobKind.CollectAnimalProducts:
+            case JobKind.CollectMachines:
+            case JobKind.RepairFences:
+            case JobKind.WaterPetBowl:
+                RecordDailyCompanionActivity(job.NpcName, "farming");
+                break;
+            case JobKind.HangOut:
+            case JobKind.Picnic:
+            case JobKind.AdmireFarm:
+            case JobKind.Campfire:
+                RecordDailyCompanionActivity(job.NpcName, "hangout");
+                break;
+            case JobKind.Follow:
+                var npc = FindNpc(job.NpcName);
+                if (npc?.currentLocation != null && IsUndergroundDangerLocation(npc.currentLocation))
+                    RecordDailyCompanionActivity(job.NpcName, "mining");
+                break;
+        }
+    }
+
+    private string ResolvePersonalizedFarewellKey(string npcName)
+    {
+        if (_dailyActivitiesByNpc.TryGetValue(npcName, out var acts) && acts.Count > 0)
+        {
+            if (acts.Contains("mining")) return "bubble.leave_farewell.mining";
+            if (acts.Contains("fishing")) return "bubble.leave_farewell.fishing";
+            if (acts.Contains("farming")) return "bubble.leave_farewell.farming";
+            if (acts.Contains("hangout")) return "bubble.leave_farewell.hangout";
+        }
+        return "bubble.leave_farewell";
+    }
+
+    private readonly List<(NPC Npc, CompanionState Comp, bool HasActiveWork)> _reusableHudEntries = new(8);
+
+    public List<ValleyBuddies.Systems.CompanionHudSnapshot> GetCompanionHudSnapshots(long farmerId)
+    {
+        var result = new List<ValleyBuddies.Systems.CompanionHudSnapshot>(4);
+        GetCompanionHudSnapshotsInto(farmerId, result);
+        return result;
+    }
+
+    /// <summary>
+    /// N-09: version sin asignaciones por frame. Limpia y rellena <paramref name="result"/> (lista reutilizable del llamador).
+    /// </summary>
+    public void GetCompanionHudSnapshotsInto(long farmerId, List<ValleyBuddies.Systems.CompanionHudSnapshot> result)
+    {
+        result.Clear();
+        var entries = _reusableHudEntries;
+        entries.Clear();
+
+        foreach (var (name, comp) in _companions)
+        {
+            if (comp.FarmerId != farmerId) continue;
+            if (!comp.IsFollowing && !comp.IsRestingInPlace && !comp.IsVisitingFarm) continue;
+            var npc = FindNpc(name);
+            if (npc == null) continue;
+
+            bool hasActiveWork = _active.TryGetValue(name, out var activeJob) && !activeJob.Done && activeJob.Kind != JobKind.Follow && activeJob.Kind != JobKind.SitOrRest;
+            entries.Add((npc, comp, hasActiveWork));
+        }
+
+        if (entries.Count == 0)
+            return;
+
+        // Stable sort: active following or working first, then alphabetically by name
+        entries.Sort((a, b) =>
+        {
+            bool aActive = (a.Comp.IsFollowing && !a.Comp.IsRestingInPlace) || a.HasActiveWork;
+            bool bActive = (b.Comp.IsFollowing && !b.Comp.IsRestingInPlace) || b.HasActiveWork;
+            int activeCmp = bActive.CompareTo(aActive);
+            if (activeCmp != 0) return activeCmp;
+            return string.Compare(a.Npc.Name, b.Npc.Name, StringComparison.OrdinalIgnoreCase);
+        });
+
+        int extraTotal = Math.Max(0, entries.Count - 1);
+        for (int i = 0; i < entries.Count; i++)
+        {
+            var (npc, comp, _) = entries[i];
+            if (comp.IsFishingTogether)
+                RecordDailyCompanionActivity(npc.Name, "fishing");
+            else if (npc.currentLocation != null && IsUndergroundDangerLocation(npc.currentLocation))
+                RecordDailyCompanionActivity(npc.Name, "mining");
+
+            var (statusKey, icon) = ResolveCompanionHudStatus(npc, comp);
+            result.Add(new ValleyBuddies.Systems.CompanionHudSnapshot(
+                PrimaryNpc: npc,
+                ExtraCount: i == 0 ? extraTotal : 0,
+                StatusI18nKey: statusKey,
+                Icon: icon,
+                IsFollowing: comp.IsFollowing && !comp.IsRestingInPlace));
+        }
+
+        entries.Clear();
+    }
+
+    public ValleyBuddies.Systems.CompanionHudSnapshot? GetCompanionHudSnapshot(long farmerId)
+    {
+        var list = GetCompanionHudSnapshots(farmerId);
+        return list.Count > 0 ? list[0] : null;
+    }
+
+    internal bool TryGetFarmWorkBanterRole(string npcName, out JobKind? activeJobKind, out bool isActiveWork, out bool isSpouseHome)
+    {
+        activeJobKind = null;
+        isActiveWork = false;
+        isSpouseHome = false;
+        if (string.IsNullOrWhiteSpace(npcName)) return false;
+
+        var npc = FindNpc(npcName);
+        if (npc == null || npc.isSleeping.Value || (npc.currentLocation != null && IsUndergroundDangerLocation(npc.currentLocation)))
+            return false;
+
+        // Strict exclusion for ExternalTask (Untold Stories) and scene/camp/sleep/escort jobs
+        if (_active.TryGetValue(npcName, out var activeJob) && !activeJob.Done)
+        {
+            if (activeJob.Kind is JobKind.ExternalTask
+                or JobKind.Sleepover
+                or JobKind.Campfire
+                or JobKind.CampSleepTogether
+                or JobKind.Picnic
+                or JobKind.TakePhoto
+                or JobKind.TakeBreak
+                or JobKind.EscortHome)
+            {
+                return false;
+            }
+
+            activeJobKind = activeJob.Kind;
+            isActiveWork = activeJob.Kind is JobKind.WaterCrops
+                or JobKind.HarvestCrops
+                or JobKind.HarvestForage
+                or JobKind.ClearDebris
+                or JobKind.PetAnimals
+                or JobKind.MineNearbyRock
+                or JobKind.ChopWood
+                or JobKind.ChopTrees
+                or JobKind.TakeFromChest
+                or JobKind.FetchFromChest
+                or JobKind.FeedAnimals
+                or JobKind.CollectAnimalProducts
+                or JobKind.WaterPetBowl
+                or JobKind.CollectMachines
+                or JobKind.PlantSeeds
+                or JobKind.RepairFences;
+
+            if (isActiveWork || activeJob.Kind is JobKind.Follow or JobKind.VisitFarm or JobKind.SitOrRest)
+                return true;
+        }
+
+        if (_companions.TryGetValue(npcName, out var comp))
+        {
+            if (comp.IsCaveAutonomyActive
+                || comp.IsSettledInsideHouseForNight
+                || comp.NightState == NightLifecycleState.SleepingInBed
+                || comp.NightState == NightLifecycleState.GoingToBed)
+            {
+                return false;
+            }
+            if (comp.IsFollowing || comp.IsVisitingFarm || comp.IsRestingInPlace)
+                return true;
+        }
+
+        if (_spouseHomeStates.TryGetValue(npcName, out var sState) && !sState.YieldedToTownScheduleToday)
+        {
+            isSpouseHome = true;
+            isActiveWork = sState.Phase is SpouseHomePhase.FarmChores or SpouseHomePhase.CookingBreakfast;
+            return true;
+        }
+
+        return false;
+    }
+
+    private (string StatusKey, ValleyBuddies.Systems.CompanionHudActivityIcon Icon) ResolveCompanionHudStatus(NPC npc, CompanionState comp)
+    {
+        if (comp.IsFishingTogether || comp.IsWalkingToFishingSpot)
+            return ("hud.status.fishing", ValleyBuddies.Systems.CompanionHudActivityIcon.Fishing);
+
+        if (comp.IsRestingInPlace)
+            return ("hud.status.waiting", ValleyBuddies.Systems.CompanionHudActivityIcon.Waiting);
+
+        if (_active.TryGetValue(npc.Name, out var job) && !job.Done)
+        {
+            switch (job.Kind)
+            {
+                case JobKind.MineNearbyRock:
+                    return ("hud.status.mining", ValleyBuddies.Systems.CompanionHudActivityIcon.Mining);
+                case JobKind.WaterCrops:
+                case JobKind.WaterPetBowl:
+                    return ("hud.status.watering", ValleyBuddies.Systems.CompanionHudActivityIcon.Watering);
+                case JobKind.HarvestCrops:
+                case JobKind.HarvestForage:
+                    return ("hud.status.harvesting", ValleyBuddies.Systems.CompanionHudActivityIcon.Harvesting);
+                case JobKind.PetAnimals:
+                case JobKind.FeedAnimals:
+                case JobKind.CollectAnimalProducts:
+                    return ("hud.status.animals", ValleyBuddies.Systems.CompanionHudActivityIcon.Animals);
+                case JobKind.ClearDebris:
+                case JobKind.ChopWood:
+                case JobKind.ChopTrees:
+                case JobKind.PlantSeeds:
+                case JobKind.CollectMachines:
+                case JobKind.RepairFences:
+                    return ("hud.status.chores", ValleyBuddies.Systems.CompanionHudActivityIcon.Chores);
+                case JobKind.SitOrRest:
+                    return ("hud.status.waiting", ValleyBuddies.Systems.CompanionHudActivityIcon.Waiting);
+            }
+        }
+
+        if (npc.currentLocation != null && IsUndergroundDangerLocation(npc.currentLocation))
+            return ("hud.status.mining", ValleyBuddies.Systems.CompanionHudActivityIcon.Mining);
+
+        return comp.IsFollowing
+            ? ("hud.status.following", ValleyBuddies.Systems.CompanionHudActivityIcon.Following)
+            : ("hud.status.waiting", ValleyBuddies.Systems.CompanionHudActivityIcon.Waiting);
+    }
+
+    public void ToggleFollowOrWaitHere(NPC npc, Farmer player)
+    {
+        if (npc == null || player == null) return;
+        long fid = player.UniqueMultiplayerID;
+        string fname = player.Name;
+        bool isFollowing = _companions.TryGetValue(npc.Name, out var comp) && comp.IsFollowing && !comp.IsRestingInPlace;
+
+        if (isFollowing)
+        {
+            if (comp != null)
+            {
+                comp.IsFollowing = false;
+                comp.IsRestingInPlace = true;
+            }
+            if (!Game1.IsMultiplayer || Context.IsMainPlayer)
+            {
+                Enqueue(new NpcJob { NpcName = npc.Name, Kind = JobKind.SitOrRest, FarmerId = fid, FarmerName = fname, CreatedTick = (int)ModEntry.CurrentTick });
+            }
+            ValleyBuddies.ModEntry.BroadcastJob(npc.Name, JobKind.SitOrRest, fid, fname);
+            npc.doEmote(32);
+            ModEntry.ConversationBridge.ShowCompanionBubble(npc, Utilities.I18n.Get("qol.wait_confirm", new { playerName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, player) }), 2600);
+        }
+        else
+        {
+            if (comp != null)
+            {
+                comp.IsRestingInPlace = false;
+                comp.IsFollowing = true;
+                comp.IsPausedWhileOwnerOutsideHouse = false;
+                comp.FrozenHousePosition = null;
+            }
+            SetCompanion(npc.Name, fid, isVisitingFarm: false, isFollowing: true, farmerName: fname);
+            if (!Game1.IsMultiplayer || Context.IsMainPlayer)
+            {
+                Enqueue(new NpcJob { NpcName = npc.Name, Kind = JobKind.Follow, FarmerId = fid, FarmerName = fname, CreatedTick = (int)ModEntry.CurrentTick });
+            }
+            ValleyBuddies.ModEntry.BroadcastJob(npc.Name, JobKind.Follow, fid, fname);
+            npc.doEmote(20);
+            ModEntry.ConversationBridge.ShowCompanionBubble(npc, Utilities.I18n.Get("qol.follow_confirm", new { playerName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, player) }), 2600);
+            EnsurePlayerControlReleased(player, player.currentLocation);
+        }
+    }
+
+    public bool TriggerRegroupWhistle(Farmer player)
+    {
+        if (player == null || player.currentLocation == null) return false;
+        long fid = player.UniqueMultiplayerID;
+        var snap = GetCompanionHudSnapshot(fid);
+        if (snap == null) return false;
+
+        try
+        {
+            string cue = (Game1.soundBank != null && Game1.soundBank.Exists("whistle")) ? "whistle" : "dwop";
+            player.currentLocation.playSound(cue);
+        }
+        catch { }
+
+        int regrouped = 0;
+        foreach (var (name, comp) in _companions)
+        {
+            if (comp.FarmerId != fid) continue;
+            var npc = FindNpc(name);
+            if (npc == null) continue;
+
+            comp.IsRestingInPlace = false;
+            comp.IsFollowing = true;
+            comp.IsPausedWhileOwnerOutsideHouse = false;
+            comp.FrozenHousePosition = null;
+            npc.doEmote(16);
+
+            if (!Game1.IsMultiplayer || Context.IsMainPlayer)
+            {
+                Enqueue(new NpcJob { NpcName = npc.Name, Kind = JobKind.Follow, FarmerId = fid, FarmerName = player.Name, CreatedTick = (int)ModEntry.CurrentTick });
+            }
+            ValleyBuddies.ModEntry.BroadcastJob(npc.Name, JobKind.Follow, fid, player.Name);
+            regrouped++;
+        }
+
+        if (regrouped > 0)
+        {
+            ModEntry.ConversationBridge.ShowCompanionBubble(
+                snap.Value.PrimaryNpc,
+                Utilities.I18n.Get("qol.whistle_reply", new { playerName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(snap.Value.PrimaryNpc, player) }),
+                2600);
+        }
+        return regrouped > 0;
+    }
+
+    public void TriggerQuickAffection(NPC npc, Farmer player)
+    {
+        if (npc == null || player == null) return;
+        if (ValleyBuddies.Systems.SpouseJealousyService.Instance.TryReconcileByAffection(player, npc))
+        {
+            _lastQuickAffectionTickByNpc[npc.Name] = ModEntry.CurrentTick;
+            return;
+        }
+        ulong now = ModEntry.CurrentTick;
+        if (_lastQuickAffectionTickByNpc.TryGetValue(npc.Name, out ulong lastTick) && now < lastTick + 1800UL)
+        {
+            npc.doEmote(20);
+            return;
+        }
+
+        _lastQuickAffectionTickByNpc[npc.Name] = now;
+        npc.faceGeneralDirection(player.Position);
+        npc.doEmote(20);
+        try { npc.currentLocation?.playSound("dwop"); } catch { }
+        int v = Game1.random.Next(1, 4);
+        string line = Utilities.I18n.Get($"qol.quick_affection.v{v}", new { playerName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, player), npcName = npc.displayName });
+        ModEntry.ConversationBridge.ShowCompanionBubble(npc, line, 3200);
+    }
+
+    public void DismissCompanionFromQuickBar(NPC npc, Farmer player)
+    {
+        if (npc == null || player == null) return;
+        SetEveningResolution(npc.Name, EveningResolutionState.Leaving);
+        if (npc.isSleeping.Value || (npc.currentLocation != null && IsNpcInsideBedFootprint(npc, npc.currentLocation, out _)))
+        {
+            WakeAndExtractNpcFromBed(npc, npc.currentLocation, _companions.TryGetValue(npc.Name, out var cDis) ? cDis : null, player);
+        }
+        DismissCompanion(npc.Name);
+        ValleyBuddies.ModEntry.BroadcastJob(npc.Name, JobKind.Done, player.UniqueMultiplayerID, player.Name);
     }
 
     public bool IsNpcFollowingOrVisiting(string npcName)
@@ -832,6 +1741,7 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
         }
         if (_companions.TryGetValue(npcName, out var cState))
         {
+            bool wasFishing = cState.IsFishingTogether;
             cState.IsSettledInsideHouseForNight = false;
             cState.SettledHouseName = null;
             cState.IsPausedWhileOwnerOutsideHouse = false;
@@ -844,8 +1754,20 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
                 cState.IsRestingInPlace = false;
             cState.IsFishingTogether = false;
             cState.IsWalkingToFishingSpot = false;
+            cState.IsAutonomousIdleFishing = false;
+            cState.FishingStandTile = Point.Zero;
+            cState.FishingWaterTile = Point.Zero;
             cState.IsWaitingAtCaveEntrance = false;
             cState.ConsecutiveStuckTicks = 0;
+            cState.ActiveMimicTreeTile = null;
+            cState.ActiveMimicTreeLocation = null;
+            cState.LastOwnerAxeTargetTile = null;
+            cState.LastOwnerAxeTreeHealth = -1f;
+            cState.AutonomousForageTarget = null;
+            cState.AutonomousQuarryRockTarget = null;
+            cState.OwnerIdleTicks = 0;
+            if (wasFishing)
+                Systems.ToolAnimationService.BroadcastFishingStop(npc?.currentLocation, npcName);
         }
         if (!preserveOvernightCamp)
         {
@@ -857,6 +1779,7 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
     public void OnSaveLoaded()
     {
         ResetAllCompanionsAndJobsToDefault();
+        RebuildSpouseCache();
         _dayStartedTick = ModEntry.CurrentTick;
         _hasAutoRescuedThisMorning = false;
         _bedRescueDelayTicks = 8;
@@ -1185,46 +2108,49 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
         {
             foreach (var farmer in Game1.getAllFarmers())
             {
-                if (farmer == null || !farmer.isMarriedOrRoommates()) continue;
-                string spouseName = farmer.spouse;
-                if (string.IsNullOrWhiteSpace(spouseName)) continue;
-                var spouse = FindNpc(spouseName);
-                if (spouse == null) continue;
+                var spouseNames = GetAllSpousesAndRoommatesForFarmer(farmer);
+                if (spouseNames.Count == 0) continue;
 
                 var house = GetOwnerHouse(farmer);
                 if (house == null) continue;
 
-                // Limpiar siempre flags residuales de la jornada previa
-                spouse.swimming.Value = false;
-                if (spouse.shouldWearIslandAttire.Value)
+                foreach (string spouseName in spouseNames)
                 {
-                    spouse.shouldWearIslandAttire.Value = false;
-                    try { spouse.ChooseAppearance(); } catch { }
-                }
-                spouse.drawOffset = Vector2.Zero;
-                spouse.IsInvisible = false;
+                    var spouse = FindNpc(spouseName);
+                    if (spouse == null) continue;
 
-                // Si es amanecer (< 800) y no es festival ni boda, y el cónyuge NO está dentro de house (o fuera del mapa)
-                if (Game1.timeOfDay < 800 && !Utility.isFestivalDay(Game1.Date.DayOfMonth, Game1.Date.Season) && !Game1.weddingToday)
-                {
-                    bool isOutsideHouse = spouse.currentLocation != house;
-                    bool isOutOfBounds = spouse.currentLocation == null || !spouse.currentLocation.isTileOnMap(spouse.TilePoint);
-
-                    if (isOutsideHouse || isOutOfBounds)
+                    // Limpiar siempre flags residuales de la jornada previa
+                    spouse.swimming.Value = false;
+                    if (spouse.shouldWearIslandAttire.Value)
                     {
-                        var doubleBed = house.furniture?.OfType<BedFurniture>().FirstOrDefault(b => b.bedType == BedFurniture.BedType.Double);
-                        Point safeTile = doubleBed != null
-                            ? FindGuaranteedFloorTileOutsideBed(house, doubleBed, farmer.TilePoint)
-                            : house.getKitchenStandingSpot();
+                        spouse.shouldWearIslandAttire.Value = false;
+                        try { spouse.ChooseAppearance(); } catch { }
+                    }
+                    spouse.drawOffset = Vector2.Zero;
+                    spouse.IsInvisible = false;
 
-                        if (safeTile.Y < 4) safeTile = new Point(safeTile.X, 4);
+                    // Si es amanecer (< 800) y no es festival ni boda, y el cónyuge NO está dentro de house (o fuera del mapa)
+                    if (Game1.timeOfDay < 800 && !Utility.isFestivalDay(Game1.Date.DayOfMonth, Game1.Date.Season) && !Game1.weddingToday)
+                    {
+                        bool isOutsideHouse = spouse.currentLocation != house;
+                        bool isOutOfBounds = spouse.currentLocation == null || !spouse.currentLocation.isTileOnMap(spouse.TilePoint);
 
-                        SafeWarpNpc(spouse, house, safeTile.ToVector2());
-                        spouse.Halt();
-                        spouse.controller = null;
-                        spouse.temporaryController = null;
+                        if (isOutsideHouse || isOutOfBounds)
+                        {
+                            var doubleBed = house.furniture?.OfType<BedFurniture>().FirstOrDefault(b => b.bedType == BedFurniture.BedType.Double);
+                            Point safeTile = doubleBed != null
+                                ? FindGuaranteedFloorTileOutsideBed(house, doubleBed, farmer.TilePoint)
+                                : house.getKitchenStandingSpot();
 
-                        ModEntry.ModMonitor?.Log($"[SpouseHome] Restored {spouse.Name} to {house.NameOrUniqueName} at {safeTile} for morning routine.", LogLevel.Debug);
+                            if (safeTile.Y < 4) safeTile = new Point(safeTile.X, 4);
+
+                            SafeWarpNpc(spouse, house, safeTile.ToVector2());
+                            spouse.Halt();
+                            spouse.controller = null;
+                            spouse.temporaryController = null;
+
+                            ModEntry.ModMonitor?.Log($"[SpouseHome] Restored {spouse.Name} to {house.NameOrUniqueName} at {safeTile} for morning routine.", LogLevel.Debug);
+                        }
                     }
                 }
             }
@@ -1288,16 +2214,16 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
             // 1. Cónyuges de todos los granjeros
             foreach (var farmer in Game1.getAllFarmers())
             {
-                if (farmer == null || !farmer.isMarriedOrRoommates()) continue;
-                string spouseName = farmer.spouse;
-                if (string.IsNullOrWhiteSpace(spouseName)) continue;
-                var spouse = Game1.getCharacterFromName(spouseName);
-                if (spouse?.currentLocation == null) continue;
-
-                var loc = spouse.currentLocation;
-                if (loc is StardewValley.Locations.FarmHouse || loc.NameOrUniqueName.Contains("Cabin", StringComparison.OrdinalIgnoreCase))
+                foreach (string spouseName in GetAllSpousesAndRoommatesForFarmer(farmer))
                 {
-                    EvacuateNpcFromBed(spouse, loc, farmer, "BedRescue");
+                    var spouse = Game1.getCharacterFromName(spouseName);
+                    if (spouse?.currentLocation == null) continue;
+
+                    var loc = spouse.currentLocation;
+                    if (loc is StardewValley.Locations.FarmHouse || loc.NameOrUniqueName.Contains("Cabin", StringComparison.OrdinalIgnoreCase))
+                    {
+                        EvacuateNpcFromBed(spouse, loc, farmer, "BedRescue");
+                    }
                 }
             }
 
@@ -1311,6 +2237,33 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
                 {
                     var owner = GetCompanionOwner(npc.Name) ?? Game1.player;
                     EvacuateNpcFromBed(npc, loc, owner, "BedRescue", comp);
+                }
+            }
+
+            // 3. Hijos crecidos residentes en FarmHouse/Cabin o en su casita independiente (v8.0.0–v8.1.0)
+            foreach (var profile in Systems.GrownChildren.GrownChildRegistryService.Instance.GetAllProfiles())
+            {
+                var childNpc = Game1.getCharacterFromName(profile.ChildNpcId, mustBeVillager: false);
+                if (childNpc?.currentLocation == null) continue;
+                var loc = childNpc.currentLocation;
+                bool isValidChildLoc = loc is StardewValley.Locations.FarmHouse
+                    || loc.NameOrUniqueName.Contains("Cabin", StringComparison.OrdinalIgnoreCase)
+                    || Systems.GrownChildren.GrownChildRegistryService.Instance.IsChildCottageLocation(loc);
+                if (isValidChildLoc)
+                {
+                    var owner = Game1.GetPlayer(profile.OwnerFarmerId, onlyOnline: false) ?? Game1.player;
+                    EvacuateNpcFromBed(childNpc, loc, owner, "BedRescue");
+                }
+
+                // 3b. Cónyuge del hijo crecido en la casita independiente (v8.4.0)
+                if (profile.IsMarried && !string.IsNullOrWhiteSpace(profile.PartnerNpcId))
+                {
+                    var partnerNpc = Game1.getCharacterFromName(profile.PartnerNpcId, mustBeVillager: false);
+                    if (partnerNpc?.currentLocation != null && Systems.GrownChildren.GrownChildRegistryService.Instance.IsChildCottageLocation(partnerNpc.currentLocation))
+                    {
+                        var owner = Game1.GetPlayer(profile.OwnerFarmerId, onlyOnline: false) ?? Game1.player;
+                        EvacuateNpcFromBed(partnerNpc, partnerNpc.currentLocation, owner, "BedRescue");
+                    }
                 }
             }
         }
@@ -1333,16 +2286,16 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
             // 1. Cónyuges de todos los granjeros
             foreach (var farmer in Game1.getAllFarmers())
             {
-                if (farmer == null || !farmer.isMarriedOrRoommates()) continue;
-                string spouseName = farmer.spouse;
-                if (string.IsNullOrWhiteSpace(spouseName)) continue;
-                var spouse = Game1.getCharacterFromName(spouseName);
-                if (spouse?.currentLocation == null) continue;
-
-                var loc = spouse.currentLocation;
-                if (loc is StardewValley.Locations.FarmHouse || loc.NameOrUniqueName.Contains("Cabin", StringComparison.OrdinalIgnoreCase))
+                foreach (string spouseName in GetAllSpousesAndRoommatesForFarmer(farmer))
                 {
-                    EvacuateNpcFromBed(spouse, loc, farmer, "BedPreSave");
+                    var spouse = Game1.getCharacterFromName(spouseName);
+                    if (spouse?.currentLocation == null) continue;
+
+                    var loc = spouse.currentLocation;
+                    if (loc is StardewValley.Locations.FarmHouse || loc.NameOrUniqueName.Contains("Cabin", StringComparison.OrdinalIgnoreCase))
+                    {
+                        EvacuateNpcFromBed(spouse, loc, farmer, "BedPreSave");
+                    }
                 }
             }
 
@@ -1358,6 +2311,33 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
                     EvacuateNpcFromBed(npc, loc, owner, "BedPreSave", comp);
                 }
             }
+
+            // 3. Hijos crecidos residentes en FarmHouse/Cabin o en su casita independiente (v8.0.0–v8.1.0)
+            foreach (var profile in Systems.GrownChildren.GrownChildRegistryService.Instance.GetAllProfiles())
+            {
+                var childNpc = Game1.getCharacterFromName(profile.ChildNpcId, mustBeVillager: false);
+                if (childNpc?.currentLocation == null) continue;
+                var loc = childNpc.currentLocation;
+                bool isValidChildSleepLoc = loc is StardewValley.Locations.FarmHouse
+                    || loc.NameOrUniqueName.Contains("Cabin", StringComparison.OrdinalIgnoreCase)
+                    || Systems.GrownChildren.GrownChildRegistryService.Instance.IsChildCottageLocation(loc);
+                if (isValidChildSleepLoc)
+                {
+                    var owner = Game1.GetPlayer(profile.OwnerFarmerId, onlyOnline: false) ?? Game1.player;
+                    EvacuateNpcFromBed(childNpc, loc, owner, "BedPreSave");
+                }
+
+                // 3b. Evacuar también al cónyuge del hijo antes de guardar (v8.4.0 save-safety)
+                if (profile.IsMarried && !string.IsNullOrWhiteSpace(profile.PartnerNpcId))
+                {
+                    var partnerNpc = Game1.getCharacterFromName(profile.PartnerNpcId, mustBeVillager: false);
+                    if (partnerNpc?.currentLocation != null && Systems.GrownChildren.GrownChildRegistryService.Instance.IsChildCottageLocation(partnerNpc.currentLocation))
+                    {
+                        var owner = Game1.GetPlayer(profile.OwnerFarmerId, onlyOnline: false) ?? Game1.player;
+                        EvacuateNpcFromBed(partnerNpc, partnerNpc.currentLocation, owner, "BedPreSave");
+                    }
+                }
+            }
         }
         catch (Exception ex)
         {
@@ -1367,6 +2347,7 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
 
     public void ResetAllCompanionsAndJobsToDefault(bool preserveOvernightGuests = false)
     {
+        InvalidateSpouseCache();
         WakeUpSleepoverGuests();
         RemoveAllCaveLights();
         RemoveAllNightTorches();
@@ -1382,6 +2363,7 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
         catch { }
         _companions.Clear();
         _active.Clear();
+        _releasedNpcGuard.Clear();
         _incoming.Clear();
         if (!preserveOvernightGuests)
         {
@@ -1389,13 +2371,23 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
         }
         _nightPromptedTonight.Clear();
         _caveGreetedNPCs.Clear();
+        _receivedNatureSurpriseGiftToday.Clear();
+        _dailyActivitiesByNpc.Clear();
+        _lastQuickAffectionTickByNpc.Clear();
+        _dismissCooldownUntilTick.Clear();
         _dailyCounts.Clear();
+        _pendingSpontaneousVisit = null;
+        _chestMemory.Clear();
+        _speechHistory.Clear();
+        _nightActivityLastClickTick.Clear();
+        ResetSpouseHomeStatesDaily();
         ResetDailySocialCaps();
     }
 
     public void OnDayStarted()
     {
         _dayStartedTick = ModEntry.CurrentTick;
+        RebuildSpouseCache();
         ResetDailySocialCaps();
         RemoveAllCaveLights();
         RemoveAllNightTorches();
@@ -1411,6 +2403,10 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
         _dailyCounts.Clear();
         _nightPromptedTonight.Clear();
         _caveGreetedNPCs.Clear();
+        _receivedNatureSurpriseGiftToday.Clear();
+        _dailyActivitiesByNpc.Clear();
+        _lastQuickAffectionTickByNpc.Clear();
+        _dismissCooldownUntilTick.Clear();
         ResetEveningResolutions();
         ResetSpouseHomeStatesDaily();
         ResetGateTracking();
@@ -1423,6 +2419,7 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
         }
         _companions.Clear();
         _active.Clear();
+        _releasedNpcGuard.Clear();
 
         // If Host in multiplayer, broadcast reset state to all clients
         if (Game1.IsMasterGame)
@@ -1447,12 +2444,18 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
                         var npcsInside = b.indoors.Value.characters.ToList();
                         foreach (var n in npcsInside)
                         {
-                            if (n != null && !_overnightGuests.ContainsKey(n.Name) && !IsMarriedToAnyFarmer(n))
+                            if (n != null
+                                && n.GetType() == typeof(NPC)
+                                && n.IsVillager
+                                && !Systems.GrownChildren.GrownChildRegistryService.Instance.IsLivingOnPlayerFarm(n)
+                                && !_overnightGuests.ContainsKey(n.Name)
+                                && !IsMarriedToAnyFarmer(n))
                             {
                                 if (!string.IsNullOrEmpty(n.DefaultMap))
                                 {
                                     Vector2 defTile = n.DefaultPosition != Vector2.Zero ? (n.DefaultPosition / 64f) : new Vector2(10, 10);
                                     Game1.warpCharacter(n, n.DefaultMap, defTile);
+                                    ClearStaleLocationDialogue(n);
                                 }
                                 n.followSchedule = true;
                                 n.checkSchedule(Game1.timeOfDay);
@@ -1503,8 +2506,12 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
             if (hearts >= 4)
             {
                 var charNpc = FindNpc(kv.Key);
-                // Bloqueo A: Excluir cónyuges y roommates de cualquier jugador para visitas espontáneas
-                if (charNpc != null && !charNpc.IsInvisible && !IsMarriedToAnyFarmer(charNpc))
+                // Bloqueo A: Excluir cónyuges, roommates, niños y residentes que ya viven en la granja/casa
+                if (charNpc != null
+                    && !charNpc.IsInvisible
+                    && charNpc.Age != NPC.child
+                    && !IsMarriedToAnyFarmer(charNpc)
+                    && !Systems.GrownChildren.GrownChildRegistryService.Instance.IsLivingOnPlayerFarm(charNpc))
                 {
                     eligible.Add((kv.Key, hearts));
                 }
@@ -1590,7 +2597,7 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
             Kind = JobKind.Follow,
             FarmerId = owner.UniqueMultiplayerID,
             FarmerName = owner.Name,
-            CreatedTick = Game1.ticks
+            CreatedTick = unchecked((int)ModEntry.CurrentTick)
         };
         Enqueue(job);
         if (Game1.IsMultiplayer && Context.IsMainPlayer)
@@ -1611,11 +2618,12 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
             bool wasOutside = !(e.OldLocation is StardewValley.Locations.FarmHouse || e.OldLocation.NameOrUniqueName.Contains("Cabin", StringComparison.OrdinalIgnoreCase));
             bool isInsideHome = (newLoc is StardewValley.Locations.FarmHouse || newLoc.NameOrUniqueName.Contains("Cabin", StringComparison.OrdinalIgnoreCase));
 
+            var playerSpouses = GetAllSpousesAndRoommatesForFarmer(player);
+
             if (wasOutside && isInsideHome && Game1.timeOfDay >= 1800 && Game1.timeOfDay <= 2200)
             {
-                if (player.isMarriedOrRoommates() && !string.IsNullOrWhiteSpace(player.spouse))
+                foreach (string spouseName in playerSpouses)
                 {
-                    string spouseName = player.spouse;
                     if (_spouseHomeStates.TryGetValue(spouseName, out var sState) && !sState.DidEveningWelcomeToday)
                     {
                         var spouse = newLoc.characters.FirstOrDefault(c => c.Name.Equals(spouseName, StringComparison.OrdinalIgnoreCase));
@@ -1629,15 +2637,15 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
                             string welcomeMsg = Utilities.I18n.Get($"spouse.welcome_home.v{idx}", new { playerName = player.displayName ?? player.Name, npcName = spouse.displayName });
                             ModEntry.ConversationBridge.ShowCompanionBubble(spouse, welcomeMsg, 4000);
                             ModEntry.ModMonitor?.Log($"[SpouseHome] Welcomed {player.Name} home by {spouse.Name} on warp into {newLoc.NameOrUniqueName}", LogLevel.Debug);
+                            break;
                         }
                     }
                 }
             }
 
             // v4.5.6: Disparador automático si el jugador regresa a donde está el cónyuge y hay cosecha pendiente
-            if (player.isMarriedOrRoommates() && !string.IsNullOrWhiteSpace(player.spouse))
+            foreach (string spouseName in playerSpouses)
             {
-                string spouseName = player.spouse;
                 if (_spouseHomeStates.TryGetValue(spouseName, out var sState) && sState.HasPendingHarvestForOwner && sState.HarvestBasket.Count > 0)
                 {
                     var spouse = newLoc.characters.FirstOrDefault(c => c.Name.Equals(spouseName, StringComparison.OrdinalIgnoreCase));
@@ -1707,6 +2715,23 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
 
             // ── CAVE FOUNDATIONS HANDLING (v4.2.0) ──
             _companions.TryGetValue(npc.Name, out var compState);
+            if (compState != null)
+            {
+                if (compState.IsFishingTogether)
+                    Systems.ToolAnimationService.BroadcastFishingStop(npc.currentLocation, npc.Name);
+                compState.IsFishingTogether = false;
+                compState.IsWalkingToFishingSpot = false;
+                compState.IsAutonomousIdleFishing = false;
+                compState.FishingStandTile = Point.Zero;
+                compState.FishingWaterTile = Point.Zero;
+                compState.ActiveMimicTreeTile = null;
+                compState.ActiveMimicTreeLocation = null;
+                compState.LastOwnerAxeTargetTile = null;
+                compState.LastOwnerAxeTreeHealth = -1f;
+                compState.AutonomousForageTarget = null;
+                compState.AutonomousQuarryRockTarget = null;
+                compState.OwnerIdleTicks = 0;
+            }
 
             // Child waiting at cave entrance resuming follow when player returns to lobby
             if (compState?.IsWaitingAtCaveEntrance == true)
@@ -1715,7 +2740,7 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
                 {
                     compState.IsWaitingAtCaveEntrance = false;
                     npc.doEmote(20);
-                    npc.showTextAboveHead(Utilities.I18n.Get("speech.follow_confirm", new { playerName = player.displayName }), duration: 2500);
+                    npc.showTextAboveHead(Utilities.I18n.Get("speech.follow_confirm", new { playerName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, player) }), duration: 2500);
                 }
                 else if (IsUndergroundDangerLocation(newLoc))
                 {
@@ -1742,7 +2767,7 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
                     npc.controller = null;
                     npc.Halt();
                     npc.doEmote(16);
-                    npc.showTextAboveHead(Utilities.I18n.Get("cave.child.stay_entrance", new { playerName = player.displayName, npcName = npc.displayName }), duration: 4500);
+                    npc.showTextAboveHead(Utilities.I18n.Get("cave.child.stay_entrance", new { playerName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, player), npcName = npc.displayName }), duration: 4500);
                 }
                 continue;
             }
@@ -1762,7 +2787,7 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
                     npc.controller = null;
                     npc.Halt();
                     npc.doEmote(28); // sweating / nervous
-                    npc.showTextAboveHead(Utilities.I18n.Get("cave.danger.need_more_hearts", new { playerName = player.displayName, npcName = npc.displayName }), duration: 4500);
+                    npc.showTextAboveHead(Utilities.I18n.Get("cave.danger.need_more_hearts", new { playerName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, player), npcName = npc.displayName }), duration: 4500);
                 }
                 continue;
             }
@@ -1911,6 +2936,7 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
 
                 UpdateCompanionCaveLight(npc, newLoc);
                 CheckCaveBiomeReaction(npc, newLoc, player, ModEntry.CurrentTick);
+                _memory?.RecordMineFloorExplored(npc.Name, newLoc.DisplayName ?? newLoc.NameOrUniqueName);
                 _debug_log($"[Actions] Warped {job.NpcName} to cave floor {newLoc.NameOrUniqueName} at {caveSpawn} with {player.Name}");
                 continue;
             }
@@ -1966,6 +2992,8 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
             Game1.warpCharacter(npc, newLoc, new Vector2(spawn.X, spawn.Y));
             npc.controller = null;
             npc.Halt();
+            if (_config?.WalkThroughCompanions == true)
+                npc.farmerPassesThrough = true;
             job.Data["warp_tick"] = ModEntry.CurrentTick;
             job.Data["warp_pos"] = npc.Position;
             job.Data["follow_last_pos"] = npc.Position;
@@ -1990,6 +3018,9 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
 
     public void Tick(ulong gameTick)
     {
+        if (gameTick - _spouseCacheLastRebuildTick >= SpouseCacheRebuildIntervalTicks || gameTick < _spouseCacheLastRebuildTick)
+            RebuildSpouseCache();
+
         // Rescate matutino diferido (~5-10 ticks) para correr tras NPC.dayUpdate vanilla
         if (_bedRescueDelayTicks > 0)
         {
@@ -2022,6 +3053,10 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
         }
 
         // Check pending spontaneous visit
+        if (_pendingSpontaneousVisit != null && Game1.timeOfDay >= 2200)
+        {
+            _pendingSpontaneousVisit = null;
+        }
         if (_pendingSpontaneousVisit != null && Game1.timeOfDay >= _pendingSpontaneousVisit.ScheduledTime && Context.IsWorldReady)
         {
             var npc = FindNpc(_pendingSpontaneousVisit.NpcName);
@@ -2089,7 +3124,7 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
                     Kind = JobKind.VisitFarm,
                     FarmerId = player.UniqueMultiplayerID,
                     FarmerName = player.Name,
-                    CreatedTick = Game1.ticks
+                    CreatedTick = unchecked((int)ModEntry.CurrentTick)
                 };
                 job.Data["spontaneous"] = true;
                 job.Data["spontaneousGiftId"] = _pendingSpontaneousVisit.GiftItemId;
@@ -2106,11 +3141,33 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
         {
             if (IsBlocked(newJob.NpcName)) continue;
 
-            // Cancel any previous job without releasing to vanilla schedule
+            // Cancel any previous job cleanly (invoking OnAbort so carried harvests/items are rescued) without releasing to vanilla schedule
             if (_active.TryGetValue(newJob.NpcName, out var old))
             {
+                bool wasActive = !old.Done;
                 old.Done = true;
                 var oldNpc = FindNpc(newJob.NpcName);
+                if (wasActive && oldNpc != null && _jobHandlers.TryGetHandler(old.Kind, out var oldHandler))
+                {
+                    try
+                    {
+                        Farmer? oldOwner = GetJobFarmer(old) ?? GetCompanionOwner(newJob.NpcName) ?? Game1.player;
+                        _companions.TryGetValue(newJob.NpcName, out var oldCompanion);
+                        var abortCtx = new JobExecutionContext(
+                            old,
+                            oldNpc,
+                            oldOwner,
+                            oldCompanion,
+                            gameTick,
+                            _navigator,
+                            _farmWorld,
+                            RecordMemory,
+                            RecordDepositedItem,
+                            _debug_log);
+                        oldHandler.OnAbort(abortCtx);
+                    }
+                    catch { }
+                }
                 if (oldNpc != null)
                 {
                     oldNpc.controller = null;
@@ -2134,7 +3191,8 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
 
             if (_companions.TryGetValue(newJob.NpcName, out var existingComp) && existingComp.FarmerId != 0)
             {
-                if (newJob.FarmerId == 0 || (newJob.FarmerId != existingComp.FarmerId && Game1.GetPlayer(existingComp.FarmerId, onlyOnline: true) != null && _config?.AllowHostOverrideCompanion != true))
+                bool isMasterOverride = _config?.AllowHostOverrideCompanion == true && newJob.FarmerId == Game1.MasterPlayer.UniqueMultiplayerID;
+                if (newJob.FarmerId == 0 || (newJob.FarmerId != existingComp.FarmerId && Game1.GetPlayer(existingComp.FarmerId, onlyOnline: true) != null && !isMasterOverride))
                 {
                     newJob.FarmerId = existingComp.FarmerId;
                     newJob.FarmerName = existingComp.FarmerName;
@@ -2160,9 +3218,19 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
                     cState.BedSlideOutTicksRemaining = 0;
                     if (!keepCamp)
                         cState.IsRestingInPlace = false;
+                    bool wasFishingOnDequeue = cState.IsFishingTogether;
                     cState.IsFishingTogether = false;
                     cState.IsWalkingToFishingSpot = false;
+                    cState.IsAutonomousIdleFishing = false;
+                    cState.FishingStandTile = Point.Zero;
+                    cState.FishingWaterTile = Point.Zero;
                     cState.IsWaitingAtCaveEntrance = false;
+                    cState.ActiveMimicTreeTile = null;
+                    cState.ActiveMimicTreeLocation = null;
+                    cState.AutonomousForageTarget = null;
+                    cState.AutonomousQuarryRockTarget = null;
+                    if (wasFishingOnDequeue)
+                        Systems.ToolAnimationService.BroadcastFishingStop(FindNpc(newJob.NpcName)?.currentLocation, newJob.NpcName);
                 }
                 cState.ConsecutiveStuckTicks = 0;
             }
@@ -2172,17 +3240,16 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
                 _overnightGuests.TryRemove(newJob.NpcName, out _);
             }
 
-            // Maintain companion association state for multiplayer and social context
+            // Maintain companion association state ONLY for recruiting jobs (never gestural actions)
             if (newJob.Kind == JobKind.Follow)
                 SetCompanion(newJob.NpcName, newJob.FarmerId, isVisitingFarm: false, isFollowing: true, farmerName: newJob.FarmerName);
-            else if (newJob.Kind == JobKind.VisitFarm || newJob.Kind == JobKind.HangOut)
+            else if (newJob.Kind is JobKind.VisitFarm or JobKind.HangOut or JobKind.EscortHome or JobKind.Sleepover or JobKind.Campfire or JobKind.CampSleepTogether)
                 SetCompanion(newJob.NpcName, newJob.FarmerId, isVisitingFarm: true, isFollowing: false, farmerName: newJob.FarmerName);
-            else if (!_companions.ContainsKey(newJob.NpcName) && newJob.FarmerId != 0)
-                SetCompanion(newJob.NpcName, newJob.FarmerId, isVisitingFarm: Game1.getFarm() != null, isFollowing: false, farmerName: newJob.FarmerName);
 
             _active[newJob.NpcName] = newJob;
             _dailyCounts.TryGetValue(newJob.NpcName, out int cnt);
             _dailyCounts[newJob.NpcName] = cnt + 1;
+            TrackActivityForJob(newJob);
             _debug_log($"[Actions] Started {newJob.Kind} for {newJob.NpcName}");
         }
 
@@ -2212,7 +3279,7 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
                             Kind = JobKind.Follow,
                             FarmerId = ownerFarmer.UniqueMultiplayerID,
                             FarmerName = ownerFarmer.Name,
-                            CreatedTick = Game1.ticks
+                            CreatedTick = unchecked((int)ModEntry.CurrentTick)
                         };
                         _active[compName] = actJob;
                     }
@@ -2220,23 +3287,32 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
             }
         }
 
-        // Tick active jobs with wall-clipping prevention
-        foreach (var kv in _active.ToList())
+        // Tick active jobs with wall-clipping prevention (zero-alloc key iteration)
+        if (_active.Count > 0)
         {
-            if (kv.Value.Done) continue;
+            _reusableActiveKeys.Clear();
+            foreach (var k in _active.Keys)
+                _reusableActiveKeys.Add(k);
 
-            var npc = FindNpc(kv.Key);
-            if (npc?.controller != null)
+            for (int i = 0; i < _reusableActiveKeys.Count; i++)
             {
-                // If stuck against an obstacle for > 5000ms, abort controller so vanilla ghost/wall-phasing mode NEVER activates!
-                if (npc.controller.timerSinceLastCheckPoint > 5000)
-                {
-                    npc.controller = null;
-                    npc.Halt();
-                }
-            }
+                string activeKey = _reusableActiveKeys[i];
+                if (!_active.TryGetValue(activeKey, out var activeJob) || activeJob.Done)
+                    continue;
 
-            TickJob(kv.Value, gameTick);
+                var npc = FindNpc(activeKey);
+                if (npc?.controller != null)
+                {
+                    // If stuck against an obstacle for > 5000ms, abort controller so vanilla ghost/wall-phasing mode NEVER activates!
+                    if (npc.controller.timerSinceLastCheckPoint > 5000)
+                    {
+                        npc.controller = null;
+                        npc.Halt();
+                    }
+                }
+
+                TickJob(activeJob, gameTick);
+            }
         }
 
         CleanDone();
@@ -2268,9 +3344,14 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
     {
         if (Game1.IsMultiplayer && (!Game1.IsMasterGame || !Context.IsMainPlayer)) return;
 
-        if (!Context.IsWorldReady || Game1.eventUp)
+        if (!Context.IsWorldReady)
         {
             job.Done = true;
+            return;
+        }
+        if (Game1.eventUp)
+        {
+            // Pause cleanly during cutscenes/festivals without killing jobs or spamming MP broadcasts
             return;
         }
 
@@ -2284,6 +3365,11 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
         if (ValleyBuddies.Systems.LivingEvents.LivingEventManager.Instance.IsNpcWalkingInApproach(npc.Name))
         {
             return;
+        }
+
+        if (_config?.WalkThroughCompanions == true && IsManagedCompanion(npc.Name))
+        {
+            npc.farmerPassesThrough = true;
         }
 
         // Subterranean danger floor handling (v4.3.2):
@@ -2568,6 +3654,7 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
                 try { npc.Sprite?.UpdateSourceRect(); } catch { }
             }
 
+            UpdateOwnerIdleTracker(cmp, npc, owner);
             TickCompanionTenderMoments(job, npc, cmp, owner, gameTick);
             TickCompanionFishing(job, npc, cmp, owner, gameTick);
             TickTownHangouts(job, npc, cmp, owner, gameTick);
@@ -2613,7 +3700,7 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
                 {
                     cmp.IsWaitingAtCaveEntrance = false;
                     npc.doEmote(20);
-                    npc.showTextAboveHead(Utilities.I18n.Get("speech.follow_confirm", new { playerName = owner.displayName }), duration: 2500);
+                    npc.showTextAboveHead(Utilities.I18n.Get("speech.follow_confirm", new { playerName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, owner) }), duration: 2500);
                 }
                 else
                 {
@@ -2686,7 +3773,7 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
                     npc.controller = null;
                     npc.Halt();
                     npc.doEmote(16);
-                    npc.showTextAboveHead(Utilities.I18n.Get("cave.child.stay_entrance", new { playerName = owner.displayName, npcName = npc.displayName }), duration: 4500);
+                    npc.showTextAboveHead(Utilities.I18n.Get("cave.child.stay_entrance", new { playerName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, owner), npcName = npc.displayName }), duration: 4500);
                 }
                 return;
             }
@@ -2705,7 +3792,7 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
                     npc.controller = null;
                     npc.Halt();
                     npc.doEmote(28); // sweating / nervous
-                    npc.showTextAboveHead(Utilities.I18n.Get("cave.danger.need_more_hearts", new { playerName = owner.displayName, npcName = npc.displayName }), duration: 4500);
+                    npc.showTextAboveHead(Utilities.I18n.Get("cave.danger.need_more_hearts", new { playerName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, owner), npcName = npc.displayName }), duration: 4500);
                 }
                 return;
             }
@@ -2750,9 +3837,22 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
             Game1.warpCharacter(npc, owner.currentLocation, new Vector2(entry.X, entry.Y));
             _teleportGuardTrackers[npc.Name] = (npc.Position, owner.currentLocation.NameOrUniqueName, gameTick);
             CheckBeachOutfit(npc, owner.currentLocation);
-            if (IsDirectlyInFrontOfFarmer(owner, npc))
+            if (_config?.WalkThroughCompanions == true || IsDirectlyInFrontOfFarmer(owner, npc))
             {
                 npc.farmerPassesThrough = true;
+            }
+            if (cmp != null)
+            {
+                if (cmp.IsFishingTogether)
+                    Systems.ToolAnimationService.BroadcastFishingStop(npc.currentLocation, npc.Name);
+                cmp.IsFishingTogether = false;
+                cmp.IsWalkingToFishingSpot = false;
+                cmp.IsAutonomousIdleFishing = false;
+                cmp.ActiveMimicTreeTile = null;
+                cmp.ActiveMimicTreeLocation = null;
+                cmp.AutonomousForageTarget = null;
+                cmp.AutonomousQuarryRockTarget = null;
+                cmp.OwnerIdleTicks = 0;
             }
             job.Data["follow_pause_until"] = gameTick + 18;
             job.Data["follow_is_resting"] = false;
@@ -2774,6 +3874,16 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
         {
             TickCaveAutonomy(job, npc, owner, gameTick);
             return;
+        }
+
+        if (cmp != null)
+        {
+            if (TryTickAxeMimicking(job, npc, cmp, owner, gameTick))
+                return;
+            if (TryTickAutonomousQuarryMining(job, npc, cmp, owner, gameTick))
+                return;
+            if (TryTickAutonomousForaging(job, npc, cmp, owner, gameTick))
+                return;
         }
 
         if (job.Data.TryGetValue("cave_pass_through_until", out var cpu) && cpu is ulong passUntil && gameTick < passUntil)
@@ -2836,6 +3946,20 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
         if (job.Data.TryGetValue("follow_pause_until", out var pu) && pu is ulong pauseUntil && gameTick < pauseUntil)
             return;
 
+        // v8.9.3 Anti-trap pass-through MUST run BEFORE the resting early returns so a companion standing
+        // right next to or overlapping the player NEVER locks the player's movement!
+        bool inFrontNow = IsDirectlyInFrontOfFarmer(owner, npc);
+        bool isNarrowCorridorNow = (npc.currentLocation is Farm && (npc.Tile.Y <= 9 || owner.Tile.Y <= 9));
+        bool overlappingFarmer = npc.GetBoundingBox().Intersects(owner.GetBoundingBox());
+        if (_config?.WalkThroughCompanions == true || isNarrowCorridorNow || overlappingFarmer || dist <= 2.4f || (inFrontNow && dist <= 2.8f))
+        {
+            npc.farmerPassesThrough = true;
+        }
+        else if (dist > 3.2f && _config?.WalkThroughCompanions != true)
+        {
+            npc.farmerPassesThrough = false;
+        }
+
         if (!isResting && dist <= 2.7f)
         {
             StopNpcCleanly(npc);
@@ -2866,18 +3990,7 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
         }
 
         Point targetPoint = GetFlankingFollowerTargetTile(loc, owner, npc.TilePoint, npc);
-        bool inFront = IsDirectlyInFrontOfFarmer(owner, npc);
-        bool isNarrowCorridor = (npc.currentLocation is Farm && (npc.Tile.Y <= 9 || owner.Tile.Y <= 9));
-
-        // Evitar atasco contra el hitbox del jugador: paso suave sin colisión mutua
-        if (isNarrowCorridor || (inFront && dist <= 2.5f) || dist <= 1.5f)
-        {
-            npc.farmerPassesThrough = true;
-        }
-        else if (dist > 3.0f)
-        {
-            npc.farmerPassesThrough = false;
-        }
+        bool inFront = inFrontNow;
 
         if (inFront && dist <= 2.2f)
         {
@@ -3057,7 +4170,7 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
                 var p = GetJobFarmer(job);
                 Point entry = (p?.currentLocation == targetLoc)
                     ? p.TilePoint
-                    : (targetLoc.warps.Count > 0 ? new Point(targetLoc.warps[0].TargetX, targetLoc.warps[0].TargetY) : targetLoc.getRandomTile().ToPoint());
+                    : (targetLoc.warps.Count > 0 ? new Point(targetLoc.warps[0].X, targetLoc.warps[0].Y) : targetLoc.getRandomTile().ToPoint());
                 if (entry == Point.Zero) entry = new Point(10, 10);
                 spawn = GetAdjacentWalkableTile(targetLoc, entry, entry, npc);
             }
@@ -3078,6 +4191,11 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
         {
             npc.doEmote(24);
             job.Done = true;
+            _companions.TryRemove(npc.Name, out _);
+            if (_pendingSpontaneousVisit != null && string.Equals(_pendingSpontaneousVisit.NpcName, npc.Name, StringComparison.OrdinalIgnoreCase))
+            {
+                _pendingSpontaneousVisit = null;
+            }
             ReleaseNpc(npc.Name);
             _debug_log($"[Actions] {npc.Name} completed visit at nightfall.");
             return;
@@ -3121,7 +4239,8 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
                     npc.Halt();
                     npc.faceTowardFarmerForPeriod(3000, 3, false, player);
                     string vKey = Game1.random.NextDouble() < 0.5 ? "visit.arrived_here.v1" : "visit.arrived_here.v2";
-                    SpeakNonRepeating(npc, vKey, new { playerName = player!.Name, npcName = npc.displayName, farmerName = player!.Name, ownerName = player!.Name });
+                    string addrName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, player);
+                    SpeakNonRepeating(npc, vKey, new { playerName = addrName, npcName = npc.displayName, farmerName = addrName, ownerName = addrName });
                     npc.doEmote(20);
                 }
                 else
@@ -3138,13 +4257,14 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
                 {
                     // Right next to player — face them and occasionally react with warmth
                     npc.faceTowardFarmerForPeriod(2000, 3, false, player);
-                    if (Game1.random.NextDouble() < 0.05) // Gentle, calm reaction rate (~1 in 20 seconds when close)
+                    if (Game1.random.NextDouble() < 0.05 && !ValleyBuddies.Systems.LivingEvents.BubbleBreathingDirector.HasActiveBubble(npc)) // Gentle, calm reaction rate (~1 in 20 seconds when close)
                     {
                         string? custom = GetCharacterFarmDialogue(npc, player);
                         if (custom != null && Game1.random.NextDouble() < 0.40)
                         {
                             npc.doEmote(20);
                             npc.showTextAboveHead(custom, duration: 3800);
+                            ValleyBuddies.Systems.LivingEvents.BubbleBreathingDirector.Instance.RecordSpeech(targetLoc, npc, gameTick, 3800);
                         }
                         else
                         {
@@ -3154,11 +4274,19 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
                             else if (emoteRoll == 2) npc.doEmote(32);      // 😊 wave/smile
                             else if (emoteRoll == 3) npc.doEmote(8);       // 💡 exclamation
                             else if (emoteRoll == 4) npc.doEmote(40);      // 😍 extra heart
-                            else if (emoteRoll == 5) npc.showTextAboveHead(Utilities.I18n.Get("bubble.visiting_nice_1"));
-                            else if (emoteRoll == 6) npc.showTextAboveHead(Utilities.I18n.Get("bubble.visiting_nice_2"));
-                            else if (emoteRoll == 7) npc.showTextAboveHead(Utilities.I18n.Get("bubble.visiting_nice_3"));
-                            else if (emoteRoll == 8) npc.showTextAboveHead(Utilities.I18n.Get("bubble.visiting_nice_4"));
-                            else if (emoteRoll == 9) npc.showTextAboveHead(npc.Gender == Gender.Male ? Utilities.I18n.Get("bubble.visiting_nice_male") : Utilities.I18n.Get("bubble.visiting_nice_female"));
+                            else if (emoteRoll is >= 5 and <= 9)
+                            {
+                                string vKey = emoteRoll switch
+                                {
+                                    5 => "bubble.visiting_nice_1",
+                                    6 => "bubble.visiting_nice_2",
+                                    7 => "bubble.visiting_nice_3",
+                                    8 => "bubble.visiting_nice_4",
+                                    _ => npc.Gender == Gender.Male ? "bubble.visiting_nice_male" : "bubble.visiting_nice_female"
+                                };
+                                npc.showTextAboveHead(Utilities.I18n.Get(vKey));
+                                ValleyBuddies.Systems.LivingEvents.BubbleBreathingDirector.Instance.RecordSpeech(targetLoc, npc, gameTick, 3200);
+                            }
                         }
                     }
                 }
@@ -3185,9 +4313,11 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
         }
 
         // Occasional spontaneous comments while exploring (every ~20 seconds at 10% chance - peaceful, not spammy)
-        if (gameTick % 1200 == 0 && Game1.random.NextDouble() < 0.10)
+        if (gameTick % 1200 == 0 && Game1.random.NextDouble() < 0.10
+            && ValleyBuddies.Systems.LivingEvents.BubbleBreathingDirector.Instance.CanStartAmbientSpeech(targetLoc, npc, gameTick))
         {
             DoSpontaneousComment(npc, targetLoc);
+            ValleyBuddies.Systems.LivingEvents.BubbleBreathingDirector.Instance.RecordSpeech(targetLoc, npc, gameTick, 3200);
         }
     }
 
@@ -3196,6 +4326,9 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
         var farmer = GetCompanionOwner(npc.Name) ?? Game1.player;
         string? characterLine = GetCharacterFarmDialogue(npc, farmer);
 
+        string addrName = Systems.GrownChildren.GrownChildRegistryService.Instance.IsPlayerChildNpc(npc)
+            ? Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, farmer)
+            : (farmer?.displayName ?? Utilities.I18n.Get("common.friend"));
         string msg;
         if (characterLine != null && Game1.random.NextDouble() < 0.40)
         {
@@ -3204,17 +4337,17 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
         else if (npc.Gender == Gender.Male && Game1.random.NextDouble() < 0.50)
         {
             int v = Game1.random.Next(1, 6);
-            msg = Utilities.I18n.Get($"farm.comment.male.v{v}", new { playerName = farmer?.displayName ?? "amigo" });
+            msg = Utilities.I18n.Get($"farm.comment.male.v{v}", new { playerName = addrName });
         }
         else if (npc.Gender == Gender.Female && Game1.random.NextDouble() < 0.50)
         {
             int v = Game1.random.Next(1, 6);
-            msg = Utilities.I18n.Get($"farm.comment.female.v{v}", new { playerName = farmer?.displayName ?? "amigo" });
+            msg = Utilities.I18n.Get($"farm.comment.female.v{v}", new { playerName = addrName });
         }
         else
         {
             int v = Game1.random.Next(1, 15);
-            msg = Utilities.I18n.Get($"farm.comment.general.v{v}", new { playerName = farmer?.displayName ?? "amigo" });
+            msg = Utilities.I18n.Get($"farm.comment.general.v{v}", new { playerName = addrName });
         }
 
         npc.showTextAboveHead(msg, duration: 3200);
@@ -3359,7 +4492,7 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
         string greeting = GetCaveGreetingDialogue(npc, farmer);
         npc.showTextAboveHead(greeting, duration: 4200);
 
-        int emote = (npc.Name is "Abigail" or "Lance" or "Marlon" or "Alex") ? 8 : (npc.Name is "Sofia" or "Penny" or "Haley" ? 16 : 32);
+        int emote = (npc.Name is "Abigail" or "Lance" or "Marlon" or "Alex") ? 8 : (npc.Name is "Sophia" or "Penny" or "Haley" ? 16 : 32);
         npc.doEmote(emote);
 
         try
@@ -3373,7 +4506,9 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
 
     private static string GetCaveGreetingDialogue(NPC npc, Farmer farmer)
     {
-        string pName = farmer?.displayName ?? "amigo";
+        string pName = Systems.GrownChildren.GrownChildRegistryService.Instance.IsPlayerChildNpc(npc)
+            ? Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, farmer)
+            : (farmer?.displayName ?? Utilities.I18n.Get("common.friend"));
         string npcKey = npc.Name.ToLowerInvariant();
         string key = $"cave.greet.{npcKey}";
         if (Utilities.I18n.Has(key))
@@ -3388,7 +4523,9 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
 
     private static string? GetCharacterFarmDialogue(NPC npc, Farmer? farmer)
     {
-        string pName = farmer?.displayName ?? "amigo";
+        string pName = Systems.GrownChildren.GrownChildRegistryService.Instance.IsPlayerChildNpc(npc)
+            ? Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, farmer)
+            : (farmer?.displayName ?? Utilities.I18n.Get("common.friend"));
         string npcKey = npc.Name.ToLowerInvariant();
         int idx = Game1.random.Next(1, 4);
         string key = $"farm.comment.{npcKey}.v{idx}";
@@ -3410,26 +4547,30 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
     {
         if (gameTick % 4 != 0) return;
         if (!Context.IsWorldReady) return;
+        if (_active.Count == 0 && _spouseHomeStates.Count == 0 && _modOpenedGates.Count == 0) return;
 
-        // 1. Recolectar NPCs relevantes gestionados por el mod
-        List<NPC> managedNpcs = new();
+        // 1. Recolectar NPCs relevantes gestionados por el mod (reutilizando lista de clase)
+        _reusableGateNpcs.Clear();
         foreach (var kvp in _active)
         {
             var npc = FindNpc(kvp.Key);
             if (npc != null && npc.currentLocation != null)
-                managedNpcs.Add(npc);
+                _reusableGateNpcs.Add(npc);
         }
 
         foreach (var kvp in _spouseHomeStates)
         {
             var spouse = Game1.getCharacterFromName(kvp.Key);
-            if (spouse != null && spouse.currentLocation != null && !managedNpcs.Contains(spouse))
-                managedNpcs.Add(spouse);
+            if (spouse != null && spouse.currentLocation != null && !_reusableGateNpcs.Contains(spouse))
+                _reusableGateNpcs.Add(spouse);
         }
 
-        // 2. Apertura anticipada y limpia para NPCs que se aproximan a cualquier valla-puerta
-        foreach (var npc in managedNpcs)
+        // 2. Apertura anticipada y limpia para NPCs en movimiento que se aproximan a cualquier valla-puerta
+        for (int n = 0; n < _reusableGateNpcs.Count; n++)
         {
+            var npc = _reusableGateNpcs[n];
+            if (!npc.isMoving() && npc.controller == null) continue;
+
             var loc = npc.currentLocation;
             if (loc?.Objects == null) continue;
 
@@ -3444,28 +4585,24 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
                         if (loc.Objects.TryGetValue(checkTile, out var obj) && obj is Fence fence && fence.isGate.Value)
                         {
                             // Encontrar el grupo de la puerta (hoja actual + vecinos cardinales que también sean puerta)
-                            List<Vector2> gateGroup = new() { checkTile };
-                            Vector2[] cardinals = new[]
-                            {
-                                new Vector2(checkTile.X, checkTile.Y - 1),
-                                new Vector2(checkTile.X, checkTile.Y + 1),
-                                new Vector2(checkTile.X - 1, checkTile.Y),
-                                new Vector2(checkTile.X + 1, checkTile.Y)
-                            };
+                            _reusableGateGroup.Clear();
+                            _reusableGateGroup.Add(checkTile);
 
-                            foreach (var c in cardinals)
+                            for (int cIdx = 0; cIdx < CardinalTileOffsets.Length; cIdx++)
                             {
+                                Vector2 c = checkTile + CardinalTileOffsets[cIdx];
                                 if (loc.Objects.TryGetValue(c, out var cObj) && cObj is Fence cFence && cFence.isGate.Value)
                                 {
-                                    if (!gateGroup.Contains(c)) gateGroup.Add(c);
+                                    if (!_reusableGateGroup.Contains(c))
+                                        _reusableGateGroup.Add(c);
                                 }
                             }
 
                             // Si al menos una hoja del grupo está cerrada, abrir TODO el grupo limpiamente
                             bool anyClosed = false;
-                            foreach (var gTile in gateGroup)
+                            for (int g = 0; g < _reusableGateGroup.Count; g++)
                             {
-                                if (loc.Objects.TryGetValue(gTile, out var gObj) && gObj is Fence gFence && gFence.gatePosition.Value == 0)
+                                if (loc.Objects.TryGetValue(_reusableGateGroup[g], out var gObj) && gObj is Fence gFence && gFence.gatePosition.Value == 0)
                                 {
                                     anyClosed = true;
                                     break;
@@ -3474,8 +4611,9 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
 
                             if (anyClosed)
                             {
-                                foreach (var gTile in gateGroup)
+                                for (int g = 0; g < _reusableGateGroup.Count; g++)
                                 {
+                                    Vector2 gTile = _reusableGateGroup[g];
                                     if (loc.Objects.TryGetValue(gTile, out var gObj) && gObj is Fence gFence)
                                     {
                                         gFence.gatePosition.Value = Fence.gateOpenedPosition;
@@ -3499,54 +4637,63 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
         // 3. Evaluar puertas previamente abiertas por el mod: mantener abiertas o cerrar limpiamente en grupo
         if (_modOpenedGates.Count == 0) return;
 
-        List<Farmer> allFarmers = Game1.getAllFarmers()?.ToList() ?? new List<Farmer>();
-        HashSet<(string LocationName, Vector2 Tile)> processed = new();
-
-        foreach (var kvp in _modOpenedGates.ToList())
+        _reusableFarmers.Clear();
+        var farmersEnum = Game1.getAllFarmers();
+        if (farmersEnum != null)
         {
-            var key = kvp.Key;
-            if (processed.Contains(key)) continue;
+            foreach (var f in farmersEnum)
+            {
+                if (f != null) _reusableFarmers.Add(f);
+            }
+        }
+
+        _reusableProcessedGates.Clear();
+        _reusableGateKeys.Clear();
+        foreach (var k in _modOpenedGates.Keys)
+            _reusableGateKeys.Add(k);
+
+        for (int kIdx = 0; kIdx < _reusableGateKeys.Count; kIdx++)
+        {
+            var key = _reusableGateKeys[kIdx];
+            if (_reusableProcessedGates.Contains(key)) continue;
 
             GameLocation? loc = Game1.getLocationFromName(key.LocationName);
             if (loc == null || loc.Objects == null || !loc.Objects.TryGetValue(key.Tile, out var obj) || obj is not Fence gateFence || !gateFence.isGate.Value)
             {
                 _modOpenedGates.Remove(key);
-                processed.Add(key);
+                _reusableProcessedGates.Add(key);
                 continue;
             }
 
             // Agrupar todas las hojas contiguas de esta puerta que también estén en _modOpenedGates
-            List<(string LocationName, Vector2 Tile)> groupKeys = new() { key };
-            Vector2[] adjCardinals = new[]
-            {
-                new Vector2(key.Tile.X, key.Tile.Y - 1),
-                new Vector2(key.Tile.X, key.Tile.Y + 1),
-                new Vector2(key.Tile.X - 1, key.Tile.Y),
-                new Vector2(key.Tile.X + 1, key.Tile.Y)
-            };
+            _reusableGateGroupKeys.Clear();
+            _reusableGateGroupKeys.Add(key);
 
-            foreach (var adj in adjCardinals)
+            for (int cIdx = 0; cIdx < CardinalTileOffsets.Length; cIdx++)
             {
-                var adjKey = (key.LocationName, adj);
-                if (_modOpenedGates.ContainsKey(adjKey) && !groupKeys.Contains(adjKey))
+                var adjKey = (key.LocationName, key.Tile + CardinalTileOffsets[cIdx]);
+                if (_modOpenedGates.ContainsKey(adjKey) && !_reusableGateGroupKeys.Contains(adjKey))
                 {
-                    groupKeys.Add(adjKey);
+                    _reusableGateGroupKeys.Add(adjKey);
                 }
             }
 
-            foreach (var gk in groupKeys) processed.Add(gk);
+            for (int g = 0; g < _reusableGateGroupKeys.Count; g++)
+                _reusableProcessedGates.Add(_reusableGateGroupKeys[g]);
 
             // Verificar si algún NPC gestionado o algún Farmer está cerca (<= 2.6f) de CUALQUIER hoja del grupo
             bool groupHasSomeoneNear = false;
             ulong minOpenedTick = ulong.MaxValue;
 
-            foreach (var gk in groupKeys)
+            for (int g = 0; g < _reusableGateGroupKeys.Count; g++)
             {
+                var gk = _reusableGateGroupKeys[g];
                 if (_modOpenedGates.TryGetValue(gk, out ulong tOpened) && tOpened < minOpenedTick)
                     minOpenedTick = tOpened;
 
-                foreach (var npc in managedNpcs)
+                for (int n = 0; n < _reusableGateNpcs.Count; n++)
                 {
+                    var npc = _reusableGateNpcs[n];
                     if (npc.currentLocation == loc && Vector2.Distance(npc.Tile, gk.Tile) <= 2.6f)
                     {
                         groupHasSomeoneNear = true;
@@ -3555,8 +4702,9 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
                 }
                 if (groupHasSomeoneNear) break;
 
-                foreach (var farmer in allFarmers)
+                for (int fIdx = 0; fIdx < _reusableFarmers.Count; fIdx++)
                 {
+                    var farmer = _reusableFarmers[fIdx];
                     if (farmer.currentLocation == loc && Vector2.Distance(farmer.Tile, gk.Tile) <= 2.6f)
                     {
                         groupHasSomeoneNear = true;
@@ -3569,8 +4717,9 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
             if (groupHasSomeoneNear)
             {
                 // Mantener todas las hojas del grupo abiertas y refrescar tick
-                foreach (var gk in groupKeys)
+                for (int g = 0; g < _reusableGateGroupKeys.Count; g++)
                 {
+                    var gk = _reusableGateGroupKeys[g];
                     if (loc.Objects.TryGetValue(gk.Tile, out var gObj) && gObj is Fence gFence)
                     {
                         gFence.gatePosition.Value = Fence.gateOpenedPosition;
@@ -3583,8 +4732,9 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
                 // Si todo el grupo está libre (> 2.6f) y han pasado al menos 50 ticks desde su apertura, cerrar el grupo junto
                 if (gameTick >= minOpenedTick + 50)
                 {
-                    foreach (var gk in groupKeys)
+                    for (int g = 0; g < _reusableGateGroupKeys.Count; g++)
                     {
+                        var gk = _reusableGateGroupKeys[g];
                         if (loc.Objects.TryGetValue(gk.Tile, out var gObj) && gObj is Fence gFence)
                         {
                             gFence.gatePosition.Value = 0;
@@ -4080,13 +5230,37 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
         return cnt >= _maxPerDay;
     }
 
+    private static bool IsTrackedFarmTaskKind(JobKind kind) => kind is
+        JobKind.WaterCrops or
+        JobKind.HarvestCrops or
+        JobKind.HarvestForage or
+        JobKind.ClearDebris or
+        JobKind.PetAnimals or
+        JobKind.MineNearbyRock or
+        JobKind.ChopWood or
+        JobKind.ChopTrees or
+        JobKind.FeedAnimals or
+        JobKind.CollectAnimalProducts or
+        JobKind.WaterPetBowl or
+        JobKind.RepairFences;
+
     private void CleanDone()
     {
-        foreach (var key in _active.Keys.ToList())
+        if (_active.Count == 0) return;
+        _reusableActiveKeys.Clear();
+        foreach (var k in _active.Keys)
+            _reusableActiveKeys.Add(k);
+
+        for (int i = 0; i < _reusableActiveKeys.Count; i++)
         {
-            var finishedJob = _active[key];
+            string key = _reusableActiveKeys[i];
+            if (!_active.TryGetValue(key, out var finishedJob)) continue;
             if (finishedJob.Done)
             {
+                if (IsTrackedFarmTaskKind(finishedJob.Kind))
+                {
+                    RecordCompanionFarmTaskHelped(key);
+                }
                 _companions.TryGetValue(key, out var comp);
                 long ownerId = comp != null && comp.FarmerId != 0 ? comp.FarmerId : finishedJob.OwnerPlayerId;
                 string ownerName = comp != null && !string.IsNullOrWhiteSpace(comp.FarmerName)
@@ -4101,7 +5275,7 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
 
                 if (GetEveningResolution(key) == EveningResolutionState.Camping)
                 {
-                    var resumedJob = new NpcJob { NpcName = key, Kind = JobKind.Campfire, FarmerId = ownerId, FarmerName = ownerName, CreatedTick = Game1.ticks };
+                    var resumedJob = new NpcJob { NpcName = key, Kind = JobKind.Campfire, FarmerId = ownerId, FarmerName = ownerName, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
                     if (_overnightGuests.TryGetValue(key, out var campInfo))
                     {
                         resumedJob.Data["campTileX"] = campInfo.CampfireTile.X;
@@ -4122,7 +5296,7 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
                     }
                     continue;
                 }
-                if (finishedJob.Kind != JobKind.LeaveFarm && comp != null)
+                if (finishedJob.Kind != JobKind.LeaveFarm && finishedJob.Kind != JobKind.StopFollowing && comp != null && !((finishedJob.Kind == JobKind.VisitFarm || finishedJob.Kind == JobKind.HangOut) && Game1.timeOfDay >= 2200))
                 {
                     // Companion is still active: transition smoothly back to Follow or VisitFarm!
                     var npc = FindNpc(key);
@@ -4137,15 +5311,15 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
                     NpcJob resumedJob;
                     if (comp.IsFollowing)
                     {
-                        resumedJob = new NpcJob { NpcName = key, Kind = JobKind.Follow, FarmerId = ownerId, FarmerName = ownerName, CreatedTick = Game1.ticks };
+                        resumedJob = new NpcJob { NpcName = key, Kind = JobKind.Follow, FarmerId = ownerId, FarmerName = ownerName, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
                     }
                     else if (comp.IsRestingInPlace)
                     {
-                        resumedJob = new NpcJob { NpcName = key, Kind = JobKind.SitOrRest, FarmerId = ownerId, FarmerName = ownerName, CreatedTick = Game1.ticks };
+                        resumedJob = new NpcJob { NpcName = key, Kind = JobKind.SitOrRest, FarmerId = ownerId, FarmerName = ownerName, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
                     }
                     else
                     {
-                        resumedJob = new NpcJob { NpcName = key, Kind = JobKind.VisitFarm, FarmerId = ownerId, FarmerName = ownerName, CreatedTick = Game1.ticks };
+                        resumedJob = new NpcJob { NpcName = key, Kind = JobKind.VisitFarm, FarmerId = ownerId, FarmerName = ownerName, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
                     }
 
                     resumedJob.Data["follow_pause_until"] = ModEntry.CurrentTick + 30;
@@ -4159,6 +5333,7 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
                 }
                 else
                 {
+                    _companions.TryRemove(key, out _);
                     ReleaseNpc(key);
                     _active.Remove(key);
                 }
@@ -4168,8 +5343,23 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
 
     public void ReleaseNpc(string name)
     {
-        RemoveCompanionCaveLight(name);
+        if (string.IsNullOrWhiteSpace(name)) return;
+
+        bool hasActiveJob = _active.TryGetValue(name, out var actJob) && !actJob.Done;
+        bool hasCompanion = _companions.ContainsKey(name);
+        bool hasLight = _activeCaveLights.ContainsKey(name) || _activeNightTorches.ContainsKey(name);
         var npc = FindNpc(name);
+        bool needsNpcRestore = npc != null && (!npc.followSchedule || npc.addedSpeed != 0 || npc.shouldWearIslandAttire.Value || npc.farmerPassesThrough);
+
+        if (_releasedNpcGuard.Contains(name) && !hasActiveJob && !hasCompanion && !hasLight && !needsNpcRestore)
+        {
+            return;
+        }
+
+        RemoveCompanionCaveLight(name);
+        RemoveCompanionNightTorch(name, npc?.currentLocation);
+        _releasedNpcGuard.Add(name);
+
         if (npc != null)
         {
             npc.controller = null;
@@ -4179,6 +5369,8 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
             npc.followSchedule = true;
             npc.swimming.Value = false;
             npc.drawOffset = Vector2.Zero;
+            if (npc.currentLocation is not AnimalHouse && !ValleyBuddies.Systems.NpcScheduleResumeService.Instance.IsNpcResuming(name))
+                npc.farmerPassesThrough = false;
             try
             {
                 if (npc.shouldWearIslandAttire.Value)

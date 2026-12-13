@@ -26,6 +26,12 @@ public sealed partial class NpcActionExecutor
     private static readonly Dictionary<Point, int> _aStarCostSoFar = new(1024);
     private static readonly List<Point> _aStarPathBuffer = new(256);
     private static readonly Point[] _cardinalDirs = { new(0, 1), new(0, -1), new(1, 0), new(-1, 0) };
+    private static readonly HashSet<Point> _takenFollowTiles = new(16);
+    private static readonly Point[] _followOffsetsUp = { new(-1, 1), new(1, 1), new(0, 2), new(-2, 1), new(2, 1), new(-1, 0), new(1, 0), new(0, 1) };
+    private static readonly Point[] _followOffsetsRight = { new(-1, -1), new(-1, 1), new(-2, 0), new(-2, -1), new(-2, 1), new(0, -1), new(0, 1), new(-1, 0) };
+    private static readonly Point[] _followOffsetsDown = { new(-1, -1), new(1, -1), new(0, -2), new(-2, -1), new(2, -1), new(-1, 0), new(1, 0), new(0, -1) };
+    private static readonly Point[] _followOffsetsLeft = { new(1, -1), new(1, 1), new(2, 0), new(2, -1), new(2, 1), new(0, -1), new(0, 1), new(1, 0) };
+    private static readonly Point[] _followOffsetsDefault = { new(-1, 1), new(1, 1), new(0, 1), new(1, 0), new(-1, 0) };
 
     public static void InvalidateWalkabilityCache(string? locationName = null)
     {
@@ -33,6 +39,19 @@ public sealed partial class NpcActionExecutor
             _staticMapWalkCache.Clear();
         else
             _staticMapWalkCache.TryRemove(locationName, out _);
+    }
+
+    public static void InvalidateWalkabilityTile(GameLocation? loc, Point tile)
+    {
+        if (loc == null) return;
+        InvalidateWalkabilityTile(loc.NameOrUniqueName, tile);
+    }
+
+    public static void InvalidateWalkabilityTile(string? locationName, Point tile)
+    {
+        if (string.IsNullOrWhiteSpace(locationName)) return;
+        if (_staticMapWalkCache.TryGetValue(locationName, out var locCache))
+            locCache.TryRemove(tile, out _);
     }
 
     public static void ClearAllFollowSlots() => _reservedFollowSlots.Clear();
@@ -83,10 +102,10 @@ public sealed partial class NpcActionExecutor
         }
 
         // CAPA A: Estática pura (cacheada 60 ticks por ubicación)
-        ulong now = (ulong)Game1.ticks;
+        ulong now = ModEntry.CurrentTick;
         var locCache = _staticMapWalkCache.GetOrAdd(loc.NameOrUniqueName, _ => new ConcurrentDictionary<Point, (ulong, bool)>());
         bool staticWalkable;
-        if (locCache.TryGetValue(p, out var cached) && (now - cached.Tick) <= 60)
+        if (locCache.TryGetValue(p, out var cached) && now >= cached.Tick && (now - cached.Tick) <= 60UL)
         {
             staticWalkable = cached.Walkable;
         }
@@ -341,9 +360,10 @@ public sealed partial class NpcActionExecutor
                     continue;
 
                 int turnPenalty = (current != start && (_cardinalDirs[i].X != prevDx || _cardinalDirs[i].Y != prevDy)) ? 3 : 0;
-                int floorBonus = (loc.terrainFeatures != null && loc.terrainFeatures.TryGetValue(new Vector2(next.X, next.Y), out var tf) && tf is Flooring) ? -2 : 0;
+                bool isFlooring = loc.terrainFeatures != null && loc.terrainFeatures.TryGetValue(new Vector2(next.X, next.Y), out var tf) && tf is Flooring;
+                int offPathPenalty = isFlooring ? 0 : 2;
                 int warpBufferPenalty = (!allowWarpExit && IsAdjacentToWarp(loc, next)) ? 80 : 0;
-                int newCost = currentCost + 10 + turnPenalty + floorBonus + warpBufferPenalty;
+                int newCost = currentCost + 10 + turnPenalty + offPathPenalty + warpBufferPenalty;
 
                 if (!_aStarCostSoFar.TryGetValue(next, out int existingCost) || newCost < existingCost)
                 {
@@ -401,31 +421,47 @@ public sealed partial class NpcActionExecutor
     public static Point GetFollowerTargetTile(GameLocation loc, Farmer player, Point npcTile, NPC? npc = null)
     {
         Point pTile = player.TilePoint;
-        ulong now = (ulong)Game1.ticks;
+        ulong now = ModEntry.CurrentTick;
         long ownerId = player.UniqueMultiplayerID;
 
         Point[] preferredOffsets = player.FacingDirection switch
         {
-            0 => new Point[] { new(-1, 1), new(1, 1), new(0, 2), new(-2, 1), new(2, 1), new(-1, 0), new(1, 0), new(0, 1) },
-            1 => new Point[] { new(-1, -1), new(-1, 1), new(-2, 0), new(-2, -1), new(-2, 1), new(0, -1), new(0, 1), new(-1, 0) },
-            2 => new Point[] { new(-1, -1), new(1, -1), new(0, -2), new(-2, -1), new(2, -1), new(-1, 0), new(1, 0), new(0, -1) },
-            3 => new Point[] { new(1, -1), new(1, 1), new(2, 0), new(2, -1), new(2, 1), new(0, -1), new(0, 1), new(1, 0) },
-            _ => new Point[] { new(-1, 1), new(1, 1), new(0, 1), new(1, 0), new(-1, 0) }
+            0 => _followOffsetsUp,
+            1 => _followOffsetsRight,
+            2 => _followOffsetsDown,
+            3 => _followOffsetsLeft,
+            _ => _followOffsetsDefault
         };
 
-        var takenByOthers = new HashSet<Point>();
+        _takenFollowTiles.Clear();
         foreach (var kvp in _reservedFollowSlots)
         {
             if (npc != null && kvp.Key.OwnerId == ownerId && kvp.Key.NpcName.Equals(npc.Name, StringComparison.OrdinalIgnoreCase))
                 continue;
-            if (kvp.Value.Loc == loc.NameOrUniqueName && (now - kvp.Value.Tick) < 120)
-                takenByOthers.Add(kvp.Value.Tile);
+            if (kvp.Value.Loc == loc.NameOrUniqueName && now >= kvp.Value.Tick && (now - kvp.Value.Tick) < 120UL)
+                _takenFollowTiles.Add(kvp.Value.Tile);
+        }
+
+        // Histéresis anti-baile: si el jugador solo giró en el mismo sitio y el slot actual sigue cómodo y libre, conservarlo
+        if (npc != null && _reservedFollowSlots.TryGetValue((ownerId, npc.Name), out var prevSlot)
+            && string.Equals(prevSlot.Loc, loc.NameOrUniqueName, StringComparison.OrdinalIgnoreCase)
+            && prevSlot.Tile != pTile)
+        {
+            int chebToPlayer = Math.Max(Math.Abs(prevSlot.Tile.X - pTile.X), Math.Abs(prevSlot.Tile.Y - pTile.Y));
+            int chebToNpc = Math.Max(Math.Abs(prevSlot.Tile.X - npcTile.X), Math.Abs(prevSlot.Tile.Y - npcTile.Y));
+            if (chebToPlayer >= 1 && chebToPlayer <= 2 && chebToNpc <= 1
+                && !_takenFollowTiles.Contains(prevSlot.Tile)
+                && IsTileWalkable(loc, prevSlot.Tile, npc, ignoreDynamicCharacters: false, ignoreSpecificFarmer: player))
+            {
+                _reservedFollowSlots[(ownerId, npc.Name)] = (loc.NameOrUniqueName, prevSlot.Tile, now);
+                return prevSlot.Tile;
+            }
         }
 
         foreach (var off in preferredOffsets)
         {
             Point candidate = new(pTile.X + off.X, pTile.Y + off.Y);
-            if (!takenByOthers.Contains(candidate) && IsTileWalkable(loc, candidate, npc, ignoreDynamicCharacters: false, ignoreSpecificFarmer: player))
+            if (!_takenFollowTiles.Contains(candidate) && IsTileWalkable(loc, candidate, npc, ignoreDynamicCharacters: false, ignoreSpecificFarmer: player))
             {
                 if (npc != null) _reservedFollowSlots[(ownerId, npc.Name)] = (loc.NameOrUniqueName, candidate, now);
                 return candidate;
@@ -572,7 +608,8 @@ public sealed partial class NpcActionExecutor
             return HumanNavResult.Arrived;
         }
 
-        int stuck = job.Data.TryGetValue("nav_stuck_ticks", out var st) && st is int s ? s : 0;
+        int prevStuck = job.Data.TryGetValue("nav_stuck_ticks", out var st) && st is int s ? s : 0;
+        int stuck = prevStuck;
         Vector2 lastPx = job.Data.TryGetValue("nav_last_pixel", out var lp) && lp is Vector2 v ? v : npc.Position;
         if (Vector2.DistanceSquared(npc.Position, lastPx) < 0.25f)
             stuck += tickStep;
@@ -583,7 +620,8 @@ public sealed partial class NpcActionExecutor
         }
         job.Data["nav_stuck_ticks"] = stuck;
 
-        if (stuck == maxStuckTicks / 2)
+        int halfStuck = Math.Max(1, maxStuckTicks / 2);
+        if (prevStuck < halfStuck && stuck >= halfStuck && stuck < maxStuckTicks)
         {
             StopNpcCleanly(npc);
             job.Data["lastPathTick"] = 0UL;

@@ -15,26 +15,8 @@ public sealed partial class NpcActionExecutor
 {
     private void TickStopFollowing(NpcJob job, NPC npc, ulong gameTick)
     {
-        if (IsMarriedToAnyFarmer(npc))
-        {
-            DismissCompanion(npc.Name);
-            CompleteJob(job, npc);
-            return;
-        }
-
-        var loc = npc.currentLocation;
-        if (loc is Farm || loc is StardewValley.Locations.FarmHouse || (loc != null && loc.NameOrUniqueName.Contains("Cabin", StringComparison.OrdinalIgnoreCase)))
-        {
-            DismissCompanion(npc.Name);
-            job.Done = true;
-        }
-        else
-        {
-            RestoreNpcToVanillaState(npc, resumeSchedule: true);
-            npc.doEmote(32);
-            npc.showTextAboveHead(Utilities.I18n.Get("bubble.leave_farewell"), duration: 3000);
-            CompleteJob(job, npc);
-        }
+        DismissCompanion(npc.Name);
+        job.Done = true;
     }
 
     private void TickFeedAnimals(NpcJob job, NPC npc, ulong gameTick)
@@ -271,7 +253,8 @@ public sealed partial class NpcActionExecutor
             loc.playSound("coin");
             npc.doEmote(32);
             npc.showTextAboveHead(Utilities.I18n.Get("bubble.machines_done", new { count = count }), duration: 3000);
-            try { player?.changeFriendship(15, npc); } catch { }
+            TryAwardDailyActivityFriendship(player, npc, "collect_machines", 15, 15);
+            RecordCompanionFarmTaskHelped(npc.Name);
         }
         else
         {
@@ -293,7 +276,8 @@ public sealed partial class NpcActionExecutor
             ? SafeItemResolver.ResolveObjectQualifiedId(wantedSeed)
             : null;
 
-        if (player != null)
+        // Only consume directly from local player's inventory (remote farmhand inventories are client-authoritative in SDV MP)
+        if (player != null && player.UniqueMultiplayerID == Game1.player?.UniqueMultiplayerID)
         {
             foreach (var pair in loc.terrainFeatures.Pairs)
             {
@@ -303,6 +287,7 @@ public sealed partial class NpcActionExecutor
                     int tileY = (int)pair.Key.Y;
 
                     Item? seedItem = null;
+                    string? resolvedSeedId = null;
                     foreach (var item in player.Items)
                     {
                         if (item != null && item.Stack > 0 && item.Category == StardewValley.Object.SeedsCategory)
@@ -315,24 +300,34 @@ public sealed partial class NpcActionExecutor
                                 if (!matches) continue;
                             }
 
-                            if (Crop.TryGetData(item.ItemId, out _) && loc.CanPlantSeedsHere(item.ItemId, tileX, tileY, false, out _))
+                            string candidateSeedId = Crop.ResolveSeedId(item.ItemId, loc);
+                            if (Crop.TryGetData(candidateSeedId, out _) && loc.CanPlantSeedsHere(candidateSeedId, tileX, tileY, false, out _))
                             {
                                 seedItem = item;
+                                resolvedSeedId = candidateSeedId;
                                 break;
                             }
                         }
                     }
 
-                    if (seedItem != null && hd.plant(seedItem.ItemId, player, isFertilizer: false))
+                    if (seedItem != null && !string.IsNullOrWhiteSpace(resolvedSeedId))
                     {
-                        loc.playSound("dirtyHit");
-                        planted++;
-                        seedItem.Stack--;
-                        if (seedItem.Stack <= 0)
+                        Crop? newCrop = null;
+                        try { newCrop = new Crop(resolvedSeedId, tileX, tileY, loc); } catch { }
+                        if (newCrop != null)
                         {
-                            player.removeItemFromInventory(seedItem);
+                            hd.crop = newCrop;
+                            try { hd.applySpeedIncreases(player); } catch { }
+                            try { newCrop.updateDrawMath(pair.Key); } catch { }
+                            loc.playSound("dirtyHit");
+                            planted++;
+                            seedItem.Stack--;
+                            if (seedItem.Stack <= 0)
+                            {
+                                player.removeItemFromInventory(seedItem);
+                            }
+                            if (planted >= 15) break;
                         }
-                        if (planted >= 15) break;
                     }
                 }
             }
@@ -342,7 +337,8 @@ public sealed partial class NpcActionExecutor
         {
             npc.doEmote(32);
             npc.showTextAboveHead(Utilities.I18n.Get("bubble.plant_done", new { count = planted }), duration: 3000);
-            try { player?.changeFriendship(15, npc); } catch { }
+            TryAwardDailyActivityFriendship(player, npc, "plant_seeds", 15, 15);
+            RecordCompanionFarmTaskHelped(npc.Name);
         }
         else
         {
@@ -442,10 +438,12 @@ public sealed partial class NpcActionExecutor
         bool isPlayerFishing = player.UsingTool && player.CurrentTool is StardewValley.Tools.FishingRod;
         if (elapsed >= 1200 && !isPlayerFishing && !comp.IsWalkingToFishingSpot)
         {
+            bool wasFishing = comp.IsFishingTogether;
             comp.IsFishingTogether = false;
             comp.IsWalkingToFishingSpot = false;
             comp.FishingStandTile = Point.Zero;
             comp.FishingWaterTile = Point.Zero;
+            if (wasFishing) Systems.ToolAnimationService.BroadcastFishingStop(npc.currentLocation, npc.Name);
             npc.Halt();
             npc.controller = null;
             CompleteJob(job, npc);

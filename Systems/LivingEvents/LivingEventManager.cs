@@ -124,7 +124,7 @@ public sealed class LivingEventManager
                 Kind = JobKind.ComeHere,
                 FarmerId = owner.UniqueMultiplayerID,
                 FarmerName = owner.Name,
-                CreatedTick = Game1.ticks
+                CreatedTick = unchecked((int)now)
             }
         };
     }
@@ -463,7 +463,7 @@ public sealed class LivingEventManager
     {
         if (owner.UniqueMultiplayerID == Game1.player.UniqueMultiplayerID)
         {
-            var tokens = new { playerName = owner.displayName ?? owner.Name, npcName = npc.displayName, itemName = itemDisplayName ?? string.Empty };
+            var tokens = new { playerName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, owner), npcName = npc.displayName, itemName = itemDisplayName ?? string.Empty };
             string promptText = I18n.Get(promptKey, tokens);
             string optAText = I18n.Get(optionAKey, tokens);
             string optBText = I18n.Get(optionBKey, tokens);
@@ -526,7 +526,7 @@ public sealed class LivingEventManager
         {
             string text = I18n.Get(textKey, new
             {
-                playerName = owner.displayName ?? owner.Name,
+                playerName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, owner),
                 npcName = npc.displayName,
                 itemName = itemDisplayName ?? string.Empty
             });
@@ -612,7 +612,8 @@ public sealed class LivingEventManager
         {
             playerName = Game1.player.displayName ?? Game1.player.Name,
             npcName = npc.displayName,
-            itemName = msg.ItemDisplayName
+            itemName = msg.ItemDisplayName,
+            years = msg.Years > 0 ? msg.Years.ToString() : "1"
         });
 
         PortraitDialogueHelper.ShowPortraitDialogue(npc, text, msg.EmotionTag);
@@ -653,17 +654,49 @@ public sealed class LivingEventManager
 
         if (choiceId.Equals("watch", StringComparison.OrdinalIgnoreCase))
         {
-            ValleyPacingDirector.Instance.RecordFavoriteSpotCinematicTaken(owner.UniqueMultiplayerID, Game1.Date.TotalDays);
             var loc = owner.currentLocation;
             if (loc == null) return;
 
             string scene = CinematicDirectorService.ResolveSceneType(loc);
             if (owner.UniqueMultiplayerID == Game1.player.UniqueMultiplayerID)
             {
-                CinematicDirectorService.Instance.TryStartCinematic(loc, npc, owner, scene, fromOutingInvite: false, ignoreDailyCooldown: false);
+                void AttemptStart(bool allowRetry)
+                {
+                    if (!Context.IsWorldReady || owner.currentLocation != loc || Game1.isWarping || Game1.eventUp)
+                    {
+                        NpcActionExecutor.Instance.ResumeCompanionDefaultJob(npc, owner);
+                        return;
+                    }
+
+                    if (Game1.activeClickableMenu != null || Game1.dialogueUp || Game1.fadeToBlack)
+                    {
+                        if (allowRetry)
+                        {
+                            DelayedAction.functionAfterDelay(() => AttemptStart(allowRetry: false), 180);
+                            return;
+                        }
+
+                        NpcActionExecutor.Instance.ResumeCompanionDefaultJob(npc, owner);
+                        return;
+                    }
+
+                    bool started = CinematicDirectorService.Instance.TryStartCinematic(
+                        loc, npc, owner, scene, fromOutingInvite: false, ignoreDailyCooldown: false);
+                    if (started)
+                    {
+                        ValleyPacingDirector.Instance.RecordFavoriteSpotCinematicTaken(owner.UniqueMultiplayerID, Game1.Date.TotalDays);
+                    }
+                    else
+                    {
+                        NpcActionExecutor.Instance.ResumeCompanionDefaultJob(npc, owner);
+                    }
+                }
+
+                DelayedAction.functionAfterDelay(() => AttemptStart(allowRetry: true), 160);
             }
             else
             {
+                ValleyPacingDirector.Instance.RecordFavoriteSpotCinematicTaken(owner.UniqueMultiplayerID, Game1.Date.TotalDays);
                 ModEntry.MultiplayerSync?.SendStartCinematicOuting(new StartCinematicOutingMessage
                 {
                     TargetFarmerId = owner.UniqueMultiplayerID,
@@ -675,7 +708,7 @@ public sealed class LivingEventManager
         }
         else
         {
-            ValleyPacingDirector.Instance.MarkFavoriteSpotOfferedToday(owner.UniqueMultiplayerID);
+            ValleyPacingDirector.Instance.RecordFavoriteSpotSkipped(owner.UniqueMultiplayerID, Game1.Date.TotalDays);
             npc.doEmote(32);
             ShowReactionDialogue(npc, owner, "cinematic.fav_spot.skipped", "$h");
         }

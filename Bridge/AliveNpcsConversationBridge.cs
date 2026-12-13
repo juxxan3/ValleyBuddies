@@ -68,11 +68,10 @@ public sealed class AliveNpcsConversationBridge : IConversationBridge
 
             ReactionInterceptor.SetHudText((key, tokens) =>
                 tokens != null
-                    ? helper.Translation.Get(key, tokens).ToString()
-                    : helper.Translation.Get(key).ToString());
+                    ? Utilities.I18n.Get(key, tokens)
+                    : Utilities.I18n.Get(key));
 
             ReactionInterceptor.ApplyPatches(harmony, _reflection, monitor);
-            AllNpcsUnlockedPatches.Apply(harmony, monitor);
             GroupTalkPatches.Apply(harmony, monitor);
             ValleyBuddiesMemoryFeed.TryConnect(helper, helper.ModRegistry.ModID, monitor);
 

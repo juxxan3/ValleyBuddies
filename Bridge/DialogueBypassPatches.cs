@@ -28,7 +28,11 @@ public static class DialogueBypassPatches
 
     private static readonly PerScreen<string?> _lastActiveItemId = new();
     private static readonly PerScreen<int> _lastActiveItemStack = new();
+    private static readonly PerScreen<bool> _lastActiveItemCanBeGift = new();
+    private static readonly PerScreen<string?> _lastActiveItemDisplayName = new();
+    private static readonly PerScreen<StardewValley.Object?> _lastActiveItemObject = new();
     private static readonly PerScreen<int> _lastQuestProgress = new();
+    private static readonly PerScreen<ulong> _lastOfflineMenuOpenTick = new();
 
     public static bool AllowVanillaTalkOnce
     {
@@ -98,43 +102,59 @@ public static class DialogueBypassPatches
                 _monitor.Log("DialogueBypassPatches applied: NPC.checkAction dual-mode handler active.", LogLevel.Debug);
             }
 
-            // 2. AliveNpcs specific patches (if AliveNpcs is present)
+            // 2. AliveNpcs specific patches (if AliveNpcs is present) — isolated try/catch per patch so one failure never aborts the rest
             Type? dialoguePatchesType = AccessTools.TypeByName("AliveNpcs.Patches.DialoguePatches");
             if (dialoguePatchesType != null)
             {
                 _currentNpcProp = AccessTools.Property(dialoguePatchesType, "CurrentNpc");
 
-                var checkActionPrefix = AccessTools.Method(dialoguePatchesType, "NpcCheckAction_Prefix");
-                if (checkActionPrefix != null)
+                try
                 {
-                    harmony.Patch(checkActionPrefix,
-                        prefix: new HarmonyMethod(typeof(DialogueBypassPatches), nameof(DialoguePatches_NpcCheckAction_Prefix)));
+                    var checkActionPrefix = AccessTools.Method(dialoguePatchesType, "NpcCheckAction_Prefix");
+                    if (checkActionPrefix != null)
+                    {
+                        harmony.Patch(checkActionPrefix,
+                            prefix: new HarmonyMethod(typeof(DialogueBypassPatches), nameof(DialoguePatches_NpcCheckAction_Prefix)));
+                    }
                 }
+                catch (Exception ex) { _monitor.Log($"DialogueBypassPatches NpcCheckAction_Prefix note: {ex.Message}", LogLevel.Warn); }
 
-                var onClosedMethod = AccessTools.Method(dialoguePatchesType, "OnDialogueBoxClosed");
-                if (onClosedMethod != null)
+                try
                 {
-                    harmony.Patch(onClosedMethod,
-                        postfix: new HarmonyMethod(typeof(DialogueBypassPatches), nameof(DialoguePatches_OnDialogueBoxClosed_Postfix)));
+                    var onClosedMethod = AccessTools.Method(dialoguePatchesType, "OnDialogueBoxClosed");
+                    if (onClosedMethod != null)
+                    {
+                        harmony.Patch(onClosedMethod,
+                            postfix: new HarmonyMethod(typeof(DialogueBypassPatches), nameof(DialoguePatches_OnDialogueBoxClosed_Postfix)));
+                    }
                 }
+                catch (Exception ex) { _monitor.Log($"DialogueBypassPatches OnDialogueBoxClosed note: {ex.Message}", LogLevel.Warn); }
             }
 
             Type? dialogueManagerType = AccessTools.TypeByName("AliveNpcs.Managers.DialogueManager");
             if (dialogueManagerType != null)
             {
-                var canStartMethod = AccessTools.Method(dialogueManagerType, "CanStartDailyDialogue", new[] { typeof(string) });
-                if (canStartMethod != null)
+                try
                 {
-                    harmony.Patch(canStartMethod,
-                        prefix: new HarmonyMethod(typeof(DialogueBypassPatches), nameof(CanStartDailyDialogue_Prefix)));
+                    var canStartMethod = AccessTools.Method(dialogueManagerType, "CanStartDailyDialogue", new[] { typeof(string) });
+                    if (canStartMethod != null)
+                    {
+                        harmony.Patch(canStartMethod,
+                            prefix: new HarmonyMethod(typeof(DialogueBypassPatches), nameof(CanStartDailyDialogue_Prefix)));
+                    }
                 }
+                catch (Exception ex) { _monitor.Log($"DialogueBypassPatches CanStartDailyDialogue note: {ex.Message}", LogLevel.Warn); }
 
-                var canResumeMethod = AccessTools.Method(dialogueManagerType, "CanResumeDailyConversation", new[] { typeof(string) });
-                if (canResumeMethod != null)
+                try
                 {
-                    harmony.Patch(canResumeMethod,
-                        prefix: new HarmonyMethod(typeof(DialogueBypassPatches), nameof(CanResumeDailyConversation_Prefix)));
+                    var canResumeMethod = AccessTools.Method(dialogueManagerType, "CanResumeDailyConversation", new[] { typeof(string) });
+                    if (canResumeMethod != null)
+                    {
+                        harmony.Patch(canResumeMethod,
+                            prefix: new HarmonyMethod(typeof(DialogueBypassPatches), nameof(CanResumeDailyConversation_Prefix)));
+                    }
                 }
+                catch (Exception ex) { _monitor.Log($"DialogueBypassPatches CanResumeDailyConversation note: {ex.Message}", LogLevel.Warn); }
 
                 _getDialogueStateMethod = AccessTools.Method(dialogueManagerType, "GetNpcDialogueState", new[] { typeof(string) })
                     ?? AccessTools.FirstMethod(dialogueManagerType, m => m.Name == "GetNpcDialogueState");
@@ -153,8 +173,10 @@ public static class DialogueBypassPatches
             if (ModEntry.Config?.EnableMod == false) return true;
             if (__instance == null || who == null) return true;
 
-            // v4.5.3: Si es el cónyuge durmiendo en la cama dentro de la casa y el jugador interactúa con él
-            if (__instance.isSleeping.Value && (__instance.currentLocation is StardewValley.Locations.FarmHouse || __instance.currentLocation is StardewValley.Locations.Cabin || __instance.currentLocation?.NameOrUniqueName.Contains("Cabin") == true))
+            // v4.5.3: Si es el cónyuge del jugador durmiendo en la cama dentro de la casa y SU cónyuge interactúa con él
+            bool isWhoSpouse = Execution.NpcActionExecutor.GetAllSpousesAndRoommatesForFarmer(who)
+                .Any(s => string.Equals(s, __instance.Name, StringComparison.OrdinalIgnoreCase));
+            if (isWhoSpouse && __instance.isSleeping.Value && (__instance.currentLocation is StardewValley.Locations.FarmHouse || __instance.currentLocation is StardewValley.Locations.Cabin || __instance.currentLocation?.NameOrUniqueName.Contains("Cabin") == true))
             {
                 if (Execution.NpcActionExecutor.Instance != null && Execution.NpcActionExecutor.Instance.TryGetSpouseHomeState(__instance.Name, out var sState))
                 {
@@ -168,10 +190,24 @@ public static class DialogueBypassPatches
                 }
             }
 
+            // v7.2.0: DisableCompanionMenuInMines must block accidental clicks in Mines/Skull Cavern/Volcano
+            // in BOTH OfflineStandalone and AliveNpcsIntegrated modes (while still allowing explicit Talk from Quick Bar/Mini-HUD).
+            if (!IsFreeChatTriggered
+                && !OfflineConversationBridge.AllowVanillaTalkOnce
+                && ModEntry.Config?.DisableCompanionMenuInMines == true
+                && NpcActionExecutor.Instance != null
+                && NpcActionExecutor.Instance.IsManagedCompanion(__instance.Name)
+                && NpcActionExecutor.IsUndergroundDangerLocation(l ?? __instance.currentLocation))
+            {
+                __result = false;
+                return false;
+            }
+
             if (ModEntry.ConversationBridge.Mode == ConversationBridgeMode.OfflineStandalone)
             {
                 if (OfflineConversationBridge.AllowVanillaTalkOnce)
                 {
+                    CaptureGiftInteractionTelemetry(who, __instance);
                     return true;
                 }
 
@@ -180,23 +216,37 @@ public static class DialogueBypassPatches
                 {
                     if (HasGiftOrQuestForNpc(who, __instance))
                     {
+                        CaptureGiftInteractionTelemetry(who, __instance);
                         return true;
                     }
+
+                    if (_lastOfflineMenuOpenTick.Value > 0UL
+                        && ModEntry.CurrentTick >= _lastOfflineMenuOpenTick.Value
+                        && ModEntry.CurrentTick - _lastOfflineMenuOpenTick.Value < 20UL)
+                    {
+                        __result = true;
+                        return false;
+                    }
+                    _lastOfflineMenuOpenTick.Value = ModEntry.CurrentTick;
 
                     __result = true;
                     DelayedAction.functionAfterDelay(() =>
                     {
-                        NpcActionExecutor.Instance?.HandlePlayerInteraction(__instance, who);
+                        if (Context.IsWorldReady && Game1.activeClickableMenu == null && !Game1.dialogueUp)
+                        {
+                            NpcActionExecutor.Instance?.HandlePlayerInteraction(__instance, who);
+                        }
                     }, 50);
                     return false;
                 }
 
                 // Not a companion: capture interaction telemetry
-                _lastActiveItemId.Value = who.ActiveObject?.QualifiedItemId;
-                _lastActiveItemStack.Value = who.ActiveObject?.Stack ?? 0;
-                _lastQuestProgress.Value = CaptureQuestProgress(who, __instance);
+                CaptureGiftInteractionTelemetry(who, __instance);
                 return true;
             }
+
+            // Integrated mode (AliveNpcs): also capture gift telemetry for CompanionGiftReactionService
+            CaptureGiftInteractionTelemetry(who, __instance);
         }
         catch (Exception ex)
         {
@@ -206,27 +256,51 @@ public static class DialogueBypassPatches
         return true;
     }
 
+    private static void CaptureGiftInteractionTelemetry(Farmer who, NPC npc)
+    {
+        var activeObj = who?.ActiveObject;
+        _lastActiveItemId.Value = activeObj?.QualifiedItemId;
+        _lastActiveItemStack.Value = activeObj?.Stack ?? 0;
+        _lastActiveItemCanBeGift.Value = activeObj != null && (activeObj.canBeGivenAsGift() || activeObj.QualifiedItemId == "(O)458");
+        _lastActiveItemDisplayName.Value = activeObj?.DisplayName;
+        _lastActiveItemObject.Value = activeObj;
+        _lastQuestProgress.Value = who != null && npc != null ? CaptureQuestProgress(who, npc) : 0;
+    }
+
     public static void CheckAction_Postfix(NPC __instance, Farmer who, GameLocation l, ref bool __result)
     {
         try
         {
             if (__instance == null || who == null) return;
 
+            int currentStack = who.ActiveObject?.Stack ?? 0;
+            string? currentId = who.ActiveObject?.QualifiedItemId;
+
+            bool objectConsumedOrReduced = _lastActiveItemStack.Value > 0 &&
+                (currentId != _lastActiveItemId.Value || currentStack < _lastActiveItemStack.Value);
+
+            int currentQuest = CaptureQuestProgress(who, __instance);
+            bool questAdvanced = currentQuest > _lastQuestProgress.Value;
+            bool wasGiftable = _lastActiveItemCanBeGift.Value;
+            string? giftedItemName = _lastActiveItemDisplayName.Value;
+            StardewValley.Object? giftedItemObj = _lastActiveItemObject.Value;
+
+            _lastActiveItemStack.Value = 0;
+            _lastActiveItemCanBeGift.Value = false;
+            _lastActiveItemDisplayName.Value = null;
+            _lastActiveItemObject.Value = null;
+
             if (ModEntry.ConversationBridge.Mode == ConversationBridgeMode.OfflineStandalone)
             {
-                int currentStack = who.ActiveObject?.Stack ?? 0;
-                string? currentId = who.ActiveObject?.QualifiedItemId;
-
-                bool objectConsumedOrReduced = _lastActiveItemStack.Value > 0 &&
-                    (currentId != _lastActiveItemId.Value || currentStack < _lastActiveItemStack.Value);
-
-                int currentQuest = CaptureQuestProgress(who, __instance);
-                bool questAdvanced = currentQuest > _lastQuestProgress.Value;
-
                 if (objectConsumedOrReduced || questAdvanced)
                 {
                     PostDialogueInviteMonitor.SuppressCurrentInteraction(__instance.Name);
                 }
+            }
+
+            if (objectConsumedOrReduced && !questAdvanced && wasGiftable)
+            {
+                CompanionGiftReactionService.Instance.TryReactToGiftGiven(who, __instance, giftedItemName, giftedItem: giftedItemObj);
             }
         }
         catch (Exception ex)
@@ -343,12 +417,22 @@ public static class DialogueBypassPatches
         return true;
     }
 
-    public static bool DialoguePatches_NpcCheckAction_Prefix(NPC __instance, Farmer who, GameLocation l, ref bool __result)
+    public static bool DialoguePatches_NpcCheckAction_Prefix([HarmonyArgument("__instance")] NPC? npc, Farmer who, GameLocation l, ref bool __result)
     {
         try
         {
-            if (__instance == null) return true;
-            AwardDailyTalkFriendshipIfNeeded(__instance, who);
+            if (npc == null) return true;
+            if (!IsFreeChatTriggered
+                && !OfflineConversationBridge.AllowVanillaTalkOnce
+                && ModEntry.Config?.DisableCompanionMenuInMines == true
+                && NpcActionExecutor.Instance != null
+                && NpcActionExecutor.Instance.IsManagedCompanion(npc.Name)
+                && NpcActionExecutor.IsUndergroundDangerLocation(l ?? npc.currentLocation))
+            {
+                __result = false;
+                return false;
+            }
+            AwardDailyTalkFriendshipIfNeeded(npc, who);
         }
         catch { }
         return true;
@@ -386,6 +470,25 @@ public static class DialogueBypassPatches
         {
             Farmer player = who ?? Game1.player;
             AwardDailyTalkFriendshipIfNeeded(npc, player);
+
+            // Drop stale endOfRouteMessage if the NPC is no longer at their active schedule destination map
+            if (!string.IsNullOrEmpty(npc.endOfRouteMessage.Value) && npc.Schedule != null && npc.Schedule.Count > 0)
+            {
+                int? latestKey = null;
+                foreach (int k in npc.Schedule.Keys)
+                {
+                    if (k <= Game1.timeOfDay && (!latestKey.HasValue || k > latestKey.Value))
+                        latestKey = k;
+                }
+                if (latestKey.HasValue && npc.Schedule.TryGetValue(latestKey.Value, out var schedDesc) && schedDesc != null)
+                {
+                    if (!string.IsNullOrWhiteSpace(schedDesc.targetLocationName) &&
+                        !string.Equals(schedDesc.targetLocationName, npc.currentLocation?.Name, StringComparison.OrdinalIgnoreCase))
+                    {
+                        npc.endOfRouteMessage.Value = null;
+                    }
+                }
+            }
 
             // Load vanilla canonical dialogue stack if empty
             if (npc.CurrentDialogue == null || npc.CurrentDialogue.Count == 0)
@@ -450,7 +553,11 @@ public static class DialogueBypassPatches
             bool bypassDaily = NpcActionExecutor.Instance?.IsManagedCompanion(npc.Name) == true
                 && ModEntry.Config?.BypassDailyLimitWhenFollowing == true;
 
+            int pointsBefore = who.friendshipData.TryGetValue(npc.Name, out var fdBefore) ? fdBefore.Points : 0;
+            bool hadTalkedBefore = fdBefore?.TalkedToToday == true;
+
             AwardDailyTalkFriendshipIfNeeded(npc, who);
+            int pointsAfterDailyAward = who.friendshipData.TryGetValue(npc.Name, out var fdAfterDaily) ? fdAfterDaily.Points : pointsBefore;
 
             if (bypassDaily)
             {
@@ -480,6 +587,16 @@ public static class DialogueBypassPatches
             RestoreVanillaDialogue(npc, who);
 
             bool actionHandled = npc.checkAction(who, loc);
+
+            // Prevent infinite +20 daily talk friendship exploit when bypassDaily cleared TalkedToToday
+            if (bypassDaily && who != null && who.friendshipData.TryGetValue(npc.Name, out var fdPost))
+            {
+                if (hadTalkedBefore || fdPost.Points > pointsAfterDailyAward)
+                {
+                    fdPost.Points = pointsAfterDailyAward;
+                }
+                fdPost.TalkedToToday = true;
+            }
             if (!actionHandled && Game1.activeClickableMenu == null && npc.CurrentDialogue != null && npc.CurrentDialogue.Count > 0)
             {
                 var d = npc.CurrentDialogue.Pop();

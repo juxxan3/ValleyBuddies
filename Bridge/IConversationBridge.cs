@@ -87,7 +87,7 @@ public static class ConversationBridgeFactory
 
         try
         {
-            return CreateAliveNpcsBridgeIsolated(helper, monitor, harmony, registry, context, memory, promptBuilder, multiplayerSync);
+            return CreateIsolated(helper, monitor, harmony, registry, context, memory, promptBuilder, multiplayerSync);
         }
         catch (Exception ex)
         {
@@ -102,23 +102,6 @@ public static class ConversationBridgeFactory
 
     [MethodImpl(MethodImplOptions.NoInlining)]
     public static IConversationBridge CreateIsolated(
-        IModHelper helper,
-        IMonitor monitor,
-        Harmony harmony,
-        ActionRegistry registry,
-        ActionContext context,
-        ActionMemory memory,
-        Func<string, string> promptBuilder,
-        Multiplayer.MultiplayerSyncService multiplayerSync)
-    {
-        var bridge = new AliveNpcsConversationBridge(registry, context, memory, promptBuilder, multiplayerSync);
-        bridge.Initialize(helper, monitor, harmony);
-        monitor.Log("Valley Buddies iniciado en Modo Integrado con AliveNpcs.", LogLevel.Info);
-        return bridge;
-    }
-
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static IConversationBridge CreateAliveNpcsBridgeIsolated(
         IModHelper helper,
         IMonitor monitor,
         Harmony harmony,

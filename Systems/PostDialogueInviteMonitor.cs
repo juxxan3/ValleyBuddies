@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
@@ -26,7 +28,7 @@ public static class PostDialogueInviteMonitor
 
     private static readonly PerScreen<PendingSession?> _pendingSession = new();
     private static readonly PerScreen<string?> _suppressedNpc = new();
-    private static readonly PerScreen<int> _suppressUntilTick = new();
+    private static readonly PerScreen<ulong> _suppressUntilTick = new();
     private static bool _isUpdateTickedSubscribed = false;
 
     private static readonly string[] BlockedTranslationKeyPrefixes = new[]
@@ -51,7 +53,7 @@ public static class PostDialogueInviteMonitor
     {
         if (string.IsNullOrWhiteSpace(npcName)) return;
         _suppressedNpc.Value = npcName;
-        _suppressUntilTick.Value = Game1.ticks + 240;
+        _suppressUntilTick.Value = ModEntry.CurrentTick + 240UL;
         _pendingSession.Value = null;
         _monitor?.Log($"[PostDialogueInviteMonitor] Interacción suprimida para {npcName} (regalo/misión/reacción detectada).", LogLevel.Trace);
     }
@@ -59,7 +61,54 @@ public static class PostDialogueInviteMonitor
     private static void OnMenuChanged(object? sender, MenuChangedEventArgs e)
     {
         var cfg = ModEntry.Config;
-        if (cfg == null || !cfg.EnablePostDialogueInvitePrompt)
+        if (cfg == null || !cfg.EnableMod)
+            return;
+
+        // Interactive Thank-You Scene fallback (works regardless of EnablePostDialogueInvitePrompt or bridge mode):
+        // If the parent talks directly to their newly independent grown child while !ThankYouScenePlayed,
+        // launch the Thank-You cutscene immediately instead of a generic greeting (or right after a gift reaction closes).
+        if (Context.IsWorldReady && Game1.player != null && cfg.EnableGrownChildren)
+        {
+            if (e.NewMenu is DialogueBox directBox && !directBox.isQuestion)
+            {
+                NPC? directSpeaker = directBox.characterDialogue?.speaker;
+                string? directKey = directBox.characterDialogue?.TranslationKey;
+                bool isGiftOrEventReaction = !string.IsNullOrEmpty(directKey)
+                    && (directKey.Contains("Gift", StringComparison.OrdinalIgnoreCase)
+                        || directKey.Contains("Bouquet", StringComparison.OrdinalIgnoreCase)
+                        || directKey.Contains("Pendant", StringComparison.OrdinalIgnoreCase));
+                if (directSpeaker != null && !isGiftOrEventReaction
+                    && !Game1.eventUp
+                    && Game1.afterDialogues == null
+                    && Game1.currentLocation?.afterQuestion == null
+                    && GrownChildren.GrownChildRegistryService.Instance.TryGetProfile(directSpeaker.Name, out var pendingThankYouProf)
+                    && pendingThankYouProf != null
+                    && pendingThankYouProf.IsIndependent
+                    && !pendingThankYouProf.ThankYouScenePlayed
+                    && (pendingThankYouProf.OwnerFarmerId == Game1.player.UniqueMultiplayerID || (!Game1.IsMultiplayer && Context.IsMainPlayer)))
+                {
+                    _pendingSession.Value = null;
+                    SuppressCurrentInteraction(directSpeaker.Name);
+                    try { directBox.exitThisMenuNoSound(); } catch { }
+                    Game1.dialogueUp = false;
+                    Game1.activeClickableMenu = null;
+                    GrownChildren.GrownChildIndependenceService.Instance.TryTriggerThankYouFromDirectTalk(directSpeaker, Game1.player);
+                    return;
+                }
+            }
+            else if (e.OldMenu is DialogueBox closedBox && !closedBox.isQuestion && e.NewMenu == null)
+            {
+                NPC? closedSpeaker = closedBox.characterDialogue?.speaker;
+                if (closedSpeaker != null
+                    && GrownChildren.GrownChildIndependenceService.Instance.TryTriggerThankYouFromDirectTalk(closedSpeaker, Game1.player))
+                {
+                    _pendingSession.Value = null;
+                    return;
+                }
+            }
+        }
+
+        if (!cfg.EnablePostDialogueInvitePrompt)
             return;
 
         if (ModEntry.ConversationBridge.Mode != ConversationBridgeMode.OfflineStandalone)
@@ -80,15 +129,15 @@ public static class PostDialogueInviteMonitor
             // Check if suppressed by recent ValleyBuddies reaction / gift / quest
             if (!string.IsNullOrEmpty(_suppressedNpc.Value) &&
                 string.Equals(_suppressedNpc.Value, speaker.Name, StringComparison.OrdinalIgnoreCase) &&
-                Game1.ticks <= _suppressUntilTick.Value)
+                ModEntry.CurrentTick <= _suppressUntilTick.Value)
             {
                 _suppressedNpc.Value = null;
-                _suppressUntilTick.Value = 0;
+                _suppressUntilTick.Value = 0UL;
                 return;
             }
 
             _suppressedNpc.Value = null;
-            _suppressUntilTick.Value = 0;
+            _suppressUntilTick.Value = 0UL;
 
             // Check if already companion
             if (NpcActionExecutor.Instance != null && NpcActionExecutor.Instance.IsManagedCompanion(speaker.Name))
@@ -144,6 +193,14 @@ public static class PostDialogueInviteMonitor
 
     private static void OnUpdateTicked(object? sender, UpdateTickedEventArgs e)
     {
+        var cfg = ModEntry.Config;
+        if (cfg == null || !cfg.EnableMod || !cfg.EnablePostDialogueInvitePrompt)
+        {
+            _pendingSession.Value = null;
+            CheckUnsubscribeUpdateTicked();
+            return;
+        }
+
         var session = _pendingSession.Value;
         if (session == null)
         {
@@ -192,20 +249,39 @@ public static class PostDialogueInviteMonitor
     {
         if (npc == null || who == null || Game1.currentLocation == null) return;
 
-        var responses = new[]
-        {
-            new Response("vb_offline_invite_yes", I18n.Get("offline.invite.yes", new { npcName = npc.displayName })),
-            new Response("vb_offline_invite_no", I18n.Get("offline.invite.no"))
-        };
+        bool isSpouse = string.Equals(who.spouse, npc.Name, StringComparison.OrdinalIgnoreCase)
+            || (who.friendshipData.TryGetValue(npc.Name, out var spFs) && (spFs.IsMarried() || spFs.IsRoommate()));
+        bool showFamilyHub = isSpouse
+            && ModEntry.Config?.EnableGrownChildren != false
+            && ValleyBuddies.Systems.GrownChildren.GrownChildFamilyStatusService.Instance.HasAnyChildForOwner(who);
 
+        var responses = new List<Response>
+        {
+            new Response("vb_offline_invite_yes", I18n.Get("offline.invite.yes", new { npcName = npc.displayName }))
+        };
+        if (showFamilyHub)
+        {
+            responses.Add(new Response("vb_spouse_family_hub", I18n.Get("menu.hub.spouse_family_hub")));
+        }
+        responses.Add(new Response("vb_offline_invite_no", I18n.Get("offline.invite.no")));
+
+        NpcActionExecutor.MarkVbDialogueOpened();
         Game1.currentLocation.createQuestionDialogue(
             I18n.Get("offline.invite.prompt", new { npcName = npc.displayName }),
-            responses,
+            responses.ToArray(),
             (Farmer f, string answer) =>
             {
                 if (answer == "vb_offline_invite_yes")
                 {
                     NpcActionExecutor.Instance.HandleOfflineInviteConfirmed(npc, f);
+                }
+                else if (answer == "vb_spouse_family_hub")
+                {
+                    DelayedAction.functionAfterDelay(() =>
+                    {
+                        NpcActionExecutor.PrepareTransitionFromQuestionDialogue(f, Game1.currentLocation);
+                        Game1.activeClickableMenu = new ValleyBuddies.Systems.GrownChildren.GrownChildFamilyHubMenu(f);
+                    }, 60);
                 }
             }
         );
@@ -222,11 +298,19 @@ public static class PostDialogueInviteMonitor
 
     private static void CheckUnsubscribeUpdateTicked()
     {
-        // Unsubscribe if no screen has a pending session
-        if (_isUpdateTickedSubscribed && _helper != null && _pendingSession.Value == null)
+        // Unsubscribe only when NO split-screen player has a pending session
+        if (_isUpdateTickedSubscribed && _helper != null && !_pendingSession.GetActiveValues().Any(kv => kv.Value != null))
         {
             _helper.Events.GameLoop.UpdateTicked -= OnUpdateTicked;
             _isUpdateTickedSubscribed = false;
+        }
+    }
+
+    public static void CancelIfDisabled(ActionsConfig? cfg)
+    {
+        if (cfg == null || !cfg.EnableMod || !cfg.EnablePostDialogueInvitePrompt)
+        {
+            ResetAllScreens();
         }
     }
 

@@ -7,7 +7,7 @@ using StardewValley.Menus;
 
 /// <summary>
 /// Helper universal para desplegar cuadros de diálogo oficiales con retrato expresivo ($s/$h/$l/$u/$a)
-/// y encadenarlos de forma segura con preguntas Sí/No para cualquier NPC (Vanilla, SVE, RSV, Custom).
+/// y encadenarlos de forma segura con preguntas Sí/No para cualquier NPC (Vanilla, SVE y Custom).
 /// </summary>
 public static class PortraitDialogueHelper
 {
@@ -38,6 +38,13 @@ public static class PortraitDialogueHelper
         ClearOverheadBubble(npc);
 
         string formatted = text.Trim();
+        bool sanitizeBlush = GrownChildren.GrownChildRegistryService.Instance.IsPlayerChildOrNonRomanticDependent(npc);
+        if (sanitizeBlush)
+        {
+            formatted = formatted.Replace("$l", "$h", StringComparison.Ordinal);
+            if (string.Equals(emotionTag, "$l", StringComparison.Ordinal))
+                emotionTag = "$h";
+        }
         if (!string.IsNullOrEmpty(emotionTag))
         {
             bool hasTagAtEnd = formatted.EndsWith("$", StringComparison.Ordinal) ||
@@ -48,11 +55,26 @@ public static class PortraitDialogueHelper
             }
         }
 
-        void Dispatch()
+        void DispatchWithWait(int attempt)
         {
-            if (Game1.eventUp)
+            if (!StardewModdingAPI.Context.IsWorldReady || Game1.eventUp)
             {
                 try { onClosed?.Invoke(); } catch { }
+                return;
+            }
+
+            // Never clobber ANY active menu (including ItemGrabMenu from full-inventory gifts, chests, shops, backpacks)
+            if (Game1.activeClickableMenu != null || Game1.dialogueUp)
+            {
+                if (attempt < 80)
+                {
+                    DelayedAction.functionAfterDelay(() => DispatchWithWait(attempt + 1), 200);
+                }
+                else
+                {
+                    try { ModEntry.ConversationBridge.ShowCompanionBubble(npc, text.Trim(), 5000); } catch { }
+                    try { onClosed?.Invoke(); } catch { }
+                }
                 return;
             }
 
@@ -69,9 +91,9 @@ public static class PortraitDialogueHelper
                 }
 
                 var dlg = new Dialogue(npc, null, formatted);
+                PostDialogueInviteMonitor.SuppressCurrentInteraction(npc.Name);
                 npc.CurrentDialogue ??= new Stack<Dialogue>();
                 npc.CurrentDialogue.Push(dlg);
-                PostDialogueInviteMonitor.SuppressCurrentInteraction(npc.Name);
                 Game1.drawDialogue(npc);
 
                 if (!Game1.dialogueUp)
@@ -93,14 +115,14 @@ public static class PortraitDialogueHelper
             }
         }
 
-        // Si ya hay un DialogueBox en transición de cierre (tryOutro tras afterQuestion), esperar un breve instante
-        if (Game1.activeClickableMenu is DialogueBox || Game1.dialogueUp)
+        // Diferir si existe cualquier menú activo (ItemGrabMenu, DialogueBox, cofre, tienda) hasta que la UI quede libre
+        if (Game1.activeClickableMenu != null || Game1.dialogueUp)
         {
-            DelayedAction.functionAfterDelay(Dispatch, 130);
+            DelayedAction.functionAfterDelay(() => DispatchWithWait(1), 150);
         }
         else
         {
-            Dispatch();
+            DispatchWithWait(0);
         }
     }
 

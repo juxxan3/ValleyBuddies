@@ -12,7 +12,10 @@ public sealed class PlayerPacingRecord
     public int LastSpouseDateDay { get; set; } = -999;
     public int LastBurnedBreakfastDay { get; set; } = -999;
     public int LastFavoriteSpotCinematicDay { get; set; } = -999;
+    public int LastFavoriteSpotSkippedDay { get; set; } = -999;
+    public int LastNatureSurpriseGiftDay { get; set; } = -999;
     public Dictionary<string, int> LastInviteDayByNpc { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    public Dictionary<string, string> LastCinematicSeasonYearByKey { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 }
 
 public sealed class ValleyPacingSaveData
@@ -53,6 +56,7 @@ public sealed class ValleyPacingDirector
         public int LastOutdoorEventGameMinutes { get; set; } = -999;
         public int LastDomesticEventGameMinutes { get; set; } = -999;
         public bool FavoriteSpotOfferedToday { get; set; }
+        public bool RolledNatureGiftToday { get; set; }
         public HashSet<string> TriggeredEventIdsToday { get; } = new(StringComparer.OrdinalIgnoreCase);
     }
 
@@ -112,6 +116,9 @@ public sealed class ValleyPacingDirector
                 rec.LastInviteDayByNpc = new Dictionary<string, int>(
                     rec.LastInviteDayByNpc ?? new Dictionary<string, int>(),
                     StringComparer.OrdinalIgnoreCase);
+                rec.LastCinematicSeasonYearByKey = new Dictionary<string, string>(
+                    rec.LastCinematicSeasonYearByKey ?? new Dictionary<string, string>(),
+                    StringComparer.OrdinalIgnoreCase);
             }
         }
         else
@@ -128,7 +135,10 @@ public sealed class ValleyPacingDirector
             {
                 _helper.Data.WriteSaveData(SaveDataKey, _saveData);
             }
-            catch { }
+            catch (Exception ex)
+            {
+                ModEntry.ModMonitor?.Log($"[ValleyPacing] Save failed: {ex.Message}", LogLevel.Warn);
+            }
         }
     }
 
@@ -172,20 +182,20 @@ public sealed class ValleyPacingDirector
     public PacingPresetParams GetPresetParams()
     {
         string raw = ModEntry.Config?.LivingPacingPreset?.Trim() ?? "Balanced";
-        int baseDoorCooldown = Math.Clamp(ModEntry.Config?.NpcOutingCooldownDays ?? 4, 1, 14);
+        int baseDoorCooldown = Math.Clamp(ModEntry.Config?.NpcOutingCooldownDays ?? 7, 1, 14);
 
         if (raw.Equals("Relaxed", StringComparison.OrdinalIgnoreCase))
         {
             return new PacingPresetParams(
                 PresetName: "Relaxed",
-                DoorCooldownDays: Math.Max(6, baseDoorCooldown + 2),
+                DoorCooldownDays: Math.Max(10, baseDoorCooldown + 3),
                 SpouseDateCooldownDays: 12,
                 OutdoorCooldownMin: 210,
                 DomesticCooldownMin: 150,
                 GlobalBreathMin: 150,
                 MaxOutdoorPerDay: 1,
                 MaxDomesticPerDay: 1,
-                FavoriteSpotCooldownDays: 5,
+                FavoriteSpotCooldownDays: 14,
                 ProbabilityFactor: 0.70
             );
         }
@@ -194,28 +204,28 @@ public sealed class ValleyPacingDirector
         {
             return new PacingPresetParams(
                 PresetName: "Lively",
-                DoorCooldownDays: Math.Max(2, baseDoorCooldown / 2),
+                DoorCooldownDays: Math.Max(4, baseDoorCooldown - 3),
                 SpouseDateCooldownDays: 4,
                 OutdoorCooldownMin: 90,
                 DomesticCooldownMin: 70,
                 GlobalBreathMin: 70,
                 MaxOutdoorPerDay: 3,
                 MaxDomesticPerDay: 2,
-                FavoriteSpotCooldownDays: 1,
+                FavoriteSpotCooldownDays: 5,
                 ProbabilityFactor: 1.45
             );
         }
 
         return new PacingPresetParams(
             PresetName: "Balanced",
-            DoorCooldownDays: baseDoorCooldown,
+            DoorCooldownDays: Math.Max(7, baseDoorCooldown),
             SpouseDateCooldownDays: 7,
             OutdoorCooldownMin: 150,
             DomesticCooldownMin: 120,
             GlobalBreathMin: 120,
             MaxOutdoorPerDay: 2,
             MaxDomesticPerDay: 1,
-            FavoriteSpotCooldownDays: 3,
+            FavoriteSpotCooldownDays: 10,
             ProbabilityFactor: 1.00
         );
     }
@@ -341,17 +351,21 @@ public sealed class ValleyPacingDirector
         if (owner == null || npc == null) return false;
 
         bool isChild = CavePersonalityRegistry.ResolveProfile(npc).IsChildProtected || npc.Age == NPC.child;
+        bool isFamilyDependent = GrownChildren.GrownChildRegistryService.Instance.IsPlayerChildOrNonRomanticDependent(npc);
         int hearts = owner.getFriendshipHeartLevelForNPC(npc.Name);
 
-        if (isChild)
+        if (isChild || isFamilyDependent)
         {
             return hearts >= 2 && ChildSafeEventIds.Contains(eventId);
         }
 
         if (IsDomesticEvent(eventId))
         {
-            return !string.IsNullOrWhiteSpace(owner.spouse) &&
-                   owner.spouse.Equals(npc.Name, StringComparison.OrdinalIgnoreCase);
+            bool isPrimary = !string.IsNullOrWhiteSpace(owner.spouse)
+                && owner.spouse.Equals(npc.Name, StringComparison.OrdinalIgnoreCase);
+            bool isMultiSpouse = owner.friendshipData.TryGetValue(npc.Name, out var fd)
+                && fd != null && (fd.IsMarried() || fd.IsRoommate());
+            return isPrimary || isMultiSpouse;
         }
 
         if (hearts <= 1)
@@ -433,6 +447,9 @@ public sealed class ValleyPacingDirector
         if (daily.FavoriteSpotOfferedToday) return false;
 
         var rec = GetOrCreateRecord(farmerId);
+        if (rec.LastFavoriteSpotSkippedDay >= 0 && (totalDays - rec.LastFavoriteSpotSkippedDay) < 5)
+            return false;
+
         var p = GetPresetParams();
         int elapsed = rec.LastFavoriteSpotCinematicDay < 0 ? p.FavoriteSpotCooldownDays : (totalDays - rec.LastFavoriteSpotCinematicDay);
         return elapsed >= p.FavoriteSpotCooldownDays;
@@ -443,10 +460,71 @@ public sealed class ValleyPacingDirector
         GetOrCreateDaily(farmerId).FavoriteSpotOfferedToday = true;
     }
 
+    public void RecordFavoriteSpotSkipped(long farmerId, int totalDays)
+    {
+        GetOrCreateDaily(farmerId).FavoriteSpotOfferedToday = true;
+        GetOrCreateRecord(farmerId).LastFavoriteSpotSkippedDay = totalDays;
+        Save();
+    }
+
     public void RecordFavoriteSpotCinematicTaken(long farmerId, int totalDays)
     {
         GetOrCreateDaily(farmerId).FavoriteSpotOfferedToday = true;
         GetOrCreateRecord(farmerId).LastFavoriteSpotCinematicDay = totalDays;
+        Save();
+    }
+
+    // ─────────────────── Regalos Silvestres (1/4 días + 10% diario) ───────────────────
+
+    public bool TryRollDailyNatureSurpriseGift(long farmerId, int totalDays)
+    {
+        var daily = GetOrCreateDaily(farmerId);
+        if (daily.RolledNatureGiftToday)
+            return false;
+
+        var rec = GetOrCreateRecord(farmerId);
+        if (rec.LastNatureSurpriseGiftDay >= 0 && (totalDays - rec.LastNatureSurpriseGiftDay) < 4)
+            return false;
+
+        daily.RolledNatureGiftToday = true;
+        return Game1.random.NextDouble() < 0.10;
+    }
+
+    public void RecordNatureSurpriseGiftGiven(long farmerId, int totalDays)
+    {
+        var daily = GetOrCreateDaily(farmerId);
+        daily.RolledNatureGiftToday = true;
+        var rec = GetOrCreateRecord(farmerId);
+        rec.LastNatureSurpriseGiftDay = totalDays;
+        Save();
+    }
+
+    // ─────────────────── Candado Mensual (Estación/Año) de Cinemáticas ───────────────────
+
+    public static string GetCurrentSeasonYearKey()
+    {
+        string season = (Game1.currentSeason ?? "spring").Trim().ToLowerInvariant();
+        return $"{season}_Y{Game1.year}";
+    }
+
+    public bool HasPlayedCinematicThisSeason(long farmerId, string npcName, string scene)
+    {
+        if (string.IsNullOrWhiteSpace(npcName) || string.IsNullOrWhiteSpace(scene))
+            return false;
+
+        var rec = GetOrCreateRecord(farmerId);
+        string key = $"{npcName}|{scene}";
+        return rec.LastCinematicSeasonYearByKey.TryGetValue(key, out string? seasonYear)
+            && string.Equals(seasonYear, GetCurrentSeasonYearKey(), StringComparison.OrdinalIgnoreCase);
+    }
+
+    public void RecordCinematicPlayedThisSeason(long farmerId, string npcName, string scene)
+    {
+        if (string.IsNullOrWhiteSpace(npcName) || string.IsNullOrWhiteSpace(scene))
+            return;
+
+        var rec = GetOrCreateRecord(farmerId);
+        rec.LastCinematicSeasonYearByKey[$"{npcName}|{scene}"] = GetCurrentSeasonYearKey();
         Save();
     }
 
@@ -487,6 +565,7 @@ public sealed class ValleyPacingDirector
             _saveData.ByFarmer[farmerId] = rec;
         }
         rec.LastInviteDayByNpc ??= new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        rec.LastCinematicSeasonYearByKey ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         return rec;
     }
 

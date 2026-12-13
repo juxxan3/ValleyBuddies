@@ -131,6 +131,7 @@ public static class ReactionInterceptor
     public static void ClearQueue()
     {
         while (_queue.TryDequeue(out _)) { }
+        _lastNpcFallback = null;
     }
 
     private static void Dispatch(string npcName, List<ActionRequest> requests)
@@ -138,7 +139,7 @@ public static class ReactionInterceptor
         if (_registry == null || _context == null || _memory == null) return;
         if (_context.Config.BlockDuringEvents && Game1.eventUp) return;
 
-        Farmer actingPlayer = !Context.IsMainPlayer ? Game1.player : (Execution.NpcActionExecutor.Instance.GetCompanionOwner(npcName) ?? Game1.player);
+        Farmer actingPlayer = Game1.player;
 
         int hearts = 0;
         try { hearts = actingPlayer?.getFriendshipHeartLevelForNPC(npcName) ?? 0; } catch { }
@@ -160,6 +161,10 @@ public static class ReactionInterceptor
                 _monitor?.Log($"[Actions] {npcName}.{req.Action} rejected: {valid.Message}", LogLevel.Debug);
                 continue;
             }
+
+            bool isRecruitingActionName = IsAiChatRecruitingActionName(req.Action);
+            if (isRecruitingActionName && IsRecruitmentBlockedForNpc(npcName, req.Action))
+                continue;
 
             long myFarmerId = actingPlayer?.UniqueMultiplayerID ?? (Game1.player?.UniqueMultiplayerID ?? 0);
             string myFarmerName = actingPlayer?.Name ?? (Game1.player?.Name ?? string.Empty);
@@ -186,16 +191,19 @@ public static class ReactionInterceptor
             var job = action.BuildJob(req, _context);
             if (job != null)
             {
+                if (IsAiChatRecruitingJobKind(job.Kind) && IsRecruitmentBlockedForNpc(npcName, req.Action))
+                    continue;
+
                 job.FarmerId = myFarmerId;
                 job.FarmerName = myFarmerName;
 
-                // Track companion state immediately for local player
+                // Track companion state ONLY for explicit recruiting jobs (never for gestural actions like FacePlayer/ShowEmote/StopFollowing)
                 if (job.Kind == JobKind.Follow)
                     NpcActionExecutor.Instance.SetCompanion(npcName, myFarmerId, isVisitingFarm: false, isFollowing: true, farmerName: myFarmerName);
                 else if (job.Kind == JobKind.VisitFarm || job.Kind == JobKind.HangOut)
                     NpcActionExecutor.Instance.SetCompanion(npcName, myFarmerId, isVisitingFarm: true, isFollowing: false, farmerName: myFarmerName);
-                else if (job.Kind != JobKind.LeaveFarm && !NpcActionExecutor.Instance.IsNpcFollowingOrVisiting(npcName))
-                    NpcActionExecutor.Instance.SetCompanion(npcName, myFarmerId, isVisitingFarm: Game1.getFarm() != null, isFollowing: false, farmerName: myFarmerName);
+                else if (NpcActionExecutor.IsCompanionRecruitingJob(job.Kind) && !NpcActionExecutor.Instance.IsNpcFollowingOrVisiting(npcName))
+                    NpcActionExecutor.Instance.SetCompanion(npcName, myFarmerId, isVisitingFarm: true, isFollowing: false, farmerName: myFarmerName);
 
                 NpcActionExecutor.Instance.Enqueue(job);
                 _monitor?.Log($"[Actions] Enqueued {job.Kind} for {npcName} (Invited by: {myFarmerName} [{myFarmerId}]).", LogLevel.Info);
@@ -235,6 +243,55 @@ public static class ReactionInterceptor
                 FeedMemory(npcName, req.Action, valid);
             }
         }
+    }
+
+    private static bool IsAiChatRecruitingActionName(string? actionName) =>
+        !string.IsNullOrWhiteSpace(actionName) && actionName.ToLowerInvariant() is
+            "follow_player" or "visit_player_farm" or "hang_out" or "escort_home" or
+            "come_here" or "go_to_location" or "sleepover" or "setup_camp" or
+            "camp_sleep_together" or "picnic";
+
+    private static bool IsAiChatRecruitingJobKind(JobKind kind) => kind is
+        JobKind.Follow or JobKind.VisitFarm or JobKind.HangOut or JobKind.EscortHome or
+        JobKind.ComeHere or JobKind.GoToLocation or JobKind.Sleepover or JobKind.Campfire or
+        JobKind.CampSleepTogether or JobKind.Picnic;
+
+    private static bool IsNpcExcludedByConfig(string npcName, string? excludedCsv)
+    {
+        if (string.IsNullOrWhiteSpace(excludedCsv)) return false;
+        foreach (string raw in excludedCsv.Split(',', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (string.Equals(raw.Trim(), npcName, StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+        return false;
+    }
+
+    private static bool IsRecruitmentBlockedForNpc(string npcName, string actionName)
+    {
+        if (_context == null) return false;
+
+        if (!_context.Config.AllowAiChatRecruitment && !NpcActionExecutor.Instance.IsManagedCompanion(npcName))
+        {
+            _monitor?.Log($"[Actions] {npcName}.{actionName} blocked auto-recruitment from AI chat by AllowAiChatRecruitment=false.", LogLevel.Debug);
+            return true;
+        }
+
+        if (IsNpcExcludedByConfig(npcName, _context.Config.ExcludedNpcNames))
+        {
+            _monitor?.Log($"[Actions] {npcName}.{actionName} blocked because NPC is listed in ExcludedNpcNames.", LogLevel.Debug);
+            return true;
+        }
+
+        NPC? npc = Game1.getCharacterFromName(npcName);
+        if (npc != null && !_context.Config.AllowRecruitingChildren &&
+            (npc.Age == NPC.child || ValleyBuddies.Systems.CavePersonalityRegistry.ResolveProfile(npc).IsChildProtected))
+        {
+            _monitor?.Log($"[Actions] {npcName}.{actionName} blocked because NPC is a child and AllowRecruitingChildren=false.", LogLevel.Debug);
+            return true;
+        }
+
+        return false;
     }
 
     // ──────────── JSON extraction ──────────────────────────────────

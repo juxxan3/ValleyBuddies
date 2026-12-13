@@ -86,6 +86,11 @@ public sealed class NightStateSyncMessage
     public int BedTileY { get; set; }
     public Vector2? FrozenHousePosition { get; set; }
     public bool HasActiveTempCamp { get; set; }
+    public bool IsFishingTogether { get; set; }
+    public int FishingWaterTileX { get; set; }
+    public int FishingWaterTileY { get; set; }
+    public string FishingLocationName { get; set; } = string.Empty;
+    public bool FishingIsExpert { get; set; }
 }
 
 public sealed class CompanionSupportHealMessage
@@ -108,6 +113,9 @@ public sealed class PrivateNoticeDto
     public string Text { get; set; } = string.Empty;
     public bool IsError { get; set; } = true;
     public int HudType { get; set; } = HUDMessage.error_type;
+    /// <summary>QA Fix B (Q14) Optional follow-up the Farmhand runs only after the Host confirmed real success ("" = none).</summary>
+    public string FollowUpAction { get; set; } = string.Empty;
+    public string FollowUpChildNpcId { get; set; } = string.Empty;
 }
 
 public sealed class SpouseGiftDeliveryMessage
@@ -115,6 +123,7 @@ public sealed class SpouseGiftDeliveryMessage
     public long TargetFarmerId { get; set; }
     public string ItemQualifiedId { get; set; } = string.Empty;
     public int Quantity { get; set; } = 1;
+    public int Quality { get; set; } = 0;
     public string NpcName { get; set; } = string.Empty;
 }
 
@@ -127,6 +136,7 @@ public sealed class ToolVisualEffectMessage
     public int TargetTileY { get; set; }
     public bool ExtraFlag { get; set; }
     public long TargetFarmerId { get; set; }
+    public string? ToolItemId { get; set; }
 }
 
 public sealed class LivingEventPromptMessage
@@ -159,6 +169,7 @@ public sealed class PortraitDialogueMessage
     public string TextKey { get; set; } = string.Empty;
     public string EmotionTag { get; set; } = string.Empty;
     public string ItemDisplayName { get; set; } = string.Empty;
+    public int Years { get; set; } = 0;
 }
 
 public sealed class StartCinematicOutingMessage
@@ -204,35 +215,143 @@ public sealed class BanterChatMessage
     public string FallbackText { get; set; } = string.Empty;
     public string EnText { get; set; } = string.Empty;
     public string EsText { get; set; } = string.Empty;
+    public string EnTemplate { get; set; } = string.Empty;
+    public string EsTemplate { get; set; } = string.Empty;
+    public Dictionary<string, string>? ChatTokens { get; set; }
     public bool IsCompanionChat { get; set; }
     public bool IsPersonalChatter { get; set; }
     public float MaxDistanceTiles { get; set; } = 15.0f;
 }
 
+public sealed class BackpackGearSyncMessage
+{
+    public long OwnerFarmerId { get; set; }
+    public string NpcName { get; set; } = string.Empty;
+    public bool HasWeapon { get; set; }
+    public string? WeaponItemId { get; set; }
+    public int WeaponMinDamage { get; set; }
+    public int WeaponMaxDamage { get; set; }
+    public int WeaponSpeed { get; set; }
+    public float WeaponCritChance { get; set; }
+    public float WeaponKnockback { get; set; }
+    public bool HasPickaxe { get; set; }
+    public int PickaxeUpgradeLevel { get; set; }
+    public string? PickaxeItemId { get; set; }
+    public bool HasAxe { get; set; }
+    public int AxeUpgradeLevel { get; set; }
+    public string? AxeItemId { get; set; }
+}
+
+public sealed class ChildAppearanceSyncMessage
+{
+    public List<Systems.GrownChildren.GrownChildProfile> Profiles { get; set; } = new();
+    public List<string> DeferredChildKeys { get; set; } = new();
+    public Dictionary<string, int> DeferredUntilTotalDay { get; set; } = new();
+}
+
+public sealed class ChildProfileUpsertRequestMessage
+{
+    public bool IsNewPromotion { get; set; }
+    public int SlotIndex { get; set; }
+    public string SourceChildName { get; set; } = string.Empty;
+    public Systems.GrownChildren.GrownChildProfile Profile { get; set; } = new();
+}
+
+public sealed class ChildGrowthDeferRequestMessage
+{
+    public string ChildName { get; set; } = string.Empty;
+    public bool PermanentKeepToddler { get; set; }
+    public int DeferDays { get; set; } = 7;
+}
+
+public sealed class ChildIndependenceDecisionMessage
+{
+    public string ChildNpcId { get; set; } = string.Empty;
+    public string Decision { get; set; } = string.Empty;
+}
+
+public sealed class ChildMiniFarmZoneMessage
+{
+    public string ChildNpcId { get; set; } = string.Empty;
+    public int X { get; set; } = -1;
+    public int Y { get; set; } = -1;
+    public int Width { get; set; } = 0;
+    public int Height { get; set; } = 0;
+    public bool Clear { get; set; } = false;
+    public bool MarkPrompted { get; set; } = true;
+    public bool IsTerritoryBounds { get; set; } = false;
+    /// <summary>v8.4.0: optional unlocked expansion map to move the territory to (null/empty = keep current map).</summary>
+    public string? TargetLocationName { get; set; }
+}
+
+public sealed class ChildRanchPlacementMessage
+{
+    public string ChildNpcId { get; set; } = string.Empty;
+    public string BuildingKind { get; set; } = "Coop";
+    public int TileX { get; set; } = -1;
+    public int TileY { get; set; } = -1;
+    public bool UseAutoSpot { get; set; } = false;
+    public bool IsMoveBuilding { get; set; } = false;
+    public int OldTileX { get; set; } = -1;
+    public int OldTileY { get; set; } = -1;
+    public string BuildingIndoorsName { get; set; } = string.Empty;
+    public int CopayGold { get; set; } = 0;
+    public int CopayWood { get; set; } = 0;
+    public int CopayStone { get; set; } = 0;
+}
+
+public sealed class ChildTerritoryActionMessage
+{
+    public string ChildNpcId { get; set; } = string.Empty;
+    public string ActionKind { get; set; } = string.Empty; // "donate" | "set_task" | "ranch_strategy" | "branch_name"
+    public int WoodAmount { get; set; } = 0;
+    public int StoneAmount { get; set; } = 0;
+    public string TaskId { get; set; } = string.Empty;
+    public bool TaskEnabled { get; set; } = true;
+    public string TextPayload { get; set; } = string.Empty;
+}
+
+/// <summary>GC-01: devolucion autoritativa del host cuando rechaza un prestamo/donacion ya descontado en el cliente.</summary>
+public sealed class ChildTransferRefundMessage
+{
+    public int Gold { get; set; } = 0;
+    public int WoodAmount { get; set; } = 0;
+    public int StoneAmount { get; set; } = 0;
+}
+
 public sealed class MultiplayerSyncService
 {
-    public const string MsgExecuteAction        = "ExecuteNpcAction";
-    public const string MsgSyncBuff             = "SyncCompanionBuff";
-    public const string MsgSyncText             = "SyncTextAboveHead";
-    public const string MsgSyncMail             = "SyncDynamicMail";
-    public const string MsgQueueMail            = "QueueMailForTomorrow";
-    public const string MsgOfflineInviteRequest = "OfflineInviteRequest";
-    public const string MsgOfflineInviteResult  = "OfflineInviteResult";
-    public const string MsgNightActionRequest   = "NightActionRequest";
-    public const string MsgNightStateSync       = "NightStateSync";
-    public const string MsgSupportHeal          = "CompanionSupportHeal";
-    public const string MsgCaveStanceSync       = "CaveStanceSync";
-    public const string MsgPrivateNotice        = "PrivateNotice";
-    public const string MsgSpouseGiftDelivery   = "SpouseGiftDelivery";
-    public const string MsgToolVisualEffect     = "ToolVisualEffect";
-    public const string MsgLivingEventPrompt    = "LivingEventPrompt";
-    public const string MsgLivingEventChoice    = "LivingEventChoice";
-    public const string MsgPortraitDialogue     = "PortraitDialogue";
-    public const string MsgStartCinematicOuting = "StartCinematicOuting";
-    public const string MsgCinematicCompleted   = "CinematicCompleted";
-    public const string MsgPicnicSceneSync      = "PicnicSceneSync";
-    public const string MsgLivingEventBuff      = "LivingEventBuff";
-    public const string MsgSyncBanterChat       = "SyncBanterChat";
+    public const string MsgExecuteAction             = "ExecuteNpcAction";
+    public const string MsgSyncBuff                  = "SyncCompanionBuff";
+    public const string MsgSyncText                  = "SyncTextAboveHead";
+    public const string MsgSyncMail                  = "SyncDynamicMail";
+    public const string MsgQueueMail                 = "QueueMailForTomorrow";
+    public const string MsgOfflineInviteRequest      = "OfflineInviteRequest";
+    public const string MsgOfflineInviteResult       = "OfflineInviteResult";
+    public const string MsgNightActionRequest        = "NightActionRequest";
+    public const string MsgNightStateSync            = "NightStateSync";
+    public const string MsgSupportHeal               = "CompanionSupportHeal";
+    public const string MsgCaveStanceSync            = "CaveStanceSync";
+    public const string MsgPrivateNotice             = "PrivateNotice";
+    public const string MsgSpouseGiftDelivery        = "SpouseGiftDelivery";
+    public const string MsgToolVisualEffect          = "ToolVisualEffect";
+    public const string MsgLivingEventPrompt         = "LivingEventPrompt";
+    public const string MsgLivingEventChoice         = "LivingEventChoice";
+    public const string MsgPortraitDialogue          = "PortraitDialogue";
+    public const string MsgStartCinematicOuting      = "StartCinematicOuting";
+    public const string MsgCinematicCompleted        = "CinematicCompleted";
+    public const string MsgPicnicSceneSync           = "PicnicSceneSync";
+    public const string MsgLivingEventBuff           = "LivingEventBuff";
+    public const string MsgSyncBackpackGear          = "SyncBackpackGear";
+    public const string MsgSyncBanterChat            = "SyncBanterChat";
+    public const string MsgSyncChildAppearance       = "SyncChildAppearance";
+    public const string MsgRequestUpsertChildProfile = "RequestUpsertChildProfile";
+    public const string MsgRequestDeferChildGrowth   = "RequestDeferChildGrowth";
+    public const string MsgRequestChildIndependence  = "RequestChildIndependenceDecision";
+    public const string MsgSetChildMiniFarmZone      = "SetChildMiniFarmZone";
+    public const string MsgSetChildRanchPlacement    = "SetChildRanchPlacement";
+    public const string MsgChildTerritoryAction      = "ChildTerritoryAction";
+    public const string MsgChildTransferRefund       = "ChildTransferRefund";
 
     public static Farmer ResolveOwner(long ownerFarmerId)
     {
@@ -393,7 +512,8 @@ public sealed class MultiplayerSyncService
         );
     }
 
-    public void SendPrivateNotice(long targetFarmerId, string text, bool isError = true, int hudType = HUDMessage.error_type)
+    public void SendPrivateNotice(long targetFarmerId, string text, bool isError = true, int hudType = HUDMessage.error_type,
+        string followUpAction = "", string followUpChildNpcId = "")
     {
         if (!Context.IsMainPlayer) return;
 
@@ -411,7 +531,9 @@ public sealed class MultiplayerSyncService
             {
                 Text = text,
                 IsError = isError,
-                HudType = hudType
+                HudType = hudType,
+                FollowUpAction = followUpAction ?? string.Empty,
+                FollowUpChildNpcId = followUpChildNpcId ?? string.Empty
             },
             MsgPrivateNotice,
             modIDs: new[] { _manifest.UniqueID },
@@ -419,7 +541,7 @@ public sealed class MultiplayerSyncService
         );
     }
 
-    public void SendSpouseGift(long targetFarmerId, string itemQualifiedId, int quantity, string npcName)
+    public void SendSpouseGift(long targetFarmerId, string itemQualifiedId, int quantity, string npcName, int quality = 0)
     {
         if (!Context.IsMultiplayer) return;
 
@@ -428,6 +550,7 @@ public sealed class MultiplayerSyncService
             var item = ItemRegistry.Create(itemQualifiedId, quantity);
             if (item != null)
             {
+                if (quality > 0) item.Quality = quality;
                 Game1.player.addItemByMenuIfNecessaryElseHoldUp(item);
                 Game1.playSound("coin");
             }
@@ -440,6 +563,7 @@ public sealed class MultiplayerSyncService
                 TargetFarmerId = targetFarmerId,
                 ItemQualifiedId = itemQualifiedId,
                 Quantity = quantity,
+                Quality = quality,
                 NpcName = npcName
             },
             MsgSpouseGiftDelivery,
@@ -448,7 +572,7 @@ public sealed class MultiplayerSyncService
         );
     }
 
-    public void BroadcastToolVisualEffect(string locationName, string npcName, string effectKind, int tileX, int tileY, bool extraFlag = false, long targetFarmerId = 0)
+    public void BroadcastToolVisualEffect(string locationName, string npcName, string effectKind, int tileX, int tileY, bool extraFlag = false, long targetFarmerId = 0, string? toolItemId = null)
     {
         if (!Context.IsMultiplayer) return;
 
@@ -461,7 +585,8 @@ public sealed class MultiplayerSyncService
                 TargetTileX = tileX,
                 TargetTileY = tileY,
                 ExtraFlag = extraFlag,
-                TargetFarmerId = targetFarmerId
+                TargetFarmerId = targetFarmerId,
+                ToolItemId = toolItemId
             },
             MsgToolVisualEffect,
             modIDs: new[] { _manifest.UniqueID }
@@ -517,7 +642,10 @@ public sealed class MultiplayerSyncService
         string esText,
         bool isCompanionChat,
         bool isPersonalChatter = false,
-        float maxDistanceTiles = 15.0f)
+        float maxDistanceTiles = 15.0f,
+        string? enTemplate = null,
+        string? esTemplate = null,
+        Dictionary<string, string>? chatTokens = null)
     {
         if (!Context.IsMultiplayer || speaker?.currentLocation == null) return;
 
@@ -532,6 +660,9 @@ public sealed class MultiplayerSyncService
                 FallbackText = fallbackText ?? string.Empty,
                 EnText = enText ?? string.Empty,
                 EsText = esText ?? string.Empty,
+                EnTemplate = enTemplate ?? string.Empty,
+                EsTemplate = esTemplate ?? string.Empty,
+                ChatTokens = chatTokens,
                 IsCompanionChat = isCompanionChat,
                 IsPersonalChatter = isPersonalChatter,
                 MaxDistanceTiles = maxDistanceTiles
@@ -556,21 +687,31 @@ public sealed class MultiplayerSyncService
 
     public void QueueMailForSpecificPlayer(long targetPlayerId, string mailId)
     {
-        var targetFarmer = Game1.GetPlayer(targetPlayerId, onlyOnline: true);
-        targetFarmer?.mailForTomorrow.Add(mailId);
+        if (string.IsNullOrWhiteSpace(mailId)) return;
 
-        if (targetPlayerId == Game1.player.UniqueMultiplayerID)
+        if (targetPlayerId == Game1.player?.UniqueMultiplayerID)
         {
-            Game1.player.mailForTomorrow.Add(mailId);
+            if (!Game1.player.mailForTomorrow.Contains(mailId))
+                Game1.player.mailForTomorrow.Add(mailId);
             return;
         }
 
-        _helper.Multiplayer.SendMessage(
-            new QueueMailForTomorrowDto { MailId = mailId },
-            MsgQueueMail,
-            modIDs: new[] { _manifest.UniqueID },
-            playerIDs: new[] { targetPlayerId }
-        );
+        // Use onlyOnline: false so offline Farmhands still receive mail persisted in their save data
+        var targetFarmer = Game1.GetPlayer(targetPlayerId, onlyOnline: false);
+        if (targetFarmer != null && !targetFarmer.mailForTomorrow.Contains(mailId))
+        {
+            targetFarmer.mailForTomorrow.Add(mailId);
+        }
+
+        if (Context.IsMultiplayer && Game1.GetPlayer(targetPlayerId, onlyOnline: true) != null)
+        {
+            _helper.Multiplayer.SendMessage(
+                new QueueMailForTomorrowDto { MailId = mailId },
+                MsgQueueMail,
+                modIDs: new[] { _manifest.UniqueID },
+                playerIDs: new[] { targetPlayerId }
+            );
+        }
     }
 
     public void SendLivingEventPrompt(LivingEventPromptMessage msg)
@@ -674,17 +815,292 @@ public sealed class MultiplayerSyncService
         if (allEntries.Count > 0)
             BroadcastMailEntries(allEntries, e.Peer.PlayerID);
 
-        // 2. Re-sincronizar snapshot de estado nocturno, acompañantes y picnics activos
+        // 2. Re-sincronizar snapshot de estado nocturno, acompañantes, picnics y perfiles de hijos crecidos
         NpcActionExecutor.Instance.SendMultiplayerSnapshotToPeer(e.Peer.PlayerID);
         Systems.PicnicSceneService.Instance.SyncActivePicnicsToPeer(e.Peer.PlayerID);
+        Systems.GrownChildren.GrownChildRegistryService.Instance.BroadcastAllProfilesToFarmhands(e.Peer.PlayerID);
+    }
+
+    public void SendChildAppearanceSync(
+        IReadOnlyList<Systems.GrownChildren.GrownChildProfile> profiles,
+        HashSet<string>? deferredKeys = null,
+        Dictionary<string, int>? deferredUntil = null,
+        long? specificPeerId = null)
+    {
+        if (!Context.IsMultiplayer || !Context.IsMainPlayer)
+            return;
+
+        var list = new List<Systems.GrownChildren.GrownChildProfile>();
+        if (profiles != null)
+        {
+            foreach (var p in profiles)
+            {
+                if (p != null) list.Add(p.Clone());
+            }
+        }
+        var payload = new ChildAppearanceSyncMessage
+        {
+            Profiles = list,
+            DeferredChildKeys = deferredKeys != null ? new List<string>(deferredKeys) : new List<string>(),
+            DeferredUntilTotalDay = deferredUntil != null ? new Dictionary<string, int>(deferredUntil) : new Dictionary<string, int>()
+        };
+
+        _helper.Multiplayer.SendMessage(
+            payload,
+            MsgSyncChildAppearance,
+            modIDs: new[] { _manifest.UniqueID },
+            playerIDs: specificPeerId.HasValue ? new[] { specificPeerId.Value } : null
+        );
+    }
+
+    public void SendChildProfileUpsertRequest(Systems.GrownChildren.GrownChildProfile profile, bool isNewPromotion, int slotIndex, string sourceChildName)
+    {
+        if (!Context.IsMultiplayer || Context.IsMainPlayer || Game1.MasterPlayer == null || profile == null)
+            return;
+
+        _helper.Multiplayer.SendMessage(
+            new ChildProfileUpsertRequestMessage
+            {
+                IsNewPromotion = isNewPromotion,
+                SlotIndex = slotIndex,
+                SourceChildName = sourceChildName ?? string.Empty,
+                Profile = profile.Clone()
+            },
+            MsgRequestUpsertChildProfile,
+            modIDs: new[] { _manifest.UniqueID },
+            playerIDs: new[] { Game1.MasterPlayer.UniqueMultiplayerID }
+        );
+    }
+
+    public void SendChildGrowthDeferRequest(long ownerFarmerId, string childName, bool permanentKeepToddler, int deferDays)
+    {
+        if (!Context.IsMultiplayer || Context.IsMainPlayer || Game1.MasterPlayer == null || string.IsNullOrWhiteSpace(childName))
+            return;
+
+        _helper.Multiplayer.SendMessage(
+            new ChildGrowthDeferRequestMessage
+            {
+                ChildName = childName,
+                PermanentKeepToddler = permanentKeepToddler,
+                DeferDays = deferDays
+            },
+            MsgRequestDeferChildGrowth,
+            modIDs: new[] { _manifest.UniqueID },
+            playerIDs: new[] { Game1.MasterPlayer.UniqueMultiplayerID }
+        );
+    }
+
+    public void SendChildIndependenceDecisionRequest(string childNpcId, string decision)
+    {
+        if (!Context.IsMultiplayer || Context.IsMainPlayer || Game1.MasterPlayer == null
+            || string.IsNullOrWhiteSpace(childNpcId) || string.IsNullOrWhiteSpace(decision))
+            return;
+
+        _helper.Multiplayer.SendMessage(
+            new ChildIndependenceDecisionMessage
+            {
+                ChildNpcId = childNpcId,
+                Decision = decision
+            },
+            MsgRequestChildIndependence,
+            modIDs: new[] { _manifest.UniqueID },
+            playerIDs: new[] { Game1.MasterPlayer.UniqueMultiplayerID }
+        );
+    }
+
+    public void SendChildMiniFarmZoneRequest(string childNpcId, int x, int y, int width, int height, bool clear, bool markPrompted = true, bool isTerritoryBounds = false, string? targetLocationName = null)
+    {
+        if (!Context.IsMultiplayer || Context.IsMainPlayer || Game1.MasterPlayer == null
+            || string.IsNullOrWhiteSpace(childNpcId))
+            return;
+
+        _helper.Multiplayer.SendMessage(
+            new ChildMiniFarmZoneMessage
+            {
+                ChildNpcId = childNpcId,
+                X = x,
+                Y = y,
+                Width = width,
+                Height = height,
+                Clear = clear,
+                MarkPrompted = markPrompted,
+                IsTerritoryBounds = isTerritoryBounds,
+                TargetLocationName = isTerritoryBounds ? targetLocationName : null
+            },
+            MsgSetChildMiniFarmZone,
+            modIDs: new[] { _manifest.UniqueID },
+            playerIDs: new[] { Game1.MasterPlayer.UniqueMultiplayerID }
+        );
+    }
+
+    public void SendChildRanchPlacementRequest(string childNpcId, string buildingKind, int tileX, int tileY, bool useAutoSpot, int copayGold = 0, int copayWood = 0, int copayStone = 0)
+    {
+        if (!Context.IsMultiplayer || Context.IsMainPlayer || Game1.MasterPlayer == null
+            || string.IsNullOrWhiteSpace(childNpcId) || string.IsNullOrWhiteSpace(buildingKind))
+            return;
+
+        _helper.Multiplayer.SendMessage(
+            new ChildRanchPlacementMessage
+            {
+                ChildNpcId = childNpcId,
+                BuildingKind = buildingKind,
+                TileX = tileX,
+                TileY = tileY,
+                UseAutoSpot = useAutoSpot,
+                CopayGold = Math.Max(0, copayGold),
+                CopayWood = Math.Max(0, copayWood),
+                CopayStone = Math.Max(0, copayStone)
+            },
+            MsgSetChildRanchPlacement,
+            modIDs: new[] { _manifest.UniqueID },
+            playerIDs: new[] { Game1.MasterPlayer.UniqueMultiplayerID }
+        );
+    }
+
+    public void SendChildMoveBuildingRequest(string childNpcId, int oldTileX, int oldTileY, string buildingIndoorsName, int newTileX, int newTileY)
+    {
+        if (!Context.IsMultiplayer || Context.IsMainPlayer || Game1.MasterPlayer == null
+            || string.IsNullOrWhiteSpace(childNpcId))
+            return;
+
+        _helper.Multiplayer.SendMessage(
+            new ChildRanchPlacementMessage
+            {
+                ChildNpcId = childNpcId,
+                IsMoveBuilding = true,
+                OldTileX = oldTileX,
+                OldTileY = oldTileY,
+                BuildingIndoorsName = buildingIndoorsName ?? string.Empty,
+                TileX = newTileX,
+                TileY = newTileY,
+                UseAutoSpot = false
+            },
+            MsgSetChildRanchPlacement,
+            modIDs: new[] { _manifest.UniqueID },
+            playerIDs: new[] { Game1.MasterPlayer.UniqueMultiplayerID }
+        );
+    }
+
+    /// <summary>GC-01 (solo host): devuelve oro/materiales a un farmhand cuyo envio fue rechazado.</summary>
+    public void SendChildTransferRefund(long targetFarmerId, int gold, int woodAmount, int stoneAmount)
+    {
+        if (!Context.IsMainPlayer || !Context.IsMultiplayer) return;
+        if (gold <= 0 && woodAmount <= 0 && stoneAmount <= 0) return;
+        if (targetFarmerId == Game1.player.UniqueMultiplayerID) return;
+
+        _helper.Multiplayer.SendMessage(
+            new ChildTransferRefundMessage
+            {
+                Gold = Math.Clamp(gold, 0, 100000),
+                WoodAmount = Math.Clamp(woodAmount, 0, 999),
+                StoneAmount = Math.Clamp(stoneAmount, 0, 999)
+            },
+            MsgChildTransferRefund,
+            modIDs: new[] { _manifest.UniqueID },
+            playerIDs: new[] { targetFarmerId }
+        );
+    }
+
+    public void SendChildTerritoryDonateRequest(string childNpcId, int woodAmount, int stoneAmount)
+    {
+        if (!Context.IsMultiplayer || Context.IsMainPlayer || Game1.MasterPlayer == null
+            || string.IsNullOrWhiteSpace(childNpcId))
+            return;
+
+        _helper.Multiplayer.SendMessage(
+            new ChildTerritoryActionMessage
+            {
+                ChildNpcId = childNpcId,
+                ActionKind = "donate",
+                WoodAmount = Math.Clamp(woodAmount, 0, 999),
+                StoneAmount = Math.Clamp(stoneAmount, 0, 999)
+            },
+            MsgChildTerritoryAction,
+            modIDs: new[] { _manifest.UniqueID },
+            playerIDs: new[] { Game1.MasterPlayer.UniqueMultiplayerID }
+        );
+    }
+
+    public void SendChildTerritoryTaskToggleRequest(string childNpcId, string taskId, bool enabled)
+    {
+        if (!Context.IsMultiplayer || Context.IsMainPlayer || Game1.MasterPlayer == null
+            || string.IsNullOrWhiteSpace(childNpcId) || string.IsNullOrWhiteSpace(taskId))
+            return;
+
+        _helper.Multiplayer.SendMessage(
+            new ChildTerritoryActionMessage
+            {
+                ChildNpcId = childNpcId,
+                ActionKind = "set_task",
+                TaskId = taskId.Trim(),
+                TaskEnabled = enabled
+            },
+            MsgChildTerritoryAction,
+            modIDs: new[] { _manifest.UniqueID },
+            playerIDs: new[] { Game1.MasterPlayer.UniqueMultiplayerID }
+        );
+    }
+
+    public void SendChildRanchStrategyRequest(string childNpcId, string strategy)
+    {
+        if (!Context.IsMultiplayer || Context.IsMainPlayer || Game1.MasterPlayer == null
+            || string.IsNullOrWhiteSpace(childNpcId) || string.IsNullOrWhiteSpace(strategy))
+            return;
+
+        _helper.Multiplayer.SendMessage(
+            new ChildTerritoryActionMessage
+            {
+                ChildNpcId = childNpcId,
+                ActionKind = "ranch_strategy",
+                TextPayload = strategy.Trim()
+            },
+            MsgChildTerritoryAction,
+            modIDs: new[] { _manifest.UniqueID },
+            playerIDs: new[] { Game1.MasterPlayer.UniqueMultiplayerID }
+        );
+    }
+
+    public void SendChildBranchNameRequest(string childNpcId, string branchName, bool ensureSignPlaced)
+    {
+        if (!Context.IsMultiplayer || Context.IsMainPlayer || Game1.MasterPlayer == null
+            || string.IsNullOrWhiteSpace(childNpcId))
+            return;
+
+        _helper.Multiplayer.SendMessage(
+            new ChildTerritoryActionMessage
+            {
+                ChildNpcId = childNpcId,
+                ActionKind = "branch_name",
+                TextPayload = branchName ?? string.Empty,
+                TaskEnabled = ensureSignPlaced
+            },
+            MsgChildTerritoryAction,
+            modIDs: new[] { _manifest.UniqueID },
+            playerIDs: new[] { Game1.MasterPlayer.UniqueMultiplayerID }
+        );
     }
 
     public void OnPeerDisconnected(object? sender, PeerDisconnectedEventArgs e)
     {
         if (!Context.IsMainPlayer) return;
 
-        // Limpieza y liberación ordenada de acompañantes del jugador desconectado
+        // Limpieza y liberación ordenada de acompañantes y picnics activos del jugador desconectado
         NpcActionExecutor.Instance.HandlePeerDisconnected(e.Peer.PlayerID);
+        Systems.PicnicSceneService.Instance.EndPicnicsForFarmer(e.Peer.PlayerID);
+        Systems.CompanionGearResolver.ClearForFarmer(e.Peer.PlayerID);
+    }
+
+    public void SendBackpackGearSync(BackpackGearSyncMessage msg)
+    {
+        if (!Context.IsMultiplayer || Context.IsMainPlayer || Game1.MasterPlayer == null || msg == null)
+            return;
+
+        _helper.Multiplayer.SendMessage(
+            msg,
+            MsgSyncBackpackGear,
+            modIDs: new[] { _manifest.UniqueID },
+            playerIDs: new[] { Game1.MasterPlayer.UniqueMultiplayerID }
+        );
     }
 
     public void OnModMessageReceived(object? sender, ModMessageReceivedEventArgs e)
@@ -693,8 +1109,18 @@ public sealed class MultiplayerSyncService
 
         switch (e.Type)
         {
+            case MsgSyncBackpackGear when Context.IsMainPlayer:
+                var gearMsg = e.ReadAs<BackpackGearSyncMessage>();
+                if (gearMsg != null)
+                {
+                    gearMsg.OwnerFarmerId = e.FromPlayerID;
+                    Systems.CompanionGearResolver.ApplyRemoteBackpackGear(gearMsg);
+                }
+                break;
+
             case MsgExecuteAction when Context.IsMainPlayer:
                 var req = e.ReadAs<ExecuteNpcActionDto>();
+                if (req == null) break;
                 req.OwnerPlayerId = e.FromPlayerID;
                 _onHostReceiveAction(req);
                 break;
@@ -724,6 +1150,7 @@ public sealed class MultiplayerSyncService
                 break;
 
             case MsgNightStateSync:
+                if (e.FromPlayerID != Game1.MasterPlayer.UniqueMultiplayerID) break;
                 var nightSync = e.ReadAs<NightStateSyncMessage>();
                 if (nightSync != null)
                 {
@@ -732,6 +1159,7 @@ public sealed class MultiplayerSyncService
                 break;
 
             case MsgSupportHeal:
+                if (e.FromPlayerID != Game1.MasterPlayer.UniqueMultiplayerID) break;
                 var healMsg = e.ReadAs<CompanionSupportHealMessage>();
                 if (healMsg != null && Game1.player.UniqueMultiplayerID == healMsg.TargetFarmerId)
                 {
@@ -765,10 +1193,44 @@ public sealed class MultiplayerSyncService
                     else
                         Game1.addHUDMessage(new HUDMessage(noticeDto.Text, noticeDto.HudType));
                 }
+                // QA Fix B (Q14): Host-confirmed follow-up (only accepted from the Host)
+                if (noticeDto != null
+                    && !Context.IsMainPlayer
+                    && Game1.MasterPlayer != null
+                    && e.FromPlayerID == Game1.MasterPlayer.UniqueMultiplayerID
+                    && string.Equals(noticeDto.FollowUpAction, Systems.GrownChildren.GrownChildRanchService.FollowUpSwitchFarmerPrompt, StringComparison.Ordinal)
+                    && !string.IsNullOrWhiteSpace(noticeDto.FollowUpChildNpcId))
+                {
+                    Systems.GrownChildren.GrownChildRanchService.Instance.EnqueueSwitchToFarmerPromptAfterHostLiquidation(noticeDto.FollowUpChildNpcId);
+                }
+                break;
+
+            case MsgChildTransferRefund:
+                if (e.FromPlayerID != Game1.MasterPlayer.UniqueMultiplayerID) break;
+                var refundMsg = e.ReadAs<ChildTransferRefundMessage>();
+                if (refundMsg == null || Game1.player == null) break;
+                if (refundMsg.Gold > 0)
+                {
+                    Game1.player.Money += Math.Clamp(refundMsg.Gold, 0, 100000);
+                    Game1.playSound("coin");
+                }
+                if (refundMsg.WoodAmount > 0 || refundMsg.StoneAmount > 0)
+                {
+                    foreach (var (qid, qty) in new[] { ("(O)388", refundMsg.WoodAmount), ("(O)390", refundMsg.StoneAmount) })
+                    {
+                        if (qty <= 0) continue;
+                        var refundItem = ItemRegistry.Create(qid, Math.Clamp(qty, 1, 999));
+                        if (refundItem != null)
+                            Game1.player.addItemByMenuIfNecessary(refundItem);
+                    }
+                    Game1.playSound("coin");
+                }
                 break;
 
             case MsgSyncBuff:
+                if (e.FromPlayerID != Game1.MasterPlayer.UniqueMultiplayerID) break;
                 var buffDto = e.ReadAs<SyncCompanionBuffDto>();
+                if (buffDto == null || string.IsNullOrEmpty(buffDto.NpcName)) break;
                 var npc = Game1.getCharacterFromName(buffDto.NpcName);
                 if (buffDto.Apply && npc != null)
                     _synergy.RefreshCompanionAura(npc, Game1.player, true);
@@ -800,23 +1262,28 @@ public sealed class MultiplayerSyncService
                 break;
 
             case MsgSyncMail:
+                if (e.FromPlayerID != Game1.MasterPlayer.UniqueMultiplayerID) break;
                 var mailDto = e.ReadAs<SyncDynamicMailDto>();
+                if (mailDto?.Entries == null) break;
                 _mailService.MergeSyncedEntriesFromHost(mailDto.Entries);
                 break;
 
             case MsgQueueMail:
+                if (e.FromPlayerID != Game1.MasterPlayer.UniqueMultiplayerID) break;
                 var qDto = e.ReadAs<QueueMailForTomorrowDto>();
-                if (!string.IsNullOrWhiteSpace(qDto.MailId))
+                if (qDto != null && !string.IsNullOrWhiteSpace(qDto.MailId) && !Game1.player.mailForTomorrow.Contains(qDto.MailId))
                     Game1.player.mailForTomorrow.Add(qDto.MailId);
                 break;
 
             case MsgSpouseGiftDelivery:
+                if (e.FromPlayerID != Game1.MasterPlayer.UniqueMultiplayerID) break;
                 var giftMsg = e.ReadAs<SpouseGiftDeliveryMessage>();
                 if (giftMsg != null && Game1.player.UniqueMultiplayerID == giftMsg.TargetFarmerId)
                 {
                     var item = ItemRegistry.Create(giftMsg.ItemQualifiedId, giftMsg.Quantity);
                     if (item != null)
                     {
+                        if (giftMsg.Quality > 0) item.Quality = giftMsg.Quality;
                         Game1.player.addItemByMenuIfNecessaryElseHoldUp(item);
                         Game1.playSound("coin");
                     }
@@ -860,15 +1327,36 @@ public sealed class MultiplayerSyncService
                 var cineStart = e.ReadAs<StartCinematicOutingMessage>();
                 if (cineStart != null && Game1.player?.UniqueMultiplayerID == cineStart.TargetFarmerId)
                 {
-                    var cineNpc = Game1.getCharacterFromName(cineStart.NpcName);
-                    if (cineNpc != null && Game1.player != null)
+                    void TryLaunchRemoteCinematic(bool allowRetry)
                     {
+                        if (!Context.IsWorldReady || Game1.player == null)
+                            return;
+
+                        if (Game1.activeClickableMenu != null || Game1.dialogueUp || Game1.fadeToBlack)
+                        {
+                            if (allowRetry)
+                            {
+                                DelayedAction.functionAfterDelay(() => TryLaunchRemoteCinematic(allowRetry: false), 180);
+                            }
+                            return;
+                        }
+
+                        var cineNpc = Game1.getCharacterFromName(cineStart.NpcName);
                         var loc = Game1.player.currentLocation ?? Game1.currentLocation;
-                        if (loc != null)
+                        if (cineNpc != null && loc != null)
                         {
                             Systems.LivingEvents.CinematicDirectorService.Instance.TryStartCinematic(
                                 loc, cineNpc, Game1.player, cineStart.SceneType, cineStart.FromOutingInvite, ignoreDailyCooldown: cineStart.FromOutingInvite);
                         }
+                    }
+
+                    if (Game1.activeClickableMenu != null || Game1.dialogueUp || Game1.fadeToBlack)
+                    {
+                        DelayedAction.functionAfterDelay(() => TryLaunchRemoteCinematic(allowRetry: true), 160);
+                    }
+                    else
+                    {
+                        TryLaunchRemoteCinematic(allowRetry: false);
                     }
                 }
                 break;
@@ -883,6 +1371,7 @@ public sealed class MultiplayerSyncService
                 break;
 
             case MsgPicnicSceneSync:
+                if (e.FromPlayerID != Game1.MasterPlayer.UniqueMultiplayerID) break;
                 var picnicMsg = e.ReadAs<PicnicSceneSyncMessage>();
                 if (picnicMsg != null)
                 {
@@ -900,16 +1389,35 @@ public sealed class MultiplayerSyncService
 
             case MsgSyncBanterChat:
                 var banterChat = e.ReadAs<BanterChatMessage>();
-                if (banterChat != null && ModEntry.Config?.EchoNpcConversationsToChat != false && Game1.player?.currentLocation != null)
+                if (banterChat != null && ModEntry.Config?.EchoNpcConversationsToChat != false && !string.Equals(ModEntry.Config?.BubbleDisplayMode, "OverheadOnly", StringComparison.OrdinalIgnoreCase) && Game1.player?.currentLocation != null)
                 {
                     float maxDist = banterChat.MaxDistanceTiles > 0f ? banterChat.MaxDistanceTiles : 15.0f;
                     if (string.Equals(Game1.player.currentLocation.NameOrUniqueName, banterChat.LocationName, StringComparison.OrdinalIgnoreCase)
                         && Vector2.Distance(Game1.player.Tile, new Vector2(banterChat.TileX, banterChat.TileY)) <= maxDist)
                     {
-                        bool useSpanish = LocalizedContentManager.CurrentLanguageCode == LocalizedContentManager.LanguageCode.es;
-                        string line = useSpanish
-                            ? (!string.IsNullOrWhiteSpace(banterChat.EsText) ? banterChat.EsText : banterChat.FallbackText)
-                            : (!string.IsNullOrWhiteSpace(banterChat.EnText) ? banterChat.EnText : banterChat.FallbackText);
+                        string activeLang = Utilities.I18n.GetActiveLanguageCode();
+                        string line;
+                        if (activeLang == "es")
+                        {
+                            line = !string.IsNullOrWhiteSpace(banterChat.EsText) ? banterChat.EsText : banterChat.FallbackText;
+                        }
+                        else if (activeLang == "en")
+                        {
+                            line = !string.IsNullOrWhiteSpace(banterChat.EnText) ? banterChat.EnText : banterChat.FallbackText;
+                        }
+                        else if (!string.IsNullOrWhiteSpace(banterChat.EnTemplate))
+                        {
+                            string resolvedTemplate = Utilities.AssetLocalizationService.Resolve(banterChat.EnTemplate, banterChat.EsTemplate);
+                            var localTokens = RelocalizeFarmToken(banterChat.ChatTokens, activeLang);
+                            line = ApplyBanterTokens(resolvedTemplate, localTokens, banterChat.EnText, banterChat.FallbackText);
+                        }
+                        else
+                        {
+                            string resolved = Utilities.AssetLocalizationService.Resolve(banterChat.EnText, banterChat.EsText);
+                            line = !string.IsNullOrWhiteSpace(resolved) && !string.Equals(resolved, banterChat.EnText, StringComparison.Ordinal)
+                                ? resolved
+                                : (!string.IsNullOrWhiteSpace(banterChat.FallbackText) ? banterChat.FallbackText : banterChat.EnText);
+                        }
 
                         if (!string.IsNullOrWhiteSpace(line))
                         {
@@ -917,11 +1425,375 @@ public sealed class MultiplayerSyncService
                             Color chatColor = banterChat.IsPersonalChatter
                                 ? new Color(220, 235, 215)
                                 : (banterChat.IsCompanionChat ? new Color(195, 235, 255) : new Color(235, 225, 195));
-                            Game1.chatBox?.addMessage($"{speakerName}: {line}", chatColor);
+                            Bridge.TextAboveHeadPatches.TryAddDeduplicatedNpcChatMessage(speakerName, line, chatColor);
                         }
                     }
                 }
                 break;
+
+            case MsgSyncChildAppearance:
+                if (!Context.IsMainPlayer)
+                {
+                    var childSync = e.ReadAs<ChildAppearanceSyncMessage>();
+                    if (childSync != null)
+                    {
+                        Systems.GrownChildren.GrownChildRegistryService.Instance.ApplySyncedProfilesFromHost(
+                            childSync.Profiles,
+                            childSync.DeferredChildKeys,
+                            childSync.DeferredUntilTotalDay);
+                    }
+                }
+                break;
+
+            case MsgRequestUpsertChildProfile:
+                if (Context.IsMainPlayer)
+                {
+                    var upsertReq = e.ReadAs<ChildProfileUpsertRequestMessage>();
+                    if (upsertReq != null && upsertReq.Profile != null)
+                    {
+                        Systems.GrownChildren.GrownChildRegistryService.Instance.HandleUpsertRequestFromFarmhand(
+                            e.FromPlayerID,
+                            upsertReq.Profile,
+                            upsertReq.IsNewPromotion,
+                            upsertReq.SlotIndex,
+                            upsertReq.SourceChildName);
+                    }
+                }
+                break;
+
+            case MsgRequestDeferChildGrowth:
+                if (Context.IsMainPlayer)
+                {
+                    var deferReq = e.ReadAs<ChildGrowthDeferRequestMessage>();
+                    if (deferReq != null && !string.IsNullOrWhiteSpace(deferReq.ChildName)
+                        && !deferReq.PermanentKeepToddler
+                        && deferReq.DeferDays == Systems.GrownChildren.GrownChildRegistryService.ReactivateGrowthDeferDaysSentinel)
+                    {
+                        // v9.0.1 Family Hub "Reactivate growth" from a farmhand (owner = sender, never trusted from payload)
+                        Systems.GrownChildren.GrownChildRegistryService.Instance.ReactivateChildGrowth(e.FromPlayerID, deferReq.ChildName);
+                    }
+                    else if (deferReq != null && !string.IsNullOrWhiteSpace(deferReq.ChildName))
+                    {
+                        Systems.GrownChildren.GrownChildRegistryService.Instance.DeferChildGrowth(
+                            e.FromPlayerID,
+                            deferReq.ChildName,
+                            deferReq.PermanentKeepToddler,
+                            deferReq.DeferDays);
+                    }
+                }
+                break;
+
+            case MsgRequestChildIndependence:
+                if (Context.IsMainPlayer)
+                {
+                    var indReq = e.ReadAs<ChildIndependenceDecisionMessage>();
+                    if (indReq != null
+                        && !string.IsNullOrWhiteSpace(indReq.ChildNpcId)
+                        && !string.IsNullOrWhiteSpace(indReq.Decision)
+                        && Systems.GrownChildren.GrownChildRegistryService.Instance.TryGetProfile(indReq.ChildNpcId, out var targetProf)
+                        && targetProf != null
+                        && targetProf.OwnerFarmerId == e.FromPlayerID)
+                    {
+                        string dec = indReq.Decision.Trim();
+                        if (string.Equals(dec, "mark_thank_you_played", StringComparison.OrdinalIgnoreCase))
+                        {
+                            targetProf.ThankYouScenePlayed = true;
+                            Systems.GrownChildren.GrownChildRegistryService.Instance.SaveAndSyncProfileMutation(targetProf, refreshAssetsAndNpc: false);
+                        }
+                        else if (string.Equals(dec, "mark_big_cottage_celebration_played", StringComparison.OrdinalIgnoreCase))
+                        {
+                            targetProf.BigCottageCelebrationPlayed = true;
+                            Systems.GrownChildren.GrownChildRegistryService.Instance.SaveAndSyncProfileMutation(targetProf, refreshAssetsAndNpc: false);
+                        }
+                        else if (dec is "approve_big_cottage" or "defer_big_cottage" or "keep_small_cottage")
+                        {
+                            Systems.GrownChildren.GrownChildEconomyService.Instance.ApplyBigCottageDecision(
+                                indReq.ChildNpcId, dec, e.FromPlayerID, showFeedbackToLocalPlayer: false);
+                        }
+                        else if (dec is "approve_parent_loan_1000" or "defer_parent_loan" or "repay_parent_loan")
+                        {
+                            bool loanApplied = Systems.GrownChildren.GrownChildEconomyService.Instance.ApplyParentLoanDecision(
+                                indReq.ChildNpcId, dec, e.FromPlayerID, showFeedbackToLocalPlayer: false);
+                            // GC-01: el farmhand ya pago el prestamo localmente; si el host lo rechaza, se devuelve el oro.
+                            if (!loanApplied && string.Equals(dec, "approve_parent_loan_1000", StringComparison.OrdinalIgnoreCase))
+                                SendChildTransferRefund(e.FromPlayerID, Systems.GrownChildren.GrownChildEconomyService.ParentLoanAmountGold, 0, 0);
+                        }
+                        else if (dec is "approve_coop" or "approve_barn" or "approve_big_coop" or "approve_deluxe_coop"
+                            or "approve_big_barn" or "approve_deluxe_barn" or "defer_ranch" or "not_now_ranch")
+                        {
+                            Systems.GrownChildren.GrownChildRanchService.Instance.ApplyRanchDecision(
+                                indReq.ChildNpcId, dec, e.FromPlayerID, showFeedbackToLocalPlayer: false);
+                        }
+                        else if (dec is "approve_marriage" or "defer_marriage" or "decline_marriage" or "complete_wedding")
+                        {
+                            Systems.GrownChildren.GrownChildMarriageService.Instance.ApplyMarriageDecision(
+                                indReq.ChildNpcId, dec, e.FromPlayerID, showFeedbackToLocalPlayer: false);
+                        }
+                        else if (dec is "accept_child_dinner" or "defer_child_dinner" or "complete_child_dinner"
+                            or "complete_child_dinner_mail" or "complete_child_birthday" or "complete_child_birthday_mail"
+                            or "send_child_birthday_cake_mail")
+                        {
+                            Systems.GrownChildren.GrownChildCelebrationsService.Instance.ApplyCelebrationDecisionFromCoop(
+                                indReq.ChildNpcId, dec, e.FromPlayerID);
+                        }
+                        else if (string.Equals(dec, "sell_old_cottage", StringComparison.OrdinalIgnoreCase))
+                        {
+                            // v9.1.1 (Q04) Farmhand owner sells the parked old cottage from the Hub; same Host checks
+                            Systems.GrownChildren.GrownChildIndependenceService.Instance.TrySellParkedOldCottage(
+                                indReq.ChildNpcId, showLocalFeedback: false, notifyFarmhandId: e.FromPlayerID);
+                        }
+                        else if (dec is "accept_expansion" or "defer_expansion" or "decline_expansion")
+                        {
+                            Systems.GrownChildren.GrownChildExpansionService.Instance.ApplyExpansionDecision(
+                                indReq.ChildNpcId, dec, e.FromPlayerID, showFeedbackToLocalPlayer: false);
+                        }
+                        else
+                        {
+                            Systems.GrownChildren.GrownChildIndependenceService.Instance.ApplyIndependenceDecision(
+                                indReq.ChildNpcId, dec, e.FromPlayerID, showFeedbackToLocalPlayer: false);
+                        }
+                    }
+                    else if (indReq != null && string.Equals(indReq.Decision?.Trim(), "approve_parent_loan_1000", StringComparison.OrdinalIgnoreCase))
+                    {
+                        // GC-01: perfil inexistente o dueno distinto: devolver el oro ya descontado en el cliente.
+                        SendChildTransferRefund(e.FromPlayerID, Systems.GrownChildren.GrownChildEconomyService.ParentLoanAmountGold, 0, 0);
+                    }
+                }
+                break;
+
+            case MsgSetChildMiniFarmZone:
+                if (Context.IsMainPlayer)
+                {
+                    var zoneReq = e.ReadAs<ChildMiniFarmZoneMessage>();
+                    if (zoneReq != null && !string.IsNullOrWhiteSpace(zoneReq.ChildNpcId)
+                        && Systems.GrownChildren.GrownChildRegistryService.Instance.TryGetProfile(zoneReq.ChildNpcId, out var zProf)
+                        && zProf != null
+                        && zProf.OwnerFarmerId == e.FromPlayerID)
+                    {
+                        Rectangle validatedRect = Rectangle.Empty;
+                        bool clearZone = zoneReq.Clear;
+                        string? requestedTerritoryLoc = zoneReq.IsTerritoryBounds && !string.IsNullOrWhiteSpace(zoneReq.TargetLocationName)
+                            ? zoneReq.TargetLocationName.Trim()
+                            : null;
+                        if (!clearZone)
+                        {
+                            // Clamp against the map the rectangle belongs to (the requested expansion map when moving territory)
+                            var hostLoc = (requestedTerritoryLoc != null ? Game1.getLocationFromName(requestedTerritoryLoc) : null)
+                                ?? Systems.GrownChildren.GrownChildTerritoryHelper.ResolveTerritoryLocation(zProf);
+                            int mapW = hostLoc?.map?.Layers?.Count > 0 ? hostLoc.map.Layers[0].LayerWidth : 80;
+                            int mapH = hostLoc?.map?.Layers?.Count > 0 ? hostLoc.map.Layers[0].LayerHeight : 65;
+                            int cx = Math.Clamp(zoneReq.X, 0, Math.Max(0, mapW - 1));
+                            int cy = Math.Clamp(zoneReq.Y, 0, Math.Max(0, mapH - 1));
+                            int cw = Math.Clamp(zoneReq.Width, 0, Math.Max(0, mapW - cx));
+                            int ch = Math.Clamp(zoneReq.Height, 0, Math.Max(0, mapH - cy));
+                            if (cw >= 1 && ch >= 1)
+                                validatedRect = new Rectangle(cx, cy, cw, ch);
+                            else
+                                clearZone = true;
+                        }
+
+                        // v9.0 Host revalidation against every other child's territory AND mini-farm zone on that map
+                        string overlapLoc = requestedTerritoryLoc ?? zProf.EffectiveTerritoryLocationName;
+                        if (!clearZone
+                            && Systems.GrownChildren.GrownChildTerritoryHelper.DoesRectOverlapAnyOtherChildZone(
+                                overlapLoc, validatedRect, zProf.ChildNpcId, out string zoneConflictName))
+                        {
+                            ModEntry.ModMonitor?.Log($"[GrownChildren][Sync] Rejected {(zoneReq.IsTerritoryBounds ? "territory" : "mini-farm")} rectangle {validatedRect} for '{zProf.DisplayName}' on '{overlapLoc}': overlaps '{zoneConflictName}'.", LogLevel.Info);
+                            SendPrivateNotice(
+                                e.FromPlayerID,
+                                Utilities.I18n.Get("grown_child.territory.overlap_blocked", new { siblingName = zoneConflictName }),
+                                isError: true);
+                            // Roll back the Farmhand's optimistic local rectangle with the authoritative profile
+                            Systems.GrownChildren.GrownChildRegistryService.Instance.SaveAndSyncProfileMutation(zProf, refreshAssetsAndNpc: false);
+                            break;
+                        }
+
+                        if (zoneReq.IsTerritoryBounds)
+                        {
+                            Systems.GrownChildren.GrownChildIndependenceService.Instance.ApplyTerritoryBoundsAssignment(
+                                zProf,
+                                clearZone ? Rectangle.Empty : validatedRect,
+                                clear: clearZone,
+                                actingFarmer: Game1.GetPlayer(e.FromPlayerID, onlyOnline: false),
+                                showLocalFeedback: false,
+                                targetLocationName: requestedTerritoryLoc);
+                        }
+                        else
+                        {
+                            Systems.GrownChildren.GrownChildMiniFarmService.Instance.ApplyMiniFarmZoneAssignment(
+                                zProf,
+                                clearZone ? Rectangle.Empty : validatedRect,
+                                clear: clearZone,
+                                markPrompted: zoneReq.MarkPrompted,
+                                actingFarmer: Game1.GetPlayer(e.FromPlayerID, onlyOnline: false),
+                                showLocalFeedback: false);
+                        }
+                    }
+                }
+                break;
+
+            case MsgSetChildRanchPlacement:
+                if (Context.IsMainPlayer)
+                {
+                    var ranchReq = e.ReadAs<ChildRanchPlacementMessage>();
+                    if (ranchReq != null && !string.IsNullOrWhiteSpace(ranchReq.ChildNpcId)
+                        && Systems.GrownChildren.GrownChildRegistryService.Instance.TryGetProfile(ranchReq.ChildNpcId, out var rProf)
+                        && rProf != null
+                        && rProf.OwnerFarmerId == e.FromPlayerID)
+                    {
+                        var hostLoc = Systems.GrownChildren.GrownChildTerritoryHelper.ResolveTerritoryLocation(rProf);
+                        int mapW = hostLoc?.map?.Layers?.Count > 0 ? hostLoc.map.Layers[0].LayerWidth : 80;
+                        int mapH = hostLoc?.map?.Layers?.Count > 0 ? hostLoc.map.Layers[0].LayerHeight : 65;
+
+                        if (ranchReq.IsMoveBuilding)
+                        {
+                            // Exact building host map & bounds are validated inside ApplyMoveOwnedBuildingFromCoop
+                            Point newPos = new(Math.Max(0, ranchReq.TileX), Math.Max(0, ranchReq.TileY));
+                            Systems.GrownChildren.GrownChildEstateBuilderService.Instance.ApplyMoveOwnedBuildingFromCoop(
+                                rProf,
+                                ranchReq.OldTileX,
+                                ranchReq.OldTileY,
+                                ranchReq.BuildingIndoorsName,
+                                newPos,
+                                e.FromPlayerID);
+                            break;
+                        }
+
+                        string cleanKind = string.Equals(ranchReq.BuildingKind, "Barn", StringComparison.OrdinalIgnoreCase)
+                            ? "Barn"
+                            : "Coop";
+                        Point chosen = new(-1, -1);
+                        if (!ranchReq.UseAutoSpot)
+                        {
+                            chosen = new Point(
+                                Math.Clamp(ranchReq.TileX, 0, Math.Max(0, mapW - 1)),
+                                Math.Clamp(ranchReq.TileY, 0, Math.Max(0, mapH - 1)));
+                        }
+
+                        Systems.GrownChildren.GrownChildRanchService.Instance.ApplyRanchPlacementAndDispatchToRobin(
+                            rProf,
+                            cleanKind,
+                            chosen,
+                            useAutoSpot: ranchReq.UseAutoSpot,
+                            actingFarmer: Game1.GetPlayer(e.FromPlayerID, onlyOnline: false),
+                            showLocalFeedback: false,
+                            prePaidCopayGold: Math.Max(0, ranchReq.CopayGold),
+                            prePaidCopayWood: Math.Max(0, ranchReq.CopayWood),
+                            prePaidCopayStone: Math.Max(0, ranchReq.CopayStone));
+                    }
+                    else if (ranchReq != null && !ranchReq.IsMoveBuilding
+                        && (ranchReq.CopayGold > 0 || ranchReq.CopayWood > 0 || ranchReq.CopayStone > 0))
+                    {
+                        // GC-01 (symmetric to MsgChildTerritoryAction): missing profile or foreign owner -> refund the co-pay
+                        // the Farmhand already paid on their client.
+                        SendChildTransferRefund(e.FromPlayerID, Math.Max(0, ranchReq.CopayGold), Math.Max(0, ranchReq.CopayWood), Math.Max(0, ranchReq.CopayStone));
+                    }
+                }
+                break;
+
+            case MsgChildTerritoryAction:
+                if (Context.IsMainPlayer)
+                {
+                    var actReq = e.ReadAs<ChildTerritoryActionMessage>();
+                    if (actReq != null && !string.IsNullOrWhiteSpace(actReq.ChildNpcId)
+                        && Systems.GrownChildren.GrownChildRegistryService.Instance.TryGetProfile(actReq.ChildNpcId, out var aProf)
+                        && aProf != null
+                        && aProf.OwnerFarmerId == e.FromPlayerID)
+                    {
+                        if (string.Equals(actReq.ActionKind, "donate", StringComparison.OrdinalIgnoreCase))
+                        {
+                            bool donated = Systems.GrownChildren.GrownChildEstateBuilderService.Instance.ApplyMaterialDonationOnHost(
+                                aProf, actReq.WoodAmount, actReq.StoneAmount);
+                            // GC-01: el donante ya perdio los objetos; si el host rechaza, se le devuelven.
+                            if (!donated)
+                                SendChildTransferRefund(e.FromPlayerID, 0, actReq.WoodAmount, actReq.StoneAmount);
+                        }
+                        else if (string.Equals(actReq.ActionKind, "set_task", StringComparison.OrdinalIgnoreCase))
+                        {
+                            Systems.GrownChildren.GrownChildEstateBuilderService.Instance.ApplySetTaskEnabledOnHost(
+                                aProf, actReq.TaskId, actReq.TaskEnabled, e.FromPlayerID);
+                        }
+                        else if (string.Equals(actReq.ActionKind, "ranch_strategy", StringComparison.OrdinalIgnoreCase))
+                        {
+                            // QA Fix B (Q14): real success / error reported privately to the Farmhand by the Host method
+                            var senderFarmer = Game1.GetPlayer(e.FromPlayerID, onlyOnline: false);
+                            Systems.GrownChildren.GrownChildRanchService.Instance.ApplyNonBuildableRanchStrategyOnHost(
+                                aProf, actReq.TextPayload, senderFarmer, showLocalFeedback: false, notifyFarmerId: e.FromPlayerID);
+                        }
+                        else if (string.Equals(actReq.ActionKind, "branch_name", StringComparison.OrdinalIgnoreCase))
+                        {
+                            Systems.GrownChildren.GrownChildBranchSignService.Instance.ApplyBranchNameOnHost(
+                                aProf, actReq.TextPayload, actReq.TaskEnabled);
+                        }
+                    }
+                    else if (actReq != null && string.Equals(actReq.ActionKind, "donate", StringComparison.OrdinalIgnoreCase))
+                    {
+                        // GC-01: perfil inexistente o dueno distinto: devolver los materiales ya retirados del cliente.
+                        SendChildTransferRefund(e.FromPlayerID, 0, actReq.WoodAmount, actReq.StoneAmount);
+                    }
+                    else if (actReq != null)
+                    {
+                        // QA Fix B (Q14): missing profile or foreign owner -> a real error instead of silence
+                        ModEntry.ModMonitor?.Log($"[GrownChildren][Sync] Rejected '{actReq.ActionKind}' for '{actReq.ChildNpcId}' from {e.FromPlayerID}: profile missing or not the owner.", LogLevel.Info);
+                        SendPrivateNotice(e.FromPlayerID, Utilities.I18n.Get("grown_child.coop.not_owner_error"), isError: true);
+                    }
+                }
+                break;
         }
+    }
+
+    /// <summary>
+    /// v9.0.2: the host builds chat tokens in ITS language, so a farmhand playing in another language
+    /// received "{farm}" as "la granja X" / "X Farm". Rebuild that token in the receiver's language.
+    /// Raw-name convention (vignettes/greetings send the bare farm name) is language-neutral and kept as-is.
+    /// </summary>
+    private static Dictionary<string, string>? RelocalizeFarmToken(Dictionary<string, string>? tokens, string activeLang)
+    {
+        if (tokens == null || tokens.Count == 0)
+            return tokens;
+
+        string? farmKey = null;
+        foreach (var key in tokens.Keys)
+        {
+            if (string.Equals(key, "{farm}", StringComparison.OrdinalIgnoreCase))
+            {
+                farmKey = key;
+                break;
+            }
+        }
+        if (farmKey == null)
+            return tokens;
+
+        string hostValue = tokens[farmKey] ?? string.Empty;
+        string rawFarm = (Game1.MasterPlayer?.farmName?.Value ?? Game1.player?.farmName?.Value ?? string.Empty).Trim();
+        if (rawFarm.Length > 0 && string.Equals(hostValue.Trim(), rawFarm, StringComparison.Ordinal))
+            return tokens;
+
+        var copy = new Dictionary<string, string>(tokens, StringComparer.OrdinalIgnoreCase)
+        {
+            [farmKey] = Utilities.AssetLocalizationService.FormatFarmLabel(rawFarm, activeLang)
+        };
+        return copy;
+    }
+
+    private static string ApplyBanterTokens(
+        string template,
+        Dictionary<string, string>? tokens,
+        string enFallback,
+        string hostFallback)
+    {
+        if (string.IsNullOrWhiteSpace(template))
+            return !string.IsNullOrWhiteSpace(hostFallback) ? hostFallback : enFallback;
+
+        string rendered = template;
+        if (tokens != null)
+        {
+            foreach (var (key, val) in tokens)
+            {
+                if (string.IsNullOrWhiteSpace(key)) continue;
+                rendered = rendered.Replace(key, val ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+            }
+        }
+        return rendered;
     }
 }

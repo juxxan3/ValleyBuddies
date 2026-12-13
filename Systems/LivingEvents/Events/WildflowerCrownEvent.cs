@@ -2,6 +2,7 @@ namespace ValleyBuddies.Systems.LivingEvents.Events;
 
 using System;
 using StardewValley;
+using ValleyBuddies.Utilities;
 
 /// <summary>
 /// Micro-evento interactivo: Corona o ramillete de flores silvestres (Exteriores soleados Primavera/Verano).
@@ -16,7 +17,7 @@ public sealed class WildflowerCrownEvent : ILivingEvent
     {
         if (npc == null || owner == null) return;
 
-        try { npc.currentLocation?.playSound("dwop"); } catch { }
+        LivingVisualFxService.SpawnPetalShower(npc.currentLocation, (npc.Position + owner.Position) / 2f, greenLeaves: false);
         npc.doEmote(20);
 
         LivingEventManager.Instance.TriggerPrompt(
@@ -45,7 +46,7 @@ public sealed class WildflowerCrownEvent : ILivingEvent
         }
         else
         {
-            string flowerId = Game1.IsSpring ? "(O)18" : "(O)402";
+            string flowerId = LocationClimateHelper.GetEffectiveSeasonKey(npc.currentLocation) == "spring" ? "(O)18" : "(O)402";
             LivingEventManager.GiveItemCoopSafe(owner, npc, flowerId);
             npc.doEmote(32);
             owner.changeFriendship(20, npc);

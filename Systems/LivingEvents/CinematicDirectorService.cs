@@ -24,7 +24,7 @@ public enum RelationshipBondTier
 /// <summary>
 /// Motor Universal de Eventos Cinemáticos Nativos (StardewValley.Event):
 /// Soporta 20 escenarios (Mapa + Clima + Hora), coreografía dinámica por escenario,
-/// 97 cinemáticas personales interactivas vía CharacterVoicePackService + 6 arquetipos para mods custom,
+/// 53 cinemáticas personales interactivas (Vanilla + SVE) vía CharacterVoicePackService + 6 arquetipos para mods custom,
 /// 4 niveles de relación (Friend / CloseFriend / Romance-Spouse / ChildSafe),
 /// anclaje adaptable (horizontal, vertical y adyacente 2-tiles, permitiendo alfombras) y Co-op seguro.
 /// </summary>
@@ -82,6 +82,7 @@ public sealed class CinematicDirectorService
     private static readonly string[] ExteriorScenarioJsonNames = { "beach", "forest", "mountain", "town", "farm" };
     private readonly Dictionary<string, ScenarioWeatherPack> _scenarioPacks = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<long, FarmerCinematicState> _stateByFarmer = new();
+    private bool _isStartingFade;
 
     public static IReadOnlyList<string> SupportedScenarios => AllScenarioNames;
     public int LoadedScenarioPackCount => _scenarioPacks.Count;
@@ -139,6 +140,7 @@ public sealed class CinematicDirectorService
 
     public void ResetDaily()
     {
+        _isStartingFade = false;
         foreach (var st in _stateByFarmer.Values)
         {
             st.CompletedScenesToday.Clear();
@@ -149,6 +151,7 @@ public sealed class CinematicDirectorService
 
     public void ResetAll()
     {
+        _isStartingFade = false;
         _stateByFarmer.Clear();
     }
 
@@ -320,7 +323,7 @@ public sealed class CinematicDirectorService
             return "farm";
         }
 
-        // 19. Pueblo (Pelican Town / Ridgeside Village / Sunberry Village)
+        // 19. Pueblo (Pelican Town / Custom Villages)
         if (loc is StardewValley.Locations.Town ||
             baseName.Equals("Town", StringComparison.OrdinalIgnoreCase) ||
             name.Contains("Town", StringComparison.OrdinalIgnoreCase) ||
@@ -363,7 +366,7 @@ public sealed class CinematicDirectorService
         {
             string msg = I18n.Get("cinematic.already_shared_today", new
             {
-                playerName = farmer.displayName ?? farmer.Name,
+                playerName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, farmer),
                 npcName = npc.displayName
             });
             ModEntry.ConversationBridge.ShowCompanionBubble(npc, msg, 3500);
@@ -391,7 +394,7 @@ public sealed class CinematicDirectorService
             return false;
 
         // Seguridad crítica: esperar si el mapa sigue en fundido de transición o menú activo
-        if (Game1.fadeToBlack || Game1.isWarping || Game1.eventUp || Game1.CurrentEvent != null ||
+        if (_isStartingFade || Game1.fadeToBlack || Game1.globalFade || Game1.isWarping || Game1.eventUp || Game1.CurrentEvent != null ||
             loc.currentEvent != null || Game1.activeClickableMenu != null || Game1.dialogueUp || Utility.isFestivalDay())
         {
             return false;
@@ -421,21 +424,68 @@ public sealed class CinematicDirectorService
 
         if (CanRunNativeEvent(loc, npc, owner, out Point anchor, out Point camTile, out Point partnerTile, out int farmerDir, out int npcDir, out int stepDx, out int stepDy, out bool hasStep))
         {
+            Event? evt = null;
             try
             {
                 string script = BuildNativeEventScript(loc, npc, owner, scene, anchor, camTile, partnerTile, farmerDir, npcDir, stepDx, stepDy, hasStep, fromOutingInvite, forcePersonalQuestion);
-                var evt = new Event(script, null, "-1", owner);
+                evt = new Event(script, null, "-1", owner);
                 evt.markEventSeen = false;
                 evt.ignoreTileOffsets = true;
                 evt.onEventFinished = () => OnCinematicFinished(evt, loc, npc, owner, scene, fromOutingInvite);
-
-                loc.startEvent(evt);
-                ModEntry.ModMonitor?.Log($"[CinematicDirector] Started native '{scene}' event with {npc.Name} at {loc.NameOrUniqueName} (anchor={anchor}, partner={partnerTile}, step={hasStep}, personal={forcePersonalQuestion}).", LogLevel.Debug);
-                return true;
             }
             catch (Exception ex)
             {
-                ModEntry.ModMonitor?.Log($"[CinematicDirector] Native event start failed for {npc.Name} ({scene}): {ex.Message}. Falling back to portraits.", LogLevel.Warn);
+                evt = null;
+                ModEntry.ModMonitor?.Log($"[CinematicDirector] Native event build failed for {npc.Name} ({scene}): {ex.Message}. Falling back to portraits.", LogLevel.Warn);
+            }
+
+            if (evt != null)
+            {
+                try
+                {
+                    _isStartingFade = true;
+                    Game1.globalFadeToBlack(() =>
+                    {
+                        _isStartingFade = false;
+                        try
+                        {
+                            bool stillSafe = Context.IsWorldReady
+                                && Game1.player == owner
+                                && Game1.player.currentLocation == loc
+                                && !Game1.isWarping
+                                && !Game1.eventUp
+                                && Game1.CurrentEvent == null
+                                && loc.currentEvent == null
+                                && Game1.activeClickableMenu == null
+                                && !Game1.dialogueUp
+                                && !Utility.isFestivalDay();
+
+                            if (stillSafe)
+                            {
+                                loc.startEvent(evt);
+                                ModEntry.ModMonitor?.Log($"[CinematicDirector] Started native '{scene}' event with {npc.Name} at {loc.NameOrUniqueName} (anchor={anchor}, partner={partnerTile}, step={hasStep}, personal={forcePersonalQuestion}).", LogLevel.Debug);
+                            }
+                            else
+                            {
+                                farmerState.ActiveNpcName = null;
+                                Game1.globalFadeToClear(fadeSpeed: 0.02f);
+                            }
+                        }
+                        catch (Exception startEx)
+                        {
+                            farmerState.ActiveNpcName = null;
+                            ModEntry.ModMonitor?.Log($"[CinematicDirector] Native event start inside fade failed for {npc.Name} ({scene}): {startEx.Message}.", LogLevel.Warn);
+                            try { Game1.globalFadeToClear(fadeSpeed: 0.02f); } catch { }
+                        }
+                    }, 0.02f);
+                    return true;
+                }
+                catch (Exception fadeEx)
+                {
+                    _isStartingFade = false;
+                    try { Game1.globalFadeToClear(fadeSpeed: 0.02f); } catch { }
+                    ModEntry.ModMonitor?.Log($"[CinematicDirector] Native fade trigger failed for {npc.Name} ({scene}): {fadeEx.Message}. Falling back to portraits.", LogLevel.Warn);
+                }
             }
         }
         else
@@ -557,12 +607,15 @@ public sealed class CinematicDirectorService
         string rewardKey = $"{owner.UniqueMultiplayerID}_{npc.Name}";
         var farmerState = GetOrCreateFarmerState(owner.UniqueMultiplayerID);
         farmerState.CompletedScenesToday.Add(BuildSceneDailyKey(owner.UniqueMultiplayerID, npc.Name, scene));
+        ValleyPacingDirector.Instance.RecordCinematicPlayedThisSeason(owner.UniqueMultiplayerID, npc.Name, scene);
         if (farmerState.FriendshipAwardedToday.Add(rewardKey))
         {
             owner.changeFriendship(40, npc);
         }
 
         NpcActionExecutor.Instance.RecordMemory(npc.Name, $"We shared a memorable moment together during our {scene} outing.");
+        var outingLoc = npc.currentLocation ?? owner.currentLocation;
+        ModEntry.Memory?.RecordOutingCompleted(npc.Name, outingLoc?.DisplayName ?? outingLoc?.NameOrUniqueName ?? scene);
 
         if (fromOutingInvite)
         {
@@ -650,134 +703,163 @@ public sealed class CinematicDirectorService
         stepDy = 0;
         hasStep = false;
 
-        int edgeMarginX = loc.IsOutdoors ? 2 : 1;
-        int edgeMarginY = loc.IsOutdoors ? 2 : 2;
         int mapW = loc.map?.Layers != null && loc.map.Layers.Count > 0 ? loc.map.Layers[0].LayerWidth : 999;
         int mapH = loc.map?.Layers != null && loc.map.Layers.Count > 0 ? loc.map.Layers[0].LayerHeight : 999;
 
-        bool IsClearTile(Point pt)
+        bool TrySearchWithMargins(
+            int marginX,
+            int marginY,
+            int maxRadius,
+            out Point foundAnchor,
+            out Point foundCamTile,
+            out Point foundPartnerTile,
+            out int foundFarmerDir,
+            out int foundNpcDir,
+            out int foundStepDx,
+            out int foundStepDy,
+            out bool foundHasStep)
         {
-            if (pt.X < edgeMarginX || pt.Y < edgeMarginY) return false;
-            if (pt.X >= mapW - edgeMarginX || pt.Y >= mapH - edgeMarginY) return false;
+            foundAnchor = center;
+            foundCamTile = center;
+            foundPartnerTile = center;
+            foundFarmerDir = 1;
+            foundNpcDir = 3;
+            foundStepDx = 0;
+            foundStepDy = 0;
+            foundHasStep = false;
 
-            if (!NpcActionExecutor.Instance.Navigator.IsTileWalkable(loc, pt, npc))
-                return false;
-
-            var tileVec = pt.ToVector2();
-            if (loc.objects != null && loc.objects.ContainsKey(tileVec))
-                return false;
-
-            try
+            bool IsClearTile(Point pt)
             {
-                var furn = loc.GetFurnitureAt(tileVec);
-                if (furn != null && furn.furniture_type.Value != StardewValley.Objects.Furniture.rug)
+                if (pt.X < marginX || pt.Y < marginY) return false;
+                if (pt.X >= mapW - marginX || pt.Y >= mapH - marginY) return false;
+
+                if (!NpcActionExecutor.Instance.Navigator.IsTileWalkable(loc, pt, npc))
                     return false;
-            }
-            catch { }
 
-            var box = new Rectangle(pt.X * 64 + 8, pt.Y * 64 + 8, 48, 48);
-            if (loc.isCollidingWithWarp(box, npc) != null)
-                return false;
+                var tileVec = pt.ToVector2();
+                if (loc.objects != null && loc.objects.ContainsKey(tileVec))
+                    return false;
 
-            return true;
-        }
-
-        // Fase 1: buscar tríos con paso de acercamiento (Horizontal X±2 y Vertical Y±2) dentro de radio 12
-        for (int radius = 0; radius <= 12; radius++)
-        {
-            for (int dy = -radius; dy <= radius; dy++)
-            {
-                for (int dx = -radius; dx <= radius; dx++)
+                try
                 {
-                    if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != radius) continue;
-
-                    Point cand = new Point(center.X + dx, center.Y + dy);
-                    if (!IsClearTile(cand)) continue;
-
-                    // 1A. Horizontal derecha: farmer(X), step(X+1), npc(X+2)
-                    Point r1 = new Point(cand.X + 1, cand.Y);
-                    Point r2 = new Point(cand.X + 2, cand.Y);
-                    if (IsClearTile(r1) && IsClearTile(r2))
-                    {
-                        anchor = cand; camTile = r1; partnerTile = r2;
-                        farmerDir = 1; npcDir = 3; stepDx = -1; stepDy = 0; hasStep = true;
-                        return true;
-                    }
-
-                    // 1B. Horizontal izquierda: npc(X-2), step(X-1), farmer(X)
-                    Point l1 = new Point(cand.X - 1, cand.Y);
-                    Point l2 = new Point(cand.X - 2, cand.Y);
-                    if (IsClearTile(l1) && IsClearTile(l2))
-                    {
-                        anchor = cand; camTile = l1; partnerTile = l2;
-                        farmerDir = 3; npcDir = 1; stepDx = 1; stepDy = 0; hasStep = true;
-                        return true;
-                    }
-
-                    // 1C. Vertical arriba: npc(Y-2), step(Y-1), farmer(Y)
-                    Point u1 = new Point(cand.X, cand.Y - 1);
-                    Point u2 = new Point(cand.X, cand.Y - 2);
-                    if (IsClearTile(u1) && IsClearTile(u2))
-                    {
-                        anchor = cand; camTile = u1; partnerTile = u2;
-                        farmerDir = 0; npcDir = 2; stepDx = 0; stepDy = 1; hasStep = true;
-                        return true;
-                    }
-
-                    // 1D. Vertical abajo: farmer(Y), step(Y+1), npc(Y+2)
-                    Point d1 = new Point(cand.X, cand.Y + 1);
-                    Point d2 = new Point(cand.X, cand.Y + 2);
-                    if (IsClearTile(d1) && IsClearTile(d2))
-                    {
-                        anchor = cand; camTile = d1; partnerTile = d2;
-                        farmerDir = 2; npcDir = 0; stepDx = 0; stepDy = -1; hasStep = true;
-                        return true;
-                    }
+                    var furn = loc.GetFurnitureAt(tileVec);
+                    if (furn != null && furn.furniture_type.Value != StardewValley.Objects.Furniture.rug)
+                        return false;
                 }
+                catch { }
+
+                var box = new Rectangle(pt.X * 64 + 8, pt.Y * 64 + 8, 48, 48);
+                if (loc.isCollidingWithWarp(box, npc) != null)
+                    return false;
+
+                return true;
             }
-        }
 
-        // Fase 2: Parejas adyacentes directas (2 casillas) para pasillos/interiores muy estrechos sin move
-        (int ox, int oy, int fDir, int nDir)[] adjDirs =
-        {
-            (1, 0, 1, 3),
-            (-1, 0, 3, 1),
-            (0, -1, 0, 2),
-            (0, 1, 2, 0)
-        };
-
-        for (int radius = 0; radius <= 12; radius++)
-        {
-            for (int dy = -radius; dy <= radius; dy++)
+            // Fase 1: buscar tríos con paso de acercamiento (Horizontal X±2 y Vertical Y±2)
+            for (int radius = 0; radius <= maxRadius; radius++)
             {
-                for (int dx = -radius; dx <= radius; dx++)
+                for (int dy = -radius; dy <= radius; dy++)
                 {
-                    if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != radius) continue;
-
-                    Point cand = new Point(center.X + dx, center.Y + dy);
-                    if (!IsClearTile(cand)) continue;
-
-                    foreach (var (ox, oy, fDir, nDir) in adjDirs)
+                    for (int dx = -radius; dx <= radius; dx++)
                     {
-                        Point adj = new Point(cand.X + ox, cand.Y + oy);
-                        if (IsClearTile(adj))
+                        if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != radius) continue;
+
+                        Point cand = new Point(center.X + dx, center.Y + dy);
+                        if (!IsClearTile(cand)) continue;
+
+                        Point r1 = new Point(cand.X + 1, cand.Y);
+                        Point r2 = new Point(cand.X + 2, cand.Y);
+                        if (IsClearTile(r1) && IsClearTile(r2))
                         {
-                            anchor = cand;
-                            camTile = cand;
-                            partnerTile = adj;
-                            farmerDir = fDir;
-                            npcDir = nDir;
-                            stepDx = 0;
-                            stepDy = 0;
-                            hasStep = false;
+                            foundAnchor = cand; foundCamTile = r1; foundPartnerTile = r2;
+                            foundFarmerDir = 1; foundNpcDir = 3; foundStepDx = -1; foundStepDy = 0; foundHasStep = true;
+                            return true;
+                        }
+
+                        Point l1 = new Point(cand.X - 1, cand.Y);
+                        Point l2 = new Point(cand.X - 2, cand.Y);
+                        if (IsClearTile(l1) && IsClearTile(l2))
+                        {
+                            foundAnchor = cand; foundCamTile = l1; foundPartnerTile = l2;
+                            foundFarmerDir = 3; foundNpcDir = 1; foundStepDx = 1; foundStepDy = 0; foundHasStep = true;
+                            return true;
+                        }
+
+                        Point u1 = new Point(cand.X, cand.Y - 1);
+                        Point u2 = new Point(cand.X, cand.Y - 2);
+                        if (IsClearTile(u1) && IsClearTile(u2))
+                        {
+                            foundAnchor = cand; foundCamTile = u1; foundPartnerTile = u2;
+                            foundFarmerDir = 0; foundNpcDir = 2; foundStepDx = 0; foundStepDy = 1; foundHasStep = true;
+                            return true;
+                        }
+
+                        Point d1 = new Point(cand.X, cand.Y + 1);
+                        Point d2 = new Point(cand.X, cand.Y + 2);
+                        if (IsClearTile(d1) && IsClearTile(d2))
+                        {
+                            foundAnchor = cand; foundCamTile = d1; foundPartnerTile = d2;
+                            foundFarmerDir = 2; foundNpcDir = 0; foundStepDx = 0; foundStepDy = -1; foundHasStep = true;
                             return true;
                         }
                     }
                 }
             }
+
+            // Fase 2: Parejas adyacentes directas (2 casillas) para pasillos/interiores estrechos
+            (int ox, int oy, int fDir, int nDir)[] adjDirs =
+            {
+                (1, 0, 1, 3),
+                (-1, 0, 3, 1),
+                (0, -1, 0, 2),
+                (0, 1, 2, 0)
+            };
+
+            for (int radius = 0; radius <= maxRadius; radius++)
+            {
+                for (int dy = -radius; dy <= radius; dy++)
+                {
+                    for (int dx = -radius; dx <= radius; dx++)
+                    {
+                        if (Math.Max(Math.Abs(dx), Math.Abs(dy)) != radius) continue;
+
+                        Point cand = new Point(center.X + dx, center.Y + dy);
+                        if (!IsClearTile(cand)) continue;
+
+                        foreach (var (ox, oy, fDir, nDir) in adjDirs)
+                        {
+                            Point adj = new Point(cand.X + ox, cand.Y + oy);
+                            if (IsClearTile(adj))
+                            {
+                                foundAnchor = cand;
+                                foundCamTile = cand;
+                                foundPartnerTile = adj;
+                                foundFarmerDir = fDir;
+                                foundNpcDir = nDir;
+                                foundStepDx = 0;
+                                foundStepDy = 0;
+                                foundHasStep = false;
+                                return true;
+                            }
+                        }
+                    }
+                }
+            }
+
+            return false;
         }
 
-        return false;
+        int preferredMarginX = loc.IsOutdoors ? 4 : 2;
+        int preferredMarginY = loc.IsOutdoors ? 4 : 2;
+        if (mapW > preferredMarginX * 2 + 3 && mapH > preferredMarginY * 2 + 3)
+        {
+            if (TrySearchWithMargins(preferredMarginX, preferredMarginY, 10, out anchor, out camTile, out partnerTile, out farmerDir, out npcDir, out stepDx, out stepDy, out hasStep))
+                return true;
+        }
+
+        int compactMarginX = loc.IsOutdoors ? 2 : 1;
+        int compactMarginY = 2;
+        return TrySearchWithMargins(compactMarginX, compactMarginY, 12, out anchor, out camTile, out partnerTile, out farmerDir, out npcDir, out stepDx, out stepDy, out hasStep);
     }
 
     private string BuildNativeEventScript(
@@ -831,7 +913,8 @@ public sealed class CinematicDirectorService
             $"{camTile.X} {camTile.Y}",
             $"farmer {anchor.X} {anchor.Y} {initFarmerDir} {npc.Name} {partnerTile.X} {partnerTile.Y} {initNpcDir}",
             "ignoreEventTileOffset",
-            "skippable"
+            "skippable",
+            "globalFadeToClear 0.02"
         };
 
         // Coreografía diferenciada por familia de escenario
@@ -908,6 +991,8 @@ public sealed class CinematicDirectorService
         cmds.Add($"speak {npc.Name} \"{closing}{closingTag}\"");
         cmds.Add($"emote {npc.Name} {(tier == RelationshipBondTier.ChildSafe ? 32 : 20)}");
         cmds.Add("pause 400");
+        cmds.Add("globalFade 0.02");
+        cmds.Add("viewport -1000 -1000");
         cmds.Add("end");
 
         return string.Join("/", cmds);
@@ -990,8 +1075,8 @@ public sealed class CinematicDirectorService
     private static IReadOnlyList<string> ResolveWeatherVariantOrder(GameLocation? loc)
     {
         if (loc == null) return new[] { "day_clear", "default" };
-        bool isRaining = loc.IsRainingHere() || loc.IsLightningHere();
-        bool isSnowing = loc.IsSnowingHere();
+        bool isRaining = LocationClimateHelper.IsRainingEffectively(loc);
+        bool isSnowing = LocationClimateHelper.IsSnowingEffectively(loc);
 
         if (isRaining && Game1.timeOfDay >= 1900)
             return new[] { "rainy_night", "rainy", "default" };
@@ -1119,7 +1204,7 @@ public sealed class CinematicDirectorService
         string destDisplay = I18n.Get($"outing.loc.{scene}");
         return new
         {
-            playerName = owner.displayName ?? owner.Name,
+            playerName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, owner),
             npcName = npc.displayName,
             itemName = destDisplay
         };
@@ -1205,11 +1290,18 @@ public sealed class CinematicDirectorService
     {
         if (owner == null || npc == null) return (RelationshipBondTier.Friend, false);
 
-        if (CavePersonalityRegistry.ResolveProfile(npc).IsChildProtected || npc.Age == NPC.child)
+        if (CavePersonalityRegistry.ResolveProfile(npc).IsChildProtected
+            || npc.Age == NPC.child
+            || GrownChildren.GrownChildRegistryService.Instance.IsPlayerChildOrNonRomanticDependent(npc))
             return (RelationshipBondTier.ChildSafe, false);
 
-        bool isSpouse = string.Equals(owner.spouse, npc.Name, StringComparison.OrdinalIgnoreCase);
         bool hasFriendship = owner.friendshipData.TryGetValue(npc.Name, out var fd);
+        bool isRoommate = hasFriendship && fd != null && fd.IsRoommate();
+        if (isRoommate)
+            return (RelationshipBondTier.CloseFriend, false);
+
+        bool isSpouse = string.Equals(owner.spouse, npc.Name, StringComparison.OrdinalIgnoreCase)
+            || (hasFriendship && fd != null && fd.IsMarried());
         if (isSpouse || (hasFriendship && fd != null && fd.IsDating()))
             return (RelationshipBondTier.Romance, isSpouse);
 

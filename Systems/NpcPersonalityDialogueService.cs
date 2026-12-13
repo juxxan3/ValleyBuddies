@@ -70,7 +70,7 @@ public static class NpcPersonalityDialogueService
             return $"spouse.room.{name.ToLowerInvariant()}.v{v}";
         }
 
-        // Fallback for custom / Ridgeside / East Scarp NPCs by archetype
+        // Fallback for custom / external mod NPCs by archetype
         string archetype = GetPersonalityArchetype(spouse);
         int vArch = Game1.random.Next(1, 3);
         return archetype switch
@@ -95,55 +95,60 @@ public static class NpcPersonalityDialogueService
             ? $"hangout.fish.start.{name.ToLowerInvariant()}"
             : $"hangout.fish.start.general.v{Game1.random.Next(1, 4)}";
 
-        return I18n.Get(key, new { playerName = owner.displayName ?? owner.Name, npcName = npc.displayName });
+        string pName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, owner);
+        return I18n.Get(key, new { playerName = pName, npcName = npc.displayName });
     }
 
     public static string GetSaloonLine(NPC npc, Farmer owner)
     {
+        string pName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, owner);
         string name = npc.Name;
         if (SaloonNpcs.Contains(name))
         {
-            return I18n.Get($"hangout.saloon.{name.ToLowerInvariant()}", new { playerName = owner.displayName ?? owner.Name, npcName = npc.displayName });
+            return I18n.Get($"hangout.saloon.{name.ToLowerInvariant()}", new { playerName = pName, npcName = npc.displayName });
         }
 
         int v = Game1.random.Next(1, 4);
-        return I18n.Get($"hangout.saloon.general.v{v}", new { playerName = owner.displayName ?? owner.Name, npcName = npc.displayName });
+        return I18n.Get($"hangout.saloon.general.v{v}", new { playerName = pName, npcName = npc.displayName });
     }
 
     public static string GetSpaLine(NPC npc, Farmer owner)
     {
+        string pName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, owner);
         string name = npc.Name;
         if (SpaNpcs.Contains(name))
         {
-            return I18n.Get($"hangout.spa.{name.ToLowerInvariant()}", new { playerName = owner.displayName ?? owner.Name, npcName = npc.displayName });
+            return I18n.Get($"hangout.spa.{name.ToLowerInvariant()}", new { playerName = pName, npcName = npc.displayName });
         }
 
         int v = Game1.random.Next(1, 4);
-        return I18n.Get($"hangout.spa.v{v}", new { playerName = owner.displayName ?? owner.Name, npcName = npc.displayName });
+        return I18n.Get($"hangout.spa.v{v}", new { playerName = pName, npcName = npc.displayName });
     }
 
     public static string GetMuseumLine(NPC npc, Farmer owner)
     {
+        string pName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, owner);
         string name = npc.Name;
         if (MuseumNpcs.Contains(name))
         {
-            return I18n.Get($"hangout.museum.{name.ToLowerInvariant()}", new { playerName = owner.displayName ?? owner.Name, npcName = npc.displayName });
+            return I18n.Get($"hangout.museum.{name.ToLowerInvariant()}", new { playerName = pName, npcName = npc.displayName });
         }
 
         int v = Game1.random.Next(1, 4);
-        return I18n.Get($"hangout.museum.general.v{v}", new { playerName = owner.displayName ?? owner.Name, npcName = npc.displayName });
+        return I18n.Get($"hangout.museum.general.v{v}", new { playerName = pName, npcName = npc.displayName });
     }
 
     public static string GetBeachLine(NPC npc, Farmer owner)
     {
+        string pName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, owner);
         string name = npc.Name;
         if (BeachNpcs.Contains(name))
         {
-            return I18n.Get($"hangout.beach.{name.ToLowerInvariant()}", new { playerName = owner.displayName ?? owner.Name, npcName = npc.displayName });
+            return I18n.Get($"hangout.beach.{name.ToLowerInvariant()}", new { playerName = pName, npcName = npc.displayName });
         }
 
         int v = Game1.random.Next(1, 5);
-        return I18n.Get($"hangout.beach.v{v}", new { playerName = owner.displayName ?? owner.Name, npcName = npc.displayName });
+        return I18n.Get($"hangout.beach.v{v}", new { playerName = pName, npcName = npc.displayName });
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -152,15 +157,37 @@ public static class NpcPersonalityDialogueService
 
     public static string GetSeasonWeatherFlavorLine(NPC npc, Farmer owner, GameLocation loc)
     {
-        string seasonKey = loc.IsRainingHere()
-            ? "storm"
-            : (Game1.currentSeason?.ToLowerInvariant() ?? "spring");
+        string seasonKey;
+        if (LocationClimateHelper.IsTropicalOrIsland(loc))
+        {
+            seasonKey = LocationClimateHelper.IsRainingEffectively(loc) ? "tropical_rain" : "tropical";
+        }
+        else if (LocationClimateHelper.IsDesertOrArid(loc))
+        {
+            seasonKey = "desert";
+        }
+        else if (LocationClimateHelper.IsRainingEffectively(loc))
+        {
+            seasonKey = "storm";
+        }
+        else
+        {
+            seasonKey = LocationClimateHelper.GetEffectiveSeasonKey(loc);
+        }
 
         string archetype = GetPersonalityArchetype(npc);
         int variant = Game1.random.Next(1, 3);
         string key = $"season.{seasonKey}.{archetype}.v{variant}";
+        var tokens = new { playerName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, owner), npcName = npc.displayName };
 
-        return I18n.Get(key, new { playerName = owner.displayName ?? owner.Name, npcName = npc.displayName });
+        string line = I18n.Get(key, tokens);
+        if (string.IsNullOrWhiteSpace(line) || string.Equals(line, key, StringComparison.Ordinal))
+        {
+            string fallbackSeason = LocationClimateHelper.IsRainingEffectively(loc) ? "storm" : "summer";
+            line = I18n.Get($"season.{fallbackSeason}.{archetype}.v{variant}", tokens);
+        }
+
+        return line;
     }
 
     // ─────────────────────────────────────────────────────────────────────────

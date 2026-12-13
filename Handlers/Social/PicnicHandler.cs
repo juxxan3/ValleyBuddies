@@ -63,7 +63,7 @@ public sealed class PicnicHandler : INpcJobHandler
             {
                 ctx.Navigator.StopCleanly(ctx.Npc);
                 PicnicSceneService.Instance.EndPicnic(ctx.Npc.Name);
-                ModEntry.ConversationBridge.ShowCompanionBubble(ctx.Npc, Utilities.I18n.Get("chore.path_blocked", new { playerName = player.displayName ?? player.Name }), 3200);
+                ModEntry.ConversationBridge.ShowCompanionBubble(ctx.Npc, Utilities.I18n.Get("chore.path_blocked", new { playerName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(ctx.Npc, player) }), 3200);
                 ctx.Npc.doEmote(28);
                 ctx.Job.Done = true;
                 return;
@@ -135,11 +135,12 @@ public sealed class PicnicHandler : INpcJobHandler
             {
                 PicnicSceneService.Instance.EndPicnic(ctx.Npc.Name);
 
-                string finishMsg = Utilities.I18n.Get("picnic.finished", new { playerName = player.displayName ?? player.Name, npcName = ctx.Npc.displayName });
+                string finishMsg = Utilities.I18n.Get("picnic.finished", new { playerName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(ctx.Npc, player), npcName = ctx.Npc.displayName });
                 ModEntry.ConversationBridge.ShowCompanionBubble(ctx.Npc, finishMsg, 3500);
                 ctx.Npc.doEmote(20);
 
                 NpcActionExecutor.TryAwardDailyActivityFriendship(player, ctx.Npc, "picnic", 15, 15);
+                ModEntry.Memory?.RecordPicnicCompleted(ctx.Npc.Name, loc.DisplayName ?? loc.NameOrUniqueName);
                 ctx.RecordMemory(ctx.Npc.Name, "We shared a lovely picnic together sitting on the checkered blanket outside.");
                 ctx.Job.Done = true;
                 return;
@@ -172,7 +173,7 @@ public sealed class PicnicHandler : INpcJobHandler
             {
                 state.NextChatterTick = gameTick + (ulong)Game1.random.Next(1080, 1500);
                 int chatIdx = Game1.random.Next(1, 5);
-                string chatMsg = Utilities.I18n.Get($"picnic.chatter.v{chatIdx}", new { playerName = player.displayName ?? player.Name, npcName = ctx.Npc.displayName });
+                string chatMsg = Utilities.I18n.Get($"picnic.chatter.v{chatIdx}", new { playerName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(ctx.Npc, player), npcName = ctx.Npc.displayName });
                 ModEntry.ConversationBridge.ShowCompanionBubble(ctx.Npc, chatMsg, 3500);
 
                 int emote = Game1.random.NextDouble() > 0.5 ? 20 : (Game1.random.NextDouble() > 0.5 ? 32 : 56);

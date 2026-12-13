@@ -1,0 +1,1072 @@
+{
+  "workPools": {
+    "chopping_mining": [
+      {
+        "id": "fw_cm_1",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 32,
+            "en": "Hey {npcB}, bet my axe makes more noise than your pickaxe!",
+            "es": "¡Oye {npcB}, te apuesto a que mi hacha hace más ruido que tu pico!"
+          },
+          {
+            "speaker": "B",
+            "emote": 16,
+            "en": "Not a chance, {npcA}! Listen to these boulders cracking open!",
+            "es": "¡Ni hablar, {npcA}! ¡Escucha cómo se parten estas rocas!"
+          },
+          {
+            "speaker": "A",
+            "emote": 56,
+            "en": "Fair point! Between wood splinters and rock dust, we are a one-stop demolition crew!",
+            "es": "¡Buen punto! Entre astillas y polvo de piedra somos un equipo imparable."
+          },
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "Let us see who clears their side of {farm} first!",
+            "es": "¡A ver quién limpia primero su lado de {farm}!"
+          }
+        ]
+      },
+      {
+        "id": "fw_cm_2",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 28,
+            "en": "Oof, my arms are definitely going to feel this timber work tomorrow.",
+            "es": "Uf, mañana mis brazos van a recordar toda esta madera."
+          },
+          {
+            "speaker": "B",
+            "emote": 32,
+            "en": "Same here, {npcA}! Swinging a pickaxe all morning beats any gym routine.",
+            "es": "¡Igual yo, {npcA}! Picar piedra toda la mañana supera cualquier gimnasio."
+          },
+          {
+            "speaker": "A",
+            "emote": 20,
+            "en": "Think {farmer} will treat us to snacks after this?",
+            "es": "¿Crees que {farmer} nos invite algo rico después de esto?"
+          },
+          {
+            "speaker": "B",
+            "emote": 56,
+            "en": "We are definitely earning a hearty meal today!",
+            "es": "¡Definitivamente nos estamos ganando una buena cena hoy!"
+          }
+        ]
+      },
+      {
+        "id": "fw_cm_3",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "B",
+            "emote": 16,
+            "en": "Watch out, {npcA}! Big stone splitting over here!",
+            "es": "¡Cuidado, {npcA}! ¡Roca grande partiéndose por aquí!"
+          },
+          {
+            "speaker": "A",
+            "emote": 32,
+            "en": "Timber on my side too! Good thing we have plenty of space on {farm}!",
+            "es": "¡Árbol cayendo de mi lado también! ¡Qué bueno que sobra espacio en {farm}!"
+          },
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "Look how tidy this patch is already getting. {farmer} is going to love it.",
+            "es": "Mira qué despejado va quedando este terreno. A {farmer} le va a encantar."
+          },
+          {
+            "speaker": "A",
+            "emote": 56,
+            "en": "Nothing beats honest work with good company!",
+            "es": "¡Nada supera el trabajo honesto en buena compañía!"
+          }
+        ]
+      },
+      {
+        "id": "fw_cm_4",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 8,
+            "en": "Do you ever wonder how so many branches and rocks show up overnight, {npcB}?",
+            "es": "¿Alguna vez te preguntas cómo aparecen tantas ramas y piedras de la noche a la mañana, {npcB}?"
+          },
+          {
+            "speaker": "B",
+            "emote": 32,
+            "en": "Valley magic, probably! Or the wind loves tossing debris right onto {farm}.",
+            "es": "¡Magia del valle, seguro! O al viento le encanta tirar todo en {farm}."
+          },
+          {
+            "speaker": "A",
+            "emote": 20,
+            "en": "Either way, more wood and stone for the chests!",
+            "es": "¡Como sea, más madera y piedra para los cofres!"
+          },
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "Keep swinging, partner! Almost cleared!",
+            "es": "¡Sigue así, compañero! ¡Ya casi terminamos!"
+          }
+        ]
+      },
+      {
+        "id": "fw_cm_5",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 56,
+            "en": "Chop, chop, clink, clink! We almost have a real song going here, {npcB}!",
+            "es": "¡Chac, chac, clinc, clinc! ¡Casi tenemos una canción armada aquí, {npcB}!"
+          },
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "Hah, we should invite Sam to record our farm percussion!",
+            "es": "¡Ja, deberíamos invitar a Sam a grabar nuestra percusión granjera!"
+          },
+          {
+            "speaker": "A",
+            "emote": 32,
+            "en": "Only if he helps haul these logs afterward!",
+            "es": "¡Solo si ayuda a cargar estos troncos después!"
+          },
+          {
+            "speaker": "B",
+            "emote": 56,
+            "en": "Deal! One more swing and this row is spotless.",
+            "es": "¡Trato hecho! Un golpe más y esta fila queda impecable."
+          }
+        ]
+      },
+      {
+        "id": "v64_fw_cm_rain_umbrella",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 32,
+            "en": "Nothing says dedication like clearing logs on {farm} right after a rain shower!",
+            "es": "¡Nada demuestra más entrega que limpiar troncos en {farm} justo tras la lluvia!"
+          },
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "Good thing we packed umbrellas and sturdy boots, {npcA}!",
+            "es": "¡Qué bueno que trajimos paraguas y botas firmes, {npcA}!"
+          },
+          {
+            "speaker": "A",
+            "emote": 56,
+            "en": "Watch this stump split clean in two! {farmer} is going to have wood for days!",
+            "es": "¡Mira cómo se parte este tocón en dos! ¡{farmer} tendrá madera para días!"
+          }
+        ],
+        "weather": [
+          "rain",
+          "storm"
+        ]
+      },
+      {
+        "id": "v64_fw_cm_rhythm",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "B",
+            "emote": 56,
+            "en": "Chop, clink, chop, clink... hey {npcA}, we accidentally started a rhythm section!",
+            "es": "Tac, clinc, tac, clinc... ¡oye {npcA}, sin querer armamos una percusión!"
+          },
+          {
+            "speaker": "A",
+            "emote": 20,
+            "en": "Haha, keep that beat steady and this whole corner of {farm} will be spotless by noon!",
+            "es": "¡Jaja, mantén ese ritmo y toda esta esquina de {farm} quedará impecable al mediodía!"
+          },
+          {
+            "speaker": "B",
+            "emote": 32,
+            "en": "Teamwork makes even boulders feel lighter!",
+            "es": "¡El trabajo en equipo hace que hasta las rocas pesen menos!"
+          }
+        ]
+      },
+      {
+        "id": "v64_fw_cm_chest_haul",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 28,
+            "en": "Phew! Our pockets are packed with timber and stone from {farm}!",
+            "es": "¡Uf! ¡Tenemos los bolsillos llenos de madera y piedra de {farm}!"
+          },
+          {
+            "speaker": "B",
+            "emote": 32,
+            "en": "Let us stash everything neatly in the chest so {farmer} finds a nice surprise.",
+            "es": "Guardemos todo bien ordenado en el cofre para que {farmer} encuentre una gran sorpresa."
+          },
+          {
+            "speaker": "A",
+            "emote": 20,
+            "en": "Best farm crew in Pelican Town, right {npcB}?",
+            "es": "El mejor equipo de granja en Pueblo Pelícano, ¿verdad {npcB}?"
+          }
+        ]
+      }
+    ],
+    "watering_harvesting": [
+      {
+        "id": "fw_wh_1",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 20,
+            "en": "Have you seen how lush these crops look, {npcB}? {farmer} really has a green thumb!",
+            "es": "¿Viste qué sanos se ven estos cultivos, {npcB}? ¡{farmer} de verdad tiene buena mano!"
+          },
+          {
+            "speaker": "B",
+            "emote": 32,
+            "en": "No kidding! Every single row smells like fresh earth and sunshine.",
+            "es": "¡Sin duda! Cada surco huele a tierra fresca y sol."
+          },
+          {
+            "speaker": "A",
+            "emote": 16,
+            "en": "Oops, just splashed my own boots with the watering can!",
+            "es": "¡Ups, me acabo de salpicar las botas con la regadera!"
+          },
+          {
+            "speaker": "B",
+            "emote": 56,
+            "en": "Classic farm hazard, {npcA}! Good thing boots dry fast!",
+            "es": "¡Clásico riesgo de granja, {npcA}! ¡Por suerte las botas se secan rápido!"
+          }
+        ]
+      },
+      {
+        "id": "fw_wh_2",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 32,
+            "en": "Two pairs of hands make watering and picking go twice as fast!",
+            "es": "¡Dos pares de manos hacen que regar y cosechar rinda el doble!"
+          },
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "Right? By ourselves it would take all morning, together it flies by.",
+            "es": "¿Verdad? Solos tardaríamos toda la mañana, juntos el tiempo vuela."
+          },
+          {
+            "speaker": "A",
+            "emote": 56,
+            "en": "And look at the quality on this harvest! Pure gold star material!",
+            "es": "¡Y mira la calidad de esta cosecha! ¡Puro nivel estrella de oro!"
+          },
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "Wait until {farmer} sees how much we got done!",
+            "es": "¡Espera a que {farmer} vea todo lo que adelantamos!"
+          }
+        ]
+      },
+      {
+        "id": "fw_wh_3",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "Careful not to step on the little sprouts over there, {npcA}!",
+            "es": "¡Cuidado de no pisar los brotes pequeños por allá, {npcA}!"
+          },
+          {
+            "speaker": "A",
+            "emote": 32,
+            "en": "Got it! Tip-toeing like a ballet dancer with a heavy bucket.",
+            "es": "¡Entendido! Caminando de puntitas como bailarín con cubeta llena."
+          },
+          {
+            "speaker": "B",
+            "emote": 56,
+            "en": "Ten out of ten for style, {npcA}!",
+            "es": "¡Diez de diez en estilo, {npcA}!"
+          },
+          {
+            "speaker": "A",
+            "emote": 20,
+            "en": "Anything to keep {farm} looking picture perfect!",
+            "es": "¡Todo sea por dejar {farm} de postal!"
+          }
+        ]
+      },
+      {
+        "id": "fw_wh_4",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 32,
+            "en": "Does tending crops make you hungry too, {npcB}? Everything looks delicious!",
+            "es": "¿Cuidar los cultivos también te da hambre, {npcB}? ¡Todo se ve delicioso!"
+          },
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "Totally! I am already dreaming of fresh soup made from this harvest.",
+            "es": "¡Totalmente! Ya estoy soñando con una sopa fresca de esta cosecha."
+          },
+          {
+            "speaker": "A",
+            "emote": 56,
+            "en": "Maybe Gus will cook something special if we stop by the Saloon tonight!",
+            "es": "¡Tal vez Gus cocine algo especial si pasamos por el Salón hoy!"
+          },
+          {
+            "speaker": "B",
+            "emote": 32,
+            "en": "Now that is great motivation to finish these last rows!",
+            "es": "¡Esa sí es buena motivación para terminar estas últimas filas!"
+          }
+        ]
+      },
+      {
+        "id": "v64_fw_wh_rain_joke",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 20,
+            "en": "Haha, {npcB}! Under this rain and our umbrellas, the sky is doing half our watering!",
+            "es": "¡Jaja, {npcB}! ¡Bajo esta lluvia y nuestros paraguas, el cielo hace medio riego!"
+          },
+          {
+            "speaker": "B",
+            "emote": 32,
+            "en": "Even better - more time to pick every ripe crop on {farm} without rushing!",
+            "es": "¡Mejor todavía, más tiempo para cosechar cada cultivo maduro de {farm} sin prisas!"
+          },
+          {
+            "speaker": "A",
+            "emote": 56,
+            "en": "Look at that shine on the leaves! {farmer} really grows magic here!",
+            "es": "¡Mira ese brillo en las hojas! ¡{farmer} de verdad cultiva magia aquí!"
+          }
+        ],
+        "weather": [
+          "rain",
+          "storm"
+        ]
+      },
+      {
+        "id": "v64_fw_wh_bountiful",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "B",
+            "emote": 56,
+            "en": "Whoa, {npcA}, check the size of these crops on {farm}!",
+            "es": "¡Guau, {npcA}, mira el tamaño de estos cultivos en {farm}!"
+          },
+          {
+            "speaker": "A",
+            "emote": 20,
+            "en": "Gold-star quality if I ever saw it! Handle them gently for the shipping bin.",
+            "es": "¡Calidad estrella de oro sin duda! Trátalos con cuidado para la caja."
+          },
+          {
+            "speaker": "B",
+            "emote": 32,
+            "en": "{farmer} is going to smile ear to ear seeing all these rows finished.",
+            "es": "{farmer} va a sonreír de oreja a oreja al ver todas estas hileras terminadas."
+          }
+        ]
+      },
+      {
+        "id": "v64_fw_wh_water_row",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 32,
+            "en": "I will take the north plot and you take the south rows, {npcB}!",
+            "es": "¡Yo tomo la parcela norte y tú las hileras del sur, {npcB}!"
+          },
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "Deal! Meet in the middle for a quick water break when we finish.",
+            "es": "¡Hecho! Nos encontramos al centro para descansar un segundo al terminar."
+          },
+          {
+            "speaker": "A",
+            "emote": 20,
+            "en": "These sprouts look happier already. Love helping out on {farm}!",
+            "es": "Estos brotes ya se ven más contentos. ¡Me encanta ayudar en {farm}!"
+          }
+        ]
+      }
+    ],
+    "animals_chores": [
+      {
+        "id": "fw_ac_1",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 20,
+            "en": "Aww, the animals on {farm} are so spoiled and cuddly today, {npcB}!",
+            "es": "¡Ay, los animales de {farm} están tan mimosos hoy, {npcB}!"
+          },
+          {
+            "speaker": "B",
+            "emote": 56,
+            "en": "Right? One of them practically followed me around asking for extra pets!",
+            "es": "¿Verdad? ¡Uno casi me persiguió pidiendo más caricias!"
+          },
+          {
+            "speaker": "A",
+            "emote": 32,
+            "en": "Happy animals really make the whole farm feel warm and alive.",
+            "es": "Los animales felices de verdad hacen que toda la granja se sienta viva."
+          },
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "{farmer} treats them like royalty, and it shows!",
+            "es": "¡{farmer} los trata como realeza, y se nota!"
+          }
+        ]
+      },
+      {
+        "id": "fw_ac_2",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 32,
+            "en": "Almost done with our chores on this side, {npcB}! How is it going over there?",
+            "es": "¡Ya casi termino las tareas de este lado, {npcB}! ¿Cómo vas por allá?"
+          },
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "Cruising right along! Team chores beat solo chores any day of the week.",
+            "es": "¡A todo ritmo! Hacer tareas en equipo le gana a hacerlo solo cualquier día."
+          },
+          {
+            "speaker": "A",
+            "emote": 56,
+            "en": "Whoever finishes last buys the first round of cider tonight!",
+            "es": "¡Quien termine al último invita la primera ronda de sidra hoy!"
+          },
+          {
+            "speaker": "B",
+            "emote": 16,
+            "en": "Oh, now it is on, {npcA}! Watch this speed!",
+            "es": "¡Oh, ahora sí es reto, {npcA}! ¡Mira esta velocidad!"
+          }
+        ]
+      },
+      {
+        "id": "fw_ac_3",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "Hey {npcA}, did you see how proud the hens looked after breakfast?",
+            "es": "Oye {npcA}, ¿viste qué orgullosas se veían las gallinas tras desayunar?"
+          },
+          {
+            "speaker": "A",
+            "emote": 32,
+            "en": "Hah, they strut around like they own the whole yard!",
+            "es": "¡Ja, caminan con tanto porte como si fueran dueñas del patio!"
+          },
+          {
+            "speaker": "B",
+            "emote": 56,
+            "en": "Honestly, with eggs this fresh, they kind of do!",
+            "es": "¡Sinceramente, con huevos tan frescos, casi que sí lo son!"
+          },
+          {
+            "speaker": "A",
+            "emote": 20,
+            "en": "Let us wrap up these chores so we can kick back soon.",
+            "es": "Terminemos estas tareas para poder descansar pronto."
+          }
+        ]
+      },
+      {
+        "id": "fw_ac_4",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 28,
+            "en": "Pulling weeds and tidying up takes effort, but look at the difference already!",
+            "es": "Quitar maleza y ordenar cuesta trabajo, ¡pero mira qué diferencia se nota ya!"
+          },
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "Night and day, {npcA}! This place is shining from corner to corner.",
+            "es": "¡Como el día y la noche, {npcA}! Este lugar brilla de esquina a esquina."
+          },
+          {
+            "speaker": "A",
+            "emote": 32,
+            "en": "Wait until we grab a break on the porch afterward.",
+            "es": "Espera a que nos tomemos un respiro en el porche después."
+          },
+          {
+            "speaker": "B",
+            "emote": 56,
+            "en": "Count me in! Fresh air and zero weeds left!",
+            "es": "¡Cuenta conmigo! ¡Aire fresco y cero maleza!"
+          }
+        ]
+      },
+      {
+        "id": "v64_fw_ac_happy_herd",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 20,
+            "en": "Aww, look how these little critters on {farm} follow us around for pets!",
+            "es": "¡Ay, mira cómo estos animalitos de {farm} nos siguen pidiendo mimos!"
+          },
+          {
+            "speaker": "B",
+            "emote": 32,
+            "en": "They know good company when they see it, {npcA}! Fresh hay and gentle hands.",
+            "es": "¡Reconocen la buena compañía al instante, {npcA}! Heno fresco y manos suaves."
+          },
+          {
+            "speaker": "A",
+            "emote": 56,
+            "en": "Happy animals mean top-quality eggs and milk for {farmer}!",
+            "es": "¡Animales felices significan huevos y leche de primera para {farmer}!"
+          }
+        ]
+      },
+      {
+        "id": "v64_fw_ac_pet_bowl",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "Just topped up the water bowl and brushed the coats - everyone looks spoiled!",
+            "es": "Acabo de rellenar el tazón de agua y dar cariño: ¡todos se ven consentidísimos!"
+          },
+          {
+            "speaker": "A",
+            "emote": 32,
+            "en": "Careful, {npcB}, or that chicken is going to adopt you as her favorite!",
+            "es": "¡Cuidado, {npcB}, o esa gallina te va a adoptar como su favorito!"
+          },
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "Honestly? Best compliment I could get all day on {farm}!",
+            "es": "¿La verdad? ¡El mejor cumplido que podría recibir en todo el día en {farm}!"
+          }
+        ]
+      },
+      {
+        "id": "v64_fw_ac_morning_chores",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 32,
+            "en": "Early barn chores always put me in such a calm mood.",
+            "es": "Las tareas tempranas del establo siempre me ponen de un humor tan tranquilo."
+          },
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "Same here, {npcA}! Warm morning sun, soft clucking, and helping {farmer}.",
+            "es": "¡Igual yo, {npcA}! Sol tibio de mañana, cacareo suave y ayudar a {farmer}."
+          },
+          {
+            "speaker": "A",
+            "emote": 20,
+            "en": "Hard to imagine a cozier way to spend the morning!",
+            "es": "¡Difícil imaginar una forma más acogedora de pasar la mañana!"
+          }
+        ]
+      }
+    ],
+    "general_work": [
+      {
+        "id": "fw_gen_1",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 56,
+            "en": "Wait, are you humming that same catchy tune from the Saloon jukebox, {npcB}?",
+            "es": "Oye, ¿estás tarareando esa misma canción pegajosa de la rocola del Salón, {npcB}?"
+          },
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "Busted! It has been stuck in my head all morning, {npcA}.",
+            "es": "¡Me atrapaste! Se me quedó pegada toda la mañana, {npcA}."
+          },
+          {
+            "speaker": "A",
+            "emote": 32,
+            "en": "Well, now it is stuck in mine too! At least it keeps a good rhythm for working!",
+            "es": "¡Bueno, ahora se me pegó a mí también! ¡Al menos da buen ritmo para trabajar!"
+          },
+          {
+            "speaker": "B",
+            "emote": 56,
+            "en": "Farm work soundtrack unlocked!",
+            "es": "¡Banda sonora granjera desbloqueada!"
+          }
+        ]
+      },
+      {
+        "id": "fw_gen_2",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 32,
+            "en": "Honestly, how does {farmer} have enough energy to run all of {farm} every day?",
+            "es": "Sinceramente, ¿cómo tiene energía {farmer} para llevar todo {farm} cada día?"
+          },
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "No clue! Half the time I blink and {farmer} has already crossed three fields.",
+            "es": "¡Ni idea! Parpadeo y {farmer} ya cruzó tres parcelas."
+          },
+          {
+            "speaker": "A",
+            "emote": 56,
+            "en": "Glad we can pitch in today and take a little load off!",
+            "es": "¡Qué alegría poder echar una mano hoy y aligerar la carga!"
+          },
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "Agreed! Good friends always help out.",
+            "es": "¡De acuerdo! Los buenos amigos siempre ayudan."
+          }
+        ]
+      },
+      {
+        "id": "fw_gen_3",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "What are you thinking for dinner tonight, {npcA}? All this moving is making me starving!",
+            "es": "¿Qué se te antoja cenar hoy, {npcA}? ¡Tanto movimiento me abrió el apetito!"
+          },
+          {
+            "speaker": "A",
+            "emote": 32,
+            "en": "Something warm and hearty! Maybe baked potatoes or Gus's special stew.",
+            "es": "¡Algo calientito y llenador! Tal vez papas horneadas o el estofado de Gus."
+          },
+          {
+            "speaker": "B",
+            "emote": 56,
+            "en": "Stop talking about stew or I am going to drop my tools right now!",
+            "es": "¡Deja de hablar de estofado o voy a soltar las herramientas ya mismo!"
+          },
+          {
+            "speaker": "A",
+            "emote": 20,
+            "en": "Hold on a bit longer, {npcB}! Almost break time!",
+            "es": "¡Aguanta un poquito más, {npcB}! ¡Ya casi es hora del descanso!"
+          }
+        ]
+      },
+      {
+        "id": "fw_gen_4",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 20,
+            "en": "Working alongside a friend really makes the hours fly by, does it not, {npcB}?",
+            "es": "Trabajar junto a un amigo de verdad hace que las horas vuelen, ¿no crees, {npcB}?"
+          },
+          {
+            "speaker": "B",
+            "emote": 32,
+            "en": "Definitely! Even ordinary chores turn into a fun hangout this way.",
+            "es": "¡Definitivamente! Hasta las tareas normales se vuelven un buen rato así."
+          },
+          {
+            "speaker": "A",
+            "emote": 32,
+            "en": "Plus we get to enjoy this awesome valley breeze while we work.",
+            "es": "Además disfrutamos esta brisa increíble del valle mientras trabajamos."
+          },
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "Best job perks in Pelican Town!",
+            "es": "¡Los mejores beneficios laborales de Pueblo Pelícano!"
+          }
+        ]
+      },
+      {
+        "id": "fw_gen_5",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 32,
+            "en": "Hey {npcB}, think the weather is going to hold up for the rest of the day?",
+            "es": "Oye {npcB}, ¿crees que el clima aguante bien el resto del día?"
+          },
+          {
+            "speaker": "B",
+            "emote": 8,
+            "en": "Sky looks pretty calm from here, though the valley always loves a surprise!",
+            "es": "El cielo se ve tranquilo desde aquí, ¡aunque al valle siempre le gustan las sorpresas!"
+          },
+          {
+            "speaker": "A",
+            "emote": 20,
+            "en": "Either way, we are making awesome progress before sunset.",
+            "es": "De cualquier modo, estamos avanzando muchísimo antes del atardecer."
+          },
+          {
+            "speaker": "B",
+            "emote": 56,
+            "en": "Keep up that pace, {npcA}! You are crushing it!",
+            "es": "¡Mantén ese ritmo, {npcA}! ¡Lo estás haciendo genial!"
+          }
+        ]
+      },
+      {
+        "id": "fw_gen_6",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "B",
+            "emote": 32,
+            "en": "Do not forget to stretch your back once in a while, {npcA}!",
+            "es": "¡No olvides estirar la espalda de vez en cuando, {npcA}!"
+          },
+          {
+            "speaker": "A",
+            "emote": 20,
+            "en": "Good call! Harvey would give us both a lecture if we pulled a muscle.",
+            "es": "¡Buen aviso! Harvey nos daría un sermón a los dos si nos lastimamos."
+          },
+          {
+            "speaker": "B",
+            "emote": 56,
+            "en": "Haha, true! Five-second stretch and right back to it.",
+            "es": "¡Jaja, cierto! Estiramiento de cinco segundos y de vuelta a la acción."
+          },
+          {
+            "speaker": "A",
+            "emote": 20,
+            "en": "Feeling refreshed already! Let us finish strong!",
+            "es": "¡Ya me siento renovado! ¡Cerremos con fuerza!"
+          }
+        ]
+      },
+      {
+        "id": "fw_gen_7",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 20,
+            "en": "Look around {farm} for a second, {npcB}. It is crazy how cozy this place has become!",
+            "es": "Mira alrededor de {farm} un segundo, {npcB}. ¡Es increíble lo acogedor que se ha vuelto este lugar!"
+          },
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "I know, right? You can tell how much care {farmer} puts into every corner.",
+            "es": "¿Verdad que sí? Se nota cuánto cariño pone {farmer} en cada rincón."
+          },
+          {
+            "speaker": "A",
+            "emote": 56,
+            "en": "Feels good knowing we are part of making it shine today.",
+            "es": "Se siente bien saber que hoy ayudamos a que brille aún más."
+          },
+          {
+            "speaker": "B",
+            "emote": 32,
+            "en": "Here is to teamwork! Let us knock out the rest!",
+            "es": "¡Por el trabajo en equipo! ¡Terminemos lo que falta!"
+          }
+        ]
+      }
+    ]
+  },
+  "workGroupPools": {
+    "general_work_trio": [
+      {
+        "id": "fw_trio_1",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 56,
+            "en": "Alright crew, check-in! How are {npcB} and {npcC} holding up out there?",
+            "es": "¡Muy bien equipo, reporte! ¿Cómo aguantan {npcB} y {npcC} por allá?"
+          },
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "Still standing and making great progress over here!",
+            "es": "¡Sigo firme y avanzando de maravilla por aquí!"
+          },
+          {
+            "speaker": "C",
+            "emote": 32,
+            "en": "Same! Three of us working together turns {farm} into a well-oiled machine!",
+            "es": "¡Igual! ¡Los tres trabajando juntos convertimos {farm} en una máquina perfecta!"
+          },
+          {
+            "speaker": "A",
+            "emote": 20,
+            "en": "Wait until {farmer} sees what the dream team pulled off today!",
+            "es": "¡Espera a que {farmer} vea lo que logró el equipo estrella hoy!"
+          },
+          {
+            "speaker": "B",
+            "emote": 56,
+            "en": "Keep it up, everyone! Snacks at the Saloon when we wrap up!",
+            "es": "¡Sigan así todos! ¡Merienda en el Salón al terminar!"
+          }
+        ]
+      },
+      {
+        "id": "fw_trio_2",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "B",
+            "emote": 32,
+            "en": "Okay, quick vote while we work: best snack after a big farm day?",
+            "es": "A ver, votación rápida mientras trabajamos: ¿mejor merienda tras un día de granja?"
+          },
+          {
+            "speaker": "A",
+            "emote": 20,
+            "en": "Warm pizza straight from Gus's oven, no contest!",
+            "es": "¡Pizza calientita recién salida del horno de Gus, sin duda!"
+          },
+          {
+            "speaker": "C",
+            "emote": 56,
+            "en": "Fresh pink cake or spicy eel! Gotta restore that energy!",
+            "es": "¡Pastel rosa fresco o anguila picante! ¡Hay que recuperar energía!"
+          },
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "Now I am officially hungry! Let us finish this work fast!",
+            "es": "¡Ahora sí me dio hambre oficial! ¡Terminemos rápido esto!"
+          },
+          {
+            "speaker": "A",
+            "emote": 32,
+            "en": "Full speed ahead, team!",
+            "es": "¡A toda máquina, equipo!"
+          }
+        ]
+      },
+      {
+        "id": "fw_trio_3",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "C",
+            "emote": 20,
+            "en": "Hey {npcA}, hey {npcB}! Just wanted to say working with you two is a blast!",
+            "es": "¡Oigan {npcA} y {npcB}! ¡Solo quería decir que trabajar con ustedes es genial!"
+          },
+          {
+            "speaker": "A",
+            "emote": 20,
+            "en": "Aw, right back at you, {npcC}! Best farm crew in the whole valley!",
+            "es": "¡Ay, lo mismo digo, {npcC}! ¡El mejor equipo granjero de todo el valle!"
+          },
+          {
+            "speaker": "B",
+            "emote": 56,
+            "en": "Even the toughest chores feel light when we are joking around!",
+            "es": "¡Hasta las tareas pesadas se sienten ligeras cuando bromeamos!"
+          },
+          {
+            "speaker": "C",
+            "emote": 32,
+            "en": "Plus {farmer} always appreciates the extra hands around {farm}.",
+            "es": "Además {farmer} siempre agradece la ayuda extra en {farm}."
+          },
+          {
+            "speaker": "A",
+            "emote": 20,
+            "en": "Go team! Almost done with this round!",
+            "es": "¡Arriba el equipo! ¡Ya casi terminamos esta ronda!"
+          }
+        ]
+      },
+      {
+        "id": "fw_trio_4",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 32,
+            "en": "Friendly race! First one to finish their spot gets bragging rights all week!",
+            "es": "¡Carrera amistosa! ¡Quien termine primero su zona presume toda la semana!"
+          },
+          {
+            "speaker": "B",
+            "emote": 16,
+            "en": "Oh, you are on, {npcA}! Watch how fast I move!",
+            "es": "¡Oh, acepto el reto, {npcA}! ¡Mira qué rápido me muevo!"
+          },
+          {
+            "speaker": "C",
+            "emote": 56,
+            "en": "Careful not to trip, you two! Slow and steady wins the valley!",
+            "es": "¡Cuidado con tropezar ustedes dos! ¡Paso firme gana en el valle!"
+          },
+          {
+            "speaker": "A",
+            "emote": 20,
+            "en": "Hah, {npcC} is probably going to beat both of us without even rushing!",
+            "es": "¡Ja, seguro {npcC} nos gana a los dos sin siquiera apresurarse!"
+          },
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "Either way, {farm} wins big today!",
+            "es": "¡Sea como sea, {farm} gana en grande hoy!"
+          }
+        ]
+      },
+      {
+        "id": "v64_fw_trio_teamwork",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "A",
+            "emote": 56,
+            "en": "Look at the three of us conquering {farm} together! Unstoppable squad!",
+            "es": "¡Miren a los tres conquistando {farm} juntos! ¡Escuadrón imparable!"
+          },
+          {
+            "speaker": "B",
+            "emote": 32,
+            "en": "You handle that side, {npcA}, and {npcC} and I will sweep this path clean!",
+            "es": "¡Tú encárgate de ese lado, {npcA}, que {npcC} y yo dejamos limpio este sendero!"
+          },
+          {
+            "speaker": "C",
+            "emote": 20,
+            "en": "At this pace {farmer} will have the whole afternoon free to relax with us!",
+            "es": "¡A este paso {farmer} tendrá toda la tarde libre para descansar con nosotros!"
+          },
+          {
+            "speaker": "A",
+            "emote": 20,
+            "en": "Best deal in Stardew Valley! Let us keep rolling!",
+            "es": "¡El mejor trato de Stardew Valley! ¡Sigamos adelante!"
+          }
+        ]
+      },
+      {
+        "id": "v64_fw_trio_rain_umbrellas",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "Three umbrellas bobbing across {farm} in the rain - we look like a parade!",
+            "es": "¡Tres paraguas moviéndose por {farm} bajo la lluvia, parecemos un desfile!"
+          },
+          {
+            "speaker": "C",
+            "emote": 32,
+            "en": "A very productive parade, {npcB}! Not even puddles can slow us down.",
+            "es": "¡Un desfile muy productivo, {npcB}! Ni los charcos pueden frenarnos."
+          },
+          {
+            "speaker": "A",
+            "emote": 56,
+            "en": "Once we finish these chores, {farmer} owes us all hot cocoa by the fireplace!",
+            "es": "¡Cuando terminemos las tareas, {farmer} nos debe chocolate caliente junto a la chimenea!"
+          }
+        ],
+        "weather": [
+          "rain",
+          "storm"
+        ]
+      },
+      {
+        "id": "v64_fw_trio_picnic_promise",
+        "childSafe": true,
+        "turns": [
+          {
+            "speaker": "C",
+            "emote": 32,
+            "en": "Hey {npcA}, hey {npcB} - smell how fresh the breeze is across {farm} today?",
+            "es": "Oigan {npcA} y {npcB}, ¿huelen lo fresca que está la brisa hoy por {farm}?"
+          },
+          {
+            "speaker": "A",
+            "emote": 20,
+            "en": "Sure do! Makes working side by side feel more like a picnic.",
+            "es": "¡Claro que sí! Hace que trabajar codo a codo se sienta más como un picnic."
+          },
+          {
+            "speaker": "B",
+            "emote": 20,
+            "en": "Speaking of which, maybe {farmer} will lay out the checkered blanket when we wrap up!",
+            "es": "¡Hablando de eso, quizá {farmer} saque la manta de cuadros cuando terminemos!"
+          },
+          {
+            "speaker": "C",
+            "emote": 56,
+            "en": "Now that is motivation! Last one done carries the basket!",
+            "es": "¡Eso sí es motivación! ¡El último en terminar carga la cesta!"
+          }
+        ]
+      }
+    ]
+  }
+}

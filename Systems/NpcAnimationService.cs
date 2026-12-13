@@ -6,7 +6,7 @@ using StardewValley;
 
 /// <summary>
 /// Centralized service for validating, loading, and playing native animations from Data\animationDescriptions.
-/// Supports Vanilla, SVE, RSV, and custom modded NPCs with robust out-of-bounds sprite sheet validation.
+/// Supports Vanilla, SVE, and custom modded NPCs with robust out-of-bounds sprite sheet validation.
 /// </summary>
 public static class NpcAnimationService
 {

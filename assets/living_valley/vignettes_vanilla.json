@@ -122,7 +122,7 @@
           "delayTicks": 200,
           "emote": 32,
           "en": "Already scribbled backup ratios in my pocket notebook, dear!",
-          "es": "Ya habia anotado proporciones de respaldo en mi libreta, carino!",
+          "es": "Ya habia anotado proporciones de respaldo en mi libreta, cariño!",
           "otherEmote": 20,
           "sound": "dwop"
         }
@@ -498,7 +498,7 @@
           "delayTicks": 205,
           "emote": 20,
           "en": "Dry winter air stabilizes hardwood cell alignment remarkably well, dear.",
-          "es": "La madera cura esplendida asi... excelente mano, carino.",
+          "es": "La madera cura esplendida asi... excelente mano, cariño.",
           "otherEmote": 20
         }
       ],
@@ -733,7 +733,7 @@
           "delayTicks": 0,
           "emote": 20,
           "en": "One, two, three—JUMP into the crunchy red oak leaf mountain!!",
-          "es": "Uno, dos, tres... SALTO a la montana de hojas rojas crujientes!!",
+          "es": "Uno, dos, tres... SALTO a la montaña de hojas rojas crujientes!!",
           "otherEmote": 20,
           "sound": "leafrustle",
           "fx": "leaf"
@@ -743,7 +743,7 @@
           "delayTicks": 195,
           "emote": 32,
           "en": "Hahaha!! Leaves stuck right inside my hoodie pocket! Best fall day ever!",
-          "es": "Jajaja!! Traigo hojas hasta en la capucha! Mejor dia de otono!",
+          "es": "Jajaja!! Traigo hojas hasta en la capucha! Mejor dia de otoño!",
           "sound": "dwop"
         }
       ],
@@ -1085,7 +1085,7 @@
           "delayTicks": 0,
           "emote": 20,
           "en": "Heh... hey {pet}. Good buddy watching over {farm} while {farmer} works hard.",
-          "es": "Je... hola {pet}. Buen companero cuidando {farm} mientras trabaja {farmer}.",
+          "es": "Je... hola {pet}. Buen compañero cuidando {farm} mientras trabaja {farmer}.",
           "sound": "dwop",
           "fx": "hearts"
         }
