@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
-using ValleyBuddies.Execution;
 
 namespace ValleyBuddies.Actions;
 
@@ -88,21 +86,5 @@ public sealed class ActionRegistry
         };
 
         return alias != null && _actions.TryGetValue(alias, out action);
-    }
-
-    /// <summary>Build the full action catalog section of the prompt (called per conversation).</summary>
-    public string BuildCatalog(ActionContext context, string npcName, int hearts)
-    {
-        var enabled = EnabledActions(context, npcName, hearts)
-            .OrderBy(a => a.Category)
-            .ThenBy(a => a.Name)
-            .ToList();
-        if (enabled.Count == 0) return string.Empty;
-
-        var sb = new StringBuilder();
-        sb.AppendLine("Available physical actions (use inside the npc_action JSON array):");
-        foreach (var a in enabled)
-            sb.AppendLine($"  - {a.Name} | Schema: {a.PromptSchema} | When: {a.PromptDescription}");
-        return sb.ToString();
     }
 }

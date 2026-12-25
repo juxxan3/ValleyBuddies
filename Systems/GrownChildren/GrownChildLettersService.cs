@@ -36,8 +36,19 @@ public sealed class GrownChildLettersService
         "parent_help_scarecrow",
         "parent_help_sprinkler",
         "parent_help_watering",
-        "parent_help_decor"
+        "parent_help_decor",
+        FamilyEnvelopeLetterId
     };
+
+    /// <summary>
+    /// v9.4.1 Late game: a child with the Big Cottage done and more savings than its plans can use sends part of them home,
+    /// once per season. The money leaves the child's own savings; nothing is created.
+    /// </summary>
+    private const string FamilyEnvelopeLetterId = "family_envelope";
+    private const int FamilyEnvelopeMinSavings = 40000;
+    private const int FamilyEnvelopePercent = 5;
+    private const int FamilyEnvelopeMaxGold = 5000;
+    private const int FamilyEnvelopeFirstDay = 8;
 
     private GrownChildLettersService() { }
 
@@ -234,7 +245,25 @@ public sealed class GrownChildLettersService
                 return $"season_greeting_{normSeason}";
         }
 
+        // 9. Family envelope (once per season, only from savings the child really has to spare)
+        if (Game1.dayOfMonth >= FamilyEnvelopeFirstDay && GetFamilyEnvelopeGold(profile) > 0 && !HasSent(BuildFamilyEnvelopeStamp()))
+            return FamilyEnvelopeLetterId;
+
         return null;
+    }
+
+    private static string BuildFamilyEnvelopeStamp()
+        => $"{FamilyEnvelopeLetterId}_{Game1.currentSeason}_y{Game1.year}";
+
+    private static int GetFamilyEnvelopeGold(GrownChildProfile profile)
+    {
+        if (!GrownChildEconomyService.IsEconomyEnabled() || !profile.IsIndependent || !profile.BigCottageUpgraded
+            || profile.LoanOwedToParentGold > 0 || GrownChildEconomyService.GetSpendableGold(profile) < FamilyEnvelopeMinSavings)
+        {
+            return 0;
+        }
+        int gold = Math.Min(FamilyEnvelopeMaxGold, (int)((long)profile.SavingsGold * FamilyEnvelopePercent / 100L));
+        return gold / 100 * 100;
     }
 
     private static bool TrySendLetterInternal(
@@ -257,6 +286,13 @@ public sealed class GrownChildLettersService
         if (!AllSupportedLetterIds.Contains(normId, StringComparer.OrdinalIgnoreCase))
         {
             report = $"Unknown letter ID '{letterId}'. Use 'vb_gc_letter list' to view valid IDs.";
+            return false;
+        }
+
+        int envelopeGold = normId == FamilyEnvelopeLetterId ? GetFamilyEnvelopeGold(profile) : 0;
+        if (normId == FamilyEnvelopeLetterId && envelopeGold <= 0)
+        {
+            report = $"'{profile.DisplayName}' has no savings to spare for a family envelope ({profile.SavingsGold}g).";
             return false;
         }
 
@@ -290,6 +326,7 @@ public sealed class GrownChildLettersService
             childName = profile.DisplayName,
             partnerName,
             savings = profile.SavingsGold.ToString("N0"),
+            amount = envelopeGold.ToString("N0"),
             giftName
         };
 
@@ -310,10 +347,18 @@ public sealed class GrownChildLettersService
         string mailId = $"ValleyBuddies_ChildLetter_{safeChild}_{normId}_Y{Game1.year}_{season}_D{Game1.dayOfMonth}_{Game1.random.Next(100, 999)}";
         string attachment = !string.IsNullOrWhiteSpace(giftQualifiedId)
             ? $"%item id {giftQualifiedId} 1 %%"
-            : string.Empty;
+            : envelopeGold > 0
+                ? $"%item money {envelopeGold} %%"
+                : string.Empty;
         string fullPayload = $"{body}{attachment}[#]{title}";
 
         mail.RegisterAndScheduleLetter(mailId, fullPayload, owner.UniqueMultiplayerID, ModEntry.MultiplayerSync);
+
+        if (envelopeGold > 0)
+        {
+            profile.SavingsGold = Math.Max(0, profile.SavingsGold - envelopeGold);
+            GrownChildEconomyService.Instance.RecordLedgerTransaction(profile, -envelopeGold, "buy_gift", title, notifyParentIfSale: false);
+        }
 
         bool deliveredDirect = deliverTodayNow && owner.UniqueMultiplayerID == Game1.player?.UniqueMultiplayerID;
         if (deliveredDirect)
@@ -328,7 +373,9 @@ public sealed class GrownChildLettersService
             profile.SentProgressLetterIds ??= new List<string>();
             string trackKey = normId.StartsWith("season_greeting_", StringComparison.OrdinalIgnoreCase)
                 ? $"{normId}_y{Game1.year}"
-                : normId;
+                : normId == FamilyEnvelopeLetterId
+                    ? BuildFamilyEnvelopeStamp()
+                    : normId;
             if (!profile.SentProgressLetterIds.Contains(trackKey, StringComparer.OrdinalIgnoreCase))
                 profile.SentProgressLetterIds.Add(trackKey);
             profile.LastProgressLetterTotalDay = Game1.Date.TotalDays;

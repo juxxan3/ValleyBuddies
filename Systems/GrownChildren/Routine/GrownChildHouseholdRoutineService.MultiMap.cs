@@ -4,9 +4,6 @@ using System.Linq;
 using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewValley;
-using StardewValley.Locations;
-using StardewValley.Objects;
-using ValleyBuddies.Config;
 using ValleyBuddies.Execution;
 using ValleyBuddies.Systems.LivingEvents;
 using ValleyBuddies.Utilities;
@@ -18,19 +15,6 @@ public sealed partial class GrownChildHouseholdRoutineService
     public bool HasActiveMultiMapJourney(string? childNpcId)
     {
         return !string.IsNullOrWhiteSpace(childNpcId) && _activeJourneys.ContainsKey(childNpcId);
-    }
-
-    public string GetActiveJourneySummary(string? childNpcId)
-    {
-        if (string.IsNullOrWhiteSpace(childNpcId) || !_activeJourneys.TryGetValue(childNpcId, out var j))
-            return string.Empty;
-
-        var legs = new List<string>();
-        if (!string.IsNullOrWhiteSpace(j.CurrentNextMap))
-            legs.Add(j.CurrentNextMap);
-        foreach (var m in j.RemainingMaps)
-            legs.Add(m);
-        return legs.Count > 0 ? string.Join(" -> ", legs) : j.FinalMap;
     }
 
     public bool TryGetActiveJourneySummary(string? childNpcId, out string finalDestinationMap, out int remainingHops)
@@ -65,15 +49,9 @@ public sealed partial class GrownChildHouseholdRoutineService
             WaitingAtClosedDoor: j.WaitingAtClosedDoor);
     }
 
-    public bool HasPendingDoorTransition(string? childNpcId)
-    {
-        return !string.IsNullOrWhiteSpace(childNpcId)
-            && (_pendingDoorTransitions.ContainsKey(childNpcId) || _activeJourneys.ContainsKey(childNpcId));
-    }
-
     internal bool HasPendingSingleDoorTransition(string? childNpcId)
     {
-        return !string.IsNullOrWhiteSpace(childNpcId) && _pendingDoorTransitions.ContainsKey(childNpcId);
+        return false;
     }
 
     /// <summary>
@@ -222,59 +200,6 @@ public sealed partial class GrownChildHouseholdRoutineService
         _lastObservedJourneyPos[childId] = (mapKey, npc.Position);
     }
 
-    private void TickPendingDoorTransition(NPC npc, GrownChildProfile profile, PendingDoorTransition tx, ulong gameTick)
-    {
-        if (npc.currentLocation == null
-            || (!string.IsNullOrWhiteSpace(tx.SourceLocationName)
-                && !string.Equals(npc.currentLocation.NameOrUniqueName, tx.SourceLocationName, StringComparison.OrdinalIgnoreCase)))
-        {
-            _pendingDoorTransitions.Remove(profile.ChildNpcId);
-            _lastAppliedScheduleBlock.Remove(profile.ChildNpcId);
-            npc.controller = null;
-            npc.Halt();
-            return;
-        }
-
-        float dist = Vector2.Distance(npc.Tile, tx.DoorTile.ToVector2());
-        float arriveThreshold = tx.IsFarmBorderWalk ? 1.45f : 1.5f;
-        bool playerWatching = GrownChildTerritoryHelper.HasAnyOnlineFarmerInLocation(npc.currentLocation);
-        ulong maxTicks = tx.MaxTimeoutTicks > 0 ? tx.MaxTimeoutTicks : (npc.currentLocation.IsOutdoors ? 1800UL : 600UL);
-        bool timedOut = gameTick >= tx.StartedTick + maxTicks;
-        bool genuinelyTrapped = tx.StuckTicks >= 300;
-        bool playerLeftMap = !playerWatching;
-
-        // NEVER warp mid-Farm on a short timer while a player is watching: only allow rescue if genuinely trapped with 0 movement for >= 300 ticks!
-        if (dist <= arriveThreshold || playerLeftMap || (timedOut && (!playerWatching || genuinelyTrapped)))
-        {
-            _pendingDoorTransitions.Remove(profile.ChildNpcId);
-            var targetLoc = Game1.getLocationFromName(tx.TargetLocationName);
-            if (targetLoc != null)
-            {
-                bool playDoor = !tx.IsFarmBorderWalk && !playerLeftMap;
-                ExecuteCrossMapArrival(npc, profile, targetLoc, tx.EntryTile, tx.DestTile, tx.FacingDir, playDoorSound: playDoor);
-            }
-            return;
-        }
-
-        if (Vector2.Distance(npc.Tile, tx.LastTile) < 0.1f)
-            tx.StuckTicks += 10;
-        else
-        {
-            tx.StuckTicks = 0;
-            tx.LastTile = npc.Tile;
-        }
-
-        if (npc.controller == null || tx.StuckTicks >= 40)
-        {
-            if (tx.StuckTicks >= 40 && npc.currentLocation is Farm f)
-            {
-                GrownChildMiniFarmService.TryClearBlockingNaturalDebrisForChild(f, npc, profile, tx.DoorTile.ToVector2(), gameTick);
-                tx.StuckTicks = 0;
-            }
-            NpcActionExecutor.TryStartPathTo(npc, npc.currentLocation, tx.DoorTile, allowWarpExit: false);
-        }
-    }
-
     // ─────────────────────────────────────────────────────────────────────────
     // v8.9.0 Real Multi-Map BFS Walking Engine (ZERO Mid-Journey Teleports!)
     // ─────────────────────────────────────────────────────────────────────────
@@ -292,6 +217,7 @@ public sealed partial class GrownChildHouseholdRoutineService
     internal static void InvalidateDynamicWarpGraphCache()
     {
         _dynamicOutdoorWarpGraph = null;
+        ClearRouteChecks();
         _valleyReachabilityCache.Clear();
         _dynamicGraphBuiltTotalDay = -1;
         _dynamicGraphBoatState = false;
@@ -421,7 +347,12 @@ public sealed partial class GrownChildHouseholdRoutineService
     }
 
     private static List<string>? BuildBfsMapRoute(string startMap, string destMap, GrownChildProfile? profile)
+        => BuildBfsMapRoute(startMap, destMap, profile, out _);
+
+    /// <param name="blockedOnFoot">True when the maps are connected but a way between them is closed today (v9.4.1).</param>
+    private static List<string>? BuildBfsMapRoute(string startMap, string destMap, GrownChildProfile? profile, out bool blockedOnFoot)
     {
+        blockedOnFoot = false;
         if (string.IsNullOrWhiteSpace(startMap) || string.IsNullOrWhiteSpace(destMap))
             return null;
         if (string.Equals(startMap, destMap, StringComparison.OrdinalIgnoreCase))
@@ -458,10 +389,13 @@ public sealed partial class GrownChildHouseholdRoutineService
         if (profile != null)
         {
             string terrMap = profile.EffectiveTerritoryLocationName;
+            // v9.4.1 The home opens onto the map where its door really is. A child who keeps the cottage on the Farm and works on
+            // another land used to step out right there, at the door coordinates of the Farm, and stayed trapped all day.
+            string homeMap = GrownChildTerritoryHelper.ResolveHomeExteriorLocationName(profile);
             if (!string.IsNullOrWhiteSpace(profile.AssignedCottageIndoorsName))
-                AddEdge(profile.AssignedCottageIndoorsName, terrMap);
+                AddEdge(profile.AssignedCottageIndoorsName, homeMap);
             if (!string.IsNullOrWhiteSpace(profile.HomeLocationName))
-                AddEdge(profile.HomeLocationName, profile.IsIndependent ? terrMap : "Farm");
+                AddEdge(profile.HomeLocationName, homeMap);
 
             var ownedIndoors = profile.Territory?.OwnedEstateBuildingIds;
             if (ownedIndoors != null)
@@ -475,46 +409,7 @@ public sealed partial class GrownChildHouseholdRoutineService
         }
         AddEdge("FarmHouse", "Farm");
 
-        var queue = new Queue<string>();
-        var parent = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { startMap };
-        queue.Enqueue(startMap);
-
-        bool found = false;
-        while (queue.Count > 0)
-        {
-            string cur = queue.Dequeue();
-            if (string.Equals(cur, destMap, StringComparison.OrdinalIgnoreCase))
-            {
-                found = true;
-                break;
-            }
-            if (!graph.TryGetValue(cur, out var neighbors))
-                continue;
-            foreach (string nb in neighbors)
-            {
-                if (visited.Add(nb))
-                {
-                    parent[nb] = cur;
-                    queue.Enqueue(nb);
-                }
-            }
-        }
-
-        if (!found)
-            return null;
-
-        var route = new List<string>();
-        string node = destMap;
-        while (!string.Equals(node, startMap, StringComparison.OrdinalIgnoreCase))
-        {
-            route.Add(node);
-            if (!parent.TryGetValue(node, out string? prev) || prev == null)
-                return null;
-            node = prev;
-        }
-        route.Reverse();
-        return route;
+        return FindWalkableMapRoute(graph, startMap, destMap, profile, out blockedOnFoot);
     }
 
     /// <summary>
@@ -546,7 +441,6 @@ public sealed partial class GrownChildHouseholdRoutineService
             return true;
 
         _farmScheduleWalk.Remove(profile.ChildNpcId);
-        _pendingDoorTransitions.Remove(profile.ChildNpcId);
 
         if (TryStartMultiMapJourney(npc, profile, npc.currentLocation, targetLoc, targetTile, Math.Clamp(targetFacing, 0, 3), blockKey))
         {
@@ -581,7 +475,8 @@ public sealed partial class GrownChildHouseholdRoutineService
             StuckTicks = 0,
             ReplanCount = 0,
             PathRequested = false,
-            WalkingToFinalTile = false
+            WalkingToFinalTile = false,
+            RouteLength = route.Count
         };
 
         foreach (string mapName in route)
@@ -618,10 +513,13 @@ public sealed partial class GrownChildHouseholdRoutineService
         journey.WalkingToFinalTile = false;
         journey.LegStartedTick = gameTick;
         journey.LastTile = npc.Tile;
+        journey.BestDistToGoal = Vector2.Distance(npc.Tile, exitTile.ToVector2());
         journey.StuckTicks = 0;
         journey.ReplanCount = 0;
-        journey.LocalUnwedgeCount = 0;
         journey.PathRequested = false;
+        journey.FinalApproachAttempted = false;
+        journey.FinalApproachStartedTick = 0UL;
+        journey.FinalApproachOriginTile = Point.Zero;
 
         PlanWaypointsAndStartSegment(npc, profile, currentLoc, exitTile, journey, gameTick);
         return true;
@@ -660,33 +558,17 @@ public sealed partial class GrownChildHouseholdRoutineService
 
     private static void AssignAStarPathController(NPC npc, GameLocation loc, List<Point> segPath)
     {
-        var stack = new Stack<Point>(segPath.Count);
-        for (int i = segPath.Count - 1; i >= 1; i--)
-            stack.Push(segPath[i]);
+        if (segPath == null || segPath.Count <= 1)
+            return;
 
-        // Perpendicular axis alignment before 90-degree turns so cliff/stair corners are NEVER clipped diagonally!
-        Point startTile = segPath[0];
-        Point firstStep = segPath[1];
-        int stepDx = firstStep.X - startTile.X;
-        int stepDy = firstStep.Y - startTile.Y;
-        Rectangle bbox = npc.GetBoundingBox();
-        Rectangle startRect = new(startTile.X * 64, startTile.Y * 64, 64, 64);
-        startRect.Inflate(-2, 0);
-        bool needsPerpendicularAlign =
-            (stepDx != 0 && (bbox.Top < startRect.Top || bbox.Bottom > startRect.Bottom)) ||
-            (stepDy != 0 && (bbox.Left < startRect.Left || bbox.Right > startRect.Right));
-        if (needsPerpendicularAlign && GetStaticTileMoveCost(loc, startTile.X, startTile.Y, npc, allowGoalOverride: false) >= 0)
-        {
-            stack.Push(startTile);
-        }
-
-        npc.Halt();
-        npc.speed = 2;
-        npc.addedSpeed = 0;
-        npc.controller = new StardewValley.Pathfinding.PathFindController(stack, loc, npc, segPath[^1])
-        {
-            nonDestructivePathing = true
-        };
+        GrownChildNavigationService.Instance.TryAssignPath(
+            npc,
+            loc,
+            segPath[^1],
+            avoidOccupiedTiles: false,
+            speed: 2,
+            precomputedPath: segPath,
+            preserveWatchProgress: true);
     }
 
     private static void StartNextWaypointSegment(
@@ -759,6 +641,7 @@ public sealed partial class GrownChildHouseholdRoutineService
         {
             _activeJourneys.Remove(profile.ChildNpcId);
             _lastObservedJourneyPos.Remove(profile.ChildNpcId);
+            GrownChildNavigationService.Instance.ClearWatch(profile.ChildNpcId, npc);
             return;
         }
 
@@ -773,6 +656,7 @@ public sealed partial class GrownChildHouseholdRoutineService
             _activeJourneys.Remove(profile.ChildNpcId);
             _lastObservedJourneyPos.Remove(profile.ChildNpcId);
             _lastAppliedScheduleBlock.Remove(profile.ChildNpcId);
+            GrownChildNavigationService.Instance.ClearWatch(profile.ChildNpcId, npc);
             npc.controller = null;
             npc.Halt();
             return;
@@ -785,6 +669,8 @@ public sealed partial class GrownChildHouseholdRoutineService
             if (distFinal <= 2.2f)
             {
                 _activeJourneys.Remove(profile.ChildNpcId);
+                GrownChildNavigationService.Instance.ClearWatch(profile.ChildNpcId, npc);
+                GrownChildNavigationService.Instance.ClearExhaustedJourney(profile.ChildNpcId);
                 npc.Halt();
                 npc.controller = null;
                 npc.faceDirection(journey.FinalFacing);
@@ -797,6 +683,7 @@ public sealed partial class GrownChildHouseholdRoutineService
                 journey.WalkingToFinalTile = true;
                 journey.LegStartedTick = gameTick;
                 journey.LastTile = npc.Tile;
+                journey.BestDistToGoal = Vector2.Distance(npc.Tile, journey.FinalTile.ToVector2());
                 journey.StuckTicks = 0;
                 PlanWaypointsAndStartSegment(npc, profile, currentLoc, journey.FinalTile, journey, gameTick);
                 return;
@@ -806,146 +693,185 @@ public sealed partial class GrownChildHouseholdRoutineService
             return;
         }
 
-        // 2. Intermediate Map: walk waypoint-by-waypoint all the way to the REAL border/door exit tile (ZERO mid-Farm teleport!)
+        // 2. Intermediate Map: walk waypoint-by-waypoint all the way to the exact physical door/border threshold (<= 1.15f watched / <= 1.25f unattended)
         float distExit = Vector2.Distance(npc.Tile, journey.CurrentExitTile.ToVector2());
-        bool isWatchedOutdoorExit = currentLoc.IsOutdoors
-            && GrownChildTerritoryHelper.HasAnyOnlineFarmerInLocation(currentLoc);
-        float exitTriggerDist = isWatchedOutdoorExit ? 1.45f : 2.35f;
-        if (distExit <= exitTriggerDist)
+        bool anyFarmerWatching = GrownChildTerritoryHelper.HasAnyOnlineFarmerInLocation(currentLoc);
+        float exitTriggerDist = anyFarmerWatching ? 1.15f : 1.25f;
+
+        // v9.5.0 (M-04): bounded final approach (<= 3 s) never strands the child between the stand tile and the threshold
+        bool finalApproachTimedOut = journey.FinalApproachAttempted
+            && gameTick > journey.FinalApproachStartedTick + 180UL
+            && Vector2.Distance(npc.Tile, journey.FinalApproachOriginTile.ToVector2()) <= 4.5f;
+        if (distExit <= exitTriggerDist || finalApproachTimedOut)
         {
-            // Abort cleanly if the target shop is closed all day (festival / Wednesday Pierre's) or already past closing hours.
-            if (IsShopClosedForEntryNow(journey.CurrentNextMap, Game1.timeOfDay))
+            // v9.5.0 (M-04): the stand tile sits 1-3 tiles inside the real warp (map edges / BusStop); walk the last tramo
+            // up to the passable tile touching the threshold before crossing, so the child is never seen vanishing early.
+            if (!journey.FinalApproachAttempted)
             {
-                _activeJourneys.Remove(profile.ChildNpcId);
-                _lastObservedJourneyPos.Remove(profile.ChildNpcId);
-                _lastAppliedScheduleBlock.Remove(profile.ChildNpcId);
-                npc.controller = null;
-                npc.Halt();
-                return;
-            }
-
-            // v8.9.4 Natural waiting outside closed shop doors before 09:00 AM (SeedShop, JojaMart, AnimalShop, ScienceHouse):
-            // Stand calmly facing North (0) in front of the entrance until 09:00 AM, then walk straight inside!
-            if (IsShopDoorClosedBeforeOpening(journey.CurrentNextMap, Game1.timeOfDay))
-            {
-                journey.WaitingAtClosedDoor = true;
-                journey.StuckTicks = 0;
-                journey.LegStartedTick = gameTick;
-                journey.LastTile = npc.Tile;
-                if (npc.controller != null)
+                journey.FinalApproachAttempted = true;
+                journey.FinalApproachStartedTick = gameTick;
+                journey.FinalApproachOriginTile = npc.TilePoint;
+                var approachNextLoc = Game1.getLocationFromName(journey.CurrentNextMap);
+                if (approachNextLoc != null
+                    && TryResolveWarpThresholdApproachTile(currentLoc, approachNextLoc, npc.TilePoint, npc, out Point approachTile))
                 {
-                    npc.controller = null;
-                    npc.Halt();
-                }
-                npc.faceDirection(0);
-                return;
-            }
-            journey.WaitingAtClosedDoor = false;
-
-            var nextLoc = Game1.getLocationFromName(journey.CurrentNextMap);
-            if (nextLoc == null)
-            {
-                _activeJourneys.Remove(profile.ChildNpcId);
-                return;
-            }
-
-            bool isBoatLeg = IsMaritimeBridgeEdge(currentLoc.NameOrUniqueName, nextLoc.NameOrUniqueName);
-            bool playDoorSound = !isBoatLeg && (!currentLoc.IsOutdoors || !nextLoc.IsOutdoors);
-            if (isBoatLeg && Game1.currentLocation == currentLoc)
-            {
-                try { currentLoc.playSound("waterSlosh"); } catch (Exception swallowedEx) { GrownChildDiag.Ignored("MultiMap", swallowedEx); }
-                if (BubbleBreathingDirector.Instance.CanStartAmbientSpeech(currentLoc, npc, gameTick))
-                {
-                    var ownerRef = Game1.GetPlayer(profile.OwnerFarmerId, onlyOnline: false) ?? Game1.MasterPlayer ?? Game1.player;
-                    string parentTitle = GrownChildRegistryService.ResolveEffectiveParentTitle(profile, ownerRef);
-                    int boatVar = Game1.random.Next(1, 4);
-                    string line = I18n.Get($"grown_child.territory.boat_trip.v{boatVar}", new { parentTitle, childName = profile.DisplayName });
-                    ModEntry.ConversationBridge.ShowCompanionBubble(npc, line, 3600);
-                    BubbleBreathingDirector.Instance.RecordSpeech(currentLoc, npc, gameTick, 3600, isPrioritySpeech: false);
-                }
-            }
-            else if (playDoorSound && Game1.currentLocation == currentLoc)
-            {
-                try { currentLoc.playSound("doorClose"); } catch (Exception swallowedEx) { GrownChildDiag.Ignored("MultiMap", swallowedEx); }
-            }
-
-            Point entryTile = ResolveEntryTileFromAdjacentMap(currentLoc, nextLoc, profile, npc, out int entryFacing);
-            npc.controller = null;
-            npc.temporaryController = null;
-            npc.Halt();
-            npc.speed = 2;
-            npc.addedSpeed = 0;
-            Game1.warpCharacter(npc, nextLoc.NameOrUniqueName, entryTile.ToVector2());
-            npc.speed = 2;
-            npc.addedSpeed = 0;
-            npc.faceDirection(entryFacing);
-
-            if (isBoatLeg && Game1.currentLocation == nextLoc)
-            {
-                try { nextLoc.playSound("waterSlosh"); } catch (Exception swallowedEx) { GrownChildDiag.Ignored("MultiMap", swallowedEx); }
-            }
-            else if (playDoorSound && Game1.currentLocation == nextLoc)
-            {
-                try { nextLoc.playSound("doorClose"); } catch (Exception swallowedEx) { GrownChildDiag.Ignored("MultiMap", swallowedEx); }
-            }
-
-            _lastObservedJourneyPos[profile.ChildNpcId] = (nextLoc.NameOrUniqueName ?? string.Empty, npc.Position);
-            ModEntry.ModMonitor?.Log(
-                $"[GrownChildren][Travel] '{profile.DisplayName}' crossed {currentLoc.NameOrUniqueName} -> {nextLoc.NameOrUniqueName} @ ({entryTile.X},{entryTile.Y}) dir={entryFacing} [Final={journey.FinalMap}, Remaining={journey.RemainingMaps.Count}].",
-                LogLevel.Trace);
-
-            if (journey.RemainingMaps.Count > 0)
-            {
-                // v8.9.9/v8.3.0: If returning onto Farm before 21:00 carrying physically picked valley forageables
-                // or caught fish (and heading into ChildCottage / FarmHouse), pause the final indoor leg on Farm
-                // so MiniFarmService / FisherService walks the child physically to the Shipping Bin first!
-                bool hasPendingFarmBinBasket = (profile.ForageBasketIds != null && profile.ForageBasketIds.Count > 0)
-                    || (profile.FishBasketIds != null && profile.FishBasketIds.Count > 0);
-                if ((nextLoc is Farm
-                        || string.Equals(nextLoc.NameOrUniqueName, profile.EffectiveTerritoryLocationName, StringComparison.OrdinalIgnoreCase))
-                    && Game1.timeOfDay < 2100
-                    && profile.IsIndependent
-                    && hasPendingFarmBinBasket
-                    && GrownChildTerritoryHelper.HasAnyOnlineFarmerInTerritoryOrHome(profile, nextLoc)
-                    && (string.Equals(journey.FinalMap, profile.AssignedCottageIndoorsName, StringComparison.OrdinalIgnoreCase)
-                        || string.Equals(journey.FinalMap, profile.HomeLocationName, StringComparison.OrdinalIgnoreCase)))
-                {
-                    _activeJourneys.Remove(profile.ChildNpcId);
-                    _lastAppliedScheduleBlock.Remove(profile.ChildNpcId);
+                    journey.CurrentExitTile = approachTile;
+                    journey.StuckTicks = 0;
+                    journey.LastTile = npc.Tile;
+                    PlanWaypointsAndStartSegment(npc, profile, currentLoc, approachTile, journey, gameTick);
                     return;
                 }
+            }
 
-                if (!BeginNextJourneyLeg(npc, profile, nextLoc, journey, gameTick))
-                {
-                    ModEntry.ModMonitor?.Log(
-                        $"[GrownChildren][Travel] '{profile.DisplayName}' could not resolve next leg from {nextLoc.NameOrUniqueName} toward {journey.FinalMap}; holding position cleanly.",
-                        LogLevel.Trace);
-                    _activeJourneys.Remove(profile.ChildNpcId);
-                }
-            }
-            else
-            {
-                // Entered FinalMap -> keep journey alive so FinalMap ALSO walks waypoint-by-waypoint + unattended!
-                if (Vector2.Distance(npc.Tile, journey.FinalTile.ToVector2()) <= 2.0f)
-                {
-                    _activeJourneys.Remove(profile.ChildNpcId);
-                    npc.faceDirection(journey.FinalFacing);
-                }
-                else
-                {
-                    journey.CurrentMap = nextLoc.NameOrUniqueName ?? string.Empty;
-                    journey.WalkingToFinalTile = true;
-                    journey.LegStartedTick = gameTick;
-                    journey.LastTile = npc.Tile;
-                    journey.StuckTicks = 0;
-                    journey.ReplanCount = 0;
-                    PlanWaypointsAndStartSegment(npc, profile, nextLoc, journey.FinalTile, journey, gameTick);
-                }
-            }
+            ExecuteIntermediateExitTransition(npc, profile, currentLoc, journey, gameTick);
             return;
         }
 
         TickCurrentMapWaypoints(npc, profile, currentLoc, journey.CurrentExitTile, journey, gameTick);
+    }
+
+    private void ExecuteIntermediateExitTransition(
+        NPC npc,
+        GrownChildProfile profile,
+        GameLocation currentLoc,
+        ActiveMultiMapJourney journey,
+        ulong gameTick)
+    {
+        // Abort cleanly if the target shop is closed all day (festival / Wednesday Pierre's) or already past closing hours.
+        if (IsShopClosedForEntryNow(journey.CurrentNextMap, Game1.timeOfDay))
+        {
+            _activeJourneys.Remove(profile.ChildNpcId);
+            _lastObservedJourneyPos.Remove(profile.ChildNpcId);
+            _lastAppliedScheduleBlock.Remove(profile.ChildNpcId);
+            GrownChildNavigationService.Instance.ClearWatch(profile.ChildNpcId, npc);
+            npc.controller = null;
+            npc.Halt();
+            return;
+        }
+
+        // v8.9.4 Natural waiting outside closed shop doors before 09:00 AM (SeedShop, JojaMart, AnimalShop, ScienceHouse):
+        // Stand calmly facing North (0) in front of the entrance until 09:00 AM, then walk straight inside!
+        if (IsShopDoorClosedBeforeOpening(journey.CurrentNextMap, Game1.timeOfDay))
+        {
+            journey.WaitingAtClosedDoor = true;
+            journey.StuckTicks = 0;
+            journey.LegStartedTick = gameTick;
+            journey.LastTile = npc.Tile;
+            GrownChildNavigationService.Instance.ClearWatch(profile.ChildNpcId, npc);
+            if (npc.controller != null)
+            {
+                npc.controller = null;
+                npc.Halt();
+            }
+            npc.faceDirection(0);
+            return;
+        }
+        journey.WaitingAtClosedDoor = false;
+
+        var nextLoc = Game1.getLocationFromName(journey.CurrentNextMap);
+        if (nextLoc == null)
+        {
+            _activeJourneys.Remove(profile.ChildNpcId);
+            GrownChildNavigationService.Instance.ClearWatch(profile.ChildNpcId, npc);
+            return;
+        }
+
+        bool isBoatLeg = IsMaritimeBridgeEdge(currentLoc.NameOrUniqueName, nextLoc.NameOrUniqueName);
+        bool playDoorSound = !isBoatLeg && (!currentLoc.IsOutdoors || !nextLoc.IsOutdoors);
+        if (isBoatLeg && Game1.currentLocation == currentLoc)
+        {
+            try { currentLoc.playSound("waterSlosh"); } catch (Exception swallowedEx) { GrownChildDiag.Ignored("MultiMap", swallowedEx); }
+            if (BubbleBreathingDirector.Instance.CanStartAmbientSpeech(currentLoc, npc, gameTick))
+            {
+                var ownerRef = Game1.GetPlayer(profile.OwnerFarmerId, onlyOnline: false) ?? Game1.MasterPlayer ?? Game1.player;
+                string parentTitle = GrownChildRegistryService.ResolveEffectiveParentTitle(profile, ownerRef);
+                int boatVar = Game1.random.Next(1, 4);
+                string line = I18n.Get($"grown_child.territory.boat_trip.v{boatVar}", new { parentTitle, childName = profile.DisplayName });
+                ModEntry.ConversationBridge.ShowCompanionBubble(npc, line, 3600);
+                BubbleBreathingDirector.Instance.RecordSpeech(currentLoc, npc, gameTick, 3600, isPrioritySpeech: false);
+            }
+        }
+        else if (playDoorSound && Game1.currentLocation == currentLoc)
+        {
+            try { currentLoc.playSound("doorClose"); } catch (Exception swallowedEx) { GrownChildDiag.Ignored("MultiMap", swallowedEx); }
+        }
+
+        Point entryTile = ResolveEntryTileFromAdjacentMap(currentLoc, nextLoc, profile, npc, out int entryFacing);
+        GrownChildNavigationService.Instance.ClearWatch(profile.ChildNpcId, npc);
+        GrownChildNavigationService.Instance.ClearExhaustedJourney(profile.ChildNpcId);
+        npc.controller = null;
+        npc.temporaryController = null;
+        npc.Halt();
+        npc.speed = 2;
+        npc.addedSpeed = 0;
+        Game1.warpCharacter(npc, nextLoc.NameOrUniqueName, entryTile.ToVector2());
+        npc.speed = 2;
+        npc.addedSpeed = 0;
+        npc.faceDirection(entryFacing);
+
+        if (isBoatLeg && Game1.currentLocation == nextLoc)
+        {
+            try { nextLoc.playSound("waterSlosh"); } catch (Exception swallowedEx) { GrownChildDiag.Ignored("MultiMap", swallowedEx); }
+        }
+        else if (playDoorSound && Game1.currentLocation == nextLoc)
+        {
+            try { nextLoc.playSound("doorClose"); } catch (Exception swallowedEx) { GrownChildDiag.Ignored("MultiMap", swallowedEx); }
+        }
+
+        _lastObservedJourneyPos[profile.ChildNpcId] = (nextLoc.NameOrUniqueName ?? string.Empty, npc.Position);
+        ModEntry.ModMonitor?.Log(
+            $"[GrownChildren][Travel] '{profile.DisplayName}' crossed {currentLoc.NameOrUniqueName} -> {nextLoc.NameOrUniqueName} @ ({entryTile.X},{entryTile.Y}) dir={entryFacing} [Final={journey.FinalMap}, Remaining={journey.RemainingMaps.Count}].",
+            LogLevel.Trace);
+
+        if (journey.RemainingMaps.Count > 0)
+        {
+            // v8.9.9/v8.3.0: If returning onto Farm before 21:00 carrying physically picked valley forageables
+            // or caught fish (and heading into ChildCottage / FarmHouse), pause the final indoor leg on Farm
+            // so MiniFarmService / FisherService walks the child physically to the Shipping Bin first!
+            bool hasPendingFarmBinBasket = (profile.ForageBasketIds != null && profile.ForageBasketIds.Count > 0)
+                || (profile.FishBasketIds != null && profile.FishBasketIds.Count > 0);
+            if ((nextLoc is Farm
+                    || string.Equals(nextLoc.NameOrUniqueName, profile.EffectiveTerritoryLocationName, StringComparison.OrdinalIgnoreCase))
+                && Game1.timeOfDay < 2100
+                && profile.IsIndependent
+                && hasPendingFarmBinBasket
+                && GrownChildTerritoryHelper.HasAnyOnlineFarmerInTerritoryOrHome(profile, nextLoc)
+                && (string.Equals(journey.FinalMap, profile.AssignedCottageIndoorsName, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(journey.FinalMap, profile.HomeLocationName, StringComparison.OrdinalIgnoreCase)))
+            {
+                _activeJourneys.Remove(profile.ChildNpcId);
+                _lastAppliedScheduleBlock.Remove(profile.ChildNpcId);
+                return;
+            }
+
+            if (!BeginNextJourneyLeg(npc, profile, nextLoc, journey, gameTick))
+            {
+                ModEntry.ModMonitor?.Log(
+                    $"[GrownChildren][Travel] '{profile.DisplayName}' could not resolve next leg from {nextLoc.NameOrUniqueName} toward {journey.FinalMap}; holding position cleanly.",
+                    LogLevel.Trace);
+                _activeJourneys.Remove(profile.ChildNpcId);
+            }
+        }
+        else
+        {
+            // Entered FinalMap -> keep journey alive so FinalMap ALSO walks waypoint-by-waypoint + unattended!
+            if (Vector2.Distance(npc.Tile, journey.FinalTile.ToVector2()) <= 2.0f)
+            {
+                _activeJourneys.Remove(profile.ChildNpcId);
+                npc.faceDirection(journey.FinalFacing);
+            }
+            else
+            {
+                journey.CurrentMap = nextLoc.NameOrUniqueName ?? string.Empty;
+                journey.WalkingToFinalTile = true;
+                journey.LegStartedTick = gameTick;
+                journey.LastTile = npc.Tile;
+                journey.BestDistToGoal = Vector2.Distance(npc.Tile, journey.FinalTile.ToVector2());
+                journey.StuckTicks = 0;
+                journey.ReplanCount = 0;
+                PlanWaypointsAndStartSegment(npc, profile, nextLoc, journey.FinalTile, journey, gameTick);
+            }
+        }
     }
 
     private void TickCurrentMapWaypoints(
@@ -969,91 +895,91 @@ public sealed partial class GrownChildHouseholdRoutineService
             return;
         }
 
-        // Track genuine movement progress — ANY movement >= 0.12 tiles resets stuck, replan & leg timers so a walking NPC NEVER times out!
-        bool stationary = Vector2.Distance(npc.Tile, journey.LastTile) < 0.12f;
-        if (stationary)
-            journey.StuckTicks += 10;
-        else
+        // Initial segment startup or seamless advance once a waypoint finishes cleanly
+        if (!journey.PathRequested)
         {
-            if (Vector2.Distance(npc.Tile, journey.LastTile) >= 1.0f)
-                journey.LocalUnwedgeCount = 0;
+            PlanWaypointsAndStartSegment(npc, profile, currentLoc, mapGoal, journey, gameTick);
+            return;
+        }
+
+        if (npc.controller == null
+            && journey.CurrentMapWaypoints.Count > 0
+            && Vector2.Distance(npc.Tile, journey.ActiveWaypoint.ToVector2()) <= 1.6f)
+        {
+            StartNextWaypointSegment(npc, profile, currentLoc, journey, precomputedFullPath: null, gameTick);
+            return;
+        }
+
+        // Track genuine tile progress for debug telemetry; only reset ReplanCount on >= 2.0-tile net progress toward mapGoal
+        bool stationary = Vector2.Distance(npc.Tile, journey.LastTile) < 0.12f;
+        if (!stationary)
+        {
             journey.StuckTicks = 0;
-            journey.ReplanCount = 0;
+            float curDistToGoal = Vector2.Distance(npc.Tile, mapGoal.ToVector2());
+            if (curDistToGoal <= journey.BestDistToGoal - 2.0f)
+            {
+                journey.BestDistToGoal = curDistToGoal;
+                journey.ReplanCount = 0;
+            }
             journey.LegStartedTick = gameTick;
             journey.LastTile = npc.Tile;
         }
-
-        // v8.9.10 Local same-map anti-wedging rescue (NEVER cross-map teleport, and high tolerance while a player is watching on Farm!):
-        bool playerWatchingMap = GrownChildTerritoryHelper.HasAnyOnlineFarmerInLocation(currentLoc);
-        bool standingOnSolid = GetStaticTileMoveCost(currentLoc, npc.TilePoint.X, npc.TilePoint.Y, npc, allowGoalOverride: false) < 0;
-        bool nearFinalGoal = journey.WalkingToFinalTile && Vector2.Distance(npc.Tile, journey.FinalTile.ToVector2()) <= 4.5f;
-        bool shouldSolidRescue = standingOnSolid && journey.StuckTicks >= (playerWatchingMap ? 60 : 40);
-        bool shouldStuckRescue = !nearFinalGoal
-            && journey.LocalUnwedgeCount < 2
-            && journey.ReplanCount >= (playerWatchingMap ? 6 : 3)
-            && journey.StuckTicks >= (playerWatchingMap ? 80 : 30);
-        if (shouldSolidRescue || shouldStuckRescue)
+        else
         {
-            int rescueRadius = playerWatchingMap ? 2 : 3;
-            Point? safeLocal = FindNearestStaticPassableTile(currentLoc, npc.TilePoint, npc, maxRadius: rescueRadius);
-            if (safeLocal.HasValue && safeLocal.Value != npc.TilePoint)
-            {
-                npc.controller = null;
-                npc.temporaryController = null;
-                npc.Halt();
-                npc.setTileLocation(safeLocal.Value.ToVector2());
-                journey.StuckTicks = 0;
-                journey.LocalUnwedgeCount++;
-                if (shouldSolidRescue)
-                    journey.ReplanCount = 0;
-                journey.LastTile = safeLocal.Value.ToVector2();
-                PlanWaypointsAndStartSegment(npc, profile, currentLoc, mapGoal, journey, gameTick);
-                return;
-            }
+            journey.StuckTicks += 10;
         }
 
-        // Prevent 6/sec A* replan storm when already stopped at a snapped best-effort tile:
-        // if stationary with null controller, wait until StuckTicks >= 50 before replanning!
-        bool needsInitialOrNextSegment = !journey.PathRequested
-            || (npc.controller == null && (!stationary || journey.CurrentMapWaypoints.Count > 0));
+        // v9.4.0 Unified 3-tier Navigation Watchdog (DriftGuard + 0.75s real cardinal sidestep + 2.25s entity pass-through + 5.0s clean release, ZERO teleports)
+        bool isIntermediateLeg = !journey.WalkingToFinalTile;
+        var navAction = GrownChildNavigationService.Instance.TickNavigationWatchdog(
+            npc,
+            currentLoc,
+            mapGoal,
+            gameTick,
+            isIntermediateLeg: isIntermediateLeg,
+            externalReplanCount: journey.ReplanCount,
+            profile: profile,
+            allowLevel3Recovery: true,
+            targetFinalMap: journey.FinalMap);
 
-        if (needsInitialOrNextSegment || journey.StuckTicks >= 50)
+        if (navAction == NavigationWatchdogAction.AbortOrAdvanceLeg)
         {
-            if (journey.StuckTicks >= 50 && currentLoc is Farm curFarm)
+            ModEntry.ModMonitor?.Log(
+                $"[GrownChildren][Travel] '{profile.DisplayName}' releasing stalled leg on '{currentLoc.NameOrUniqueName}' toward '{journey.FinalMap}' after {journey.ReplanCount} replans.",
+                LogLevel.Trace);
+            RegisterStalledExit(profile.ChildNpcId, journey);
+            _activeJourneys.Remove(profile.ChildNpcId);
+            _lastObservedJourneyPos.Remove(profile.ChildNpcId);
+            _lastAppliedScheduleBlock.Remove(profile.ChildNpcId);
+            GrownChildNavigationService.Instance.ClearWatch(profile.ChildNpcId, npc);
+            npc.controller = null;
+            npc.Halt();
+            return;
+        }
+
+        if (navAction == NavigationWatchdogAction.ReplanRequested)
+        {
+            journey.ReplanCount++;
+            journey.StuckTicks = 0;
+
+            // If snapped/best-effort goal in FinalMap is within 4.5 tiles after 6 replans (or blocked after 18 replans), release cleanly!
+            if (journey.WalkingToFinalTile
+                && ((journey.ReplanCount >= 6 && Vector2.Distance(npc.Tile, journey.FinalTile.ToVector2()) <= 4.5f)
+                    || journey.ReplanCount >= 18))
             {
-                GrownChildMiniFarmService.TryClearBlockingNaturalDebrisForChild(curFarm, npc, profile, journey.ActiveWaypoint.ToVector2(), gameTick);
-            }
-
-            if (journey.StuckTicks >= 50)
-            {
-                journey.StuckTicks = 0;
-                journey.ReplanCount++;
-
-                // If snapped/best-effort goal in FinalMap is within 4.5 tiles after 6 replans (or blocked after 18 replans), release cleanly!
-                if (journey.WalkingToFinalTile
-                    && ((journey.ReplanCount >= 6 && Vector2.Distance(npc.Tile, journey.FinalTile.ToVector2()) <= 4.5f)
-                        || journey.ReplanCount >= 18))
-                {
-                    _activeJourneys.Remove(profile.ChildNpcId);
-                    npc.Halt();
-                    npc.controller = null;
-                    npc.faceDirection(journey.FinalFacing);
-                    return;
-                }
-
-                // Recompute full-map waypoints cleanly from current tile (NEVER teleport!)
-                PlanWaypointsAndStartSegment(npc, profile, currentLoc, mapGoal, journey, gameTick);
+                _activeJourneys.Remove(profile.ChildNpcId);
+                GrownChildNavigationService.Instance.ClearWatch(profile.ChildNpcId, npc);
+                npc.Halt();
+                npc.controller = null;
+                npc.faceDirection(journey.FinalFacing);
                 return;
             }
 
-            if (journey.CurrentMapWaypoints.Count > 0 && Vector2.Distance(npc.Tile, journey.ActiveWaypoint.ToVector2()) <= 1.6f)
-            {
-                StartNextWaypointSegment(npc, profile, currentLoc, journey, precomputedFullPath: null, gameTick);
-            }
-            else
-            {
-                PlanWaypointsAndStartSegment(npc, profile, currentLoc, mapGoal, journey, gameTick);
-            }
+            // The watchdog already attempted replanning on this tick; NEVER trigger an immediate 3rd A*
+            // in PlanWaypointsAndStartSegment (nor double-increment ReplanCount) when npc.controller == null!
+            journey.CurrentMapWaypoints.Clear();
+            journey.ActiveWaypoint = mapGoal;
+            journey.PathRequested = true;
         }
     }
 }

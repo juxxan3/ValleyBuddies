@@ -95,6 +95,31 @@ public static class ShopDutyDetector
         };
     }
 
+    /// <summary>
+    /// v9.3.11: true only when the NPC's own valley shop really opens today (vanilla weekly closures and festivals):
+    /// Pierre closed on Wednesday until the Community Center is restored, Robin closed on Tuesday, Marnie closed on
+    /// Monday and Tuesday, Clint closed on Friday once the Community Center is restored; every shop is closed on
+    /// festival days. Other or modded owners follow their own <c>Data/Shops</c> listing (treated as open).
+    /// </summary>
+    public static bool IsValleyShopOpenToday(NPC? npc)
+    {
+        if (npc == null || string.IsNullOrWhiteSpace(npc.Name) || !HasValleyShopOrWorkDuty(npc))
+            return false;
+        if (Utility.isFestivalDay(Game1.dayOfMonth, Game1.season))
+            return false;
+
+        int dow = Game1.dayOfMonth % 7; // 0=Sun, 1=Mon, 2=Tue, 3=Wed, 4=Thu, 5=Fri, 6=Sat
+        bool ccDone = Game1.MasterPlayer?.mailReceived?.Contains("ccIsComplete") == true;
+        return npc.Name.Trim().ToLowerInvariant() switch
+        {
+            "pierre" => dow != 3 || ccDone,
+            "robin" => dow != 2,
+            "marnie" => dow is not (1 or 2),
+            "clint" => dow != 5 || !ccDone,
+            _ => true
+        };
+    }
+
     public static bool IsShopkeeperOnDuty(NPC npc, GameLocation? location)
     {
         if (npc == null) return false;

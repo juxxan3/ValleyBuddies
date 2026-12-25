@@ -9,7 +9,6 @@ using StardewModdingAPI.Events;
 using StardewValley;
 using StardewValley.Buffs;
 using StardewValley.Characters;
-using StardewValley.Locations;
 using ValleyBuddies.Config;
 using ValleyBuddies.Execution;
 using ValleyBuddies.Systems.LivingEvents;

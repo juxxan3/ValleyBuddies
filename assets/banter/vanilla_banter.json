@@ -7171,8 +7171,8 @@
           {
             "speaker": "B",
             "emote": 20,
-            "en": "And tonight we are adding another chapter, {npcB}.",
-            "es": "Y esta noche sumamos otro capitulo, {npcB}."
+            "en": "And tonight we are adding another chapter, {npcA}.",
+            "es": "Y esta noche sumamos otro capitulo, {npcA}."
           }
         ]
       },
@@ -7353,8 +7353,8 @@
           {
             "speaker": "B",
             "emote": 20,
-            "en": "Beautiful view out here, {npcB}.",
-            "es": "Preciosa vista tenemos aqui afuera, {npcB}."
+            "en": "Beautiful view out here, {npcA}.",
+            "es": "Preciosa vista tenemos aqui afuera, {npcA}."
           }
         ]
       },
@@ -7389,8 +7389,8 @@
           {
             "speaker": "B",
             "emote": 32,
-            "en": "Deep enough for legends, {npcB}. Good thing we stay near shore.",
-            "es": "Lo bastante hondo para leyendas, {npcB}. Que bueno quedarnos cerca de la orilla."
+            "en": "Deep enough for legends, {npcA}. Good thing we stay near shore.",
+            "es": "Lo bastante hondo para leyendas, {npcA}. Que bueno quedarnos cerca de la orilla."
           }
         ]
       },
@@ -7591,8 +7591,8 @@
           {
             "speaker": "B",
             "emote": 20,
-            "en": "Cindersap Forest has its own quiet magic, {npcB}.",
-            "es": "El Bosque Tizona guarda su propia magia tranquila, {npcB}."
+            "en": "Cindersap Forest has its own quiet magic, {npcA}.",
+            "es": "El Bosque Tizona guarda su propia magia tranquila, {npcA}."
           }
         ]
       },
@@ -7663,8 +7663,8 @@
           {
             "speaker": "B",
             "emote": 20,
-            "en": "Got you, {npcB}—slow and steady.",
-            "es": "Entendido, {npcB}—con calma y buen paso."
+            "en": "Got you, {npcA}—slow and steady.",
+            "es": "Entendido, {npcA}—con calma y buen paso."
           }
         ]
       },
@@ -8451,8 +8451,8 @@
           {
             "speaker": "B",
             "emote": 20,
-            "en": "Season is officially alive and kicking, {npcB}!",
-            "es": "La estacion esta oficialmente viva y en marcha, {npcB}!"
+            "en": "Season is officially alive and kicking, {npcA}!",
+            "es": "La estacion esta oficialmente viva y en marcha, {npcA}!"
           }
         ]
       },
@@ -8543,8 +8543,8 @@
           {
             "speaker": "B",
             "emote": 20,
-            "en": "Only one tasty way to find out, {npcB}!",
-            "es": "Solo hay una forma deliciosa de averiguarlo, {npcB}!"
+            "en": "Only one tasty way to find out, {npcA}!",
+            "es": "Solo hay una forma deliciosa de averiguarlo, {npcA}!"
           }
         ]
       }

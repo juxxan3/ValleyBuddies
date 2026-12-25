@@ -66,8 +66,6 @@ public sealed class NpcScheduleResumeService
     public bool IsNpcResuming(string? npcName)
         => !string.IsNullOrWhiteSpace(npcName) && _pending.ContainsKey(npcName);
 
-    public bool IsNpcPendingResume(string? npcName) => IsNpcResuming(npcName);
-
     public void CancelForNpc(string? npcName)
     {
         if (string.IsNullOrWhiteSpace(npcName)) return;

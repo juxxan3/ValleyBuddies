@@ -438,10 +438,16 @@ public static class TextAboveHeadPatches
         }
     }
 
-    public static bool ShowTextAboveHead_Prefix(ref string text, ref int duration, out string __state)
+    public static bool ShowTextAboveHead_Prefix(NPC __instance, ref string text, ref int duration, out string __state)
     {
         __state = string.Empty;
         if (ModEntry.Config?.EnableMod == false) return true;
+        // v11.0.0 whoever is in the middle of a game of the season only talks about the game
+        if (__instance != null && Systems.Games.GameHost.Silences(__instance))
+        {
+            text = string.Empty;
+            return false;
+        }
         if (string.IsNullOrWhiteSpace(text)) return false; // Bloquea burbujas vacías por completo
 
         string cleaned = Utilities.FontSafeTextSanitizer.Sanitize(StripUnsupportedEmojiCharacters(text));
@@ -462,7 +468,10 @@ public static class TextAboveHeadPatches
 
         try
         {
-            text = WrapToCompactBubble(cleaned, effectiveMaxWidth, scale, ResolveBubbleFont(useElegant));
+            SpriteFont bubbleFont = ResolveBubbleFont(useElegant);
+            text = Systems.Clouds.CloudSpeech.Enabled
+                ? Systems.Clouds.CloudLines.Balance(cleaned, effectiveMaxWidth, scale, bubbleFont)
+                : WrapToCompactBubble(cleaned, effectiveMaxWidth, scale, bubbleFont);
         }
         catch
         {
@@ -558,6 +567,14 @@ public static class TextAboveHeadPatches
             string safeText = layout.SafeWrappedText;
             if (string.IsNullOrWhiteSpace(safeText))
             {
+                return false;
+            }
+
+            // v11.0.0 living clouds: everything about them is in Systems/Clouds
+            if (Systems.Clouds.CloudSpeech.Enabled)
+            {
+                Systems.Clouds.CloudSpeech.Show(b, __instance, safeText, font, scale, new Vector2(layout.Width, layout.Height),
+                    vector + new Vector2(0f, 90f), ___textAboveHeadTimer, userOpacity, vpW, vpH);
                 return false;
             }
 
@@ -688,6 +705,8 @@ public static class TextAboveHeadPatches
         try
         {
             string rawText = !string.IsNullOrWhiteSpace(__state) ? __state : StripUnsupportedEmojiCharacters(text);
+            if (__instance != null)
+                Systems.Clouds.CloudSpeech.Begin(__instance, rawText);
 
             // v7.1.0 Modo solo chat: redirige burbujas locales cercanas al chat inferior izquierdo sin duplicar
             if (__instance != null

@@ -1,16 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewValley;
-using StardewValley.Buildings;
-using StardewValley.Locations;
-using StardewValley.Objects;
 using StardewValley.TerrainFeatures;
 using ValleyBuddies.AgencyCore;
-using ValleyBuddies.Config;
 using ValleyBuddies.Execution;
 using ValleyBuddies.Systems.LivingEvents;
 using ValleyBuddies.Utilities;
@@ -40,10 +35,39 @@ public sealed partial class GrownChildMiniFarmService
         }
     }
 
+    /// <summary>
+    /// v9.3.11: a crop already taken out of the basket for a walk to the bin goes back into its owner's basket
+    /// whenever the order is dropped without a sale (GMCM toggle, economy off) - a real unit is never lost.
+    /// </summary>
+    private void ReturnPendingSellCropsToBaskets()
+    {
+        if (_activeWorkOrders.Count == 0)
+            return;
+        var reg = GrownChildRegistryService.Instance;
+        foreach (var kv in _activeWorkOrders)
+        {
+            var ord = kv.Value;
+            if (ord == null || ord.Kind != ChildWorkOrderKind.SellAtBin || string.IsNullOrWhiteSpace(ord.PendingSellCropId))
+                continue;
+            if (reg.TryGetProfile(kv.Key, out var owner) && owner != null)
+            {
+                owner.HarvestBasketIds ??= new List<string>();
+                owner.HarvestBasketIds.Add(ord.PendingSellCropId);
+            }
+            ord.PendingSellCropId = string.Empty;
+        }
+    }
+
     private void FlushPendingBinSaleIfAny(GrownChildProfile profile, ulong gameTick)
     {
         if (profile == null || string.IsNullOrWhiteSpace(profile.ChildNpcId))
             return;
+        // v9.3.11 (D4): never empty the basket for 0g while the economy is disabled; the real units are kept
+        if (!GrownChildEconomyService.IsEconomyEnabled())
+        {
+            ReturnPendingSellCropsToBaskets();
+            return;
+        }
 
         var batch = new List<string>();
         if (profile.HarvestBasketIds != null && profile.HarvestBasketIds.Count > 0)
@@ -114,7 +138,15 @@ public sealed partial class GrownChildMiniFarmService
             npc.Halt();
             npc.faceGeneralDirection(new Vector2(order.TargetTile.X * 64f + 32f, order.TargetTile.Y * 64f + 32f));
 
-            bool transitionedOrder = ExecutePhysicalWorkOrderOnArrival(farm, npc, profile, owner, order, gameTick);
+            bool transitionedOrder = ExecutePhysicalWorkOrderOnArrival(farm, npc, profile, owner, order, gameTick, out bool gardenStepOk);
+            if (IsGardenSessionKind(order.Kind) && profile.IsIndependent)
+            {
+                // v9.3.13 A garden step that could not run (tile changed, seed cannot mature, CanPlantSeedsHere) is never
+                // re-picked at once, so the planting session below can never spin on the same tile.
+                if (!gardenStepOk && order.Kind is ChildWorkOrderKind.Till or ChildWorkOrderKind.Plant or ChildWorkOrderKind.Water or ChildWorkOrderKind.Harvest)
+                    MarkWorkTileTemporarilySkipped(profile.ChildNpcId, order.TargetTile.ToPoint(), gameTick + 180UL);
+                NoteGardenSessionStep(profile.ChildNpcId, gardenStepOk, gameTick);
+            }
             if (!transitionedOrder)
             {
                 _activeWorkOrders.Remove(profile.ChildNpcId);
@@ -149,6 +181,17 @@ public sealed partial class GrownChildMiniFarmService
             order.StuckTicks = 0;
             order.LastTile = npc.Tile;
         }
+
+        // Always run NavigationService watchdog while work order is active (even if controller dropped to null)
+        Point watchGoal = order.ActiveWaypoint != Point.Zero ? order.ActiveWaypoint : order.TargetTile.ToPoint();
+        GrownChildNavigationService.Instance.TickNavigationWatchdog(
+            npc,
+            farm,
+            watchGoal,
+            gameTick,
+            isIntermediateLeg: false,
+            profile: profile,
+            maxExpansions: 4500);
 
         // Compute approach tiles lazily ONLY when initiating/re-planning a path or recovering from stall (0 wasted allocations while walking smoothly!)
         List<Point>? approachTiles = null;
@@ -212,13 +255,15 @@ public sealed partial class GrownChildMiniFarmService
             }
         }
 
-        // Safety timeout so an unreachable tile never freezes the child (generous 2400 ticks = 40s for full-Farm Shipping Bin walks)
+        // Safety timeout so an unreachable tile never freezes the child (generous 2400 ticks = 40s for full-Farm Shipping Bin walks;
+        // >= 210 stuck ticks allows NavigationService Tier 1 detour [90t] + Tier 2 TemporaryPassThrough [150t] to resolve blockers first!)
         ulong maxOrderTicks = isLongFarmWalk ? 2400UL : OrderTimeoutTicks;
-        int maxStuckTicks = isLongFarmWalk ? 220 : 120;
+        int maxStuckTicks = isLongFarmWalk ? 240 : 210;
         if (gameTick >= order.StartedTick + maxOrderTicks || order.StuckTicks >= maxStuckTicks)
         {
             npc.controller = null;
             npc.Halt();
+            GrownChildNavigationService.Instance.ClearWatch(profile.ChildNpcId, npc);
             if (order.Kind == ChildWorkOrderKind.SellAtBin)
             {
                 // Safety credit only if Shipping Bin was genuinely unreachable after exhausting bridges/gates/debris
@@ -237,11 +282,15 @@ public sealed partial class GrownChildMiniFarmService
                 }
             }
             else if (order.Kind is ChildWorkOrderKind.Water or ChildWorkOrderKind.Harvest or ChildWorkOrderKind.Plant or ChildWorkOrderKind.Till
-                or ChildWorkOrderKind.ClearDeadCrop or ChildWorkOrderKind.ClearDebris or ChildWorkOrderKind.ChopZoneTree)
+                or ChildWorkOrderKind.ClearDeadCrop or ChildWorkOrderKind.ClearDebris or ChildWorkOrderKind.ChopZoneTree
+                or ChildWorkOrderKind.HelpWater or ChildWorkOrderKind.Year1HelpWater)
             {
-                ulong skipDuration = order.Kind is ChildWorkOrderKind.ClearDeadCrop or ChildWorkOrderKind.ClearDebris or ChildWorkOrderKind.ChopZoneTree ? 300UL : 180UL;
+                ulong skipDuration = order.Kind is ChildWorkOrderKind.ClearDeadCrop or ChildWorkOrderKind.ClearDebris or ChildWorkOrderKind.ChopZoneTree
+                    or ChildWorkOrderKind.HelpWater or ChildWorkOrderKind.Year1HelpWater ? 300UL : 180UL;
                 MarkWorkTileTemporarilySkipped(profile.ChildNpcId, order.TargetTile.ToPoint(), gameTick + skipDuration);
             }
+            if (IsGardenSessionKind(order.Kind) && profile.IsIndependent)
+                NoteGardenSessionStep(profile.ChildNpcId, succeeded: false, gameTick);
             _activeWorkOrders.Remove(profile.ChildNpcId);
             _pauseUntilTickByChild[profile.ChildNpcId] = gameTick + 20UL;
         }
@@ -301,8 +350,9 @@ public sealed partial class GrownChildMiniFarmService
             return da.CompareTo(db);
         });
 
-        // For flat garden work (Water/Harvest/Plant/Till/ClearDeadCrop), also allow standing directly on the crop tile itself if flat
-        if (kind is ChildWorkOrderKind.Water or ChildWorkOrderKind.Harvest or ChildWorkOrderKind.Plant or ChildWorkOrderKind.Till or ChildWorkOrderKind.ClearDeadCrop)
+        // For flat garden work (Water/Harvest/Plant/Till/ClearDeadCrop/HelpWater), also allow standing directly on the crop tile itself if flat
+        if (kind is ChildWorkOrderKind.Water or ChildWorkOrderKind.Harvest or ChildWorkOrderKind.Plant or ChildWorkOrderKind.Till or ChildWorkOrderKind.ClearDeadCrop
+            or ChildWorkOrderKind.HelpWater or ChildWorkOrderKind.Year1HelpWater)
         {
             if (IsGardenApproachTilePassable(farm, targetTile, npc))
                 candidates.Add(targetTile);
@@ -406,33 +456,17 @@ public sealed partial class GrownChildMiniFarmService
 
         if (seg != null && seg.Count > 1)
         {
-            var stack = new Stack<Point>(seg.Count);
-            for (int i = seg.Count - 1; i >= 1; i--)
-                stack.Push(seg[i]);
-
-            // Perpendicular axis alignment before 90-degree turns so cliff/stair corners are never clipped on Hilltop/FourCorners/Meadowlands!
-            Point sTile = seg[0];
-            Point fStep = seg[1];
-            int sDx = fStep.X - sTile.X;
-            int sDy = fStep.Y - sTile.Y;
-            Rectangle bbox = npc.GetBoundingBox();
-            Rectangle sRect = new(sTile.X * 64, sTile.Y * 64, 64, 64);
-            sRect.Inflate(-2, 0);
-            if ((sDx != 0 && (bbox.Top < sRect.Top || bbox.Bottom > sRect.Bottom))
-                || (sDy != 0 && (bbox.Left < sRect.Left || bbox.Right > sRect.Right)))
-            {
-                stack.Push(sTile);
-            }
-
-            npc.Halt();
-            npc.speed = 2;
-            npc.addedSpeed = 0;
-            npc.controller = new StardewValley.Pathfinding.PathFindController(stack, farm, npc, seg[^1])
-            {
-                nonDestructivePathing = true
-            };
+            GrownChildNavigationService.Instance.TryAssignPath(
+                npc,
+                farm,
+                seg[^1],
+                avoidOccupiedTiles: false,
+                maxExpansions: 4500,
+                speed: 2,
+                precomputedPath: seg,
+                preserveWatchProgress: true);
         }
-        else
+        else if (!GrownChildNavigationService.Instance.TryAssignPath(npc, farm, wp, avoidOccupiedTiles: true, maxExpansions: 4500))
         {
             NpcActionExecutor.TryStartPathTo(npc, farm, wp, allowWarpExit: false);
         }
@@ -444,33 +478,32 @@ public sealed partial class GrownChildMiniFarmService
         GrownChildProfile profile,
         Farmer? owner,
         ChildPhysicalWorkOrder order,
-        ulong gameTick)
+        ulong gameTick,
+        out bool gardenStepOk)
     {
+        gardenStepOk = true;
         switch (order.Kind)
         {
             case ChildWorkOrderKind.Till:
-                ExecuteTillAtTile(farm, npc, profile, order.TargetTile);
+                gardenStepOk = ExecuteTillAtTile(farm, npc, profile, order.TargetTile);
                 return false;
 
             case ChildWorkOrderKind.Plant:
-                ExecutePlantAtTile(farm, npc, profile, owner, order.TargetTile, order.SeedSlotIndex, gameTick);
+                gardenStepOk = ExecutePlantAtTile(farm, npc, profile, owner, order.TargetTile, order.SeedSlotIndex, gameTick, order.SeedId);
                 return false;
 
             case ChildWorkOrderKind.Water:
-                ExecuteWaterAtTile(farm, npc, profile, owner, order.TargetTile, gameTick);
+                gardenStepOk = ExecuteWaterAtTile(farm, npc, profile, owner, order.TargetTile, gameTick);
                 return false;
 
             case ChildWorkOrderKind.Harvest:
             {
-                if (ExecuteHarvestAtTile(farm, npc, profile, owner, order.TargetTile, gameTick, forceGift: false, forceLetter: false, out string harvestQid, out bool needsSale))
+                gardenStepOk = ExecuteHarvestAtTile(farm, npc, profile, owner, order.TargetTile, gameTick, forceGift: false, forceLetter: false, out var harvestEntries);
+                if (gardenStepOk && harvestEntries.Count > 0)
                 {
-                    if (needsSale && !string.IsNullOrWhiteSpace(harvestQid))
-                    {
-                        // v8.4.0 Persistent harvest basket — survives save/quit and walks physically to nearest Shipping Bin
-                        profile.HarvestBasketIds ??= new List<string>();
-                        profile.HarvestBasketIds.Add(harvestQid);
-                        GrownChildRegistryService.Instance.SaveAndSyncProfileMutation(profile, refreshAssetsAndNpc: false);
-                    }
+                    // v9.3.6 Real workshop supply / v8.4.0 persistent basket; v9.3.11 every real unit keeps its harvest quality
+                    StoreHarvestEntries(profile, harvestEntries);
+                    GrownChildRegistryService.Instance.SaveAndSyncProfileMutation(profile, refreshAssetsAndNpc: false);
                 }
                 return false;
             }
@@ -479,22 +512,26 @@ public sealed partial class GrownChildMiniFarmService
             {
                 if (farm.terrainFeatures.TryGetValue(order.TargetTile, out var tfDead)
                     && tfDead is HoeDirt hdDead
-                    && IsOwnedMiniFarmDirt(hdDead, profile.ChildNpcId)
-                    && hdDead.crop != null
-                    && hdDead.crop.dead.Value)
+                    && IsOwnedMiniFarmDirt(hdDead, profile.ChildNpcId))
                 {
-                    try
+                    if (hdDead.crop != null && hdDead.crop.dead.Value)
                     {
-                        farm.playSound("cut", order.TargetTile);
-                        Vector2 leafPx = new(order.TargetTile.X * 64f + 16f, order.TargetTile.Y * 64f + 16f);
-                        farm.temporarySprites.Add(new TemporaryAnimatedSprite(12, leafPx, Color.SaddleBrown, 6, false, 65f)
+                        try
                         {
-                            scale = 0.9f,
-                            layerDepth = Math.Clamp((leafPx.Y + 32f) / 10000f, 0.001f, 0.999f)
-                        });
+                            farm.playSound("cut", order.TargetTile);
+                            Vector2 leafPx = new(order.TargetTile.X * 64f + 16f, order.TargetTile.Y * 64f + 16f);
+                            farm.temporarySprites.Add(new TemporaryAnimatedSprite(12, leafPx, Color.SaddleBrown, 6, false, 65f)
+                            {
+                                scale = 0.9f,
+                                layerDepth = Math.Clamp((leafPx.Y + 32f) / 10000f, 0.001f, 0.999f)
+                            });
+                        }
+                        catch (Exception swallowedEx) { GrownChildDiag.Ignored("MiniFarm", swallowedEx); }
+                        hdDead.destroyCrop(showAnimation: true);
                     }
-                    catch (Exception swallowedEx) { GrownChildDiag.Ignored("MiniFarm", swallowedEx); }
-                    hdDead.destroyCrop(showAnimation: true);
+
+                    // v9.2.2 Clean zone migration: a now-empty owned plot on a retired tile is restored to clean ground
+                    TryRestoreRetiredMiniFarmTile(farm, profile, order.TargetTile, npc, playVisualAndAudio: true);
                 }
                 return false;
             }
@@ -504,6 +541,25 @@ public sealed partial class GrownChildMiniFarmService
                 if (farm.objects.TryGetValue(order.TargetTile, out var debrisObj)
                     && IsClearableNaturalFarmDebris(farm, order.TargetTile, debrisObj, out bool isTwig, out bool isStone))
                 {
+                    if (!isTwig && !isStone)
+                    {
+                        // v9.3.7 Unified 3x3 scythe sweep for weeds (identical to partner & ZoneClearing!)
+                        int swept = GrownChildTerritoryWorkDirector.ExecuteUnifiedScytheSweep3x3(
+                            farm, order.TargetTile, profile, npc, playVisualAndAudio: true, out int fiberAdded, respectZoneBounds: false);
+                        if (swept == 0)
+                        {
+                            farm.objects.Remove(order.TargetTile);
+                            NpcActionExecutor.InvalidateWalkabilityTile(farm, order.TargetTile.ToPoint());
+                            fiberAdded = 1;
+                        }
+                        if (fiberAdded > 0)
+                        {
+                            profile.AddMaterialToBackpack(GrownChildProfile.MaterialFiber, fiberAdded);
+                            GrownChildRegistryService.Instance.SaveAndSyncProfileMutation(profile, refreshAssetsAndNpc: false);
+                        }
+                        return false;
+                    }
+
                     try
                     {
                         if (isTwig)
@@ -516,16 +572,6 @@ public sealed partial class GrownChildMiniFarmService
                             ToolAnimationService.PlayPickaxeSwing(farm, npc, order.TargetTile.ToPoint());
                             farm.playSound("stoneCrack", order.TargetTile);
                         }
-                        else
-                        {
-                            farm.playSound("cut", order.TargetTile);
-                            Vector2 weedPx = new(order.TargetTile.X * 64f + 16f, order.TargetTile.Y * 64f + 16f);
-                            farm.temporarySprites.Add(new TemporaryAnimatedSprite(12, weedPx, Color.ForestGreen, 6, false, 65f)
-                            {
-                                scale = 0.85f,
-                                layerDepth = Math.Clamp((weedPx.Y + 32f) / 10000f, 0.001f, 0.999f)
-                            });
-                        }
                     }
                     catch (Exception swallowedEx) { GrownChildDiag.Ignored("MiniFarm", swallowedEx); }
                     farm.objects.Remove(order.TargetTile);
@@ -533,19 +579,14 @@ public sealed partial class GrownChildMiniFarmService
                 }
                 else if (farm.terrainFeatures.TryGetValue(order.TargetTile, out var tfGrass) && tfGrass is Grass)
                 {
-                    try
+                    // v9.3.7 Unified 3x3 scythe sweep for tall grass (identical to partner & ZoneClearing!)
+                    int swept = GrownChildTerritoryWorkDirector.ExecuteUnifiedScytheSweep3x3(
+                        farm, order.TargetTile, profile, npc, playVisualAndAudio: true, out int fiberAdded, respectZoneBounds: false);
+                    if (swept > 0 && fiberAdded > 0)
                     {
-                        farm.playSound("cut", order.TargetTile);
-                        Vector2 grassPx = new(order.TargetTile.X * 64f + 16f, order.TargetTile.Y * 64f + 16f);
-                        farm.temporarySprites.Add(new TemporaryAnimatedSprite(12, grassPx, Color.ForestGreen, 6, false, 65f)
-                        {
-                            scale = 0.85f,
-                            layerDepth = Math.Clamp((grassPx.Y + 32f) / 10000f, 0.001f, 0.999f)
-                        });
+                        profile.AddMaterialToBackpack(GrownChildProfile.MaterialFiber, fiberAdded);
+                        GrownChildRegistryService.Instance.SaveAndSyncProfileMutation(profile, refreshAssetsAndNpc: false);
                     }
-                    catch (Exception swallowedEx) { GrownChildDiag.Ignored("MiniFarm", swallowedEx); }
-                    farm.terrainFeatures.Remove(order.TargetTile);
-                    NpcActionExecutor.InvalidateWalkabilityTile(farm, order.TargetTile.ToPoint());
                 }
                 return false;
             }
@@ -554,9 +595,13 @@ public sealed partial class GrownChildMiniFarmService
             {
                 if (ModEntry.Config?.AllowGrownChildClearBlockingDebris == false)
                     return false;
-                // Strict guard: ONLY chop wild untappeable Trees strictly inside the player's chosen customRect!
+                // Strict guard: ONLY chop wild untappeable Trees strictly inside the player's green crops zones or customRect!
+                int tx = (int)order.TargetTile.X;
+                int ty = (int)order.TargetTile.Y;
+                bool inColoredCrops = GrownChildTerritoryHelper.IsTileInsideColoredZones(profile, TerritoryColoredZone.KindCrops, tx, ty);
                 Rectangle customRect = profile.GetCustomMiniFarmRect();
-                if (!profile.HasCustomMiniFarmZone || customRect == Rectangle.Empty || !customRect.Contains((int)order.TargetTile.X, (int)order.TargetTile.Y))
+                bool inCustomRect = profile.HasCustomMiniFarmZone && customRect != Rectangle.Empty && customRect.Contains(tx, ty);
+                if (!inColoredCrops && !inCustomRect)
                     return false;
 
                 if (IsChoppableWildZoneTree(farm, order.TargetTile, out Tree? tree) && tree != null)
@@ -604,14 +649,24 @@ public sealed partial class GrownChildMiniFarmService
             case ChildWorkOrderKind.SellAtBin:
             {
                 var batch = new List<string>();
-                if (profile.HarvestBasketIds != null && profile.HarvestBasketIds.Count > 0)
+                bool economyOn = GrownChildEconomyService.IsEconomyEnabled();
+                if (economyOn && profile.HarvestBasketIds != null && profile.HarvestBasketIds.Count > 0)
                 {
                     batch.AddRange(profile.HarvestBasketIds);
                     profile.HarvestBasketIds.Clear();
                 }
                 if (!string.IsNullOrWhiteSpace(order.PendingSellCropId))
                 {
-                    batch.Add(order.PendingSellCropId);
+                    if (economyOn)
+                    {
+                        batch.Add(order.PendingSellCropId);
+                    }
+                    else
+                    {
+                        // v9.3.11 (D4): economy switched off mid-walk -> the real unit goes back to the basket, never sold for 0g
+                        profile.HarvestBasketIds ??= new List<string>();
+                        profile.HarvestBasketIds.Add(order.PendingSellCropId);
+                    }
                     order.PendingSellCropId = string.Empty;
                 }
 
@@ -649,7 +704,7 @@ public sealed partial class GrownChildMiniFarmService
                 }
 
                 Point homeAnchor = GrownChildCareerRegistry.Resolve(profile).GetWorkAnchorTile(farm, profile);
-                if (homeAnchor == Point.Zero)
+                if (homeAnchor == Point.Zero && GrownChildTerritoryHelper.IsHomeExteriorOnLocation(profile, farm))
                     homeAnchor = GrownChildIndependenceService.GetCottageDoorExteriorTile(profile);
 
                 if (homeAnchor != Point.Zero && Vector2.Distance(npc.Tile, homeAnchor.ToVector2()) > 4.5f)
@@ -812,6 +867,25 @@ public sealed partial class GrownChildMiniFarmService
                 continue;
 
             npc.faceGeneralDirection(new Vector2(tile.X * 64f + 32f, tile.Y * 64f + 32f));
+
+            // v9.3.9 Weeds on the child's own territory map use the same unified 3x3 scythe sweep as ZoneClearing
+            // (twigs / stones stay single-tile; any other map keeps the safe single-weed removal below).
+            if (!isTwig && !isStone
+                && string.Equals(farm.NameOrUniqueName, profile.EffectiveTerritoryLocationName, StringComparison.OrdinalIgnoreCase))
+            {
+                int swept = GrownChildTerritoryWorkDirector.ExecuteUnifiedScytheSweep3x3(
+                    farm, tile, profile, npc, playVisualAndAudio: true, out int sweptFiber, respectZoneBounds: false);
+                if (swept > 0)
+                {
+                    if (sweptFiber > 0)
+                    {
+                        profile.AddMaterialToBackpack(GrownChildProfile.MaterialFiber, sweptFiber);
+                        GrownChildRegistryService.Instance.SaveAndSyncProfileMutation(profile, refreshAssetsAndNpc: false);
+                    }
+                    return true;
+                }
+            }
+
             try
             {
                 if (isTwig)
@@ -889,13 +963,13 @@ public sealed partial class GrownChildMiniFarmService
     {
         if (!IsAllSeasonTerritory(farm) && string.Equals(Game1.currentSeason, "winter", StringComparison.OrdinalIgnoreCase))
             return false;
-        if (!IsSafeMiniFarmTile(farm, tile, profile.ChildNpcId))
+        if (!IsSafeMiniFarmTile(farm, tile, profile))
             return false;
 
         if (farm.terrainFeatures.TryGetValue(tile, out var existingTf) && existingTf != null)
         {
             if (existingTf is HoeDirt hd)
-                return IsOwnedMiniFarmDirt(hd, profile.ChildNpcId);
+                return IsOwnedOrAdoptableDirt(farm, tile, hd, profile);
             if (existingTf is Grass)
                 farm.terrainFeatures.Remove(tile);
             else
@@ -917,12 +991,12 @@ public sealed partial class GrownChildMiniFarmService
         return true;
     }
 
-    private bool ExecutePlantAtTile(GameLocation farm, NPC npc, GrownChildProfile profile, Farmer? owner, Vector2 tile, int seedSlotIndex, ulong gameTick)
+    private bool ExecutePlantAtTile(GameLocation farm, NPC npc, GrownChildProfile profile, Farmer? owner, Vector2 tile, int seedSlotIndex, ulong gameTick, string? preferredSeedId = null)
     {
         bool allSeason = IsAllSeasonTerritory(farm);
         if (!allSeason && string.Equals(Game1.currentSeason, "winter", StringComparison.OrdinalIgnoreCase))
             return false;
-        if (!IsSafeMiniFarmTile(farm, tile, profile.ChildNpcId))
+        if (!IsSafeMiniFarmTile(farm, tile, profile))
             return false;
 
         HoeDirt? existingDirt = null;
@@ -931,7 +1005,7 @@ public sealed partial class GrownChildMiniFarmService
         {
             if (tf is HoeDirt hd)
             {
-                if (!IsOwnedMiniFarmDirt(hd, profile.ChildNpcId))
+                if (!IsOwnedOrAdoptableDirt(farm, tile, hd, profile))
                     return false;
                 if (hd.crop != null && !hd.crop.dead.Value)
                     return false;
@@ -947,7 +1021,11 @@ public sealed partial class GrownChildMiniFarmService
             }
         }
 
-        if (!TryPeekOwnedSeasonalSeed(profile, isIndoorPot: false, out string seedId, farm))
+        // v9.3.13 Plant the seed the picker chose for this tile (trellis layout aware) while it is still owned
+        string seedId;
+        if (!string.IsNullOrWhiteSpace(preferredSeedId) && HasOwnedSeed(profile, preferredSeedId))
+            seedId = preferredSeedId;
+        else if (!TryPeekOwnedSeasonalSeed(profile, isIndoorPot: false, out seedId, farm))
             return false;
         var planFarmer = owner ?? Game1.MasterPlayer ?? Game1.player;
         string resolvedSeedId = UnqualifySeedId(Crop.ResolveSeedId(seedId, farm));
@@ -958,6 +1036,8 @@ public sealed partial class GrownChildMiniFarmService
         {
             return false;
         }
+        if (IsRaisedSeed(resolvedSeedId) && !IsTrellisLayoutTile(farm, tile))
+            return false;
 
         Crop? newCrop;
         try { newCrop = new Crop(resolvedSeedId, (int)tile.X, (int)tile.Y, farm); }
@@ -976,6 +1056,10 @@ public sealed partial class GrownChildMiniFarmService
         dirt.Location = farm;
         dirt.Tile = tile;
         dirt.modData[MiniFarmOwnerModDataKey] = profile.ChildNpcId;
+        // v9.3.13 Real owned Speed-Gro goes into the soil BEFORE the seed, so vanilla applySpeedIncreases below uses it
+        if (TryApplyOwnedSpeedGro(profile, dirt, resolvedSeedId, longHorizon: allSeason))
+            GrownChildRegistryService.Instance.SaveAndSyncProfileMutation(profile, refreshAssetsAndNpc: false);
+        GrownChildHarvestMath.TagChildCrop(newCrop, profile.ChildNpcId);
         dirt.crop = newCrop;
         if (planFarmer != null)
         {
@@ -1050,22 +1134,17 @@ public sealed partial class GrownChildMiniFarmService
         ulong gameTick,
         bool forceGift,
         bool forceLetter,
-        out string harvestedItemId,
-        out bool needsSale)
+        out List<string> harvestedEntries)
     {
-        harvestedItemId = string.Empty;
-        needsSale = false;
+        harvestedEntries = new List<string>(0);
 
         if (!farm.terrainFeatures.TryGetValue(tile, out var tf) || tf is not HoeDirt hd)
             return false;
         if (!IsOwnedMiniFarmDirt(hd, profile.ChildNpcId))
             return false;
-        if (hd.crop == null || !hd.readyForHarvest())
+        // v9.3.11 only a ready crop the child itself planted, and only with the economy on (D4)
+        if (!IsChildHarvestableCrop(hd, profile.ChildNpcId))
             return false;
-
-        string rawHarvestId = hd.crop.indexOfHarvest.Value ?? "24";
-        string qualifiedId = ItemRegistry.QualifyItemId(rawHarvestId) ?? $"(O){rawHarvestId}";
-        harvestedItemId = qualifiedId;
 
         try
         {
@@ -1074,26 +1153,22 @@ public sealed partial class GrownChildMiniFarmService
         }
         catch (Exception swallowedEx) { GrownChildDiag.Ignored("MiniFarm", swallowedEx); }
 
-        if (hd.crop.RegrowsAfterHarvest())
-        {
-            int regrowDays = hd.crop.GetData()?.RegrowDays ?? 4;
-            hd.crop.fullyGrown.Value = true;
-            hd.crop.dayOfCurrentPhase.Value = Math.Max(1, regrowDays);
-        }
-        else
-        {
-            hd.destroyCrop(showAnimation: true);
-        }
+        // v9.2.2 Clean zone migration: on a retired tile the crop finishes its cycle with this harvest (sale credited
+        // below, 0 loss); a regrowing plant is lifted too so it never stays trapped outside the zones or at the door.
+        // v9.3.11 (D7): vanilla quality / stack / extra harvest, one qid|quality entry per real unit.
+        bool retiredTile = IsRetiredMiniFarmTile(farm, profile, (int)tile.X, (int)tile.Y);
+        harvestedEntries = HarvestChildCropVanilla(hd, tile, profile, forceRemove: retiredTile, showAnimation: true);
+
+        if (retiredTile)
+            TryRestoreRetiredMiniFarmTile(farm, profile, tile, npc, playVisualAndAudio: true);
 
         bool dueForGift = forceGift || (Game1.Date.TotalDays - profile.LastHarvestGiftTotalDay) >= 3;
-        if (dueForGift && owner != null)
+        if (dueForGift && owner != null && harvestedEntries.Count > 0)
         {
-            DeliverHarvestShareToParent(farm, npc, profile, owner, qualifiedId, gameTick, forceLetter);
-            needsSale = false;
-        }
-        else
-        {
-            needsSale = true;
+            // The parent receives exactly 1 real unit (the main harvest, with its quality); the rest is the child's
+            string giftEntry = harvestedEntries[0];
+            harvestedEntries.RemoveAt(0);
+            DeliverHarvestShareToParent(farm, npc, profile, owner, giftEntry, gameTick, forceLetter);
         }
 
         return true;
@@ -1112,7 +1187,7 @@ public sealed partial class GrownChildMiniFarmService
             Vector2 tile = safeTiles[i];
             if (farm.terrainFeatures.TryGetValue(tile, out var tf) && tf is HoeDirt hd)
             {
-                if (!IsOwnedMiniFarmDirt(hd, profile.ChildNpcId))
+                if (!IsOwnedOrAdoptableDirt(farm, tile, hd, profile))
                     continue;
                 if (hd.crop != null && !hd.crop.dead.Value)
                     continue;
@@ -1158,14 +1233,16 @@ public sealed partial class GrownChildMiniFarmService
         harvestedItemId = string.Empty;
         foreach (var (tile, hd) in GetOwnedMiniFarmPlots(farm, profile.ChildNpcId))
         {
-            if (!IsOwnedMiniFarmDirt(hd, profile.ChildNpcId) || hd.crop == null || !hd.readyForHarvest())
+            if (!IsOwnedMiniFarmDirt(hd, profile.ChildNpcId) || !IsChildHarvestableCrop(hd, profile.ChildNpcId))
                 continue;
 
+            string rawHarvestId = hd.crop?.indexOfHarvest.Value ?? string.Empty;
+            harvestedItemId = ItemRegistry.QualifyItemId(rawHarvestId) ?? rawHarvestId;
             PositionNpcNearTile(npc, farm, tile);
-            if (ExecuteHarvestAtTile(farm, npc, profile, owner, tile, gameTick, forceGift, forceLetter, out harvestedItemId, out bool needsSale))
+            if (ExecuteHarvestAtTile(farm, npc, profile, owner, tile, gameTick, forceGift, forceLetter, out var entries))
             {
-                if (needsSale)
-                    GrownChildEconomyService.Instance.RecordHarvestSale(farm, npc, profile, owner, harvestedItemId, gameTick);
+                if (entries.Count > 0)
+                    GrownChildEconomyService.Instance.RecordBatchHarvestSale(farm, npc, profile, owner, entries, gameTick);
                 return true;
             }
         }
@@ -1184,8 +1261,13 @@ public sealed partial class GrownChildMiniFarmService
         profile.LastHarvestGiftTotalDay = Game1.Date.TotalDays;
         GrownChildRegistryService.Instance.SaveAndSyncProfileMutation(profile, refreshAssetsAndNpc: false);
 
+        // v9.3.11 (D7): the gift is the real harvested unit with its real quality ("qid|quality")
+        GrownChildHarvestMath.TryParseEntry(qualifiedCropId, out string giftQid, out int giftQuality);
+        if (string.IsNullOrWhiteSpace(giftQid))
+            return;
+        qualifiedCropId = giftQid;
         string parentTitle = GrownChildRegistryService.ResolveEffectiveParentTitle(profile, owner);
-        Item? sampleItem = ItemRegistry.Create(qualifiedCropId, 1);
+        Item? sampleItem = ItemRegistry.Create(qualifiedCropId, 1, giftQuality, allowNull: true);
         string cropName = sampleItem?.DisplayName ?? qualifiedCropId;
 
         bool ownerStandingClose = !forceLetter
@@ -1202,7 +1284,7 @@ public sealed partial class GrownChildMiniFarmService
             }
             else if (ModEntry.MultiplayerSync != null && Game1.getOnlineFarmers().Any(f => f.UniqueMultiplayerID == owner.UniqueMultiplayerID))
             {
-                ModEntry.MultiplayerSync.SendSpouseGift(owner.UniqueMultiplayerID, qualifiedCropId, 1, npc.Name);
+                ModEntry.MultiplayerSync.SendGathered(owner.UniqueMultiplayerID, sampleItem, npc.Name);
                 delivered = true;
             }
 

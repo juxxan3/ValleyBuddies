@@ -137,7 +137,6 @@ public sealed class AmbientTownBanterService
     private readonly Queue<string> _recentConversationIds = new();
     private readonly List<string> _transcriptLog = new();
 
-    private IMonitor? _monitor;
     private ulong _lastBanterStartedTick = 0;
     private ulong _lastUpdateTick = 0;
 
@@ -159,7 +158,6 @@ public sealed class AmbientTownBanterService
 
     public void Initialize(IModHelper helper, IMonitor monitor)
     {
-        _monitor = monitor;
         _pairBuckets.Clear();
         _pools.Clear();
         _groupBuckets.Clear();
@@ -701,6 +699,7 @@ public sealed class AmbientTownBanterService
             var loc = farmer.currentLocation;
             if (loc == null || loc.currentEvent != null) continue;
             if (loc.characters == null || loc.characters.Count < 2) continue;
+            if (Saloon.SaloonAtmosphereService.Instance.ShouldClaimSaloon(loc)) continue;
             if (!checkedLocations.Add(loc)) continue;
 
             // Keep at most 1 active banter per location
@@ -848,10 +847,13 @@ public sealed class AmbientTownBanterService
     {
         var list = new List<(NPC, bool)>();
         if (loc.characters == null) return list;
+        if (UmbraPreDawnGate.IsSuppressedLocation(loc)) return list;
 
         foreach (var ch in loc.characters)
         {
             if (ch == null || !ch.IsVillager || ch.IsInvisible || ch.isSleeping.Value)
+                continue;
+            if (UmbraPreDawnGate.IsSuppressedNpc(ch))
                 continue;
 
             if (_activeSessions.Any(s =>
@@ -1388,7 +1390,7 @@ public sealed class AmbientTownBanterService
                     Color color = session.IsCompanionChat
                         ? new Color(195, 235, 255)
                         : new Color(235, 225, 195);
-                    Bridge.TextAboveHeadPatches.TryAddDeduplicatedNpcChatMessage(speaker.displayName, localText, color);
+                    Utilities.NpcChatEcho.Add(speaker, speaker.displayName, localText, color);
                 }
             }
             else if (Game1.IsMultiplayer)
@@ -1464,7 +1466,7 @@ public sealed class AmbientTownBanterService
         string rendered = template;
         foreach (var (key, val) in tokens)
         {
-            rendered = rendered.Replace(key, val, StringComparison.OrdinalIgnoreCase);
+            rendered = Utilities.AssetLocalizationService.PutToken(rendered, key, val);
         }
         return rendered;
     }
@@ -1726,6 +1728,8 @@ public sealed class AmbientTownBanterService
             foreach (var ch in loc.characters)
             {
                 if (ch == null || !ch.IsVillager || ch.IsInvisible || ch.isSleeping.Value)
+                    continue;
+                if (UmbraPreDawnGate.IsSuppressedNpc(ch))
                     continue;
                 if (IsNpcInActiveBanter(ch.Name))
                     continue;
@@ -2281,6 +2285,10 @@ public sealed class AmbientTownBanterService
             return false;
         if (ModEntry.Config?.EnableVillagerChildRecognition == false)
             return false;
+        if (UmbraPreDawnGate.IsSuppressedLocation(loc)
+            || UmbraPreDawnGate.IsSuppressedNpc(childNpc)
+            || UmbraPreDawnGate.IsSuppressedNpc(villagerNpc))
+            return false;
 
         var reg = GrownChildren.GrownChildRegistryService.Instance;
         if (reg.IsPlayerChildOrNonRomanticDependent(villagerNpc) || reg.IsSpouseOfChildOwner(profile, villagerNpc) || IsChildNpc(villagerNpc))
@@ -2460,6 +2468,32 @@ public sealed class AmbientTownBanterService
     private const int EmpirePartnerBanterVariants = 10;
     private const double MarriedSeasonBanterChance = 0.22;
 
+    /// <summary>
+    /// v9.3.12 Time / weather window of each married banter variant (grown_child.married_banter.vN), so a "long day,
+    /// I'll make you tea" line never plays at breakfast. Variants without a time or weather reference always fit.
+    /// </summary>
+    private static bool IsMarriedBanterVariantInContext(int variant, GameLocation? loc)
+    {
+        int t = Game1.timeOfDay;
+        bool raining = Game1.IsRainingHere(loc);
+        bool snowing = Game1.IsSnowingHere(loc);
+        return variant switch
+        {
+            1 => t < 1200,                                         // "Morning, sweetheart!" + errands "this afternoon"
+            3 => t < 1300,                                         // "farm mornings fly by" + "this evening"
+            5 => t < 1800,                                         // flowers for the table "later"
+            7 => t < 1800,                                         // "a new recipe tonight"
+            9 => t < 1100,                                         // "a slow breakfast today"
+            10 => t >= 900,                                        // "walked past the town square this morning"
+            11 => t < 1500,                                        // the blanket "last night"
+            13 => t >= 1700,                                       // "a long day... I'll make you some tea"
+            14 => t >= 1200 && t < 2000,                           // "a quiet dinner tonight"
+            15 => t >= 1700 && t < 2100 && !raining && !snowing,   // "the sunset is painting the whole sky"
+            16 => raining && !snowing,                             // "Rain again today"
+            _ => true
+        };
+    }
+
     private static string ResolveMarriedSeasonKey(NPC childNpc, GameLocation? childTerrLoc)
     {
         string season = (Game1.currentSeason ?? "spring").Trim().ToLowerInvariant();
@@ -2573,7 +2607,11 @@ public sealed class AmbientTownBanterService
         string prefix = isMarried ? "grown_child.married_banter" : "grown_child.courtship.visit_banter";
         string idPrefix = isMarried ? "gc_married_banter_v" : "gc_courtship_banter_v";
 
-        var variants = Enumerable.Range(1, maxVariants).ToList();
+        // v9.3.12 Married variants that name a time of day or the weather only play when it fits (v2/4/6/8/12/17/18 always do)
+        GameLocation? banterLoc = childNpc.currentLocation;
+        var variants = Enumerable.Range(1, maxVariants)
+            .Where(v => !isMarried || IsMarriedBanterVariantInContext(v, banterLoc))
+            .ToList();
         var fresh = variants.Where(v => !_recentConversationIds.Contains($"{idPrefix}{v}")).ToList();
         var pool = fresh.Count > 0 ? fresh : variants;
         int chosen = pool[Game1.random.Next(pool.Count)];

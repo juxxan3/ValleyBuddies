@@ -3,8 +3,6 @@ using System.Linq;
 using Microsoft.Xna.Framework;
 using StardewValley;
 using StardewValley.Buildings;
-using StardewValley.Monsters;
-using StardewValley.Objects;
 using StardewValley.TerrainFeatures;
 using ValleyBuddies.Systems;
 using ValleyBuddies.Utilities;
@@ -301,7 +299,11 @@ public sealed partial class NpcActionExecutor
                             }
 
                             string candidateSeedId = Crop.ResolveSeedId(item.ItemId, loc);
-                            if (Crop.TryGetData(candidateSeedId, out _) && loc.CanPlantSeedsHere(candidateSeedId, tileX, tileY, false, out _))
+                            if (Crop.TryGetData(candidateSeedId, out var cropData)
+                                && cropData != null
+                                && (loc.SeedsIgnoreSeasonsHere() || (cropData.Seasons != null && cropData.Seasons.Contains(loc.GetSeason())))
+                                && loc.CanPlantSeedsHere(candidateSeedId, tileX, tileY, false, out _)
+                                && hd.canPlantThisSeedHere(candidateSeedId, isFertilizer: false))
                             {
                                 seedItem = item;
                                 resolvedSeedId = candidateSeedId;
@@ -312,14 +314,27 @@ public sealed partial class NpcActionExecutor
 
                     if (seedItem != null && !string.IsNullOrWhiteSpace(resolvedSeedId))
                     {
-                        Crop? newCrop = null;
-                        try { newCrop = new Crop(resolvedSeedId, tileX, tileY, loc); } catch { }
-                        if (newCrop != null)
+                        bool didPlant = false;
+                        try
                         {
-                            hd.crop = newCrop;
-                            try { hd.applySpeedIncreases(player); } catch { }
-                            try { newCrop.updateDrawMath(pair.Key); } catch { }
-                            loc.playSound("dirtyHit");
+                            // Use vanilla HoeDirt.plant(...) so season/tile/speed rules match SDV 1.6 identically
+                            hd.Location ??= loc;
+                            if (hd.Tile == Vector2.Zero && pair.Key != Vector2.Zero)
+                                hd.Tile = pair.Key;
+                            didPlant = hd.plant(resolvedSeedId, player, isFertilizer: false);
+                        }
+                        catch (Exception ex)
+                        {
+                            _monitor?.Log($"[NpcActionExecutor][PlantSeeds] Failed planting '{resolvedSeedId}' at ({tileX},{tileY}) in '{loc.NameOrUniqueName}': {ex.Message}", StardewModdingAPI.LogLevel.Trace);
+                        }
+
+                        if (didPlant && hd.crop != null)
+                        {
+                            if (!hd.crop.IsInSeason(loc) && !loc.SeedsIgnoreSeasonsHere())
+                            {
+                                hd.crop = null;
+                                continue;
+                            }
                             planted++;
                             seedItem.Stack--;
                             if (seedItem.Stack <= 0)
@@ -536,9 +551,9 @@ public sealed partial class NpcActionExecutor
     private void TickSendLetterTomorrow(NpcJob job, NPC npc)
     {
         var player = GetJobFarmer(job) ?? Game1.player;
-        string title = job.Data.TryGetValue("title", out var t) ? t.ToString()! : Utilities.I18n.Get("mail.default_friend_title");
-        string message = job.Data.TryGetValue("message", out var m) ? m.ToString()! : Utilities.I18n.Get("mail.default_friend_message");
-        string? item = job.Data.TryGetValue("item", out var it) ? it.ToString() : null;
+        string title = job.Data.TryGetValue("title", out var t) ? (t?.ToString() ?? Utilities.I18n.Get("mail.default_friend_title")) : Utilities.I18n.Get("mail.default_friend_title");
+        string message = job.Data.TryGetValue("message", out var m) ? (m?.ToString() ?? Utilities.I18n.Get("mail.default_friend_message")) : Utilities.I18n.Get("mail.default_friend_message");
+        string? item = job.Data.TryGetValue("item", out var it) ? it?.ToString() : null;
 
         DynamicMailService.Instance?.QueueLetter(npc.Name, title, message, item, player.UniqueMultiplayerID, _multiplayerSync);
 

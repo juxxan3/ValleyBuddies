@@ -326,6 +326,26 @@ public sealed class GrownChildBranchSignService
             if (starItem != null)
                 existingOnTarget.displayItem.Value = starItem;
 
+            // v9.2.2 Clean zone migration: a sign left inside a newly painted zone (or at the house door) moves to a safe
+            // zone edge. Internal removal registered first so it never counts as "removed by the player".
+            if (IsSignTileInsideZoneOrEntrance(terrLoc, profile, existingTargetTile)
+                && TryFindSafeBranchSignTile(terrLoc, profile, out Vector2 relocatedTile)
+                && relocatedTile != existingTargetTile
+                && !IsSignTileInsideZoneOrEntrance(terrLoc, profile, relocatedTile))
+            {
+                Vector2 oldSignTile = existingTargetTile;
+                _expectedInternalSignRemovals.Add((NormalizeLocationKey(terrLoc), oldSignTile));
+                terrLoc.objects.Remove(oldSignTile);
+                existingOnTarget.TileLocation = relocatedTile;
+                terrLoc.objects[relocatedTile] = existingOnTarget;
+                NpcActionExecutor.InvalidateWalkabilityTile(terrLoc, oldSignTile.ToPoint());
+                NpcActionExecutor.InvalidateWalkabilityTile(terrLoc, relocatedTile.ToPoint());
+                existingTargetTile = relocatedTile;
+                ModEntry.ModMonitor?.Log(
+                    $"[GrownChildren][BranchSign] Moved signboard of '{profile.DisplayName}' out of a painted zone / door margin: {terrLoc.NameOrUniqueName}({(int)oldSignTile.X},{(int)oldSignTile.Y}) -> ({(int)relocatedTile.X},{(int)relocatedTile.Y}).",
+                    LogLevel.Info);
+            }
+
             int sx = (int)existingTargetTile.X;
             int sy = (int)existingTargetTile.Y;
             string locName = terrLoc.NameOrUniqueName ?? string.Empty;
@@ -372,6 +392,29 @@ public sealed class GrownChildBranchSignService
             $"[GrownChildren][BranchSign] Placed vanilla Wood Sign (BC)37 for '{profile.DisplayName}' at {terrLoc.NameOrUniqueName}({profile.BranchSignTileX},{profile.BranchSignTileY}) [item={starItem?.QualifiedItemId ?? "none"}].",
             LogLevel.Info);
         return true;
+    }
+
+    /// <summary>
+    /// v9.2.2 True when the sign tile lies in the house-entrance / mailbox margin, or strictly inside (not on the 1-tile
+    /// edge of) one of the child's colored zones on its territory map. Edge tiles are the placer's own spots.
+    /// </summary>
+    private static bool IsSignTileInsideZoneOrEntrance(GameLocation loc, GrownChildProfile profile, Vector2 tile)
+    {
+        int tx = (int)tile.X;
+        int ty = (int)tile.Y;
+        if (GrownChildTerritoryHelper.IsTileInHouseEntranceSafetyMargin(loc, profile, tx, ty))
+            return true;
+        if (!string.Equals(loc.NameOrUniqueName, profile.EffectiveTerritoryLocationName, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        var zones = GrownChildTerritoryHelper.GetColoredZones(profile);
+        for (int i = 0; i < zones.Count; i++)
+        {
+            var z = zones[i];
+            if (tx > z.X && ty > z.Y && tx < z.X + z.Width - 1 && ty < z.Y + z.Height - 1)
+                return true;
+        }
+        return false;
     }
 
     public static bool IsBranchSignForChild(StardewValley.Object? obj, string? childNpcId)
@@ -532,7 +575,7 @@ public sealed class GrownChildBranchSignService
             {
                 Game1.playSound("coin");
                 string effective = ResolveEffectiveBranchName(profile);
-                Game1.addHUDMessage(new HUDMessage(
+                Game1.addHUDMessage(new HudNotice(
                     I18n.Get("grown_child.branch_sign.hud_renamed", new { branchName = effective }),
                     HUDMessage.achievement_type));
             }
@@ -544,7 +587,7 @@ public sealed class GrownChildBranchSignService
         {
             Game1.playSound("coin");
             string effective = ResolveEffectiveBranchName(profile);
-            Game1.addHUDMessage(new HUDMessage(
+            Game1.addHUDMessage(new HudNotice(
                 I18n.Get("grown_child.branch_sign.hud_renamed", new { branchName = effective }),
                 HUDMessage.achievement_type));
         }
@@ -578,10 +621,50 @@ public sealed class GrownChildBranchSignService
 
         int mapW = loc.map.Layers[0].LayerWidth;
         int mapH = loc.map.Layers[0].LayerHeight;
+        Point anchor = GrownChildEstateBuilderService.ResolveTerritoryAnchor(loc, profile);
+        var reachable = GrownChildTerritoryHelper.GetReachableTilesForTerritory(loc, profile);
 
-        // 1. If the child has explicit territory bounds, try the front-bottom entrance edge first
+        // v9.2.1 0. If colored zones exist, test the border of ALL colored zones sorted by proximity to anchor,
+        // and NEVER fall into the empty center gap of terr.Bounds!
+        bool hasColored = GrownChildTerritoryHelper.HasColoredZones(profile);
+        if (hasColored)
+        {
+            var zones = GrownChildTerritoryHelper.GetColoredZones(profile, null);
+            var orderedZones = new List<(TerritoryColoredZone Zone, float DistSq)>(zones.Count);
+            for (int i = 0; i < zones.Count; i++)
+            {
+                Rectangle zr = zones[i].ToRectangle();
+                float cx = zr.X + zr.Width * 0.5f;
+                float cy = zr.Y + zr.Height * 0.5f;
+                float dSq = Vector2.DistanceSquared(new Vector2(anchor.X, anchor.Y), new Vector2(cx, cy));
+                orderedZones.Add((zones[i], dSq));
+            }
+            orderedZones.Sort((a, b) => a.DistSq.CompareTo(b.DistSq));
+
+            for (int zi = 0; zi < orderedZones.Count; zi++)
+            {
+                var z = orderedZones[zi].Zone;
+                int centerX = z.X + z.Width / 2;
+                int frontY = z.Y + z.Height;
+                int[] zRows = { frontY, frontY - 1, z.Y - 1, z.Y };
+                for (int r = 0; r < zRows.Length; r++)
+                {
+                    int ty = zRows[r];
+                    int maxSpan = Math.Max(2, z.Width / 2 + 1);
+                    for (int d = 0; d <= maxSpan; d++)
+                    {
+                        if (TryAcceptCandidateTile(loc, profile, reachable, mapW, mapH, centerX + d, ty, out chosenTile))
+                            return true;
+                        if (d > 0 && TryAcceptCandidateTile(loc, profile, reachable, mapW, mapH, centerX - d, ty, out chosenTile))
+                            return true;
+                    }
+                }
+            }
+        }
+
+        // 1. If the child has legacy territory bounds (no colored zones), try the front-bottom entrance edge first
         var terr = profile.Territory;
-        if (terr != null && terr.HasBounds)
+        if (!hasColored && terr != null && terr.HasBounds)
         {
             int centerX = terr.BoundsX + terr.BoundsWidth / 2;
             int frontY = terr.BoundsY + terr.BoundsHeight;
@@ -593,16 +676,15 @@ public sealed class GrownChildBranchSignService
                 int maxSpan = Math.Max(2, terr.BoundsWidth / 2 + 1);
                 for (int d = 0; d <= maxSpan; d++)
                 {
-                    if (TryAcceptCandidateTile(loc, mapW, mapH, centerX + d, ty, out chosenTile))
+                    if (TryAcceptCandidateTile(loc, profile, reachable, mapW, mapH, centerX + d, ty, out chosenTile))
                         return true;
-                    if (d > 0 && TryAcceptCandidateTile(loc, mapW, mapH, centerX - d, ty, out chosenTile))
+                    if (d > 0 && TryAcceptCandidateTile(loc, profile, reachable, mapW, mapH, centerX - d, ty, out chosenTile))
                         return true;
                 }
             }
         }
 
         // 2. Otherwise spiral outward from the territory anchor (porch or estate center), skipping door tiles
-        Point anchor = GrownChildEstateBuilderService.ResolveTerritoryAnchor(loc, profile);
         for (int radius = 1; radius <= 14; radius++)
         {
             for (int dy = radius; dy >= -radius; dy--)
@@ -612,7 +694,7 @@ public sealed class GrownChildBranchSignService
                     if (Math.Abs(dx) != radius && Math.Abs(dy) != radius)
                         continue;
 
-                    if (TryAcceptCandidateTile(loc, mapW, mapH, anchor.X + dx, anchor.Y + dy, out chosenTile))
+                    if (TryAcceptCandidateTile(loc, profile, reachable, mapW, mapH, anchor.X + dx, anchor.Y + dy, out chosenTile))
                         return true;
                 }
             }
@@ -621,10 +703,26 @@ public sealed class GrownChildBranchSignService
         return false;
     }
 
-    private static bool TryAcceptCandidateTile(GameLocation loc, int mapW, int mapH, int tx, int ty, out Vector2 tile)
+    private static bool TryAcceptCandidateTile(
+        GameLocation loc,
+        GrownChildProfile profile,
+        HashSet<Point> reachable,
+        int mapW,
+        int mapH,
+        int tx,
+        int ty,
+        out Vector2 tile)
     {
         tile = Vector2.Zero;
         if (tx < 2 || ty < 2 || tx >= mapW - 2 || ty >= mapH - 2)
+            return false;
+        // v9.2.0/v9.2.1 + v9.3.1 (P3-20): Never place signboard inside house entrance/mailbox safety margin,
+        // the interior of a colored zone, a sibling's territory, or off BFS walkable area
+        if (IsSignTileInsideZoneOrEntrance(loc, profile, new Vector2(tx, ty)))
+            return false;
+        if (GrownChildTerritoryHelper.DoesRectOverlapAnySiblingTerritory(loc.NameOrUniqueName, new Rectangle(tx, ty, 1, 1), profile.ChildNpcId, out _))
+            return false;
+        if (reachable.Count > 0 && !GrownChildTerritoryHelper.HasReachableAdjacentTile(reachable, new Point(tx, ty)))
             return false;
 
         Vector2 v = new(tx, ty);

@@ -23,18 +23,7 @@ public sealed class StargazingWishEvent : ILivingEvent
             if (loc != null)
             {
                 loc.playSound("crystal");
-                Vector2 starStart = owner.Position + new Vector2(-120f, -220f);
-                var star = new TemporaryAnimatedSprite(
-                    "LooseSprites\\Cursors",
-                    new Rectangle(354, 401, 7, 7),
-                    60f, 3, 2, starStart, false, false, 1f, 0.02f, Color.LightGoldenrodYellow, 4f, 0f, 0f, 0f)
-                {
-                    motion = new Vector2(4.5f, 2.5f)
-                };
-                if (Game1.IsMultiplayer && Game1.Multiplayer != null)
-                    Game1.Multiplayer.broadcastSprites(loc, star);
-                else
-                    loc.TemporarySprites.Add(star);
+                LivingVisualFxService.SpawnShootingStars(loc, owner.Position);
             }
         }
         catch { }

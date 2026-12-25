@@ -1,11 +1,9 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewValley;
 using StardewValley.Locations;
-using ValleyBuddies.Systems;
 
 namespace ValleyBuddies.Execution;
 
@@ -39,7 +37,7 @@ public sealed partial class NpcActionExecutor
             string otherPlayerName = !string.IsNullOrWhiteSpace(compInfo.FarmerName) ? compInfo.FarmerName : Utilities.I18n.Get("common.other_farmer");
             if (requesterId == Game1.player.UniqueMultiplayerID)
             {
-                Game1.showRedMessage(Utilities.I18n.Get("mp.invite.already_following_other", new { npcName = npcDisplayName, ownerName = otherPlayerName }));
+                Utilities.HudNotice.ShowError(Utilities.I18n.Get("mp.invite.already_following_other", new { npcName = npcDisplayName, ownerName = otherPlayerName }));
             }
             else
             {
@@ -76,7 +74,7 @@ public sealed partial class NpcActionExecutor
         // 4. Si el solicitante es el Host local
         if (requesterId == Game1.player.UniqueMultiplayerID)
         {
-            Game1.addHUDMessage(new HUDMessage(Utilities.I18n.Get("offline.invite.recruited", new { npcName = npcDisplayName }), HUDMessage.newQuest_type));
+            Game1.addHUDMessage(new Utilities.HudNotice(Utilities.I18n.Get("offline.invite.recruited", new { npcName = npcDisplayName }), HUDMessage.newQuest_type));
             if (npc != null)
             {
                 npc.farmerPassesThrough = true;
@@ -124,7 +122,7 @@ public sealed partial class NpcActionExecutor
         {
             SetCompanion(msg.NpcName, msg.RequesterFarmerId, isVisitingFarm: false, isFollowing: true, farmerName: msg.OwnerFarmerName ?? string.Empty);
 
-            Game1.addHUDMessage(new HUDMessage(Utilities.I18n.Get("offline.invite.recruited", new { npcName = npcDisplayName }), HUDMessage.newQuest_type));
+            Game1.addHUDMessage(new Utilities.HudNotice(Utilities.I18n.Get("offline.invite.recruited", new { npcName = npcDisplayName }), HUDMessage.newQuest_type));
             if (npc != null && npc.currentLocation == Game1.currentLocation)
             {
                 npc.farmerPassesThrough = true;
@@ -148,7 +146,7 @@ public sealed partial class NpcActionExecutor
         {
             string ownerName = !string.IsNullOrWhiteSpace(msg.OwnerFarmerName) ? msg.OwnerFarmerName : Utilities.I18n.Get("common.other_farmer");
             string reasonKey = !string.IsNullOrWhiteSpace(msg.ReasonKey) ? msg.ReasonKey : "mp.invite.already_following_other";
-            Game1.showRedMessage(Utilities.I18n.Get(reasonKey, new { npcName = npcDisplayName, ownerName = ownerName }));
+            Utilities.HudNotice.ShowError(Utilities.I18n.Get(reasonKey, new { npcName = npcDisplayName, ownerName = ownerName }));
         }
     }
 
@@ -571,6 +569,12 @@ public sealed partial class NpcActionExecutor
             return true;
         }
 
+        return ApplyRemoteJobForFarmer(npcName, kind, farmerId, farmerName, extra);
+    }
+
+    /// <summary>Second half of <see cref="ApplyRemoteJob"/>: the jobs that need the farmer who asked.</summary>
+    private bool ApplyRemoteJobForFarmer(string npcName, JobKind kind, long farmerId, string farmerName, string extra)
+    {
         var targetFarmer = (farmerId != 0) ? Game1.GetPlayer(farmerId, true) : Game1.player;
         var npc = FindNpc(npcName);
         string displayName = !string.IsNullOrWhiteSpace(farmerName) ? farmerName : (targetFarmer?.Name ?? Utilities.I18n.Get("common.friend"));

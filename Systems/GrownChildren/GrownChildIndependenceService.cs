@@ -333,7 +333,7 @@ public sealed class GrownChildIndependenceService
 
                 if (string.Equals(answer, "accept_cottage", StringComparison.OrdinalIgnoreCase))
                 {
-                    var candidates = GrownChildTerritoryHelper.GetAvailableTerritoryLocations();
+                    var candidates = GrownChildTerritoryHelper.GetAvailableTerritoryLocations(profile.ChildNpcId);
                     if (candidates.Count > 1)
                     {
                         GrownChildMenuLauncher.Enqueue(
@@ -415,7 +415,7 @@ public sealed class GrownChildIndependenceService
             GrownChildEconomyService.Instance.ApplyParentLoanDecision(childNpcId, decision, fromFarmerId, showFeedbackToLocalPlayer);
             return;
         }
-        if (decision is "approve_coop" or "approve_barn" or "defer_ranch" or "not_now_ranch" or "clear_ranch_place_review"
+        if (decision is "approve_coop" or "approve_barn" or "defer_ranch" or "not_now_ranch" or GrownChildRanchService.HelpLaterDecision or "clear_ranch_place_review"
             or "approve_big_coop" or "approve_deluxe_coop" or "approve_big_barn" or "approve_deluxe_barn")
         {
             GrownChildRanchService.Instance.ApplyRanchDecision(childNpcId, decision, fromFarmerId, showFeedbackToLocalPlayer);
@@ -441,7 +441,7 @@ public sealed class GrownChildIndependenceService
         TerritoryLocationCandidate? chosenCandidate = null;
         if (isTerritoryChoice)
         {
-            var candidates = GrownChildTerritoryHelper.GetAvailableTerritoryLocations();
+            var candidates = GrownChildTerritoryHelper.GetAvailableTerritoryLocations(profile.ChildNpcId);
             chosenCandidate = candidates.FirstOrDefault(c => string.Equals(c.LocationName, chosenLocName, StringComparison.OrdinalIgnoreCase))
                 ?? candidates.FirstOrDefault();
             if (chosenCandidate != null)
@@ -463,9 +463,11 @@ public sealed class GrownChildIndependenceService
             profile.IndependenceDeferredUntilTotalDay = 0;
             profile.Territory ??= new ChildTerritoryData();
 
+            // v9.3.10 (A3f): the island house is never shared by two siblings
             if (isExistingHouseMove
                 && Game1.getLocationFromName("IslandFarmHouse") != null
-                && Game1.MasterPlayer?.hasOrWillReceiveMail("Island_UpgradeHouse") == true)
+                && Game1.MasterPlayer?.hasOrWillReceiveMail("Island_UpgradeHouse") == true
+                && !GrownChildTerritoryHelper.IsHomeOfAnotherChild("IslandFarmHouse", profile.ChildNpcId))
             {
                 profile.IsIndependent = true;
                 if (profile.IndependentOnTotalDay <= 0)
@@ -487,7 +489,7 @@ public sealed class GrownChildIndependenceService
                 {
                     int starterGrant = 200 - Math.Max(0, profile.SavingsGold);
                     profile.SavingsGold += starterGrant;
-                    profile.TotalGoldEarned += starterGrant;
+                    // v9.3.11 (N2): a starter grant is not career income
                     GrownChildEconomyService.Instance.RecordLedgerTransaction(
                         profile,
                         starterGrant,
@@ -564,7 +566,7 @@ public sealed class GrownChildIndependenceService
             if (isExistingHouseMove)
             {
                 ShowNpcOrHudResponse(npc, I18n.Get("grown_child.territory.reply_island_move", tokens), "$h");
-                Game1.addHUDMessage(new HUDMessage(I18n.Get("grown_child.territory.hud_island_moved", tokens), HUDMessage.newQuest_type));
+                Game1.addHUDMessage(new HudNotice(I18n.Get("grown_child.territory.hud_island_moved", tokens), HUDMessage.newQuest_type));
             }
             else
             {
@@ -572,7 +574,7 @@ public sealed class GrownChildIndependenceService
                 string hudKey = chosenCandidate != null && !chosenCandidate.IsMainFarm
                     ? "grown_child.territory.hud_build_at_location"
                     : "grown_child.independence.hud_robin_unlocked";
-                Game1.addHUDMessage(new HUDMessage(I18n.Get(hudKey, tokens), HUDMessage.newQuest_type));
+                Game1.addHUDMessage(new HudNotice(I18n.Get(hudKey, tokens), HUDMessage.newQuest_type));
             }
             return;
         }
@@ -582,7 +584,7 @@ public sealed class GrownChildIndependenceService
                 Game1.playSound("dwop");
                 npc?.doEmote(20);
                 ShowNpcOrHudResponse(npc, I18n.Get("grown_child.independence.reply_accept", tokens), "$h");
-                Game1.addHUDMessage(new HUDMessage(I18n.Get("grown_child.independence.hud_robin_unlocked", tokens), HUDMessage.newQuest_type));
+                Game1.addHUDMessage(new HudNotice(I18n.Get("grown_child.independence.hud_robin_unlocked", tokens), HUDMessage.newQuest_type));
                 break;
 
             case "defer_season":
@@ -612,7 +614,7 @@ public sealed class GrownChildIndependenceService
             catch (Exception vbEx) { ModEntry.ModMonitor?.Log($"[GrownChildren][Independence] Non-critical step skipped: {vbEx.Message}", LogLevel.Trace); }
         }
 
-        Game1.addHUDMessage(new HUDMessage(text, HUDMessage.newQuest_type));
+        Game1.addHUDMessage(new HudNotice(text, HUDMessage.newQuest_type));
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -721,10 +723,25 @@ public sealed class GrownChildIndependenceService
         if (profiles.Count == 0)
             return;
 
-        var cottagesByIndoors = new Dictionary<string, (Building Cottage, GameLocation HostLoc)>(StringComparer.OrdinalIgnoreCase);
-        for (int i = 0; i < buildableLocs.Count; i++)
+        // v9.3.10 (A3a): index cottages on EVERY loaded map that holds buildings, not only maps that currently report
+        // IsBuildableLocation(). A modded map whose buildable flag changes must never make a standing cottage look
+        // demolished (which revoked independence and wiped decor / upgrade / partner state).
+        var scanLocs = new List<GameLocation>(buildableLocs);
+        if (Game1.locations != null)
         {
-            var loc = buildableLocs[i];
+            for (int i = 0; i < Game1.locations.Count; i++)
+            {
+                var extra = Game1.locations[i];
+                if (extra?.buildings == null || extra.buildings.Count == 0 || scanLocs.Contains(extra))
+                    continue;
+                scanLocs.Add(extra);
+            }
+        }
+
+        var cottagesByIndoors = new Dictionary<string, (Building Cottage, GameLocation HostLoc)>(StringComparer.OrdinalIgnoreCase);
+        for (int i = 0; i < scanLocs.Count; i++)
+        {
+            var loc = scanLocs[i];
             if (loc?.buildings == null)
                 continue;
 
@@ -794,8 +811,10 @@ public sealed class GrownChildIndependenceService
                     ModEntry.ModMonitor?.Log($"[GrownChildren][Home] Existing home '{homeName}' of '{profile.DisplayName}' is no longer loaded; trying the island house fallback.", LogLevel.Warn);
                 }
 
+                // v9.3.10 (A3f): never move a second sibling into an island house another child already lives in
                 bool islandHouseReady = Game1.getLocationFromName("IslandFarmHouse") != null
-                    && Game1.MasterPlayer?.hasOrWillReceiveMail("Island_UpgradeHouse") == true;
+                    && Game1.MasterPlayer?.hasOrWillReceiveMail("Island_UpgradeHouse") == true
+                    && !GrownChildTerritoryHelper.IsHomeOfAnotherChild("IslandFarmHouse", profile.ChildNpcId);
                 if (islandHouseReady)
                 {
                     bool keepTerritory = territoryDecoupled;
@@ -867,6 +886,19 @@ public sealed class GrownChildIndependenceService
             }
             else
             {
+                // v9.3.10 (A3a): only a REAL demolition revokes independence. When the cottage interior still resolves, or
+                // the map that hosts the child's home / territory is not loaded right now (modded map missing or renamed),
+                // the cottage may simply be unreachable: keep every piece of state and retry on the next reconcile.
+                if (IsCottageStateUnresolvedRatherThanDemolished(profile))
+                {
+                    if (!string.IsNullOrWhiteSpace(profile.AssignedCottageIndoorsName))
+                        claimedIndoors.Add(profile.AssignedCottageIndoorsName);
+                    ModEntry.ModMonitor?.Log(
+                        $"[GrownChildren] Cottage '{profile.AssignedCottageIndoorsName}' of '{profile.DisplayName}' not found on any loaded map, but its home map is unavailable or its interior still exists: independence kept (no demolition assumed).",
+                        LogLevel.Warn);
+                    continue;
+                }
+
                 // Cottage was demolished — gracefully move child back to FarmHouse / Cabin AND safely release/rescue any partner NPC!
                 if (!string.IsNullOrWhiteSpace(profile.PartnerNpcId))
                 {
@@ -905,6 +937,7 @@ public sealed class GrownChildIndependenceService
                 if (wasOnOtherMap)
                 {
                     profile.Territory.SetBoundsRect(Rectangle.Empty);
+                    profile.Territory.ColoredZones?.Clear();
                     profile.HasCustomMiniFarmZone = false;
                 }
                 profile.Territory.LocationName = "Farm";
@@ -922,7 +955,7 @@ public sealed class GrownChildIndependenceService
                 // v9.1.1 (Q10): visible notice to the owner (host HUD or private Co-op notice)
                 string demolishedText = I18n.Get("grown_child.independence.cottage_demolished_notice", new { childName = profile.DisplayName });
                 if (owner == null || owner.UniqueMultiplayerID == (Game1.player?.UniqueMultiplayerID ?? 0L))
-                    Game1.addHUDMessage(new HUDMessage(demolishedText, HUDMessage.newQuest_type));
+                    Game1.addHUDMessage(new HudNotice(demolishedText, HUDMessage.newQuest_type));
                 else
                     ModEntry.MultiplayerSync?.SendPrivateNotice(owner.UniqueMultiplayerID, demolishedText, isError: false, hudType: HUDMessage.newQuest_type);
             }
@@ -940,19 +973,19 @@ public sealed class GrownChildIndependenceService
                 continue;
 
             string hostLocName = string.IsNullOrWhiteSpace(hostLoc.NameOrUniqueName) ? "Farm" : hostLoc.NameOrUniqueName;
-            var waitingChild = profiles.FirstOrDefault(p =>
-                    p.IndependenceApproved && !p.IsIndependent
-                    && cottage.owner.Value != 0 && p.OwnerFarmerId == cottage.owner.Value
+            // v9.3.10 (A3f): a cottage owned by a farmer goes to a waiting child of THAT farmer first (Co-op safety). It is
+            // linked to another farmer's child only when that is the single child waiting in the whole save (unambiguous,
+            // e.g. the host built it for a farmhand's child); an unowned legacy cottage (owner 0) may go to any child.
+            long cottageOwnerId = cottage.owner.Value;
+            bool IsOwnerCompatible(GrownChildProfile p) => cottageOwnerId == 0 || p.OwnerFarmerId == cottageOwnerId;
+            var allWaiting = profiles.Where(p => p != null && p.IndependenceApproved && !p.IsIndependent).ToList();
+            var waitingChild = allWaiting.FirstOrDefault(p =>
+                    IsOwnerCompatible(p)
                     && string.Equals(p.EffectiveTerritoryLocationName, hostLocName, StringComparison.OrdinalIgnoreCase))
-                ?? profiles.FirstOrDefault(p =>
-                    p.IndependenceApproved && !p.IsIndependent
-                    && string.Equals(p.EffectiveTerritoryLocationName, hostLocName, StringComparison.OrdinalIgnoreCase))
-                ?? profiles.FirstOrDefault(p =>
-                    p.IndependenceApproved && !p.IsIndependent
-                    && cottage.owner.Value != 0 && p.OwnerFarmerId == cottage.owner.Value)
-                ?? profiles.FirstOrDefault(p => p.IndependenceApproved && !p.IsIndependent);
+                ?? allWaiting.FirstOrDefault(IsOwnerCompatible)
+                ?? (allWaiting.Count == 1 ? allWaiting[0] : null);
             if (waitingChild == null)
-                break;
+                continue;
 
             LinkCottageToProfile(waitingChild, cottage, indoorsName, hostLoc);
             claimedIndoors.Add(indoorsName);
@@ -962,7 +995,30 @@ public sealed class GrownChildIndependenceService
         if (anyChanged)
         {
             GrownChildBuildingCatalogService.Instance.InvalidateBuildingsCache();
+            GrownChildTerritoryHelper.InvalidateReachabilityCache();
         }
+    }
+
+    /// <summary>
+    /// v9.3.10 (A3a): true when a missing cottage cannot be told apart from an unloaded map: the map that hosts the
+    /// child's home or territory is not loaded at all (modded map removed / renamed / not yet registered). Interior
+    /// lookups are intentionally NOT used (the vanilla location lookup cache may still hold a demolished interior).
+    /// </summary>
+    private static bool IsCottageStateUnresolvedRatherThanDemolished(GrownChildProfile profile)
+    {
+        if (profile?.Territory == null)
+            return false;
+
+        static bool IsNamedMapMissing(string? locName)
+        {
+            if (string.IsNullOrWhiteSpace(locName)
+                || string.Equals(locName, "Farm", StringComparison.OrdinalIgnoreCase))
+                return false;
+            return Game1.getLocationFromName(locName.Trim()) == null;
+        }
+
+        // The cottage is built on the child's territory map (HomeExteriorLocationName is only used by existing houses)
+        return IsNamedMapMissing(profile.EffectiveTerritoryLocationName);
     }
 
     private static void NormalizeCottageDoorAndWarps(Building? cottage, GameLocation? hostLoc)
@@ -1025,9 +1081,19 @@ public sealed class GrownChildIndependenceService
         profile.AssignedCottageTileY = cottage.tileY.Value;
         profile.HomeLocationName = indoorsName;
         profile.Territory ??= new ChildTerritoryData();
-        profile.Territory.LocationName = !string.IsNullOrWhiteSpace(hostLoc?.NameOrUniqueName)
+        string oldTerrLocName = profile.EffectiveTerritoryLocationName;
+        string newTerrLocName = !string.IsNullOrWhiteSpace(hostLoc?.NameOrUniqueName)
             ? hostLoc.NameOrUniqueName
-            : profile.EffectiveTerritoryLocationName;
+            : oldTerrLocName;
+        if (!string.Equals(oldTerrLocName, newTerrLocName, StringComparison.OrdinalIgnoreCase))
+        {
+            profile.Territory.SetBoundsRect(Rectangle.Empty);
+            profile.Territory.ColoredZones?.Clear();
+            LogClearModeResetIfActive(profile, newTerrLocName, "cottage moved to another map");
+            profile.Territory.ClearEntireReachableMap = false;
+            profile.HasCustomMiniFarmZone = false;
+        }
+        profile.Territory.LocationName = newTerrLocName;
         profile.Territory.UsesExistingHouse = false;
         profile.Territory.NormalizeAndSanitize();
 
@@ -1041,7 +1107,7 @@ public sealed class GrownChildIndependenceService
         {
             int starterGrant = 200 - Math.Max(0, profile.SavingsGold);
             profile.SavingsGold += starterGrant;
-            profile.TotalGoldEarned += starterGrant;
+            // v9.3.11 (N2): a starter grant is not career income
             GrownChildEconomyService.Instance.RecordLedgerTransaction(
                 profile,
                 starterGrant,
@@ -1361,15 +1427,18 @@ public sealed class GrownChildIndependenceService
         openChoices();
     }
 
-    public static Point GetCottageDoorExteriorTile(GrownChildProfile profile)
+    /// <summary>
+    /// v9.2.1 Returns the fixed architectural exterior door tile of the child's house/cottage WITHOUT shifting
+    /// when temporary debris (stones/twigs) sits on the doorstep. Used for the entrance safety margin so debris
+    /// can never displace the protected 3x3 zone.
+    /// </summary>
+    public static Point GetFixedCottageDoorExteriorTile(GrownChildProfile? profile)
     {
         if (profile == null)
             return Point.Zero;
 
         var terrLoc = GrownChildTerritoryHelper.ResolveTerritoryLocation(profile);
 
-        // v8.4.0 Existing house residency (IslandFarmHouse or any generic existing home): the door lives on the HOME's
-        // exterior map, which may differ from the territory. Stored door first, then the map's warp into the home.
         if (profile.Territory?.UsesExistingHouse == true && !string.IsNullOrWhiteSpace(profile.AssignedCottageIndoorsName))
         {
             string homeExteriorName = GrownChildTerritoryHelper.ResolveHomeExteriorLocationName(profile);
@@ -1381,7 +1450,11 @@ public sealed class GrownChildIndependenceService
             if (storedDoor != Point.Zero && !isIslandHouse)
                 return storedDoor;
 
-            Point islandDoor = storedDoor != Point.Zero ? storedDoor : new Point(77, 41); // Vanilla IslandWest farmhouse exterior fallback
+            Point resolvedDoor = storedDoor != Point.Zero
+                ? storedDoor
+                : (isIslandHouse ? new Point(77, 41) : Point.Zero);
+
+            bool foundWarpOrDoor = false;
             if (homeExterior?.warps != null)
             {
                 for (int i = 0; i < homeExterior.warps.Count; i++)
@@ -1389,31 +1462,137 @@ public sealed class GrownChildIndependenceService
                     var w = homeExterior.warps[i];
                     if (w != null && string.Equals(w.TargetName, profile.AssignedCottageIndoorsName, StringComparison.OrdinalIgnoreCase))
                     {
-                        islandDoor = new Point(w.X, w.Y + 1);
+                        resolvedDoor = new Point(w.X, w.Y + 1);
+                        foundWarpOrDoor = true;
+                        break;
+                    }
+                }
+            }
+            if (!foundWarpOrDoor && homeExterior?.doors != null)
+            {
+                foreach (var kv in homeExterior.doors.Pairs)
+                {
+                    if (string.Equals(kv.Value, profile.AssignedCottageIndoorsName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        resolvedDoor = new Point(kv.Key.X, kv.Key.Y + 1);
                         break;
                     }
                 }
             }
 
+            return resolvedDoor;
+        }
+
+        var b = FindAssignedCottageBuildingWithLocation(profile, out var buildingLoc);
+        var targetLoc = buildingLoc ?? terrLoc;
+        if (b != null)
+        {
+            int doorRelX = b.humanDoor.Value.X >= 0 ? b.humanDoor.Value.X : 2;
+            int doorRelY = Math.Max(b.humanDoor.Value.Y, Math.Max(0, b.tilesHigh.Value - 1));
+            int minExteriorY = b.tileY.Value + Math.Max(1, b.tilesHigh.Value);
+            int dx = b.tileX.Value + doorRelX;
+            int dy = Math.Max(b.tileY.Value + doorRelY + 1, minExteriorY);
+
+            var indoors = b.GetIndoors();
+            if (indoors?.warps != null && targetLoc != null)
+            {
+                for (int i = 0; i < indoors.warps.Count; i++)
+                {
+                    var w = indoors.warps[i];
+                    if (w == null)
+                        continue;
+                    bool matchesTarget = string.Equals(w.TargetName, targetLoc.NameOrUniqueName, StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(w.TargetName, targetLoc.Name, StringComparison.OrdinalIgnoreCase);
+                    if (matchesTarget && w.TargetX == dx && w.TargetY >= minExteriorY)
+                    {
+                        dy = w.TargetY;
+                        break;
+                    }
+                }
+            }
+
+            return new Point(dx, dy);
+        }
+
+        if (profile.AssignedCottageTileX >= 0 && profile.AssignedCottageTileY >= 0)
+            return new Point(profile.AssignedCottageTileX + 2, profile.AssignedCottageTileY + 3);
+
+        return Point.Zero;
+    }
+
+    public static Point GetCottageDoorExteriorTile(GrownChildProfile profile)
+    {
+        if (profile == null)
+            return Point.Zero;
+
+        var terrLoc = GrownChildTerritoryHelper.ResolveTerritoryLocation(profile);
+
+        // v8.4.0 Existing house residency (IslandFarmHouse or any generic existing home): the door lives on the HOME's
+        // exterior map, which may differ from the territory. Stored door first, then the map's warp/door into the home.
+        if (profile.Territory?.UsesExistingHouse == true && !string.IsNullOrWhiteSpace(profile.AssignedCottageIndoorsName))
+        {
+            string homeExteriorName = GrownChildTerritoryHelper.ResolveHomeExteriorLocationName(profile);
+            var homeExterior = Game1.getLocationFromName(homeExteriorName) ?? terrLoc;
+            bool isIslandHouse = string.Equals(profile.AssignedCottageIndoorsName, "IslandFarmHouse", StringComparison.OrdinalIgnoreCase);
+            Point storedDoor = profile.Territory.HomeDoorX >= 0 && profile.Territory.HomeDoorY >= 0
+                ? new Point(profile.Territory.HomeDoorX, profile.Territory.HomeDoorY)
+                : Point.Zero;
+            if (storedDoor != Point.Zero && !isIslandHouse)
+                return storedDoor;
+
+            Point resolvedDoor = storedDoor != Point.Zero
+                ? storedDoor
+                : (isIslandHouse ? new Point(77, 41) : Point.Zero); // Vanilla IslandWest fallback strictly for IslandFarmHouse
+
+            bool foundWarpOrDoor = false;
+            if (homeExterior?.warps != null)
+            {
+                for (int i = 0; i < homeExterior.warps.Count; i++)
+                {
+                    var w = homeExterior.warps[i];
+                    if (w != null && string.Equals(w.TargetName, profile.AssignedCottageIndoorsName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        resolvedDoor = new Point(w.X, w.Y + 1);
+                        foundWarpOrDoor = true;
+                        break;
+                    }
+                }
+            }
+            if (!foundWarpOrDoor && homeExterior?.doors != null)
+            {
+                foreach (var kv in homeExterior.doors.Pairs)
+                {
+                    if (string.Equals(kv.Value, profile.AssignedCottageIndoorsName, StringComparison.OrdinalIgnoreCase))
+                    {
+                        resolvedDoor = new Point(kv.Key.X, kv.Key.Y + 1);
+                        break;
+                    }
+                }
+            }
+
+            if (resolvedDoor == Point.Zero)
+                return Point.Zero;
+
             terrLoc = homeExterior;
             if (terrLoc == null)
-                return islandDoor;
+                return resolvedDoor;
 
             Point[] islandCandidates =
             {
-                islandDoor,
-                new Point(islandDoor.X, islandDoor.Y + 1),
-                new Point(islandDoor.X - 1, islandDoor.Y),
-                new Point(islandDoor.X + 1, islandDoor.Y),
-                new Point(islandDoor.X - 1, islandDoor.Y + 1),
-                new Point(islandDoor.X + 1, islandDoor.Y + 1)
+                resolvedDoor,
+                new Point(resolvedDoor.X, resolvedDoor.Y + 1),
+                new Point(resolvedDoor.X, resolvedDoor.Y + 2),
+                new Point(resolvedDoor.X + 1, resolvedDoor.Y + 1),
+                new Point(resolvedDoor.X - 1, resolvedDoor.Y + 1),
+                new Point(resolvedDoor.X + 1, resolvedDoor.Y),
+                new Point(resolvedDoor.X - 1, resolvedDoor.Y)
             };
             foreach (var cand in islandCandidates)
             {
                 if (GrownChildMiniFarmService.IsLocationTileStaticPassable(terrLoc, cand.X, cand.Y, null, allowFarmGrassAndFlatDirt: true))
                     return cand;
             }
-            return islandDoor;
+            return resolvedDoor;
         }
 
         var b = FindAssignedCottageBuildingWithLocation(profile, out var buildingLoc);
@@ -1465,14 +1644,17 @@ public sealed class GrownChildIndependenceService
         if (targetLoc == null)
             return primary;
 
+        // v9.4.0 Prioritize frontal stair exit lane (dx, dy+1..2) and south diagonals before porch sides;
+        // NEVER fall back onto the left flowerpot/railing corner (dx - 1, dy) while any frontal lane is passable!
         Point[] candidates =
         {
             primary,
             new Point(dx, dy + 1),
-            new Point(dx - 1, dy),
-            new Point(dx + 1, dy),
+            new Point(dx, dy + 2),
+            new Point(dx + 1, dy + 1),
             new Point(dx - 1, dy + 1),
-            new Point(dx + 1, dy + 1)
+            new Point(dx + 1, dy),
+            new Point(dx - 1, dy)
         };
         foreach (var cand in candidates)
         {
@@ -1485,6 +1667,19 @@ public sealed class GrownChildIndependenceService
         }
 
         return primary;
+    }
+
+    /// <summary>
+    /// v9.3.9 Makes the automatic reset of the per-child "Clear: Whole map" mode visible in the SMAPI log
+    /// (English console text, 0 i18n keys); silent when the mode was already "Zones only".
+    /// </summary>
+    private static void LogClearModeResetIfActive(GrownChildProfile profile, string? newLocationName, string reason)
+    {
+        if (profile.Territory?.ClearEntireReachableMap != true)
+            return;
+        ModEntry.ModMonitor?.Log(
+            $"[GrownChildren][Territory] '{profile.DisplayName}': clearing mode reset from 'Whole map' to 'Zones only' ({reason}; new map '{newLocationName ?? "?"}'). Re-enable it in the Family Hub if wanted.",
+            LogLevel.Info);
     }
 
     /// <summary>
@@ -1629,6 +1824,19 @@ public sealed class GrownChildIndependenceService
             }
         }
 
+        // v9.4.1 Doors that the map only declares as an "Action: Warp x y Interior" tile. The restored island farmhouse is one:
+        // the game pastes it over the map without listing it among the doors, so a grown child could never move in.
+        for (int tx = door.X - 2; tx <= door.X + 2 && !found; tx++)
+        {
+            for (int ty = door.Y - 3; ty <= door.Y + 1 && !found; ty++)
+            {
+                string[] action = ArgUtility.SplitBySpace(destLoc.doesTileHaveProperty(tx, ty, "Action", "Buildings") ?? string.Empty);
+                found = action.Length >= 4
+                    && action[0].Contains("Warp", StringComparison.OrdinalIgnoreCase)
+                    && IsInteriorTrigger(action[3], tx, ty);
+            }
+        }
+
         bool standOk = !GrownChildTerritoryHelper.IsWarpOrDoorTile(destLoc, door.X, door.Y)
             && GrownChildMiniFarmService.IsLocationTileStaticPassable(destLoc, door.X, door.Y, null, allowFarmGrassAndFlatDirt: true);
         if (!found || !standOk)
@@ -1708,7 +1916,7 @@ public sealed class GrownChildIndependenceService
             if (showLocalFeedback)
             {
                 Game1.playSound(isError ? "cancel" : "coin");
-                Game1.addHUDMessage(new HUDMessage(text, hudType));
+                Game1.addHUDMessage(new HudNotice(text, hudType));
             }
             else if (notifyFarmhandId != 0L)
             {
@@ -1769,6 +1977,15 @@ public sealed class GrownChildIndependenceService
                 Point spawn = GrownChildRegistryService.ResolveSafeGrownChildSpawnTile(newHome, profile.SlotIndex);
                 Game1.warpCharacter(ch, newHome.NameOrUniqueName, new Vector2(spawn.X, spawn.Y));
             }
+        }
+
+        // v9.3.10 (A3d): an item the player left on one of the child's tables (or inside the child's storage furniture)
+        // goes to the shared Lost and Found instead of vanishing with the interior
+        if (indoors?.furniture != null)
+        {
+            var childFurniture = indoors.furniture.Where(f => f != null).ToList();
+            for (int i = 0; i < childFurniture.Count; i++)
+                GrownChildHomeDecorService.RescuePlayerItemsFromFurniture(childFurniture[i], profile.ChildNpcId);
         }
 
         int refund = GrownChildBuildingCatalogService.IsBigChildCottage(cottage) ? OldBigCottageRefundGold : OldCottageRefundGold;
@@ -1870,6 +2087,8 @@ public sealed class GrownChildIndependenceService
                 blocker = $"storage furniture with items '{f.QualifiedItemId}'";
                 return true;
             }
+            // v9.3.10 (A3d): anything else on / in the child's furniture is returned to the Lost and Found before the sale
+            // (see RescuePlayerItemsFromFurniture), so it never blocks nor vanishes.
         }
         return false;
     }
@@ -1894,7 +2113,7 @@ public sealed class GrownChildIndependenceService
 
     private static void ShowHomeRelocationFeedback(GrownChildProfile profile, HomeRelocationKind kind, GameLocation? destLoc)
     {
-        Game1.addHUDMessage(new HUDMessage(BuildHomeRelocationFeedback(profile, kind, destLoc), HUDMessage.newQuest_type));
+        Game1.addHUDMessage(new HudNotice(BuildHomeRelocationFeedback(profile, kind, destLoc), HUDMessage.newQuest_type));
     }
 
     /// <summary>v9.1.1 (Q09) Honest home-move text: busy / no-space cottages are no longer reported as a commute.</summary>
@@ -1971,27 +2190,19 @@ public sealed class GrownChildIndependenceService
             var hd = plots[i].Dirt;
             if (hd.crop != null && !hd.crop.dead.Value)
             {
-                string raw = hd.crop.indexOfHarvest.Value;
-                if (hd.readyForHarvest() && !string.IsNullOrWhiteSpace(raw))
+                // v9.3.11: only the child's own ripe crops, vanilla quality / stack; with the economy off they stay for the family (D4)
+                if (GrownChildMiniFarmService.IsChildHarvestableCrop(hd, profile.ChildNpcId))
                 {
-                    ripe.Add(ItemRegistry.QualifyItemId(raw) ?? raw);
                     // Same rule as the offscreen harvest: regrowing plants stay (for the family), others are cleared
-                    int regrowDays = hd.crop.GetData()?.RegrowDays ?? -1;
-                    if (regrowDays > 0)
-                    {
-                        hd.crop.fullyGrown.Value = true;
-                        hd.crop.dayOfCurrentPhase.Value = regrowDays;
-                    }
-                    else
-                    {
-                        hd.destroyCrop(showAnimation: false);
-                    }
+                    ripe.AddRange(GrownChildMiniFarmService.HarvestChildCropVanilla(hd, plots[i].Tile, profile, forceRemove: false, showAnimation: false));
                 }
                 else
                 {
                     youngLeft++;
                 }
             }
+            // The plants left behind become the family's: drop the child's crop marker too
+            hd.crop?.modData.Remove(GrownChildHarvestMath.ChildCropOwnerModDataKey);
             hd.modData.Remove(GrownChildMiniFarmService.MiniFarmOwnerModDataKey);
         }
 
@@ -2016,7 +2227,7 @@ public sealed class GrownChildIndependenceService
         if (string.IsNullOrWhiteSpace(text))
             return;
         if (Game1.player != null && (profile.OwnerFarmerId == Game1.player.UniqueMultiplayerID || !Game1.IsMultiplayer))
-            Game1.addHUDMessage(new HUDMessage(text, hudType));
+            Game1.addHUDMessage(new HudNotice(text, hudType));
         else if (Context.IsMainPlayer)
             ModEntry.MultiplayerSync?.SendPrivateNotice(profile.OwnerFarmerId, text, isError: false, hudType: hudType);
     }
@@ -2070,7 +2281,9 @@ public sealed class GrownChildIndependenceService
 
         int footW = Math.Max(1, cottage.tilesWide.Value);
         int footH = Math.Max(1, cottage.tilesHigh.Value);
-        if (!GrownChildEstateBuilderService.TryFindClearEstateSpot(destLoc, profile, footW, footH, out Point spot, ignoreBuilding: cottage))
+        if (!GrownChildEstateBuilderService.TryFindClearEstateSpot(
+            destLoc, profile, footW, footH, out Point spot, ignoreBuilding: cottage,
+            preferredZoneKind: TerritoryColoredZone.KindBuildings))
         {
             ModEntry.ModMonitor?.Log($"[GrownChildren][Home] No clear {footW}x{footH + 1} spot for '{profile.DisplayName}''s cottage on '{destLoc.NameOrUniqueName}': kept on '{originLoc.NameOrUniqueName}'.", LogLevel.Info);
             return false;
@@ -2091,6 +2304,8 @@ public sealed class GrownChildIndependenceService
         for (int x = spot.X; x < spot.X + footW; x++)
             for (int y = spot.Y; y < spot.Y + footH; y++)
                 NpcActionExecutor.InvalidateWalkabilityTile(destLoc, new Point(x, y));
+        GrownChildTerritoryHelper.InvalidateReachabilityCache(originLoc.NameOrUniqueName);
+        GrownChildTerritoryHelper.InvalidateReachabilityCache(destLoc.NameOrUniqueName);
         GrownChildBuildingCatalogService.Instance.InvalidateBuildingsCache();
 
         ModEntry.ModMonitor?.Log($"[GrownChildren][Home] Moved '{profile.DisplayName}''s cottage '{cottage.GetIndoorsName()}' {originLoc.NameOrUniqueName}({oldX},{oldY}) -> {destLoc.NameOrUniqueName}({spot.X},{spot.Y}); interior, furniture and beds preserved.", LogLevel.Info);
@@ -2110,15 +2325,120 @@ public sealed class GrownChildIndependenceService
         bool clear,
         Farmer? actingFarmer,
         bool showLocalFeedback,
-        string? targetLocationName = null)
+        string? targetLocationName = null,
+        List<TerritoryColoredZone>? coloredZones = null)
     {
         if (!Context.IsWorldReady || profile == null || string.IsNullOrWhiteSpace(profile.ChildNpcId))
             return false;
 
-        bool isClearing = clear || rect == Rectangle.Empty || rect.Width <= 0 || rect.Height <= 0;
         string currentLocName = profile.EffectiveTerritoryLocationName;
         string targetLocName = string.IsNullOrWhiteSpace(targetLocationName) ? currentLocName : targetLocationName.Trim();
         bool changesMap = !string.Equals(targetLocName, currentLocName, StringComparison.OrdinalIgnoreCase);
+        var resolvedTargetLoc = Game1.getLocationFromName(targetLocName);
+        if (!clear && resolvedTargetLoc == null)
+            return false;
+
+        bool targetIsBuildable = resolvedTargetLoc != null && resolvedTargetLoc.IsBuildableLocation();
+
+        // v9.2.1 Sanitize colored zones (if supplied), reject when all supplied zones are filtered out,
+        // and ALWAYS recompute the authoritative bounding rect from sanitizedColoredZones.
+        List<TerritoryColoredZone>? sanitizedColoredZones = null;
+        bool hasCropsColoredZone = false;
+        if (!clear && coloredZones != null)
+        {
+            bool hadInputZones = coloredZones.Count > 0;
+            sanitizedColoredZones = new List<TerritoryColoredZone>(Math.Min(coloredZones.Count, ChildTerritoryData.MaxColoredZones));
+            for (int i = 0; i < coloredZones.Count && sanitizedColoredZones.Count < ChildTerritoryData.MaxColoredZones; i++)
+            {
+                var z = coloredZones[i];
+                if (z == null || z.Width <= 0 || z.Height <= 0)
+                    continue;
+                string normKind = TerritoryColoredZone.NormalizeKind(z.Kind);
+                if (!targetIsBuildable && (normKind == TerritoryColoredZone.KindRanch || normKind == TerritoryColoredZone.KindBuildings))
+                    continue;
+                if (string.Equals(normKind, TerritoryColoredZone.KindCrops, StringComparison.OrdinalIgnoreCase))
+                    hasCropsColoredZone = true;
+                sanitizedColoredZones.Add(new TerritoryColoredZone
+                {
+                    Kind = normKind,
+                    X = z.X,
+                    Y = z.Y,
+                    Width = z.Width,
+                    Height = z.Height
+                });
+            }
+
+            if (hadInputZones && sanitizedColoredZones.Count == 0)
+            {
+                if (showLocalFeedback)
+                {
+                    Game1.playSound("cancel");
+                    Game1.addHUDMessage(new HudNotice(I18n.Get("grown_child.territory.zones.non_buildable_tip"), HUDMessage.error_type));
+                }
+                return false;
+            }
+
+            if (sanitizedColoredZones.Count > 0)
+                rect = GrownChildTerritoryHelper.ComputeBoundingRect(sanitizedColoredZones);
+        }
+
+        bool isClearing = clear || rect == Rectangle.Empty || rect.Width <= 0 || rect.Height <= 0;
+
+        // v9.2.1 Mirror Host validation: verify every zone/rect has >= 4 assignable tiles and never covers warps/doors
+        if (!isClearing && resolvedTargetLoc != null)
+        {
+            const int minValidZoneTiles = 4;
+            bool ValidateRectOnTarget(Rectangle checkRect, out string errKey)
+            {
+                errKey = string.Empty;
+                int assignable = 0;
+                for (int ty = checkRect.Top; ty < checkRect.Bottom; ty++)
+                {
+                    for (int tx = checkRect.Left; tx < checkRect.Right; tx++)
+                    {
+                        if (GrownChildTerritoryHelper.IsWarpOrDoorTile(resolvedTargetLoc, tx, ty))
+                        {
+                            errKey = "grown_child.territory.warp_blocked";
+                            return false;
+                        }
+                        if (!GrownChildTerritoryHelper.IsTileInHouseEntranceSafetyMargin(resolvedTargetLoc, profile, tx, ty)
+                            && GrownChildTerritoryHelper.IsExpansionZoneTileAssignable(resolvedTargetLoc, tx, ty))
+                            assignable++;
+                    }
+                }
+                if (assignable < minValidZoneTiles)
+                {
+                    errKey = "grown_child.farm_zone.need_min_tiles";
+                    return false;
+                }
+                return true;
+            }
+
+            if (sanitizedColoredZones != null && sanitizedColoredZones.Count > 0)
+            {
+                for (int i = 0; i < sanitizedColoredZones.Count; i++)
+                {
+                    if (!ValidateRectOnTarget(sanitizedColoredZones[i].ToRectangle(), out string errKey))
+                    {
+                        if (showLocalFeedback)
+                        {
+                            Game1.playSound("cancel");
+                            Game1.addHUDMessage(new HudNotice(I18n.Get(errKey), HUDMessage.error_type));
+                        }
+                        return false;
+                    }
+                }
+            }
+            else if (!ValidateRectOnTarget(rect, out string errKey))
+            {
+                if (showLocalFeedback)
+                {
+                    Game1.playSound("cancel");
+                    Game1.addHUDMessage(new HudNotice(I18n.Get(errKey), HUDMessage.error_type));
+                }
+                return false;
+            }
+        }
 
         // A map change needs a real zone and an unlocked expansion map. Children living in an existing house can move
         // too: the host resolves their new home (existing house / moved cottage / commute) after the change.
@@ -2129,24 +2449,68 @@ public sealed class GrownChildIndependenceService
             if (showLocalFeedback)
             {
                 Game1.playSound("cancel");
-                Game1.addHUDMessage(new HUDMessage(I18n.Get("grown_child.territory.map_unavailable"), HUDMessage.error_type));
+                Game1.addHUDMessage(new HudNotice(I18n.Get("grown_child.territory.map_unavailable"), HUDMessage.error_type));
             }
             ModEntry.ModMonitor?.Log($"[GrownChildren][Territory] Rejected territory move for '{profile.DisplayName}' from '{currentLocName}' to '{targetLocName}' (clearing={isClearing}, unlocked={GrownChildTerritoryHelper.IsUnlockedExpansionLocation(targetLocName, actingFarmer)}).", LogLevel.Debug);
             return false;
         }
 
-        if (!isClearing
-            && GrownChildTerritoryHelper.DoesRectOverlapAnySiblingTerritory(targetLocName, rect, profile.ChildNpcId, out string? conflictSibling))
+        // v9.2.1 Zone-by-zone anti-overlap check (allows siblings to share free gaps between non-touching colored zones)
+        if (!isClearing)
         {
-            if (showLocalFeedback)
+            string? conflictSibling = null;
+            bool overlapsSibling = false;
+            if (sanitizedColoredZones != null && sanitizedColoredZones.Count > 0)
             {
-                Game1.playSound("cancel");
-                string msg = I18n.Get("grown_child.territory.overlap_blocked", new { siblingName = conflictSibling ?? string.Empty });
-                Game1.addHUDMessage(new HUDMessage(msg, HUDMessage.error_type));
+                for (int i = 0; i < sanitizedColoredZones.Count; i++)
+                {
+                    if (GrownChildTerritoryHelper.DoesRectOverlapAnySiblingTerritory(
+                        targetLocName, sanitizedColoredZones[i].ToRectangle(), profile.ChildNpcId, out conflictSibling))
+                    {
+                        overlapsSibling = true;
+                        break;
+                    }
+                }
             }
-            return false;
+            else
+            {
+                overlapsSibling = GrownChildTerritoryHelper.DoesRectOverlapAnySiblingTerritory(
+                    targetLocName, rect, profile.ChildNpcId, out conflictSibling);
+            }
+
+            if (overlapsSibling)
+            {
+                if (showLocalFeedback)
+                {
+                    Game1.playSound("cancel");
+                    string msg = I18n.Get("grown_child.territory.overlap_blocked", new { siblingName = conflictSibling ?? string.Empty });
+                    Game1.addHUDMessage(new HudNotice(msg, HUDMessage.error_type));
+                }
+                return false;
+            }
         }
 
+        // v9.3.1 (P2-12): Snapshot previous ranch/buildings zones BEFORE overwriting so we only offer
+        // building relocation when ranch/buildings zones were actually added or changed.
+        string prevBuildingZonesSig = BuildBuildingZonesSignature(profile.Territory?.ColoredZones);
+        string nextBuildingZonesSig = !isClearing && sanitizedColoredZones != null
+            ? BuildBuildingZonesSignature(sanitizedColoredZones)
+            : string.Empty;
+        bool buildingZonesChanged = !changesMap
+            && !isClearing
+            && nextBuildingZonesSig.Length > 0
+            && !string.Equals(prevBuildingZonesSig, nextBuildingZonesSig, StringComparison.Ordinal);
+
+        return CommitTerritoryBoundsAssignment(profile, rect, actingFarmer, showLocalFeedback, targetLocationName, coloredZones,
+            currentLocName, targetLocName, changesMap, sanitizedColoredZones, hasCropsColoredZone, isClearing, buildingZonesChanged);
+    }
+
+    /// <summary>Second half of <see cref="ApplyTerritoryBoundsAssignment"/>: send it to the host or write it, then tell everyone.</summary>
+    private bool CommitTerritoryBoundsAssignment(
+        GrownChildProfile profile, Rectangle rect, Farmer? actingFarmer, bool showLocalFeedback, string? targetLocationName,
+        List<TerritoryColoredZone>? coloredZones, string currentLocName, string targetLocName, bool changesMap,
+        List<TerritoryColoredZone>? sanitizedColoredZones, bool hasCropsColoredZone, bool isClearing, bool buildingZonesChanged)
+    {
         if (Game1.IsMultiplayer && !Context.IsMainPlayer)
         {
             if (Game1.player == null || profile.OwnerFarmerId != Game1.player.UniqueMultiplayerID)
@@ -2156,9 +2520,19 @@ public sealed class GrownChildIndependenceService
             if (changesMap)
             {
                 profile.Territory.LocationName = targetLocName;
+                LogClearModeResetIfActive(profile, targetLocName, "territory zones painted on another map");
+                profile.Territory.ClearEntireReachableMap = false;
                 profile.HasCustomMiniFarmZone = false;
             }
+            if (hasCropsColoredZone)
+                profile.HasCustomMiniFarmZone = false;
             profile.Territory.SetBoundsRect(isClearing ? Rectangle.Empty : rect);
+            if (isClearing)
+                profile.Territory.ColoredZones?.Clear();
+            else if (sanitizedColoredZones != null)
+                profile.Territory.ColoredZones = sanitizedColoredZones;
+            else if (changesMap)
+                profile.Territory.ColoredZones?.Clear();
             profile.Territory.NormalizeAndSanitize();
 
             ModEntry.MultiplayerSync?.SendChildMiniFarmZoneRequest(
@@ -2170,7 +2544,8 @@ public sealed class GrownChildIndependenceService
                 isClearing,
                 markPrompted: true,
                 isTerritoryBounds: true,
-                targetLocationName: changesMap ? targetLocName : null);
+                targetLocationName: changesMap ? targetLocName : null,
+                coloredZones: isClearing ? null : sanitizedColoredZones);
         }
         else if (Context.IsMainPlayer)
         {
@@ -2178,12 +2553,25 @@ public sealed class GrownChildIndependenceService
             if (changesMap)
             {
                 profile.Territory.LocationName = targetLocName;
+                LogClearModeResetIfActive(profile, targetLocName, "territory zones painted on another map");
+                profile.Territory.ClearEntireReachableMap = false;
                 // The custom MiniFarm rectangle belongs to the previous map: fall back to the auto zone
                 // (inside the new bounds) instead of farming foreign coordinates on the new map.
                 profile.HasCustomMiniFarmZone = false;
             }
+            if (hasCropsColoredZone)
+                profile.HasCustomMiniFarmZone = false;
             profile.Territory.SetBoundsRect(isClearing ? Rectangle.Empty : rect);
+            if (isClearing)
+                profile.Territory.ColoredZones?.Clear();
+            else if (sanitizedColoredZones != null)
+                profile.Territory.ColoredZones = sanitizedColoredZones;
+            else if (changesMap)
+                profile.Territory.ColoredZones?.Clear();
             profile.Territory.NormalizeAndSanitize();
+            GrownChildTerritoryHelper.InvalidateReachabilityCache(currentLocName);
+            if (changesMap)
+                GrownChildTerritoryHelper.InvalidateReachabilityCache(targetLocName);
 
             // v8.4.0 Real home relocation (Case A existing house / Case B cottage / Case C commute)
             HomeRelocationKind relocation = HomeRelocationKind.None;
@@ -2219,7 +2607,7 @@ public sealed class GrownChildIndependenceService
                             oldLocation = oldLabel
                         });
                         if (showLocalFeedback)
-                            Game1.addHUDMessage(new HUDMessage(youngMsg, HUDMessage.newQuest_type));
+                            Game1.addHUDMessage(new HudNotice(youngMsg, HUDMessage.newQuest_type));
                         else if (actingFarmer != null && Game1.player != null && actingFarmer.UniqueMultiplayerID != Game1.player.UniqueMultiplayerID)
                             ModEntry.MultiplayerSync?.SendPrivateNotice(actingFarmer.UniqueMultiplayerID, youngMsg, isError: false, hudType: HUDMessage.newQuest_type);
                     }
@@ -2231,7 +2619,7 @@ public sealed class GrownChildIndependenceService
                             count = eqReturned.ToString()
                         });
                         if (showLocalFeedback)
-                            Game1.addHUDMessage(new HUDMessage(eqMsg, HUDMessage.newQuest_type));
+                            Game1.addHUDMessage(new HudNotice(eqMsg, HUDMessage.newQuest_type));
                         else if (actingFarmer != null && Game1.player != null && actingFarmer.UniqueMultiplayerID != Game1.player.UniqueMultiplayerID)
                             ModEntry.MultiplayerSync?.SendPrivateNotice(actingFarmer.UniqueMultiplayerID, eqMsg, isError: false, hudType: HUDMessage.newQuest_type);
                     }
@@ -2272,7 +2660,7 @@ public sealed class GrownChildIndependenceService
                 if (showLocalFeedback && movedRanchBuildings > 0 && destLoc != null)
                 {
                     string movedLocLabel = GrownChildTerritoryHelper.ResolveLocationDisplayLabel(destLoc, targetLocName);
-                    Game1.addHUDMessage(new HUDMessage(
+                    Game1.addHUDMessage(new HudNotice(
                         I18n.Get("grown_child.territory.ranch_buildings_moved", new { childName = profile.DisplayName, location = movedLocLabel }),
                         HUDMessage.achievement_type));
                 }
@@ -2294,7 +2682,7 @@ public sealed class GrownChildIndependenceService
                             location = estLoc
                         });
                     if (showLocalFeedback)
-                        Game1.addHUDMessage(new HUDMessage(estMsg, HUDMessage.newQuest_type));
+                        Game1.addHUDMessage(new HudNotice(estMsg, HUDMessage.newQuest_type));
                     else if (actingFarmer != null && Game1.player != null && actingFarmer.UniqueMultiplayerID != Game1.player.UniqueMultiplayerID)
                         ModEntry.MultiplayerSync?.SendPrivateNotice(actingFarmer.UniqueMultiplayerID, estMsg, isError: false, hudType: HUDMessage.newQuest_type);
                 }
@@ -2356,31 +2744,80 @@ public sealed class GrownChildIndependenceService
             }
         }
 
-        if (showLocalFeedback)
+        // v9.2.2 + v9.3.1 (P2-12 & P2-14): Only offer building relocation when ranch/buildings zones actually
+        // changed AND at least one candidate building can fit. On Co-op Farmhands, wait for Host confirmation
+        // (via MsgPrivateNotice + FollowUpOfferZoneBuildingRelocation) instead of showing optimistic HUD/dialogue.
+        var feedbackTerrLoc = Game1.getLocationFromName(targetLocName) ?? GrownChildTerritoryHelper.ResolveTerritoryLocation(profile);
+        string feedbackLocLabel = !string.IsNullOrWhiteSpace(feedbackTerrLoc?.DisplayName) ? feedbackTerrLoc.DisplayName : targetLocName;
+        string feedbackHudText = isClearing
+            ? I18n.Get("grown_child.territory.cleared_hud", new { childName = profile.DisplayName })
+            : I18n.Get("grown_child.territory.confirmed_hud", new
+            {
+                childName = profile.DisplayName,
+                w = rect.Width.ToString(),
+                h = rect.Height.ToString(),
+                location = feedbackLocLabel
+            });
+        int feedbackHudType = isClearing ? HUDMessage.newQuest_type : HUDMessage.achievement_type;
+
+        if (Context.IsMainPlayer)
         {
-            var terrLoc = Game1.getLocationFromName(targetLocName) ?? GrownChildTerritoryHelper.ResolveTerritoryLocation(profile);
-            string locLabel = !string.IsNullOrWhiteSpace(terrLoc?.DisplayName) ? terrLoc.DisplayName : targetLocName;
-            if (isClearing)
+            bool shouldOfferRelocation = buildingZonesChanged
+                && GrownChildEstateBuilderService.HasAnyCandidateBuildingToRelocateWithFit(profile);
+
+            if (showLocalFeedback)
             {
-                Game1.addHUDMessage(new HUDMessage(
-                    I18n.Get("grown_child.territory.cleared_hud", new { childName = profile.DisplayName }),
-                    HUDMessage.newQuest_type));
+                if (shouldOfferRelocation
+                    && actingFarmer != null && Game1.player != null
+                    && actingFarmer.UniqueMultiplayerID == Game1.player.UniqueMultiplayerID
+                    && profile.OwnerFarmerId == Game1.player.UniqueMultiplayerID)
+                {
+                    GrownChildEstateBuilderService.OfferZoneBuildingRelocation(profile.ChildNpcId, actingFarmer);
+                }
+
+                Game1.addHUDMessage(new HudNotice(feedbackHudText, feedbackHudType));
             }
-            else
+            else if (actingFarmer != null
+                && Game1.player != null
+                && actingFarmer.UniqueMultiplayerID != Game1.player.UniqueMultiplayerID
+                && profile.OwnerFarmerId == actingFarmer.UniqueMultiplayerID)
             {
-                Game1.addHUDMessage(new HUDMessage(
-                    I18n.Get("grown_child.territory.confirmed_hud", new
-                    {
-                        childName = profile.DisplayName,
-                        w = rect.Width.ToString(),
-                        h = rect.Height.ToString(),
-                        location = locLabel
-                    }),
-                    HUDMessage.achievement_type));
+                ModEntry.MultiplayerSync?.SendPrivateNotice(
+                    actingFarmer.UniqueMultiplayerID,
+                    feedbackHudText,
+                    isError: false,
+                    hudType: feedbackHudType,
+                    followUpAction: shouldOfferRelocation ? GrownChildEstateBuilderService.FollowUpOfferZoneBuildingRelocation : string.Empty,
+                    followUpChildNpcId: shouldOfferRelocation ? profile.ChildNpcId : string.Empty);
             }
         }
 
         return true;
+    }
+
+    private static string BuildBuildingZonesSignature(IReadOnlyList<TerritoryColoredZone>? zones)
+    {
+        if (zones == null || zones.Count == 0)
+            return string.Empty;
+
+        var parts = new List<string>(zones.Count);
+        for (int i = 0; i < zones.Count; i++)
+        {
+            var z = zones[i];
+            if (z == null || z.Width <= 0 || z.Height <= 0)
+                continue;
+            string zk = TerritoryColoredZone.NormalizeKind(z.Kind);
+            if (!string.Equals(zk, TerritoryColoredZone.KindRanch, StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(zk, TerritoryColoredZone.KindBuildings, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+            parts.Add($"{zk}:{z.X},{z.Y},{z.Width},{z.Height}");
+        }
+        if (parts.Count == 0)
+            return string.Empty;
+        parts.Sort(StringComparer.Ordinal);
+        return string.Join("|", parts);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -2549,42 +2986,16 @@ public sealed class GrownChildIndependenceService
     private static bool TryFindClearCottageSpot(Farm farm, Point anchor, out Point found)
     {
         found = Point.Zero;
-        int mapW = farm.map?.Layers?.Count > 0 ? farm.map.Layers[0].LayerWidth : 80;
-        int mapH = farm.map?.Layers?.Count > 0 ? farm.map.Layers[0].LayerHeight : 65;
+        if (farm?.map?.Layers == null || farm.map.Layers.Count == 0)
+            return false;
 
         // Pass 1 (Priority): Require at least 6 clear Diggable front-garden tiles so mini-farm crops always thrive!
         // Pass 2 (Fallback): Standard clear 5x5 patch (e.g. Beach / Forest farm -> child uses indoor Garden Pots).
-        for (int pass = 0; pass < 2; pass++)
-        {
-            bool requireDiggableFront = pass == 0;
-            for (int radius = 3; radius <= 35; radius++)
-            {
-                for (int dx = -radius; dx <= radius; dx++)
-                {
-                    for (int dy = -radius; dy <= radius; dy++)
-                    {
-                        if (Math.Abs(dx) != radius && Math.Abs(dy) != radius)
-                            continue;
-
-                        int tx = anchor.X + dx;
-                        int ty = anchor.Y + dy;
-                        if (tx < 4 || ty < 6 || tx + 5 >= mapW - 4 || ty + 6 >= mapH - 4)
-                            continue;
-
-                        if (!IsPatchClearForCottage(farm, tx, ty))
-                            continue;
-
-                        if (requireDiggableFront && CountClearDiggableFrontTiles(farm, tx, ty) < 6)
-                            continue;
-
-                        found = new Point(tx, ty);
-                        return true;
-                    }
-                }
-            }
-        }
-
-        return false;
+        // v9.4.1 The site planner picks the spot (never across a route, a door or the family's crops).
+        var planner = new GrownChildSitePlanner(farm, profile: null);
+        Rectangle search = new(anchor.X - 35, anchor.Y - 35, 71, 71);
+        return planner.TryPick(search, 5, 3, anchor, at => IsPatchClearForCottage(farm, at.X, at.Y) && CountClearDiggableFrontTiles(farm, at.X, at.Y) >= 6, out found)
+            || planner.TryPick(search, 5, 3, anchor, at => IsPatchClearForCottage(farm, at.X, at.Y), out found);
     }
 
     private static int CountClearDiggableFrontTiles(Farm farm, int originX, int originY)

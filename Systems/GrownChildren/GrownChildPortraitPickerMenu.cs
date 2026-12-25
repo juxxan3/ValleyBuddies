@@ -42,6 +42,12 @@ public sealed class GrownChildPortraitPickerMenu : IClickableMenu
     private Texture2D? _selectedBigTexture;
     private bool _exitCallbackHandled;
 
+    /// <summary>
+    /// Nobody has added portraits: the only one is made from the child's sprite, with one face for every mood. There is
+    /// nothing to filter, turn pages through or suggest, so the menu becomes a card of the child.
+    /// </summary>
+    private bool _onlyAuto;
+
     // Layout rectangles (recalculated responsively on open and window resize)
     private readonly List<(string FilterKey, Rectangle Bounds)> _filterButtons = new();
     private Rectangle _suggestButtonBounds;
@@ -70,6 +76,9 @@ public sealed class GrownChildPortraitPickerMenu : IClickableMenu
 
         // Live reload so community PNGs dropped into custom_portraits/ appear immediately without restart
         GrownChildPortraitBankService.Instance.ReloadCatalog();
+        _onlyAuto = GrownChildPortraitBankService.Instance.GetAllEntries().Count == 0;
+        if (_onlyAuto)
+            _selectedPortraitId = string.Empty;
 
         RecalculateLayout();
         RebuildFilteredList();
@@ -81,6 +90,12 @@ public sealed class GrownChildPortraitPickerMenu : IClickableMenu
     {
         int maxW = Math.Max(320, Game1.uiViewport.Width - 16);
         int maxH = Math.Max(320, Game1.uiViewport.Height - 16);
+        if (_onlyAuto)
+        {
+            LayoutCard(Math.Min(CardWidth, maxW), Math.Min(CardHeight, maxH));
+            return;
+        }
+
         width = Math.Min(1040, Math.Min(maxW, Math.Max(740, Game1.uiViewport.Width - 48)));
         height = Math.Min(680, Math.Min(maxH, Math.Max(560, Game1.uiViewport.Height - 40)));
         xPositionOnScreen = Math.Max(8, (Game1.uiViewport.Width - width) / 2);
@@ -201,13 +216,93 @@ public sealed class GrownChildPortraitPickerMenu : IClickableMenu
                 exprH)));
         }
 
-        // Bottom bar (52px crisp buttons dynamically sized for ES/DE/FR labels)
+        LayoutBottomBar(pad, bottomY);
+        BuildGamepadComponents();
+    }
+
+    // Bottom bar (52px crisp buttons dynamically sized for ES/DE/FR labels)
+    private void LayoutBottomBar(int pad, int bottomY)
+    {
         int actionW = Math.Clamp((int)Game1.smallFont.MeasureString(I18n.Get("grown_child.portraits.choose")).X + 44, 186, 290);
         int backW = Math.Clamp((int)Game1.smallFont.MeasureString(I18n.Get("grown_child.portraits.back")).X + 44, 124, 190);
         _confirmButtonBounds = new Rectangle(xPositionOnScreen + width - pad - actionW, bottomY, actionW, 52);
         _backButtonBounds = new Rectangle(_confirmButtonBounds.X - backW - 14, bottomY, backW, 52);
+    }
 
+    // ── The card of the child, while there is only one portrait ──
+    private const int CardWidth = 940;          // the folder name in the advice is one long word
+    private const int CardHeight = 520;
+    private const int CardPad = 32;
+
+    private void LayoutCard(int wide, int high)
+    {
+        width = wide;
+        height = high;
+        xPositionOnScreen = Math.Max(8, (Game1.uiViewport.Width - width) / 2);
+        yPositionOnScreen = Math.Max(8, (Game1.uiViewport.Height - height) / 2);
+        initializeUpperRightCloseButton();
+
+        _filterButtons.Clear();
+        _cardBounds.Clear();
+        _expressionButtons.Clear();
+        _suggestButtonBounds = _prevPageBounds = _nextPageBounds = Rectangle.Empty;
+
+        int top = yPositionOnScreen + 84;
+        int bottomY = yPositionOnScreen + height - 76;
+        // The portrait is 64 pixels: it is shown at a whole multiple, inside a 16-pixel frame
+        int scale = Math.Clamp((bottomY - top - 56) / 64, 1, 4);
+        int box = scale * 64 + 32;
+        _bigPortraitBoxBounds = new Rectangle(xPositionOnScreen + CardPad, top, box, box);
+        int panelX = _bigPortraitBoxBounds.Right + 16;
+        _rightPanelBounds = new Rectangle(panelX, top, xPositionOnScreen + width - CardPad - panelX, bottomY - top - 16);
+
+        LayoutBottomBar(CardPad, bottomY);
         BuildGamepadComponents();
+    }
+
+    private void DrawCard(SpriteBatch b, int mx, int my)
+    {
+        drawTextureBox(b, Game1.menuTexture, new Rectangle(0, 256, 60, 60), _rightPanelBounds.X, _rightPanelBounds.Y,
+            _rightPanelBounds.Width, _rightPanelBounds.Height, new Color(245, 228, 198), 1f, drawShadow: false);
+        bool hovered = _bigPortraitBoxBounds.Contains(mx, my);
+        drawTextureBox(b, Game1.menuTexture, new Rectangle(0, 256, 60, 60), _bigPortraitBoxBounds.X, _bigPortraitBoxBounds.Y,
+            _bigPortraitBoxBounds.Width, _bigPortraitBoxBounds.Height, hovered ? new Color(255, 232, 162) : Color.White, 1f, drawShadow: false);
+        if (_selectedBigTexture is { IsDisposed: false })
+        {
+            Rectangle face = _bigPortraitBoxBounds;
+            face.Inflate(-16, -16);
+            b.Draw(_selectedBigTexture, face, new Rectangle(0, 0, 64, 64), Color.White);
+        }
+
+        // The name under the portrait
+        string name = ChildName();
+        Vector2 size = Game1.dialogueFont.MeasureString(name);
+        float scale = Math.Min(1f, _bigPortraitBoxBounds.Width / Math.Max(1f, size.X));
+        GrownChildUiText.Draw(b, name, Game1.dialogueFont,
+            new Vector2(_bigPortraitBoxBounds.Center.X - size.X * scale / 2f, _bigPortraitBoxBounds.Bottom + 8), Game1.textColor, scale);
+
+        // What the child says, and how to bring portraits of your own
+        int textWidth = _rightPanelBounds.Width - 48;
+        string line = Game1.parseText(SampleLine(), Game1.dialogueFont, textWidth);
+        GrownChildUiText.Draw(b, line, Game1.dialogueFont, new Vector2(_rightPanelBounds.X + 24, _rightPanelBounds.Y + 22), Game1.textColor);
+        string hint = Game1.parseText(I18n.Get("grown_child.portraits.empty_hint"), Game1.smallFont, textWidth);
+        GrownChildUiText.Draw(b, hint, Game1.smallFont,
+            new Vector2(_rightPanelBounds.X + 24, _rightPanelBounds.Bottom - Game1.smallFont.MeasureString(hint).Y - 18), Game1.textColor * 0.8f);
+    }
+
+    private string ChildName()
+    {
+        return string.IsNullOrWhiteSpace(_draftProfile.DisplayName) ? I18n.Get("grown_child.creator.default_name") : _draftProfile.DisplayName;
+    }
+
+    /// <summary>A line of family talk for the mood on show.</summary>
+    private string SampleLine()
+    {
+        return I18n.Get($"grown_child.portraits.sample_expr.{_selectedExpressionIndex}", new
+        {
+            parentTitle = GrownChildRegistryService.ResolveEffectiveParentTitle(_draftProfile, _owner),
+            childName = ChildName()
+        });
     }
 
     private void BuildGamepadComponents()
@@ -227,15 +322,22 @@ public sealed class GrownChildPortraitPickerMenu : IClickableMenu
             });
         }
 
-        foreach (var (_, rect) in _filterButtons)
-            AddComp(rect, $"filter_{cid}");
-        AddComp(_suggestButtonBounds, "suggest");
-        for (int i = 0; i < _cardBounds.Count; i++)
-            AddComp(_cardBounds[i], $"card_{i}");
-        AddComp(_prevPageBounds, "prev");
-        AddComp(_nextPageBounds, "next");
-        foreach (var (idx, rect) in _expressionButtons)
-            AddComp(rect, $"expr_{idx}");
+        if (_onlyAuto)
+        {
+            AddComp(_bigPortraitBoxBounds, "face");
+        }
+        else
+        {
+            foreach (var (_, rect) in _filterButtons)
+                AddComp(rect, $"filter_{cid}");
+            AddComp(_suggestButtonBounds, "suggest");
+            for (int i = 0; i < _cardBounds.Count; i++)
+                AddComp(_cardBounds[i], $"card_{i}");
+            AddComp(_prevPageBounds, "prev");
+            AddComp(_nextPageBounds, "next");
+            foreach (var (idx, rect) in _expressionButtons)
+                AddComp(rect, $"expr_{idx}");
+        }
         AddComp(_backButtonBounds, "back");
         AddComp(_confirmButtonBounds, "confirm");
         if (upperRightCloseButton != null)
@@ -357,6 +459,14 @@ public sealed class GrownChildPortraitPickerMenu : IClickableMenu
         {
             Game1.playSound("bigDeSelect");
             CloseAndInvoke(_onCancel);
+            return;
+        }
+
+        // The card: poke the child and they say something else
+        if (_onlyAuto && _bigPortraitBoxBounds.Contains(x, y))
+        {
+            _selectedExpressionIndex = (_selectedExpressionIndex + 1) % 6;
+            Game1.playSound("smallSelect");
             return;
         }
 
@@ -502,6 +612,13 @@ public sealed class GrownChildPortraitPickerMenu : IClickableMenu
             new Vector2(xPositionOnScreen + (width - titleSize.X) / 2f, yPositionOnScreen + 24),
             Game1.textColor);
 
+        if (_onlyAuto)
+        {
+            DrawCard(b, mx, my);
+            DrawBottomBar(b, mx, my);
+            return;
+        }
+
         // Filter bar
         foreach (var (fk, rect) in _filterButtons)
         {
@@ -545,24 +662,20 @@ public sealed class GrownChildPortraitPickerMenu : IClickableMenu
                 Game1.textColor, cScale);
         }
 
-        // Empty bank friendly hint (when only Auto card exists)
-        if (GrownChildPortraitBankService.Instance.CuratedCount == 0 && GrownChildPortraitBankService.Instance.CustomCount == 0 && _cardBounds.Count >= 5)
-        {
-            string hint = Game1.parseText(I18n.Get("grown_child.portraits.empty_hint"), Game1.smallFont, Math.Max(220, _rightPanelBounds.X - xPositionOnScreen - 72));
-            GrownChildUiText.Draw(b, hint, Game1.smallFont, new Vector2(xPositionOnScreen + 34, _cardBounds[4].Y + 12), Game1.textColor * 0.9f);
-        }
-
-        // Native pagination arrows + page counter
+        // Native pagination arrows + page counter, when there is more than one page
         int totalPages = Math.Max(1, (_filteredItems.Count + CardsPerPage - 1) / CardsPerPage);
-        DrawNativeArrow(b, _prevPageBounds, isRight: false, enabled: _currentPage > 0, mx, my);
-        DrawNativeArrow(b, _nextPageBounds, isRight: true, enabled: _currentPage < totalPages - 1, mx, my);
+        if (totalPages > 1)
+        {
+            DrawNativeArrow(b, _prevPageBounds, isRight: false, enabled: _currentPage > 0, mx, my);
+            DrawNativeArrow(b, _nextPageBounds, isRight: true, enabled: _currentPage < totalPages - 1, mx, my);
 
-        string pageText = I18n.Get("grown_child.portraits.page_counter", new { page = _currentPage + 1, total = totalPages });
-        Vector2 pSizeVec = Game1.smallFont.MeasureString(pageText);
-        int midPagerX = (_prevPageBounds.Right + _nextPageBounds.Left) / 2;
-        GrownChildUiText.Draw(b, pageText, Game1.smallFont,
-            new Vector2(midPagerX - pSizeVec.X / 2f, _prevPageBounds.Y + (_prevPageBounds.Height - pSizeVec.Y) / 2f),
-            Game1.textColor);
+            string pageText = I18n.Get("grown_child.portraits.page_counter", new { page = _currentPage + 1, total = totalPages });
+            Vector2 pSizeVec = Game1.smallFont.MeasureString(pageText);
+            int midPagerX = (_prevPageBounds.Right + _nextPageBounds.Left) / 2;
+            GrownChildUiText.Draw(b, pageText, Game1.smallFont,
+                new Vector2(midPagerX - pSizeVec.X / 2f, _prevPageBounds.Y + (_prevPageBounds.Height - pSizeVec.Y) / 2f),
+                Game1.textColor);
+        }
 
         // Right Dialogue Viewer Panel
         drawTextureBox(b, Game1.menuTexture, new Rectangle(0, 256, 60, 60),
@@ -593,12 +706,7 @@ public sealed class GrownChildPortraitPickerMenu : IClickableMenu
         }
 
         // Sample family dialogue line using ParentTitle (strictly bounded inside right panel)
-        string parentTitle = GrownChildRegistryService.ResolveEffectiveParentTitle(_draftProfile, _owner);
-        string sampleRaw = I18n.Get($"grown_child.portraits.sample_expr.{_selectedExpressionIndex}", new
-        {
-            parentTitle,
-            childName = string.IsNullOrWhiteSpace(_draftProfile.DisplayName) ? I18n.Get("grown_child.creator.default_name") : _draftProfile.DisplayName
-        });
+        string sampleRaw = SampleLine();
         int sampleY = _expressionButtons.Last().Bounds.Bottom + 10;
         int availSampleH = Math.Max(28, _rightPanelBounds.Bottom - sampleY - 10);
         string wrappedSample = Game1.parseText(sampleRaw, Game1.smallFont, Math.Max(140, _rightPanelBounds.Width - 28));
@@ -606,7 +714,11 @@ public sealed class GrownChildPortraitPickerMenu : IClickableMenu
         float sampleScale = sampleMeasured.Y > availSampleH ? Math.Clamp(availSampleH / sampleMeasured.Y, 0.85f, 1.0f) : 1.0f;
         GrownChildUiText.Draw(b, wrappedSample, Game1.smallFont, new Vector2(_rightPanelBounds.X + 14, sampleY), Game1.textColor, sampleScale);
 
-        // Bottom actions
+        DrawBottomBar(b, mx, my);
+    }
+
+    private void DrawBottomBar(SpriteBatch b, int mx, int my)
+    {
         DrawNativeButton(b, _backButtonBounds, I18n.Get("grown_child.portraits.back"), Color.White, false, mx, my);
         DrawNativeButton(b, _confirmButtonBounds, I18n.Get("grown_child.portraits.choose"), new Color(185, 238, 170), true, mx, my);
 

@@ -483,7 +483,7 @@ public sealed class SpouseCinematicService
         }
 
         _isStartingFade = true;
-        Game1.globalFadeToBlack(() =>
+        ValleyBuddies.Utilities.SceneFadeHelper.FadeOutThen(() =>
         {
             _isStartingFade = false;
             try
@@ -506,15 +506,15 @@ public sealed class SpouseCinematicService
                 }
                 else
                 {
-                    Game1.globalFadeToClear(fadeSpeed: 0.02f);
+                    ValleyBuddies.Utilities.SceneFadeHelper.RestoreScreen();
                 }
             }
             catch (Exception ex)
             {
                 _monitor?.Log($"[SpouseCinematics] Failed to start event '{sceneId}': {ex.Message}", LogLevel.Warn);
-                try { Game1.globalFadeToClear(fadeSpeed: 0.02f); } catch { }
+                ValleyBuddies.Utilities.SceneFadeHelper.RestoreScreen();
             }
-        }, 0.02f);
+        });
 
         return true;
     }
@@ -691,7 +691,7 @@ public sealed class SpouseCinematicService
             "spouse_cooking_together" => "jaunty",
             "spouse_rainy_evening" => "continue",
             "spouse_porch_stars" => "nightTime",
-            "spouse_wedding_memory" => "MusicBoxSong",
+            "spouse_wedding_memory" => "musicboxsong",
             "spouse_season_dreams" => "CloudCountry",
             _ => "CloudCountry"
         };

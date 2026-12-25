@@ -53,7 +53,7 @@ public sealed class CompanionMiniHudService
     private readonly Dictionary<string, string> _resolvedTextCache = new(StringComparer.Ordinal);
     private string _resolvedTextCacheLang = string.Empty;
 
-    private string ResolveCachedText(string key)
+    internal string ResolveCachedText(string key)
     {
         string lang = I18n.GetActiveLanguageCode();
         if (!string.Equals(lang, _resolvedTextCacheLang, StringComparison.Ordinal))
@@ -104,10 +104,18 @@ public sealed class CompanionMiniHudService
 
     public bool TryHandleLeftClick(int uiX, int uiY)
     {
+        if (Card.LivingCard.Enabled && Card.LivingCard.Touch(uiX, uiY))
+            return true;
+
         NPC? clickedNpc = ResolveClickedNpc(uiX, uiY);
         if (clickedNpc == null || Game1.player == null)
             return false;
 
+        if (Clouds.CloudWheel.Enabled)
+        {
+            NpcActionExecutor.Instance.ShowFollowerActionMenu(clickedNpc, Game1.player);
+            return true;
+        }
         Game1.playSound("smallSelect");
         Game1.activeClickableMenu = new CompanionQuickBarMenu(clickedNpc, Game1.player);
         return true;
@@ -115,6 +123,9 @@ public sealed class CompanionMiniHudService
 
     public bool TryHandleRightClick(int uiX, int uiY)
     {
+        if (Card.LivingCard.Enabled && Card.LivingCard.Touch(uiX, uiY))
+            return true;
+
         NPC? clickedNpc = ResolveClickedNpc(uiX, uiY);
         if (clickedNpc == null || Game1.player == null)
             return false;
@@ -129,12 +140,13 @@ public sealed class CompanionMiniHudService
         _hudDrawnThisFrame = false;
         _lastHudBounds = Rectangle.Empty;
         _rowHitboxes.Clear();
+        HudCorner.Report(HudCorner.CompanionCard, Rectangle.Empty);
 
         if (!Context.IsWorldReady || Game1.player == null || b == null)
             return;
         if (ModEntry.Config?.EnableMod == false)
             return;
-        if (Game1.eventUp || Game1.dialogueUp || Game1.activeClickableMenu != null || Game1.game1.takingMapScreenshot)
+        if (!Game1.displayHUD || Game1.eventUp || Game1.dialogueUp || Game1.activeClickableMenu != null || Game1.game1.takingMapScreenshot)
             return;
 
         bool showHud = ModEntry.Config?.ShowCompanionMiniHud != false;
@@ -144,6 +156,16 @@ public sealed class CompanionMiniHudService
 
         var snapshots = _snapshotBuffer;
         NpcActionExecutor.Instance.GetCompanionHudSnapshotsInto(Game1.player.UniqueMultiplayerID, snapshots);
+        bool living = showHud && Card.LivingCard.Enabled;
+        if (living)
+        {
+            // v11.0.0 The companions themselves, leaning out of their clouds; the parchment card stays for those who prefer it
+            showHud = false;
+            bool bottom = (ModEntry.Config?.MiniHudPosition ?? string.Empty).Trim().Equals("BottomLeft", StringComparison.OrdinalIgnoreCase);
+            Rectangle taken = Card.LivingCard.Draw(b, snapshots, Game1.currentLocation is MineShaft or VolcanoDungeon, bottom);
+            if (!bottom)
+                HudCorner.Report(HudCorner.CompanionCard, taken);
+        }
         if (snapshots.Count == 0)
             return;
 
@@ -160,7 +182,9 @@ public sealed class CompanionMiniHudService
                 var npc = snapshots[i].PrimaryNpc;
                 if (npc != null && npc.currentLocation != null && npc.currentLocation == Game1.currentLocation)
                 {
-                    if (DrawOffscreenRadarArrow(b, npc))
+                    if (living)
+                        Card.LivingCard.PointAt(b, npc);
+                    else if (DrawOffscreenRadarArrow(b, npc))
                         drawnRadars++;
                 }
             }
@@ -230,9 +254,13 @@ public sealed class CompanionMiniHudService
 
         string posPref = (ModEntry.Config?.MiniHudPosition ?? "TopLeft").Trim();
         int x = 16;
-        int y = posPref.Equals("BottomLeft", StringComparison.OrdinalIgnoreCase)
+        bool bottomLeft = posPref.Equals("BottomLeft", StringComparison.OrdinalIgnoreCase);
+        // v10.0.1 Inside houses the game moves the toolbar to the top: a wide card opens below it instead of covering the first tools.
+        int y = bottomLeft
             ? Math.Max(16, Game1.uiViewport.Height - cardH - 16)
-            : (isMineOrVolcano ? 92 : 16);
+            : HudCorner.FirstFreeRow(HudCorner.CompanionCard, HudCorner.BelowToolbar(HudCorner.BelowGameSigns(isMineOrVolcano ? 92 : 16), x, cardW), x, cardW);
+        if (!bottomLeft)
+            HudCorner.Report(HudCorner.CompanionCard, new Rectangle(x, y, cardW, cardH));
 
         // Unified parchment frame
         IClickableMenu.drawTextureBox(

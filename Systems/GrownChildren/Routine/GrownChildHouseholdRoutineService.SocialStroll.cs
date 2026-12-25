@@ -5,7 +5,6 @@ using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewValley;
 using StardewValley.Locations;
-using ValleyBuddies.Execution;
 using ValleyBuddies.Systems.LivingEvents;
 using ValleyBuddies.Utilities;
 
@@ -18,7 +17,7 @@ public sealed partial class GrownChildHouseholdRoutineService
     private const float SocialStrollPartnerLeftRadiusTiles = 5.0f;
     private const float SocialStrollReplanMoveThresholdTiles = 3.5f;
     private const ulong SocialStrollMinReplanIntervalTicks = 45UL;
-    private const int SocialStrollMaxStuckTicks = 90;
+    private const int SocialStrollMaxStuckTicks = 240;
     private const ulong SocialStrollWalkTimeoutTicks = 540UL;
     private const ulong SocialStrollScenicWalkTimeoutTicks = 420UL;
     private const ulong SocialStrollScenicRescanTicks = 120UL;
@@ -234,9 +233,20 @@ public sealed partial class GrownChildHouseholdRoutineService
                     state.LastTile = npc.Tile;
                 }
 
-                if (state.StuckTicks >= SocialStrollMaxStuckTicks
+                var socialNav = GrownChildNavigationService.Instance.TickNavigationWatchdog(
+                    npc,
+                    loc,
+                    targetNpc.TilePoint,
+                    gameTick,
+                    isIntermediateLeg: false,
+                    profile: profile,
+                    maxExpansions: SocialStrollAStarMaxExpansions);
+
+                if (socialNav == NavigationWatchdogAction.AbortOrAdvanceLeg
+                    || state.StuckTicks >= SocialStrollMaxStuckTicks
                     || gameTick >= state.WalkStartedTick + SocialStrollWalkTimeoutTicks)
                 {
+                    GrownChildNavigationService.Instance.ClearWatch(childId, npc);
                     npc.controller = null;
                     npc.temporaryController = null;
                     npc.Halt();
@@ -301,16 +311,36 @@ public sealed partial class GrownChildHouseholdRoutineService
                     state.LastTile = npc.Tile;
                 }
 
-                if (state.StuckTicks >= SocialStrollMaxStuckTicks
-                    || gameTick >= state.WalkStartedTick + SocialStrollScenicWalkTimeoutTicks
-                    || npc.controller == null)
+                var scenicNav = GrownChildNavigationService.Instance.TickNavigationWatchdog(
+                    npc,
+                    loc,
+                    state.ScenicGoalTile,
+                    gameTick,
+                    isIntermediateLeg: false,
+                    profile: profile,
+                    maxExpansions: SocialStrollAStarMaxExpansions);
+
+                if (scenicNav == NavigationWatchdogAction.AbortOrAdvanceLeg
+                    || state.StuckTicks >= SocialStrollMaxStuckTicks
+                    || gameTick >= state.WalkStartedTick + SocialStrollScenicWalkTimeoutTicks)
                 {
+                    GrownChildNavigationService.Instance.ClearWatch(childId, npc);
                     npc.controller = null;
                     npc.temporaryController = null;
                     npc.Halt();
                     state.ScenicGoalTile = Point.Zero;
                     state.StuckTicks = 0;
                     state.NextPickTick = gameTick + 120UL;
+                }
+                else if (npc.controller == null)
+                {
+                    GrownChildNavigationService.Instance.TryAssignPath(
+                        npc,
+                        loc,
+                        state.ScenicGoalTile,
+                        avoidOccupiedTiles: true,
+                        maxExpansions: SocialStrollAStarMaxExpansions,
+                        preserveWatchProgress: true);
                 }
                 continue;
             }
@@ -440,21 +470,24 @@ public sealed partial class GrownChildHouseholdRoutineService
         if (standTile == Point.Zero)
             return false;
 
-        var path = ComputeFullMapAStarPath(loc, childNpc.TilePoint, standTile, childNpc, maxExpansions: SocialStrollAStarMaxExpansions);
-        if (path == null || path.Count <= 1)
+        bool assigned = GrownChildNavigationService.Instance.TryAssignPath(
+            childNpc,
+            loc,
+            standTile,
+            avoidOccupiedTiles: true,
+            maxExpansions: SocialStrollAStarMaxExpansions);
+        if (!assigned)
+        {
+            assigned = GrownChildNavigationService.Instance.TryAssignPath(
+                childNpc,
+                loc,
+                standTile,
+                avoidOccupiedTiles: false,
+                maxExpansions: SocialStrollAStarMaxExpansions);
+        }
+        if (!assigned)
             return false;
 
-        var stack = new Stack<Point>(path.Count - 1);
-        for (int pi = path.Count - 1; pi >= 1; pi--)
-            stack.Push(path[pi]);
-
-        childNpc.Halt();
-        childNpc.speed = 2;
-        childNpc.addedSpeed = 0;
-        childNpc.controller = new StardewValley.Pathfinding.PathFindController(stack, loc, childNpc, standTile)
-        {
-            nonDestructivePathing = true
-        };
         state.LastRoutedTargetTile = targetPt;
         state.LastReplanTick = gameTick;
         return childNpc.controller != null;
@@ -520,23 +553,23 @@ public sealed partial class GrownChildHouseholdRoutineService
             if (!IsStaticPassable(loc, candidate, childNpc))
                 continue;
 
-            var path = ComputeFullMapAStarPath(loc, childNpc.TilePoint, candidate, childNpc, maxExpansions: SocialStrollAStarMaxExpansions);
+            var path = ComputeFullMapAStarPath(
+                loc,
+                childNpc.TilePoint,
+                candidate,
+                childNpc,
+                maxExpansions: SocialStrollAStarMaxExpansions,
+                softBlockedEntities: GrownChildNavigationService.CollectDynamicEntityTiles(loc, childNpc, candidate));
             if (path == null || path.Count <= 2)
                 continue;
 
-            var stack = new Stack<Point>(path.Count - 1);
-            for (int pi = path.Count - 1; pi >= 1; pi--)
-                stack.Push(path[pi]);
-
-            childNpc.Halt();
-            childNpc.speed = 2;
-            childNpc.addedSpeed = 0;
-            childNpc.controller = new StardewValley.Pathfinding.PathFindController(stack, loc, childNpc, candidate)
-            {
-                nonDestructivePathing = true
-            };
-
-            if (childNpc.controller != null)
+            if (GrownChildNavigationService.Instance.TryAssignPath(
+                childNpc,
+                loc,
+                candidate,
+                avoidOccupiedTiles: false,
+                maxExpansions: SocialStrollAStarMaxExpansions,
+                precomputedPath: path))
             {
                 state.ScenicGoalTile = candidate;
                 state.TargetNpcName = string.Empty;

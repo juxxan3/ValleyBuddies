@@ -21,6 +21,27 @@ public sealed class DynamicMailService
     private const string SaveDataKey = "ValleyBuddies_DynamicMail";
     private readonly IModHelper _helper;
     private readonly Dictionary<string, string> _mailEntries = new(StringComparer.OrdinalIgnoreCase);
+    private bool _loadFailed;
+
+    // Safe disallow-list for LLM/mail attachment items (blocks progression-breaking / quest / exploit items)
+    private static readonly HashSet<string> BlockedMailAttachmentIds = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "(O)73",  // Golden Walnut
+        "(O)74",  // Prismatic Shard
+        "(O)279", // Magic Rock Candy
+        "(O)434", // Stardrop
+        "(O)858", // Qi Gem
+        "(O)896", // Galaxy Soul
+        "(O)910", // Radioactive Ore
+        "(O)911", // Horse Flute
+        "(O)926", // Cookout Kit
+        "(O)StardropTea"
+    };
+
+    private static readonly HashSet<string> AllowedMailAttachmentTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Basic", "Cooking", "Fish", "Fruits", "Vegetables", "Flower", "Seeds", "Minerals", "Resource", "ArtisanGoods"
+    };
 
     public DynamicMailService(IModHelper helper)
     {
@@ -30,19 +51,35 @@ public sealed class DynamicMailService
 
     public void ClearState()
     {
+        if (!Context.IsMainPlayer && Context.IsSplitScreen)
+            return;
         _mailEntries.Clear();
+        _loadFailed = false;
         InvalidateLocalizedMailCache();
     }
 
     public void LoadFromSave()
     {
+        if (!Context.IsMainPlayer && Context.IsSplitScreen)
+            return;
         _mailEntries.Clear();
+        _loadFailed = false;
         if (!Context.IsMainPlayer) return;
-        var saved = _helper.Data.ReadSaveData<SavedMailStore>(SaveDataKey);
-        if (saved?.Entries != null)
+        try
         {
-            foreach (var kvp in saved.Entries)
-                _mailEntries[kvp.Key] = kvp.Value;
+            var saved = _helper.Data.ReadSaveData<SavedMailStore>(SaveDataKey);
+            if (saved?.Entries != null)
+            {
+                foreach (var kvp in saved.Entries)
+                    _mailEntries[kvp.Key] = kvp.Value;
+            }
+        }
+        catch (Exception ex)
+        {
+            _loadFailed = true;
+            ModEntry.ModMonitor?.Log($"[DynamicMail] Failed to read SaveData (quarantine enabled to prevent overwriting mail store): {ex.Message}", LogLevel.Warn);
+            InvalidateLocalizedMailCache();
+            return;
         }
         if (PruneDeliveredMailEntries())
         {
@@ -135,7 +172,17 @@ public sealed class DynamicMailService
         if (Context.IsMainPlayer)
         {
             PruneDeliveredMailEntries();
-            _helper.Data.WriteSaveData(SaveDataKey, new SavedMailStore { Entries = new Dictionary<string, string>(_mailEntries) });
+            if (!_loadFailed)
+            {
+                try
+                {
+                    _helper.Data.WriteSaveData(SaveDataKey, new SavedMailStore { Entries = new Dictionary<string, string>(_mailEntries) });
+                }
+                catch (Exception ex)
+                {
+                    ModEntry.ModMonitor?.Log($"[DynamicMail] Failed to persist SaveData: {ex.Message}", LogLevel.Warn);
+                }
+            }
             syncService?.BroadcastMailEntries(new Dictionary<string, string> { [mailId] = mailBodyWithTitle });
         }
 
@@ -150,14 +197,122 @@ public sealed class DynamicMailService
     public void QueueLetter(string npcName, string title, string message, string? itemQualifiedId = null, long targetPlayerId = 0, MultiplayerSyncService? syncService = null)
     {
         string safeNpc = SanitizeId(npcName);
+        string safeTitle = SanitizeLetterText(title, allowParagraphBreaks: false);
+        if (string.IsNullOrWhiteSpace(safeTitle))
+            safeTitle = I18n.Get("mail.default_friend_title");
+        string safeMessage = SanitizeLetterText(message, allowParagraphBreaks: true);
+        if (string.IsNullOrWhiteSpace(safeMessage))
+            safeMessage = I18n.Get("mail.default_friend_message");
+
         string mailId = $"ValleyBuddies_Letter_{safeNpc}_Y{Game1.year}_{Game1.currentSeason}_D{Game1.dayOfMonth}_{Game1.random.Next(1000, 9999)}";
-        string body = message;
-        if (!string.IsNullOrWhiteSpace(itemQualifiedId))
+        string body = safeMessage;
+        if (TrySanitizeMailAttachmentId(itemQualifiedId, out string safeItemId))
         {
-            body += $"%item id {itemQualifiedId} 1 %%";
+            body += $"%item id {safeItemId} 1 %%";
         }
-        body += $"[#]{title}";
+        body += $"[#]{safeTitle}";
         RegisterAndScheduleLetter(mailId, body, targetPlayerId != 0 ? targetPlayerId : Game1.player.UniqueMultiplayerID, syncService);
+    }
+
+    /// <summary>
+    /// v9.3.5 Strips Stardew mail command tokens (%item, %action, [#], %%, raw %) and dangerous control/caret
+    /// injections from letter titles and bodies (protecting Data/Mail against LLM/untrusted prompt injection).
+    /// </summary>
+    private static string SanitizeLetterText(string? raw, bool allowParagraphBreaks)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+            return string.Empty;
+
+        string text = raw;
+        // Strip complete %...%% command blocks first so embedded payloads cannot leak into visible body text
+        while (true)
+        {
+            int pct = text.IndexOf('%');
+            if (pct < 0)
+                break;
+            int endBlock = text.IndexOf("%%", pct + 1, StringComparison.Ordinal);
+            if (endBlock >= 0)
+            {
+                text = text.Remove(pct, (endBlock + 2) - pct);
+                continue;
+            }
+            // Strip bare %command tokens (%item, %action, %book, %conversationTopic, etc.) or stray '%'
+            int tokEnd = pct + 1;
+            while (tokEnd < text.Length && !char.IsWhiteSpace(text[tokEnd]) && text[tokEnd] != '^' && text[tokEnd] != '[')
+                tokEnd++;
+            text = text.Remove(pct, tokEnd - pct);
+        }
+
+        text = text.Replace("[#]", " ", StringComparison.Ordinal)
+                   .Replace("%%", string.Empty, StringComparison.Ordinal)
+                   .Replace("%", string.Empty, StringComparison.Ordinal);
+
+        if (!allowParagraphBreaks)
+        {
+            text = text.Replace("\r", " ", StringComparison.Ordinal)
+                       .Replace("\n", " ", StringComparison.Ordinal)
+                       .Replace("^", " ", StringComparison.Ordinal);
+        }
+        else
+        {
+            text = text.Replace("\r\n", "^", StringComparison.Ordinal)
+                       .Replace("\r", "^", StringComparison.Ordinal)
+                       .Replace("\n", "^", StringComparison.Ordinal);
+            while (text.Contains("^^^", StringComparison.Ordinal))
+                text = text.Replace("^^^", "^^", StringComparison.Ordinal);
+            text = text.Trim('^');
+        }
+
+        // Strip non-printable control characters
+        var sb = new System.Text.StringBuilder(text.Length);
+        for (int i = 0; i < text.Length; i++)
+        {
+            char c = text[i];
+            if (!char.IsControl(c))
+                sb.Append(c);
+        }
+
+        string cleaned = sb.ToString().Trim();
+        if (!allowParagraphBreaks && cleaned.Length > 96)
+            cleaned = cleaned.Substring(0, 96).TrimEnd();
+        return cleaned;
+    }
+
+    private static bool TrySanitizeMailAttachmentId(string? rawItemQualifiedId, out string safeQualifiedId)
+    {
+        safeQualifiedId = string.Empty;
+        if (string.IsNullOrWhiteSpace(rawItemQualifiedId))
+            return false;
+
+        string candidate = rawItemQualifiedId.Trim();
+        // Reject any whitespace or mail-syntax characters (prevents "%item id (O)395 999 %%" argument injection)
+        for (int i = 0; i < candidate.Length; i++)
+        {
+            char c = candidate[i];
+            if (char.IsWhiteSpace(c) || c is '%' or '^' or '[' or ']' or '#' or '$' or '"')
+                return false;
+        }
+
+        if (!ItemRegistry.IsQualifiedItemId(candidate))
+            return false;
+        if (!candidate.StartsWith("(O)", StringComparison.Ordinal))
+            return false;
+        if (BlockedMailAttachmentIds.Contains(candidate))
+            return false;
+        if (!ItemRegistry.Exists(candidate))
+            return false;
+
+        var data = ItemRegistry.GetData(candidate);
+        if (data == null || data.IsErrorItem)
+            return false;
+        if (!string.IsNullOrWhiteSpace(data.ObjectType)
+            && !AllowedMailAttachmentTypes.Contains(data.ObjectType))
+        {
+            return false;
+        }
+
+        safeQualifiedId = candidate;
+        return true;
     }
 
     public void ScheduleSingleSleepoverLetter(string npcName, long hostFarmerId, MultiplayerSyncService? syncService)

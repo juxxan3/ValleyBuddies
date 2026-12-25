@@ -4,10 +4,8 @@ using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewValley;
 using StardewValley.Buildings;
-using StardewValley.Objects;
 using StardewValley.TerrainFeatures;
 using ValleyBuddies.Config;
-using ValleyBuddies.Systems.LivingEvents;
 using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Systems.GrownChildren;
@@ -54,6 +52,9 @@ public sealed class GrownChildOffscreenSimService
         public int FishPondsHarvested { get; set; }
         public int RanchAnimalsCared { get; set; }
         public int GoldEarned { get; set; }
+        /// <summary>v9.2.2 World-only cleanup (retired plots / relocated idle machines): no profile save needed.</summary>
+        public int RetiredPlotsRestored { get; set; }
+        public int MachinesRelocated { get; set; }
 
         public bool AnyChange =>
             CropsWatered > 0
@@ -343,7 +344,12 @@ public sealed class GrownChildOffscreenSimService
         }
 
         // 2. Fishing batch (every 40 in-game minutes, 08:00-14:30, respecting daily 3/5/7 rod cap and never interrupting live observed fishing!)
+        // v9.3.11 (N4): secondary (non-Fisher, Act 3) fishing is territory work: only while the child is really in the
+        // territory/home, inside the same 11:00-14:30 window as live play.
+        bool secondaryFishingAllowed = profile.IsFisher
+            || (canRunTerritoryWork && (forceAllCadences || newTime >= 1100));
         if (GrownChildTerritoryHelper.CanPerformFishing(profile)
+            && secondaryFishingAllowed
             && !Game1.isLightning
             && !playerWatchingNpc
             && !GrownChildFisherService.Instance.HasReachedDailyFishCap(profile)
@@ -532,34 +538,31 @@ public sealed class GrownChildOffscreenSimService
             }
         }
 
-        // 1B. Harvest up to 3 mature owned crops
-        var harvestedCropIds = new List<string>(MaxHarvestPerBatch);
-        for (int i = 0; i < ownedPlots.Count && harvestedCropIds.Count < MaxHarvestPerBatch; i++)
+        // 1B. Harvest up to 3 mature crops the child itself planted (v9.3.11: vanilla quality / stack, D4 economy gate)
+        var harvestedCropIds = new List<string>(MaxHarvestPerBatch * 2);
+        int plotsHarvested = 0;
+        for (int i = 0; i < ownedPlots.Count && plotsHarvested < MaxHarvestPerBatch; i++)
         {
             var hd = ownedPlots[i].Dirt;
-            if (hd.crop == null || hd.crop.dead.Value || !hd.readyForHarvest())
+            if (!GrownChildMiniFarmService.IsChildHarvestableCrop(hd, profile.ChildNpcId))
                 continue;
 
-            string rawHarvestId = hd.crop.indexOfHarvest.Value;
-            if (string.IsNullOrWhiteSpace(rawHarvestId))
+            Vector2 plotTile = ownedPlots[i].Tile;
+            // v9.2.2 Clean zone migration: a retired tile finishes its cycle with this harvest (regrowing plant lifted too)
+            bool retiredTile = GrownChildMiniFarmService.IsRetiredMiniFarmTile(terrLoc, profile, (int)plotTile.X, (int)plotTile.Y);
+            var entries = GrownChildMiniFarmService.HarvestChildCropVanilla(hd, plotTile, profile, forceRemove: retiredTile, showAnimation: false);
+            if (entries.Count == 0)
                 continue;
-
-            string qid = ItemRegistry.QualifyItemId(rawHarvestId) ?? rawHarvestId;
-            var cropData = hd.crop.GetData();
-            int regrowDays = cropData?.RegrowDays ?? -1;
-
-            if (regrowDays > 0)
-            {
-                hd.crop.fullyGrown.Value = true;
-                hd.crop.dayOfCurrentPhase.Value = regrowDays;
-            }
-            else
-            {
-                hd.destroyCrop(showAnimation: false);
-            }
-
-            harvestedCropIds.Add(qid);
+            plotsHarvested++;
+            harvestedCropIds.AddRange(entries);
+            if (retiredTile && GrownChildMiniFarmService.TryRestoreRetiredMiniFarmTile(terrLoc, profile, plotTile, npc: null, playVisualAndAudio: false))
+                result.RetiredPlotsRestored++;
         }
+
+        // 1B2. v9.2.2 + v9.3.1 (P3-20): Restore empty / withered owned plots left on retired tiles (preserve Day 1 seasonal withered look)
+        bool includeWithered = GrownChildTerritoryHelper.IsAllSeasonTerritory(terrLoc) || Game1.dayOfMonth != 1;
+        result.RetiredPlotsRestored += GrownChildMiniFarmService.RestoreRetiredMiniFarmTiles(
+            terrLoc, profile, GrownChildMiniFarmService.MaxRetiredPlotsRestoredPerBatch, includeWithered);
 
         if (harvestedCropIds.Count > 0)
         {
@@ -571,6 +574,17 @@ public sealed class GrownChildOffscreenSimService
                 profile.LastHarvestGiftTotalDay = Game1.Date.TotalDays;
                 GrownChildMiniFarmService.QueueHarvestShareLetter(profile, owner, giftQid);
                 result.CropsHarvested++;
+            }
+
+            // v9.3.6 Real workshop supply: keep real harvested produce in BackpackItems for own crop artisan machines before selling overflow
+            for (int hi = harvestedCropIds.Count - 1; hi >= 0; hi--)
+            {
+                if (GrownChildEstateBuilderService.TryDivertRealCropToBackpackForWorkshop(profile, harvestedCropIds[hi]))
+                {
+                    harvestedCropIds.RemoveAt(hi);
+                    profile.TotalCropsHarvested++;
+                    result.CropsHarvested++;
+                }
             }
 
             if (harvestedCropIds.Count > 0)
@@ -612,11 +626,21 @@ public sealed class GrownChildOffscreenSimService
             {
                 var safeTiles = GrownChildMiniFarmService.GetSafeMiniFarmTiles(terrLoc, profile);
                 var planFarmer = owner ?? Game1.MasterPlayer ?? Game1.player;
+                // v9.3.13 Same target rule as the live picker: adoptable empty soil, trellis layout, nearest to the garden anchor
+                Vector2 plantOrigin = GrownChildMiniFarmService.GetMiniFarmWalkAnchorTile(terrLoc, profile).ToVector2();
+                bool longHorizon = GrownChildTerritoryHelper.IsAllSeasonTerritory(terrLoc);
+                var failedTiles = new HashSet<Point>();
 
-                for (int i = 0; i < safeTiles.Count && result.CropsPlanted < MaxPlantPerBatch; i++)
+                for (int attempt = 0; attempt < MaxPlantPerBatch * 4 && result.CropsPlanted < MaxPlantPerBatch; attempt++)
                 {
-                    Vector2 tile = safeTiles[i];
-                    if (!GrownChildMiniFarmService.IsSafeMiniFarmTile(terrLoc, tile, profile.ChildNpcId))
+                    if (!GrownChildMiniFarmService.TryFindNearestPlantTarget(
+                            terrLoc, profile, safeTiles, plantOrigin, pt => failedTiles.Contains(pt),
+                            firstMatch: false, out Vector2 tile, out string seedId, out _))
+                    {
+                        break;
+                    }
+                    failedTiles.Add(tile.ToPoint());
+                    if (!GrownChildMiniFarmService.IsSafeMiniFarmTile(terrLoc, tile, profile))
                         continue;
 
                     HoeDirt? existingDirt = null;
@@ -625,7 +649,7 @@ public sealed class GrownChildOffscreenSimService
                     {
                         if (tf is HoeDirt hd)
                         {
-                            if (!GrownChildMiniFarmService.IsOwnedMiniFarmDirt(hd, profile.ChildNpcId))
+                            if (!GrownChildMiniFarmService.IsOwnedOrAdoptableDirt(terrLoc, tile, hd, profile))
                                 continue;
                             if (hd.crop != null && !hd.crop.dead.Value)
                                 continue;
@@ -640,9 +664,6 @@ public sealed class GrownChildOffscreenSimService
                             continue;
                         }
                     }
-
-                    if (!GrownChildMiniFarmService.TryPeekOwnedSeasonalSeed(profile, isIndoorPot: false, out string seedId, terrLoc))
-                        break;
 
                     string resolvedSeedId = GrownChildMiniFarmService.UnqualifySeedId(Crop.ResolveSeedId(seedId, terrLoc));
                     if (!GrownChildEconomyService.CanSeedMatureBeforeSeasonEnd(
@@ -678,6 +699,10 @@ public sealed class GrownChildOffscreenSimService
                     dirt.Location = terrLoc;
                     dirt.Tile = tile;
                     dirt.modData[GrownChildMiniFarmService.MiniFarmOwnerModDataKey] = profile.ChildNpcId;
+                    // v9.3.13 Real owned Speed-Gro into the soil before the seed (vanilla applySpeedIncreases uses it below)
+                    if (GrownChildMiniFarmService.TryApplyOwnedSpeedGro(profile, dirt, resolvedSeedId, longHorizon))
+                        GrownChildRegistryService.Instance.SaveAndSyncProfileMutation(profile, refreshAssetsAndNpc: false);
+                    GrownChildHarvestMath.TagChildCrop(newCrop, profile.ChildNpcId);
                     dirt.crop = newCrop;
                     if (planFarmer != null)
                     {
@@ -749,8 +774,7 @@ public sealed class GrownChildOffscreenSimService
             return;
 
         var (qid, quality, fishName) = GrownChildFisherService.ResolveRealisticCaughtFish(
-            fishLoc.NameOrUniqueName,
-            Game1.currentSeason,
+            fishLoc,
             Game1.IsRainingHere(fishLoc),
             profile.FishingRodTier,
             profile.GrowthStage);
@@ -844,30 +868,19 @@ public sealed class GrownChildOffscreenSimService
         }
 
         // Harvest ready indoor pots
-        var potHarvestIds = new List<string>(MaxHarvestPerBatch);
-        for (int i = 0; i < pots.Count && potHarvestIds.Count < MaxHarvestPerBatch; i++)
+        // v9.3.11: only pot crops the child planted, vanilla quality / stack, D4 economy gate
+        var potHarvestIds = new List<string>(MaxHarvestPerBatch * 2);
+        int potsHarvested = 0;
+        for (int i = 0; i < pots.Count && potsHarvested < MaxHarvestPerBatch; i++)
         {
             var hd = pots[i].Pot.hoeDirt.Value;
-            if (hd?.crop == null || hd.crop.dead.Value || !hd.readyForHarvest())
+            if (hd == null || !GrownChildMiniFarmService.IsChildHarvestableCrop(hd, profile.ChildNpcId))
                 continue;
-
-            string rawId = hd.crop.indexOfHarvest.Value;
-            if (string.IsNullOrWhiteSpace(rawId))
+            var entries = GrownChildMiniFarmService.HarvestChildCropVanilla(hd, pots[i].Tile, profile, forceRemove: false, showAnimation: false);
+            if (entries.Count == 0)
                 continue;
-
-            string qid = ItemRegistry.QualifyItemId(rawId) ?? rawId;
-            var cropData = hd.crop.GetData();
-            int regrowDays = cropData?.RegrowDays ?? -1;
-            if (regrowDays > 0)
-            {
-                hd.crop.fullyGrown.Value = true;
-                hd.crop.dayOfCurrentPhase.Value = regrowDays;
-            }
-            else
-            {
-                hd.destroyCrop(showAnimation: false);
-            }
-            potHarvestIds.Add(qid);
+            potsHarvested++;
+            potHarvestIds.AddRange(entries);
         }
 
         if (potHarvestIds.Count > 0)
@@ -880,6 +893,17 @@ public sealed class GrownChildOffscreenSimService
                 GrownChildMiniFarmService.QueueHarvestShareLetter(profile, owner, giftQid);
                 result.CropsHarvested++;
             }
+            // v9.3.6 Real workshop supply: keep real harvested pot produce in BackpackItems for own crop artisan machines before selling overflow
+            for (int hi = potHarvestIds.Count - 1; hi >= 0; hi--)
+            {
+                if (GrownChildEstateBuilderService.TryDivertRealCropToBackpackForWorkshop(profile, potHarvestIds[hi]))
+                {
+                    potHarvestIds.RemoveAt(hi);
+                    profile.TotalCropsHarvested++;
+                    result.CropsHarvested++;
+                }
+            }
+
             if (potHarvestIds.Count > 0)
             {
                 int gold = GrownChildEconomyService.Instance.RecordBatchHarvestSale(
@@ -918,6 +942,10 @@ public sealed class GrownChildOffscreenSimService
                     break;
                 hd.Location = cottageLoc;
                 hd.Tile = pots[i].Tile;
+                // v9.3.13 Real owned Speed-Gro into the pot soil before the seed (vanilla applySpeedIncreases uses it below)
+                if (GrownChildMiniFarmService.TryApplyOwnedSpeedGro(profile, hd, resolved, longHorizon: true))
+                    GrownChildRegistryService.Instance.SaveAndSyncProfileMutation(profile, refreshAssetsAndNpc: false);
+                GrownChildHarvestMath.TagChildCrop(newCrop, profile.ChildNpcId);
                 hd.crop = newCrop;
                 hd.state.Value = HoeDirt.watered;
                 pot.showNextIndex.Value = true;
@@ -1000,6 +1028,10 @@ public sealed class GrownChildOffscreenSimService
                 }
             }
         }
+
+        // v9.2.2 Clean zone migration: displaced outdoor machines left empty (just collected above, or idle) move into
+        // the new artisan zones AFTER the scan (never mutating loc.objects while enumerating). Interiors are skipped.
+        result.MachinesRelocated += GrownChildEstateBuilderService.RelocateIdleDisplacedArtisanMachines(profile, loc, MaxArtisanPerBatch);
     }
 
     private static void RunFishPondBatch(

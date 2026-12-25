@@ -357,6 +357,7 @@ public sealed class CinematicDirectorService
         if (npc == null || farmer == null) return false;
         var loc = farmer.currentLocation ?? Game1.currentLocation;
         if (loc == null) return false;
+        if (UmbraPreDawnGate.IsSuppressedContext(loc, npc)) return false;
 
         string scene = ResolveSceneType(loc);
         string dailyKey = BuildSceneDailyKey(farmer.UniqueMultiplayerID, npc.Name, scene);
@@ -389,6 +390,7 @@ public sealed class CinematicDirectorService
         bool forcePersonalQuestion = false)
     {
         if (loc == null || npc == null || owner == null) return false;
+        if (!ignoreDailyCooldown && UmbraPreDawnGate.IsSuppressedContext(loc, npc)) return false;
 
         if (owner.UniqueMultiplayerID != Game1.player.UniqueMultiplayerID)
             return false;
@@ -444,7 +446,7 @@ public sealed class CinematicDirectorService
                 try
                 {
                     _isStartingFade = true;
-                    Game1.globalFadeToBlack(() =>
+                    ValleyBuddies.Utilities.SceneFadeHelper.FadeOutThen(() =>
                     {
                         _isStartingFade = false;
                         try
@@ -468,22 +470,22 @@ public sealed class CinematicDirectorService
                             else
                             {
                                 farmerState.ActiveNpcName = null;
-                                Game1.globalFadeToClear(fadeSpeed: 0.02f);
+                                ValleyBuddies.Utilities.SceneFadeHelper.RestoreScreen();
                             }
                         }
                         catch (Exception startEx)
                         {
                             farmerState.ActiveNpcName = null;
                             ModEntry.ModMonitor?.Log($"[CinematicDirector] Native event start inside fade failed for {npc.Name} ({scene}): {startEx.Message}.", LogLevel.Warn);
-                            try { Game1.globalFadeToClear(fadeSpeed: 0.02f); } catch { }
+                            ValleyBuddies.Utilities.SceneFadeHelper.RestoreScreen();
                         }
-                    }, 0.02f);
+                    });
                     return true;
                 }
                 catch (Exception fadeEx)
                 {
                     _isStartingFade = false;
-                    try { Game1.globalFadeToClear(fadeSpeed: 0.02f); } catch { }
+                    ValleyBuddies.Utilities.SceneFadeHelper.RestoreScreen();
                     ModEntry.ModMonitor?.Log($"[CinematicDirector] Native fade trigger failed for {npc.Name} ({scene}): {fadeEx.Message}. Falling back to portraits.", LogLevel.Warn);
                 }
             }
@@ -616,6 +618,7 @@ public sealed class CinematicDirectorService
         NpcActionExecutor.Instance.RecordMemory(npc.Name, $"We shared a memorable moment together during our {scene} outing.");
         var outingLoc = npc.currentLocation ?? owner.currentLocation;
         ModEntry.Memory?.RecordOutingCompleted(npc.Name, outingLoc?.DisplayName ?? outingLoc?.NameOrUniqueName ?? scene);
+        Sky.SkyMoments.Tell(owner, npc.Name, "date");
 
         if (fromOutingInvite)
         {
@@ -1201,12 +1204,11 @@ public sealed class CinematicDirectorService
 
     private static object BuildTokens(GameLocation loc, NPC npc, Farmer owner, string scene)
     {
-        string destDisplay = I18n.Get($"outing.loc.{scene}");
         return new
         {
             playerName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, owner),
             npcName = npc.displayName,
-            itemName = destDisplay
+            itemName = PlaceNames.BeingAt(scene)
         };
     }
 

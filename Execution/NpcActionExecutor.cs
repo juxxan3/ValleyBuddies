@@ -9,7 +9,6 @@ using StardewValley;
 using StardewValley.Objects;
 using StardewValley.Pathfinding;
 using StardewValley.Locations;
-using StardewValley.Buildings;
 using ValleyBuddies.Systems;
 using ValleyBuddies.AgencyCore;
 using ValleyBuddies.Handlers.Farm;
@@ -383,9 +382,6 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
         }
     }
 
-    public bool IsLeavingFarm(string name) =>
-        _active.TryGetValue(name, out var j) && j.Kind == JobKind.LeaveFarm;
-
     public bool HasActiveJob(string name) => _active.ContainsKey(name);
 
     public bool IsIntentionalWarpAllowed(string name)
@@ -405,7 +401,6 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
     private Systems.DynamicMailService?          _mailService;
     private Multiplayer.MultiplayerSyncService?  _multiplayerSync;
     private int                                  _maxPerDay       = 50;
-    private int                                  _followDistTiles = 2;
     private bool                                 _allowCrossMap   = true;
     private bool                                 _debug           = false;
     private ulong                                _dayStartedTick;
@@ -419,7 +414,6 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
         _memory          = memory ?? _memory;
         _config          = config;
         _maxPerDay       = Math.Clamp(config.MaxActionsPerNpcPerDay, 5, 200);
-        _followDistTiles = config.FollowDistanceTiles;
         _allowCrossMap   = config.AllowCrossMapFollow;
         _debug           = config.DebugLogging;
     }
@@ -437,7 +431,6 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
         if (cfg == null) return;
         _config          = cfg;
         _maxPerDay       = Math.Clamp(cfg.MaxActionsPerNpcPerDay, 5, 200);
-        _followDistTiles = cfg.FollowDistanceTiles;
         _allowCrossMap   = cfg.AllowCrossMapFollow;
         _debug           = cfg.DebugLogging;
 
@@ -508,6 +501,7 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
 
         ValleyBuddies.Systems.AmbientTownBanterService.Instance.CancelIfDisabled(cfg);
         ValleyBuddies.Systems.CharacterAmbientChatterService.Instance.CancelIfDisabled(cfg);
+        ValleyBuddies.Systems.Saloon.SaloonAtmosphereService.Instance.CancelIfDisabled(cfg);
         ValleyBuddies.Systems.PassByGreetingService.Instance.CancelIfDisabled(cfg);
         ValleyBuddies.Systems.LivingTownVignetteService.Instance.CancelIfDisabled(cfg);
         ValleyBuddies.Systems.LivingEvents.AmbientCutsceneDirectorService.Instance.CancelIfDisabled(cfg);
@@ -526,6 +520,7 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
         ValleyBuddies.Systems.PostDialogueInviteMonitor.CancelIfDisabled(cfg);
         ValleyBuddies.Systems.CompanionSynergyManager.Instance.CancelIfDisabled(cfg);
         ValleyBuddies.Systems.CompanionGiftReactionService.Instance.CancelIfDisabled(cfg);
+        ValleyBuddies.Systems.EasterEggEngine.CancelIfDisabled(cfg);
         ValleyBuddies.Systems.CompanionBackpackService.Instance.CancelIfDisabled(cfg);
         ValleyBuddies.Systems.SpontaneousLetterService.Instance.CancelIfDisabled(cfg);
         ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.CancelIfDisabled(cfg);
@@ -1137,24 +1132,8 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
                 curLoc.playSound("wand");
 
                 Vector2 centerPixel = new Vector2(npc.TilePoint.X * 64f + 32f, npc.TilePoint.Y * 64f + 32f);
-                for (int i = 0; i < 20; i++)
-                {
-                    BroadcastTemporarySprite(curLoc, new TemporaryAnimatedSprite(
-                        "LooseSprites\\Cursors",
-                        new Rectangle(372, 1956, 10, 10),
-                        new Vector2(centerPixel.X + Game1.random.Next(-28, 29), centerPixel.Y + Game1.random.Next(-28, 29)),
-                        flipped: false,
-                        0.002f,
-                        Color.LightSkyBlue)
-                    {
-                        scale = 3.0f,
-                        motion = new Vector2((float)(Game1.random.NextDouble() * 3.0 - 1.5), (float)(Game1.random.NextDouble() * -2.5 - 0.5)),
-                        acceleration = new Vector2(0f, 0.04f),
-                        interval = 90f,
-                        totalNumberOfLoops = 2,
-                        animationLength = 6
-                    });
-                }
+                Systems.Effects.LittleThings.Puffs(curLoc, centerPixel, new Color(190, 226, 255) * 0.9f, 7, 3f, 0.8f, 1.4f);
+                Systems.Effects.LittleThings.Sparkles(curLoc, centerPixel - new Vector2(0f, 32f), 14, new Color(196, 228, 255), 52f);
                 BroadcastTemporarySprite(curLoc, new TemporaryAnimatedSprite(
                     28,
                     new Vector2(npc.TilePoint.X * 64f, npc.TilePoint.Y * 64f),
@@ -1237,19 +1216,19 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
         }, 2500);
     }
 
-    public NPC? GetActiveFollower()
-    {
-        var kv = _active.FirstOrDefault(j => (j.Value.Kind == JobKind.Follow || j.Value.Kind == JobKind.EscortHome) && !j.Value.Done);
-        return kv.Key != null ? FindNpc(kv.Key) : null;
-    }
-
     public NPC? GetActiveFollowerForPlayer(long farmerId)
     {
-        var kv = _active.FirstOrDefault(j =>
-            (j.Value.Kind == JobKind.Follow || j.Value.Kind == JobKind.EscortHome) &&
-            !j.Value.Done &&
-            (j.Value.OwnerPlayerId == farmerId || (_companions.TryGetValue(j.Key, out var c) && c.FarmerId == farmerId)));
-        return kv.Key != null ? FindNpc(kv.Key) : null;
+        foreach (var kv in _active)
+        {
+            var job = kv.Value;
+            if ((job.Kind == JobKind.Follow || job.Kind == JobKind.EscortHome)
+                && !job.Done
+                && (job.OwnerPlayerId == farmerId || (_companions.TryGetValue(kv.Key, out var c) && c.FarmerId == farmerId)))
+            {
+                return FindNpc(kv.Key);
+            }
+        }
+        return null;
     }
 
     public NPC? GetActiveFollowerOrVisitor(GameLocation? loc, Vector2 grabTile) =>
@@ -1724,7 +1703,14 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
                     RecordMemory,
                     RecordDepositedItem,
                     _debug_log);
-                handler.OnAbort(ctx);
+                try
+                {
+                    handler.OnAbort(ctx);
+                }
+                catch (Exception ex)
+                {
+                    _monitor?.Log($"[NpcActionExecutor] Isolated error in OnAbort({job.Kind}) for '{npcName}': {ex.Message}", LogLevel.Warn);
+                }
             }
         }
         if (npc != null)
@@ -2563,7 +2549,7 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
                 ? Utilities.I18n.Get("visit.hud.mid", new { name = friendNpc.displayName, playerName = player.displayName })
                 : Utilities.I18n.Get("visit.hud.low", new { name = friendNpc.displayName, playerName = player.displayName });
 
-        Game1.addHUDMessage(new HUDMessage(greeting, HUDMessage.newQuest_type));
+        Game1.addHUDMessage(new Utilities.HudNotice(greeting, HUDMessage.newQuest_type));
     }
 
     public void CancelPendingSpontaneousVisit()
@@ -2970,6 +2956,10 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
                 }
             }
 
+            // v11.0.0: quien camina contigo no aparece a la vez que tú: entra un momento después por la misma puerta (TickFollow)
+            if (job.Kind == JobKind.Follow && !wasInCave && !isNowInCave && Systems.Walking.WalkTogether.WaitsOutside(npc, player, newLoc))
+                continue;
+
             // If visiting farm, hanging out, or following, and player entered Cabin/Farmhouse, warp inside near entrance safely
             if ((job.Kind == JobKind.VisitFarm || job.Kind == JobKind.HangOut || job.Kind == JobKind.Follow)
                 && newLoc is StardewValley.Locations.FarmHouse indoorFh
@@ -3018,6 +3008,8 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
 
     public void Tick(ulong gameTick)
     {
+        SweepStaleRides(gameTick);
+
         if (gameTick - _spouseCacheLastRebuildTick >= SpouseCacheRebuildIntervalTicks || gameTick < _spouseCacheLastRebuildTick)
             RebuildSpouseCache();
 
@@ -3136,6 +3128,12 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
             _pendingSpontaneousVisit = null;
         }
 
+        TickJobs(gameTick);
+    }
+
+    /// <summary>Second half of <see cref="Tick"/>: take the new jobs in and run every active one.</summary>
+    private void TickJobs(ulong gameTick)
+    {
         // Pull new jobs
         while (_incoming.TryDequeue(out var newJob))
         {
@@ -3166,7 +3164,10 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
                             _debug_log);
                         oldHandler.OnAbort(abortCtx);
                     }
-                    catch { }
+                    catch (Exception ex)
+                    {
+                        _monitor?.Log($"[NpcActionExecutor] Isolated error in OnAbort({old.Kind}) while replacing job for '{newJob.NpcName}': {ex.Message}", LogLevel.Warn);
+                    }
                 }
                 if (oldNpc != null)
                 {
@@ -3311,7 +3312,23 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
                     }
                 }
 
-                TickJob(activeJob, gameTick);
+                try
+                {
+                    TickJob(activeJob, gameTick);
+                    // v11.0.0: whatever the job, the steps are those of a person (any angle, no sudden stops)
+                    Systems.Walking.SmoothSteps.Upgrade(npc);
+                }
+                catch (Exception ex)
+                {
+                    activeJob.Done = true;
+                    _monitor?.Log($"[NpcActionExecutor] Isolated error in TickJob({activeJob.Kind}) for '{activeJob.NpcName}' (job ended to protect other companions): {ex.Message}", LogLevel.Warn);
+                    if (npc != null)
+                    {
+                        npc.controller = null;
+                        npc.temporaryController = null;
+                        npc.Halt();
+                    }
+                }
             }
         }
 
@@ -3371,6 +3388,10 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
         {
             npc.farmerPassesThrough = true;
         }
+
+        // In the middle of a duo strike or of a game (v11.0.0) nobody else moves the companion
+        if (Systems.TogetherModule.Holds(npc.Name))
+            return;
 
         // Subterranean danger floor handling (v4.3.2):
         // 100% of movement and actions inside MineShaft/VolcanoDungeon are governed by TickCaveAutonomy
@@ -3655,15 +3676,21 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
             }
 
             UpdateOwnerIdleTracker(cmp, npc, owner);
-            TickCompanionTenderMoments(job, npc, cmp, owner, gameTick);
+            // v11.0.0: right after a season game nobody changes the subject; they only follow
+            bool changesSubject = !Systems.Games.Puppet.Rests(npc.Name);
+            if (changesSubject)
+                TickCompanionTenderMoments(job, npc, cmp, owner, gameTick);
             TickCompanionFishing(job, npc, cmp, owner, gameTick);
-            TickTownHangouts(job, npc, cmp, owner, gameTick);
-            TickCompanionBonding(job, npc, cmp, owner, gameTick);
-            TickRareFindReactions(job, npc, cmp, owner, gameTick);
-            TickSeasonWeatherFlavor(job, npc, cmp, owner, gameTick);
-            TickCompanionLivingEvents(job, npc, cmp, owner, gameTick);
+            if (changesSubject)
+            {
+                TickTownHangouts(job, npc, cmp, owner, gameTick);
+                TickCompanionBonding(job, npc, cmp, owner, gameTick);
+                TickRareFindReactions(job, npc, cmp, owner, gameTick);
+                TickSeasonWeatherFlavor(job, npc, cmp, owner, gameTick);
+                TickCompanionLivingEvents(job, npc, cmp, owner, gameTick);
+            }
 
-            if (gameTick % 120 == 0 && _config?.EnableEasterEggs != false && npc.currentLocation == owner.currentLocation && Vector2.Distance(npc.Tile, owner.Tile) <= 6.5f)
+            if (changesSubject && gameTick % 120 == 0 && _config?.EnableEasterEggs != false && npc.currentLocation == owner.currentLocation && Vector2.Distance(npc.Tile, owner.Tile) <= 6.5f)
             {
                 EasterEggEngine.CheckCompanionEasterEggs(npc, owner, npc.currentLocation);
             }
@@ -3679,6 +3706,18 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
                 {
                     return;
                 }
+            }
+
+            // Si el jugador se sienta, quien le sigue se sienta con él
+            if (TickSitWithOwner(job, npc, owner, gameTick))
+            {
+                return;
+            }
+
+            // Si el jugador monta, quien le sigue monta tambien: en su propia montura o en el asiento de atras
+            if (TickRideWithOwner(job, npc, owner, gameTick))
+            {
+                return;
             }
 
             // v4.3.3: Si el acompañante está pausado o anclado en casa mientras el dueño está afuera
@@ -3760,6 +3799,10 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
                 return; // Cortafuegos: cooldown de mínimo 90 ticks (1.5s) entre teletransportes
             }
 
+            // v11.0.0: quien te acompaña entra un momento después, por la misma puerta que tú
+            if (!IsUndergroundDangerLocation(owner.currentLocation) && Systems.Walking.WalkTogether.IsStillAtTheDoor(npc, owner, gameTick))
+                return;
+
             var caveProf = CavePersonalityRegistry.ResolveProfile(npc);
             if (caveProf.IsChildProtected && IsUndergroundDangerLocation(owner.currentLocation))
             {
@@ -3830,7 +3873,8 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
                 return;
             }
 
-            Point entry = FindSafeWarpSpawnTile(owner.currentLocation, owner.TilePoint, owner.FacingDirection);
+            Point entry = Systems.Walking.WalkTogether.Doorstep(npc, owner, gameTick)
+                ?? FindSafeWarpSpawnTile(owner.currentLocation, owner.TilePoint, owner.FacingDirection);
             StopNpcCleanly(npc);
             npc.addedSpeed = 0;
             job.Data["last_warp_tick"] = gameTick;
@@ -3861,6 +3905,12 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
             return;
         }
 
+        TickFollowMovement(job, npc, gameTick, owner, cmp);
+    }
+
+    /// <summary>Second half of <see cref="TickFollow"/>: where to stand, how fast to go and the walk itself.</summary>
+    private void TickFollowMovement(NpcJob job, NPC npc, ulong gameTick, Farmer owner, CompanionState? cmp)
+    {
         var loc = npc.currentLocation;
         if (loc == null) return;
         if (gameTick % 60 == 0)
@@ -3960,7 +4010,21 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
             npc.farmerPassesThrough = false;
         }
 
-        if (!isResting && dist <= 2.7f)
+        // v11.0.0 walking together: at your side, at any angle and in step with you. The way of following below stays for
+        // whoever turns it off, and for the moments when there is no ground for it.
+        if (Systems.Walking.WalkTogether.TryLead(npc, owner, loc, gameTick, Math.Clamp(_config?.FollowDistanceTiles ?? 2, 1, 8), IsRidingOwnSteed(npc.Name), out bool atRest))
+        {
+            if (atRest != isResting)
+                job.Data["follow_is_resting"] = atRest;
+            if (gameTick % 300 == 0 && _multiplayerSync != null && _config != null)
+                _multiplayerSync.SyncAuraToOwner(npc, owner, _config.EnableCompanionBuffs);
+            return;
+        }
+
+        // v10.0.0 "Follow distance (tiles)" in the options: 2 is the usual closeness; every tile above it lets the companion
+        // settle that much farther back and wait that much longer before walking after the farmer again.
+        float followSlack = Math.Max(0, Math.Clamp(_config?.FollowDistanceTiles ?? 2, 1, 8) - 2);
+        if (!isResting && dist <= 2.7f + followSlack)
         {
             StopNpcCleanly(npc);
             npc.addedSpeed = 0;
@@ -3973,7 +4037,7 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
         if (isResting)
         {
             npc.addedSpeed = 0;
-            if (dist <= 3.3f)
+            if (dist <= 3.3f + followSlack)
             {
                 ulong nextGlance = job.Data.TryGetValue("follow_next_glance", out var ng) && ng is ulong u ? u : 0UL;
                 if (gameTick >= nextGlance)
@@ -4015,6 +4079,7 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
 
         MoveNpcTowards(job, npc, loc, targetPoint, gameTick);
         ApplyFollowerTrackingSpeed(npc, dist);
+        ApplyRidingSpeed(npc, dist);
     }
 
     private static void ApplyFollowerTrackingSpeed(NPC npc, float dist)
@@ -4133,7 +4198,7 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
 
     private void TickHangOut(NpcJob job, NPC npc, ulong gameTick)
     {
-        string locName = job.Data.TryGetValue("locationName", out var l) ? l.ToString()! : "Farm";
+        string locName = job.Data.TryGetValue("locationName", out var l) ? (l?.ToString() ?? "Farm") : "Farm";
         GameLocation targetLoc = Game1.getLocationFromName(locName) ?? Game1.getFarm() ?? Game1.currentLocation;
         TickHangOutInternal(job, npc, targetLoc, gameTick, locName);
     }
@@ -4421,12 +4486,13 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
             || locName.Contains("IslandEast", StringComparison.OrdinalIgnoreCase)
             || locName.Contains("IslandWest", StringComparison.OrdinalIgnoreCase);
 
-        bool raining = loc.IsRainingHere();
+        // v11.0.0 Nobody bathes in the snow. On the island it is always summer.
+        bool bathingWeather = !loc.IsRainingHere() && !loc.IsSnowingHere() && loc.GetSeason() != Season.Winter;
         _companions.TryGetValue(npc.Name, out var comp);
 
         try
         {
-            if (isPool || (isBeach && !raining))
+            if (isPool || (isBeach && bathingWeather))
             {
                 if (comp != null && !comp.IsWearingBeachOutfit && HasValidBeachOutfit(npc))
                 {
@@ -4803,34 +4869,6 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
         return false;
     }
 
-    public static Point FindNearestWalkableTileNear(GameLocation loc, Vector2 center, Point fromTile, int maxRadius = 4)
-    {
-        Point cPt = new Point((int)center.X, (int)center.Y);
-        List<Point> candidates = new();
-        for (int dx = -maxRadius; dx <= maxRadius; dx++)
-        {
-            for (int dy = -maxRadius; dy <= maxRadius; dy++)
-            {
-                if (dx == 0 && dy == 0) continue;
-                Point p = new Point(cPt.X + dx, cPt.Y + dy);
-                if (IsTileWalkable(loc, p))
-                {
-                    candidates.Add(p);
-                }
-            }
-        }
-
-        if (candidates.Count == 0)
-        {
-            return GetAdjacentWalkableTile(loc, cPt, fromTile);
-        }
-
-        return candidates
-            .OrderBy(p => (p.X - cPt.X) * (p.X - cPt.X) + (p.Y - cPt.Y) * (p.Y - cPt.Y))
-            .ThenBy(p => (p.X - fromTile.X) * (p.X - fromTile.X) + (p.Y - fromTile.Y) * (p.Y - fromTile.Y))
-            .First();
-    }
-
     /// <summary>
     /// Safely finds any GameLocation by name or player's current location, including multiplayer Cabins and Farm buildings.
     /// </summary>
@@ -5051,6 +5089,10 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
             return false;
 
         if (!IsTileWalkable(loc, cand))
+            return false;
+
+        // El agua abierta no lleva nada encima y pasa por transitable: ahi solo se aparece donde hay puente o muelle
+        if (loc.isWaterTile(cand.X, cand.Y) && loc.doesTileHaveProperty(cand.X, cand.Y, "Passable", "Buildings") == null)
             return false;
 
         // Al menos 2 vecinos cardinales transitables (anti-bolsillos)

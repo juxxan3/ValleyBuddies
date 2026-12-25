@@ -5,7 +5,6 @@ using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewValley;
 using StardewValley.Buildings;
-using StardewValley.TerrainFeatures;
 using ValleyBuddies.Config;
 using ValleyBuddies.Execution;
 using ValleyBuddies.Systems.LivingEvents;
@@ -46,6 +45,8 @@ public sealed class GrownChildEstateBuilderService
     public const string EstateOwnerModDataKey = "Juxxan.ValleyBuddies/EstateOwnerChildId";
     public const string EstateKindModDataKey = "Juxxan.ValleyBuddies/EstateBuildingKind";
     public const string EstateNotifiedModDataKey = "Juxxan.ValleyBuddies/EstateCompletionNotified";
+    /// <summary>v9.3.10 (A1a): per-child count of workshop machines already handed out for free in a Shed interior.</summary>
+    public const string ShedMachinesProvisionedModDataKey = "Juxxan.ValleyBuddies/ShedMachinesProvisioned";
 
     public const int AutonomousBuildCooldownDays = 5;
     private const int MaxPatioArtisanMachines = 6;
@@ -70,6 +71,9 @@ public sealed class GrownChildEstateBuilderService
     private readonly HashSet<string> _didPondBubbleToday = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _reviewedPlacementKeysThisSession = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _approachingPlacementReviewKeys = new(StringComparer.OrdinalIgnoreCase);
+    // v9.3.10 (A3c): buildings the mod itself is about to remove (liquidation / internal demolition): their
+    // BuildingListChanged removal must never be recorded as a "removed by the player" tombstone.
+    private static readonly HashSet<Building> _expectedInternalBuildingRemovals = new(ReferenceEqualityComparer.Instance);
 
     private GrownChildEstateBuilderService() { }
 
@@ -77,8 +81,8 @@ public sealed class GrownChildEstateBuilderService
     {
         _workshopPantry.Clear();
         _workshopPantryDemand.Clear();
-        _ingredientBuysInTopEntry.Clear();
-        _marketPriceCache.Clear();
+        _workshopCropMachineCount.Clear();
+        _roomToday.Clear();
     }
 
     public void OnReturnedToTitle()
@@ -87,6 +91,7 @@ public sealed class GrownChildEstateBuilderService
         _didPondBubbleToday.Clear();
         _reviewedPlacementKeysThisSession.Clear();
         _approachingPlacementReviewKeys.Clear();
+        _expectedInternalBuildingRemovals.Clear();
         ResetDailyArtisanEconomyState();
         _workshopPantryClosed = false;
     }
@@ -97,6 +102,7 @@ public sealed class GrownChildEstateBuilderService
         _didPondBubbleToday.Clear();
         _reviewedPlacementKeysThisSession.Clear();
         _approachingPlacementReviewKeys.Clear();
+        _expectedInternalBuildingRemovals.Clear();
         ResetDailyArtisanEconomyState();
         _workshopPantryClosed = false;
         if (Context.IsWorldReady && Context.IsMainPlayer)
@@ -109,6 +115,7 @@ public sealed class GrownChildEstateBuilderService
         _didPondBubbleToday.Clear();
         _reviewedPlacementKeysThisSession.Clear();
         _approachingPlacementReviewKeys.Clear();
+        _expectedInternalBuildingRemovals.Clear();
         ResetDailyArtisanEconomyState();
         _workshopPantryClosed = false;
 
@@ -118,7 +125,117 @@ public sealed class GrownChildEstateBuilderService
             return;
 
         ReconcileAllCompletedEstateBuildings();
+
+        // v9.2.2 Clean zone migration: machines already empty at day start move into the new artisan zones BEFORE the
+        // autonomous builder looks for free patio tiles.
+        var dayProfiles = GrownChildRegistryService.Instance.GetAllProfiles();
+        for (int i = 0; i < dayProfiles.Count; i++)
+        {
+            var p = dayProfiles[i];
+            if (p == null || !p.IsIndependent || string.IsNullOrWhiteSpace(p.ChildNpcId))
+                continue;
+            var terrLoc = GrownChildTerritoryHelper.ResolveTerritoryLocation(p);
+            int movedMachines = RelocateIdleDisplacedArtisanMachines(p, terrLoc, int.MaxValue, collectReadyOutput: true);
+            if (movedMachines > 0)
+            {
+                ModEntry.ModMonitor?.Log(
+                    $"[GrownChildren][ZoneMigration] Day start for '{p.DisplayName}': relocated {movedMachines} idle outdoor machine(s) into the new zones.",
+                    LogLevel.Info);
+            }
+        }
+
+        ReopenBlockedRoutes();
         TryRunDailyAutonomousExpansion();
+    }
+
+    /// <summary>
+    /// v9.4.1 Older versions placed buildings on the nearest free rectangle, which could wall off a map exit, a door or a
+    /// piece of the farm. Each building a child raised before the site planner existed is looked at once: when it cuts
+    /// something off it is moved, interior and animals included, to a sensible place. Spots chosen or confirmed by a
+    /// parent are never touched, and the parent is told about every move. Host only, at day start.
+    /// </summary>
+    public int ReopenBlockedRoutes()
+    {
+        if (!Context.IsWorldReady || !Context.IsMainPlayer)
+            return 0;
+
+        int moved = 0;
+        var profiles = GrownChildRegistryService.Instance.GetAllProfiles();
+        for (int i = 0; i < profiles.Count; i++)
+        {
+            var profile = profiles[i];
+            if (profile == null || !profile.IsIndependent || string.IsNullOrWhiteSpace(profile.ChildNpcId))
+                continue;
+
+            moved += MoveMachinesOutOfTheWay(profile);
+            var owned = GetAllOwnedBuildingsForChild(profile, out _);
+            for (int j = 0; j < owned.Count; j++)
+            {
+                var b = owned[j];
+                if (b == null || GrownChildBuildingCatalogService.IsChildCottage(b)
+                    || b.modData.ContainsKey(GrownChildSitePlanner.SiteCheckedModDataKey)
+                    || b.daysOfConstructionLeft.Value > 0 || b.daysUntilUpgrade.Value > 0)
+                {
+                    continue;
+                }
+                var loc = FindLocationContainingBuilding(b, profile);
+                if (loc == null || !loc.IsBuildableLocation())
+                    continue;
+                if (!GrownChildSitePlanner.IsCuttingOffSomething(loc, profile, b, out string blocked))
+                {
+                    b.modData[GrownChildSitePlanner.SiteCheckedModDataKey] = "true";
+                    continue;
+                }
+
+                string label = GetLocalizedBuildingName(b);
+                bool isRanch = GrownChildRanchService.IsOwnedRanchBuilding(b, profile.ChildNpcId);
+                if (!TryFindClearEstateSpot(loc, profile, Math.Max(1, b.tilesWide.Value), Math.Max(1, b.tilesHigh.Value), out Point spot, ignoreBuilding: b,
+                        preferredZoneKind: isRanch ? TerritoryColoredZone.KindRanch : TerritoryColoredZone.KindBuildings)
+                    || !MoveKeepingAssignedSlots(profile, b, loc, spot))
+                {
+                    ModEntry.ModMonitor?.Log($"[GrownChildren][Estate] '{profile.DisplayName}''s {label} at {loc.NameOrUniqueName}({b.tileX.Value},{b.tileY.Value}) blocks the way to {blocked}, but it cannot be moved today; trying again tomorrow.", LogLevel.Info);
+                    continue;
+                }
+
+                moved++;
+                GrownChildRanchService.Instance.ReconcileRanchBuildingsOnFarm();
+                GrownChildRegistryService.Instance.SaveAndSyncProfileMutation(profile, refreshAssetsAndNpc: false);
+                ModEntry.ModMonitor?.Log($"[GrownChildren][Estate] '{profile.DisplayName}''s {label} was blocking the way to {blocked}: moved to {loc.NameOrUniqueName}({spot.X},{spot.Y}).", LogLevel.Info);
+                ModEntry.MultiplayerSync?.SendPrivateNotice(
+                    profile.OwnerFarmerId,
+                    I18n.Get("grown_child.estate.moved_hud", new { buildingName = label, childName = profile.DisplayName }),
+                    isError: false,
+                    hudType: HUDMessage.newQuest_type);
+            }
+        }
+        return moved;
+    }
+
+    /// <summary>Moves a building on its own map; a second Coop / Barn never takes the slot of the assigned one.</summary>
+    private static bool MoveKeepingAssignedSlots(GrownChildProfile profile, Building b, GameLocation loc, Point spot)
+    {
+        string coopName = profile.AssignedCoopIndoorsName, barnName = profile.AssignedBarnIndoorsName;
+        int coopX = profile.AssignedCoopTileX, coopY = profile.AssignedCoopTileY, coopTier = profile.CoopTier;
+        int barnX = profile.AssignedBarnTileX, barnY = profile.AssignedBarnTileY, barnTier = profile.BarnTier;
+        if (!GrownChildRanchService.TryRelocateRanchBuildingAcrossMaps(profile, b, loc, loc, spot))
+            return false;
+
+        string name = b.GetIndoorsName() ?? string.Empty;
+        if (!string.IsNullOrWhiteSpace(coopName) && !string.Equals(coopName, name, StringComparison.OrdinalIgnoreCase))
+        {
+            profile.AssignedCoopIndoorsName = coopName;
+            profile.AssignedCoopTileX = coopX;
+            profile.AssignedCoopTileY = coopY;
+            profile.CoopTier = coopTier;
+        }
+        if (!string.IsNullOrWhiteSpace(barnName) && !string.Equals(barnName, name, StringComparison.OrdinalIgnoreCase))
+        {
+            profile.AssignedBarnIndoorsName = barnName;
+            profile.AssignedBarnTileX = barnX;
+            profile.AssignedBarnTileY = barnY;
+            profile.BarnTier = barnTier;
+        }
+        return true;
     }
 
     public void OnDayEnding()
@@ -127,9 +244,10 @@ public sealed class GrownChildEstateBuilderService
         FlushWorkshopPantryAsSales();
         _workshopPantryClosed = true;
         _workshopPantryDemand.Clear();
-        _ingredientBuysInTopEntry.Clear();
+        _workshopCropMachineCount.Clear();
         _reloadedMachinesToday.Clear();
         _approachingPlacementReviewKeys.Clear();
+        _expectedInternalBuildingRemovals.Clear();
     }
 
     public void CancelIfDisabled(ActionsConfig? cfg)
@@ -241,7 +359,7 @@ public sealed class GrownChildEstateBuilderService
 
             int footW = Math.Max(1, b.tilesWide.Value);
             int footH = Math.Max(1, b.tilesHigh.Value);
-            if (!TryFindClearEstateSpot(destLoc, profile, footW, footH, out Point spot, ignoreBuilding: b))
+            if (!TryFindClearEstateSpot(destLoc, profile, footW, footH, out Point spot, ignoreBuilding: b, preferredZoneKind: TerritoryColoredZone.KindBuildings))
             {
                 keptCount++;
                 ModEntry.ModMonitor?.Log($"[GrownChildren][Estate] Kept '{profile.DisplayName}''s {label} on '{originLoc.NameOrUniqueName}': no clear {footW}x{footH + 1} spot in '{destLoc.NameOrUniqueName}'.", LogLevel.Info);
@@ -287,6 +405,297 @@ public sealed class GrownChildEstateBuilderService
         return result;
     }
 
+    // ─────────────────────────────────────────────────────────────────────────
+    // v9.2.2 Clean Zone Migration for already-built buildings (same buildable map)
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// v9.2.2 Zone kind an owned building belongs in: Coop / Barn -> <c>ranch</c>; Shed / Big Shed, Fish Pond and
+    /// Shipping Bin -> <c>buildings</c>. The child's cottage and any building not owned by the child -> null.
+    /// </summary>
+    private static string? ResolveZoneKindForOwnedBuilding(Building? b, string childNpcId)
+    {
+        if (b?.modData == null || GrownChildBuildingCatalogService.IsChildCottage(b))
+            return null;
+        bool owned = (b.modData.TryGetValue(GrownChildRanchService.RanchOwnerModDataKey, out string? ranchOid)
+                && string.Equals(ranchOid, childNpcId, StringComparison.OrdinalIgnoreCase))
+            || IsOwnedEstateBuilding(b, childNpcId);
+        if (!owned)
+            return null;
+
+        string bt = (b.buildingType.Value ?? string.Empty).Trim();
+        if (bt.Contains("Coop", StringComparison.OrdinalIgnoreCase) || bt.Contains("Barn", StringComparison.OrdinalIgnoreCase))
+            return TerritoryColoredZone.KindRanch;
+        if (IsRelocatableEstateBuilding(b))
+            return TerritoryColoredZone.KindBuildings;
+        return null;
+    }
+
+    /// <summary>
+    /// v9.2.2 The child's own buildings on its buildable territory map standing (even partly) outside the matching
+    /// painted zone kind, finished (no construction / upgrade) and with no farmer inside.
+    /// </summary>
+    public static List<(Building Building, string ZoneKind)> CollectZoneRelocationCandidates(GrownChildProfile? profile, GameLocation? terrLoc)
+    {
+        var result = new List<(Building, string)>(2);
+        if (profile == null || terrLoc?.buildings == null || !terrLoc.IsBuildableLocation()
+            || string.IsNullOrWhiteSpace(profile.ChildNpcId)
+            || !string.Equals(terrLoc.NameOrUniqueName, profile.EffectiveTerritoryLocationName, StringComparison.OrdinalIgnoreCase))
+        {
+            return result;
+        }
+
+        for (int i = 0; i < terrLoc.buildings.Count; i++)
+        {
+            var b = terrLoc.buildings[i];
+            string? kind = ResolveZoneKindForOwnedBuilding(b, profile.ChildNpcId);
+            if (kind == null || !GrownChildTerritoryHelper.HasColoredZones(profile, kind))
+                continue;
+            if (b.daysOfConstructionLeft.Value > 0 || b.daysUntilUpgrade.Value > 0)
+                continue;
+            var indoors = b.GetIndoors();
+            if (indoors != null && (indoors.farmers.Any() || indoors.characters.Any()))
+                continue;
+
+            int footW = Math.Max(1, b.tilesWide.Value);
+            int footH = Math.Max(1, b.tilesHigh.Value);
+            if (GrownChildTerritoryHelper.IsRectInsideColoredZones(profile, kind, b.tileX.Value, b.tileY.Value, footW, footH))
+                continue;
+            result.Add((b, kind));
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// v9.2.2 Host-only: moves each candidate building (same instance: animals, Shed interiors, pond fish / roe kept)
+    /// to a valid footprint STRICTLY inside its painted zone kind (entrance / mailbox margin, siblings and reachability
+    /// respected). Outdoor animals are tucked inside first. Buildings that do not fit stay intact (<paramref name="keptCount"/>).
+    /// </summary>
+    public static int RelocateOwnedBuildingsIntoColoredZones(GrownChildProfile? profile, out int keptCount)
+    {
+        keptCount = 0;
+        if (!Context.IsMainPlayer || profile == null)
+            return 0;
+        var terrLoc = GrownChildTerritoryHelper.ResolveTerritoryLocation(profile);
+        var candidates = CollectZoneRelocationCandidates(profile, terrLoc);
+        if (terrLoc == null || candidates.Count == 0)
+            return 0;
+
+        var reachable = GrownChildTerritoryHelper.GetReachableTilesForTerritory(terrLoc, profile);
+        int moved = 0;
+        for (int i = 0; i < candidates.Count; i++)
+        {
+            var (b, kind) = candidates[i];
+            int footW = Math.Max(1, b.tilesWide.Value);
+            int footH = Math.Max(1, b.tilesHigh.Value);
+            string label = GetLocalizedBuildingName(b);
+
+            bool spotOk = TryFindClearEstateSpot(terrLoc, profile, footW, footH, out Point spot, ignoreBuilding: b, preferredZoneKind: kind)
+                && GrownChildTerritoryHelper.IsRectInsideColoredZones(profile, kind, spot.X, spot.Y, footW, footH)
+                && (spot.X != b.tileX.Value || spot.Y != b.tileY.Value);
+            if (spotOk && reachable.Count > 0)
+            {
+                bool frontReachable = false;
+                for (int dx = 0; dx < footW && !frontReachable; dx++)
+                    frontReachable = reachable.Contains(new Point(spot.X + dx, spot.Y + footH));
+                spotOk = frontReachable;
+            }
+            if (!spotOk)
+            {
+                keptCount++;
+                ModEntry.ModMonitor?.Log($"[GrownChildren][ZoneMigration] Kept '{profile.DisplayName}''s {label} at {terrLoc.NameOrUniqueName}({b.tileX.Value},{b.tileY.Value}): no valid {footW}x{footH + 1} spot inside the painted '{kind}' zone.", LogLevel.Info);
+                continue;
+            }
+
+            // A secondary Coop / Barn must never steal the assigned Coop / Barn slot of the profile
+            string assignedName = string.Equals(kind, TerritoryColoredZone.KindRanch, StringComparison.OrdinalIgnoreCase)
+                ? ((b.buildingType.Value ?? string.Empty).Contains("Barn", StringComparison.OrdinalIgnoreCase)
+                    ? profile.AssignedBarnIndoorsName
+                    : profile.AssignedCoopIndoorsName)
+                : string.Empty;
+            bool isAssigned = string.IsNullOrWhiteSpace(assignedName)
+                || string.Equals(assignedName, b.GetIndoorsName(), StringComparison.OrdinalIgnoreCase);
+            string keepCoopName = profile.AssignedCoopIndoorsName, keepBarnName = profile.AssignedBarnIndoorsName;
+            int keepCoopX = profile.AssignedCoopTileX, keepCoopY = profile.AssignedCoopTileY, keepCoopTier = profile.CoopTier;
+            int keepBarnX = profile.AssignedBarnTileX, keepBarnY = profile.AssignedBarnTileY, keepBarnTier = profile.BarnTier;
+
+            if (GrownChildRanchService.TryRelocateRanchBuildingAcrossMaps(profile, b, terrLoc, terrLoc, spot))
+            {
+                moved++;
+                // v9.3.1 (P1-2): Refresh BFS reachability immediately so subsequent buildings see the updated footprint.
+                GrownChildTerritoryHelper.InvalidateReachabilityCache(terrLoc.NameOrUniqueName);
+                reachable = GrownChildTerritoryHelper.GetReachableTilesForTerritory(terrLoc, profile);
+                if (!isAssigned)
+                {
+                    profile.AssignedCoopIndoorsName = keepCoopName;
+                    profile.AssignedCoopTileX = keepCoopX;
+                    profile.AssignedCoopTileY = keepCoopY;
+                    profile.CoopTier = keepCoopTier;
+                    profile.AssignedBarnIndoorsName = keepBarnName;
+                    profile.AssignedBarnTileX = keepBarnX;
+                    profile.AssignedBarnTileY = keepBarnY;
+                    profile.BarnTier = keepBarnTier;
+                }
+            }
+            else
+            {
+                keptCount++;
+            }
+        }
+
+        if (moved > 0)
+        {
+            GrownChildTerritoryHelper.InvalidateReachabilityCache(terrLoc.NameOrUniqueName);
+            GrownChildBuildingCatalogService.Instance.InvalidateBuildingsCache();
+            GrownChildRanchService.Instance.ReconcileRanchBuildingsOnFarm();
+            GrownChildCareerRegistry.ClearAllActiveWorkForChild(profile.ChildNpcId);
+            GrownChildTerritoryWorkDirector.Instance.ClearActiveOrderForChild(profile.ChildNpcId);
+            GrownChildRegistryService.Instance.SaveAndSyncProfileMutation(profile, refreshAssetsAndNpc: false);
+        }
+        ModEntry.ModMonitor?.Log($"[GrownChildren][ZoneMigration] '{profile.DisplayName}' zone building relocation on '{terrLoc.NameOrUniqueName}': moved={moved}, kept={keptCount}.", LogLevel.Info);
+        return moved;
+    }
+
+    /// <summary>
+    /// v9.2.2 Asks the child's owner (FIFO launcher, never over another dialogue) whether the existing buildings should
+    /// move into the newly painted ranch / buildings zones. Host owner applies directly; a Co-op Farmhand owner sends a
+    /// clean request and the Host revalidates everything.
+    /// </summary>
+    public const string FollowUpOfferZoneBuildingRelocation = "OfferZoneBuildingRelocation";
+
+    /// <summary>
+    /// v9.3.1 (P2-12): True when at least one candidate building has a matching painted zone whose dimensions can
+    /// physically hold its footprint (and on Host, a genuinely clear reachable spot exists).
+    /// </summary>
+    internal static bool HasAnyCandidateBuildingToRelocateWithFit(GrownChildProfile? profile)
+    {
+        if (profile == null)
+            return false;
+        var terrLoc = GrownChildTerritoryHelper.ResolveTerritoryLocation(profile);
+        var candidates = CollectZoneRelocationCandidates(profile, terrLoc);
+        return HasAnyCandidateWithPotentialZoneFit(profile, terrLoc, candidates);
+    }
+
+    private static bool HasAnyCandidateWithPotentialZoneFit(GrownChildProfile profile, GameLocation? terrLoc, List<(Building Building, string Kind)> candidates)
+    {
+        if (profile == null || terrLoc == null || candidates == null || candidates.Count == 0)
+            return false;
+
+        var reachable = Context.IsMainPlayer
+            ? GrownChildTerritoryHelper.GetReachableTilesForTerritory(terrLoc, profile)
+            : null;
+        for (int i = 0; i < candidates.Count; i++)
+        {
+            var (b, kind) = candidates[i];
+            int footW = Math.Max(1, b.tilesWide.Value);
+            int footH = Math.Max(1, b.tilesHigh.Value);
+            var zones = GrownChildTerritoryHelper.GetColoredZones(profile, kind);
+            Rectangle bb = GrownChildTerritoryHelper.ComputeBoundingRect(zones);
+            if (bb.Width < footW || bb.Height < footH)
+                continue;
+
+            if (!Context.IsMainPlayer)
+                return true;
+
+            if (TryFindClearEstateSpot(terrLoc, profile, footW, footH, out Point spot, ignoreBuilding: b, preferredZoneKind: kind)
+                && GrownChildTerritoryHelper.IsRectInsideColoredZones(profile, kind, spot.X, spot.Y, footW, footH)
+                && (spot.X != b.tileX.Value || spot.Y != b.tileY.Value))
+            {
+                if (reachable != null && reachable.Count > 0)
+                {
+                    bool frontReachable = false;
+                    for (int dx = 0; dx < footW && !frontReachable; dx++)
+                        frontReachable = reachable.Contains(new Point(spot.X + dx, spot.Y + footH));
+                    if (!frontReachable)
+                        continue;
+                }
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public static void OfferZoneBuildingRelocation(string? childNpcId, Farmer? owner)
+    {
+        if (string.IsNullOrWhiteSpace(childNpcId) || owner == null)
+            return;
+        if (!GrownChildRegistryService.Instance.TryGetProfile(childNpcId, out var prof) || prof == null)
+            return;
+        var initialLoc = GrownChildTerritoryHelper.ResolveTerritoryLocation(prof);
+        var initialCandidates = CollectZoneRelocationCandidates(prof, initialLoc);
+        if (initialCandidates.Count == 0 || !HasAnyCandidateWithPotentialZoneFit(prof, initialLoc, initialCandidates))
+            return;
+
+        string cid = childNpcId;
+        GrownChildMenuLauncher.Enqueue(
+            tag: $"ZoneBuildingRelocation:{cid}",
+            owner: owner,
+            openAction: () =>
+            {
+                if (!Context.IsWorldReady || Game1.currentLocation == null)
+                    return;
+                if (!GrownChildRegistryService.Instance.TryGetProfile(cid, out var live) || live == null)
+                    return;
+                var liveLoc = GrownChildTerritoryHelper.ResolveTerritoryLocation(live);
+                var liveCandidates = CollectZoneRelocationCandidates(live, liveLoc);
+                if (liveCandidates.Count == 0 || !HasAnyCandidateWithPotentialZoneFit(live, liveLoc, liveCandidates))
+                    return;
+
+                var tokens = new { childName = live.DisplayName };
+                var responses = new[]
+                {
+                    new Response("zone_buildings_move", I18n.Get("grown_child.territory.zone_buildings.opt_move", tokens)),
+                    new Response("zone_buildings_keep", I18n.Get("grown_child.territory.zone_buildings.opt_keep", tokens))
+                };
+                NpcActionExecutor.MarkVbDialogueOpened();
+                Game1.currentLocation.createQuestionDialogue(
+                    I18n.Get("grown_child.territory.zone_buildings.question", tokens),
+                    responses,
+                    (_, answer) =>
+                    {
+                        if (answer != "zone_buildings_move")
+                            return;
+                        if (Context.IsMainPlayer)
+                            ApplyZoneBuildingRelocationOnHost(cid, showLocalFeedback: true, notifyFarmerId: 0L);
+                        else
+                            ModEntry.MultiplayerSync?.SendChildZoneBuildingRelocationRequest(cid);
+                    });
+            },
+            fromQuestionDialogue: false,
+            maxWaitTicks: 1800UL);
+    }
+
+    /// <summary>v9.2.2 Host: runs the zone building relocation and reports the honest result (local HUD or private notice).</summary>
+    public static void ApplyZoneBuildingRelocationOnHost(string? childNpcId, bool showLocalFeedback, long notifyFarmerId)
+    {
+        if (!Context.IsMainPlayer || string.IsNullOrWhiteSpace(childNpcId))
+            return;
+        if (!GrownChildRegistryService.Instance.TryGetProfile(childNpcId, out var profile) || profile == null)
+            return;
+
+        int moved = RelocateOwnedBuildingsIntoColoredZones(profile, out int kept);
+        if (moved == 0 && kept == 0)
+            return;
+
+        string msg = moved > 0 && kept == 0
+            ? I18n.Get("grown_child.territory.zone_buildings.moved", new { childName = profile.DisplayName, count = moved.ToString() })
+            : moved > 0
+                ? I18n.Get("grown_child.territory.zone_buildings.partial", new { childName = profile.DisplayName, moved = moved.ToString(), kept = kept.ToString() })
+                : I18n.Get("grown_child.territory.zone_buildings.none_fit", new { childName = profile.DisplayName });
+        int hudType = moved > 0 ? HUDMessage.achievement_type : HUDMessage.newQuest_type;
+
+        if (showLocalFeedback)
+        {
+            Game1.playSound(moved > 0 ? "coin" : "cancel");
+            Game1.addHUDMessage(new HudNotice(msg, hudType));
+        }
+        else if (notifyFarmerId != 0L)
+        {
+            ModEntry.MultiplayerSync?.SendPrivateNotice(notifyFarmerId, msg, isError: false, hudType: hudType);
+        }
+    }
+
     /// <summary>
     /// v9.1.1 (Q03) Fair resale value of a child-owned estate building on liquidation: half of its build cost, plus the
     /// fish living in a pond, the pond output and the child's own machines (and their output) inside a shed.
@@ -313,10 +722,10 @@ public sealed class GrownChildEstateBuilderService
                 if (!string.IsNullOrWhiteSpace(pond.fishType.Value) && pond.currentOccupants.Value > 0
                     && ItemRegistry.Create(pond.fishType.Value, 1, 0, allowNull: true) is StardewValley.Object fish)
                 {
-                    gold += Math.Max(0, fish.sellToStorePrice()) * pond.currentOccupants.Value;
+                    gold += GrownChildHarvestMath.GetNeutralSellPrice(fish) * pond.currentOccupants.Value;
                 }
                 if (pond.output.Value is StardewValley.Object pondOut)
-                    gold += Math.Max(0, pondOut.sellToStorePrice()) * Math.Max(1, pondOut.Stack);
+                    gold += GrownChildHarvestMath.GetNeutralSellPrice(pondOut) * Math.Max(1, pondOut.Stack);
             }
             catch (Exception ex)
             {
@@ -331,9 +740,9 @@ public sealed class GrownChildEstateBuilderService
             {
                 if (obj == null || !GrownChildTerritoryHelper.IsChildOwnedMachine(obj, childNpcId))
                     continue;
-                gold += Math.Max(0, obj.sellToStorePrice());
+                gold += GrownChildHarvestMath.GetNeutralSellPrice(obj);
                 if (obj.heldObject.Value is StardewValley.Object held && held is not StardewValley.Objects.Chest)
-                    gold += Math.Max(0, held.sellToStorePrice()) * Math.Max(1, held.Stack);
+                    gold += GrownChildHarvestMath.GetNeutralSellPrice(held) * Math.Max(1, held.Stack);
             }
         }
         return gold;
@@ -507,7 +916,7 @@ public sealed class GrownChildEstateBuilderService
         if (loc == null || profile == null)
             return false;
 
-        if (!GrownChildRanchService.IsPatchClearForRanchBuilding(loc, originX, originY, footW, footH, ignoreBuilding, ignoreCharactersAndAnimals))
+        if (!GrownChildRanchService.IsPatchClearForRanchBuilding(loc, originX, originY, footW, footH, ignoreBuilding, ignoreCharactersAndAnimals, allowClearableNaturalDebris: true, ownerChildNpcId: profile.ChildNpcId))
             return false;
 
         Rectangle fullRect = new(originX, originY, footW, footH + 1);
@@ -515,6 +924,16 @@ public sealed class GrownChildEstateBuilderService
             loc.NameOrUniqueName, fullRect, profile.ChildNpcId, out conflictingSiblingName))
         {
             return false;
+        }
+
+        // v9.2.1 Always enforce house-door and mailbox safety margin regardless of whether HasBounds is set
+        for (int dy = 0; dy < footH + 1; dy++)
+        {
+            for (int dx = 0; dx < footW; dx++)
+            {
+                if (GrownChildTerritoryHelper.IsTileInHouseEntranceSafetyMargin(loc, profile, originX + dx, originY + dy))
+                    return false;
+            }
         }
 
         if (profile.Territory != null
@@ -540,78 +959,100 @@ public sealed class GrownChildEstateBuilderService
         int footW,
         int footH,
         out Point originTile,
-        Building? ignoreBuilding = null)
+        Building? ignoreBuilding = null,
+        string? preferredZoneKind = null)
     {
         originTile = Point.Zero;
         if (loc?.map?.Layers == null || loc.map.Layers.Count == 0 || profile == null)
             return false;
 
-        int mapW = loc.map.Layers[0].LayerWidth;
-        int mapH = loc.map.Layers[0].LayerHeight;
+        // v9.4.1 Every candidate tile is checked by the same rules as before; the planner then decides which one is the
+        // sensible place (routes, lanes, roofs, gardens, tidy rows) instead of taking the nearest rectangle.
         Point anchor = ResolveTerritoryAnchor(loc, profile);
+        var planner = new GrownChildSitePlanner(loc, profile, ignoreBuilding);
+        bool onTerrMap = string.Equals(loc.NameOrUniqueName, profile.EffectiveTerritoryLocationName, StringComparison.OrdinalIgnoreCase);
+        bool hasBounds = profile.Territory != null && profile.Territory.HasBounds;
 
-        // Case A: Strict search inside assigned TerritoryBounds (sorted by distance to anchor)
-        if (profile.Territory != null && profile.Territory.HasBounds)
+        // Origins whose footprint plus front row fit inside an area
+        Rectangle OriginsInside(Rectangle area)
+            => new(area.Left, area.Top, Math.Max(0, area.Width - footW + 1), Math.Max(0, area.Height - footH));
+
+        bool InsideBounds(Point at)
+            => !hasBounds || !onTerrMap || OriginsInside(profile.Territory!.GetBoundsRect()).Contains(at);
+
+        // v9.2.0 Case 0: Prioritize matching colored zones (Amber "ranch" or Blue "buildings") before general bounds
+        if (!string.IsNullOrWhiteSpace(preferredZoneKind)
+            && onTerrMap
+            && GrownChildTerritoryHelper.HasColoredZones(profile, preferredZoneKind))
         {
-            Rectangle tb = profile.Territory.GetBoundsRect();
-            int minX = Math.Max(2, tb.Left);
-            int minY = Math.Max(4, tb.Top);
-            int maxX = Math.Min(mapW - footW - 2, tb.Right - footW);
-            int maxY = Math.Min(mapH - footH - 3, tb.Bottom - (footH + 1));
-
-            float bestDistSq = float.MaxValue;
-            bool found = false;
-            for (int y = minY; y <= maxY; y++)
+            var zones = GrownChildTerritoryHelper.GetColoredZones(profile, preferredZoneKind);
+            Rectangle all = Rectangle.Empty;
+            var origins = new List<Rectangle>(zones.Count);
+            for (int zi = 0; zi < zones.Count; zi++)
             {
-                for (int x = minX; x <= maxX; x++)
-                {
-                    if (!IsPatchValidForChildEstate(loc, profile, x, y, footW, footH, ignoreBuilding, out _))
-                        continue;
-
-                    float cx = x + footW * 0.5f;
-                    float cy = y + footH * 0.5f;
-                    float dSq = Vector2.DistanceSquared(new Vector2(anchor.X, anchor.Y), new Vector2(cx, cy));
-                    // Prefer keeping at least 3 tiles breathing room from porch center
-                    if (dSq < 12f)
-                        dSq += 200f;
-
-                    if (dSq < bestDistSq)
-                    {
-                        bestDistSq = dSq;
-                        originTile = new Point(x, y);
-                        found = true;
-                    }
-                }
+                Rectangle one = OriginsInside(zones[zi].ToRectangle());
+                if (one.Width <= 0 || one.Height <= 0)
+                    continue;
+                origins.Add(one);
+                all = all == Rectangle.Empty ? one : Rectangle.Union(all, one);
             }
 
-            return found;
+            bool InsideZone(Point at)
+            {
+                for (int i = 0; i < origins.Count; i++)
+                {
+                    if (origins[i].Contains(at))
+                        return InsideBounds(at);
+                }
+                return false;
+            }
+
+            if (origins.Count > 0 && planner.TryPick(all, footW, footH, anchor, InsideZone, out originTile))
+                return true;
         }
 
-        // Case B: Clean outward spiral from cottage porch (radius 6..24)
-        for (int radius = 6; radius <= 24; radius++)
+        // Case A: Strict search inside assigned TerritoryBounds (or painted ColoredZones when present)
+        if (hasBounds)
         {
-            for (int dx = -radius; dx <= radius; dx++)
+            Rectangle territory = OriginsInside(profile.Territory!.GetBoundsRect());
+            if (onTerrMap && GrownChildTerritoryHelper.HasColoredZones(profile))
             {
-                for (int dy = -radius; dy <= radius; dy++)
+                // v9.2.1 Never leak into the empty gap between painted zones, and avoid stomping Crops (2 passes:
+                // Pass 0 avoids both Crops and Artisan zones; Pass 1 allows Artisan zones as last resort, never Crops).
+                static bool RectTouchesKind(GrownChildProfile p, string kind, int rx, int ry, int rw, int rh)
                 {
-                    if (Math.Abs(dx) != radius && Math.Abs(dy) != radius)
-                        continue;
-
-                    int tx = anchor.X + dx;
-                    int ty = anchor.Y + dy;
-                    if (tx < 2 || ty < 4 || tx + footW >= mapW - 2 || ty + footH + 1 >= mapH - 2)
-                        continue;
-
-                    if (IsPatchValidForChildEstate(loc, profile, tx, ty, footW, footH, ignoreBuilding, out _))
+                    if (!GrownChildTerritoryHelper.HasColoredZones(p, kind))
+                        return false;
+                    for (int dy = 0; dy < rh; dy++)
                     {
-                        originTile = new Point(tx, ty);
+                        for (int dx = 0; dx < rw; dx++)
+                        {
+                            if (GrownChildTerritoryHelper.IsTileInsideColoredZones(p, kind, rx + dx, ry + dy))
+                                return true;
+                        }
+                    }
+                    return false;
+                }
+
+                for (int pass = 0; pass < 2; pass++)
+                {
+                    bool avoidArtisan = pass == 0;
+                    bool Accept(Point at)
+                        => GrownChildTerritoryHelper.IsRectInsideColoredZones(profile, null, at.X, at.Y, footW, footH + 1)
+                            && !RectTouchesKind(profile, TerritoryColoredZone.KindCrops, at.X, at.Y, footW, footH + 1)
+                            && !(avoidArtisan && RectTouchesKind(profile, TerritoryColoredZone.KindArtisan, at.X, at.Y, footW, footH + 1));
+                    if (planner.TryPick(territory, footW, footH, anchor, Accept, out originTile))
                         return true;
-                    }
                 }
+
+                return false;
             }
+
+            return planner.TryPick(territory, footW, footH, anchor, accept: null, out originTile);
         }
 
-        return false;
+        // Case B: No territory painted: as close to home as a sensible place allows
+        return planner.TryPick(GrownChildSitePlanner.Around(anchor), footW, footH, anchor, accept: null, out originTile);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -691,6 +1132,13 @@ public sealed class GrownChildEstateBuilderService
             return TryExpandArtisanPatioInNonBuildableTerritory(profile, terrLoc, instantComplete, out report);
         }
 
+        // v9.4.1: a Shipping Bin or a Fish Pond used to swallow the wood and stone of the first Coop again and again
+        if (!instantComplete && GrownChildRanchService.IsPreparingFirstCoop(profile))
+        {
+            report = $"'{profile.DisplayName}' keeps every material for the first Coop.";
+            return false;
+        }
+
         // Max 1 building currently under construction or upgrading in the child's territory
         var ownedBuildings = GetAllOwnedBuildingsForChild(profile, out _);
         if (ownedBuildings.Any(b => b != null && (b.daysOfConstructionLeft.Value > 0 || b.daysUntilUpgrade.Value > 0)))
@@ -727,7 +1175,8 @@ public sealed class GrownChildEstateBuilderService
 
         // Step 2: Fish Pond (5x5, 5,000g + 200 Stone)
         bool hasOwnedPond = terrOwned.Any(b => b is FishPond || string.Equals(b.buildingType.Value, "Fish Pond", StringComparison.OrdinalIgnoreCase));
-        if (profile.Territory.HasTask("fish_pond") && !hasOwnedPond && !terrData.IsEstateKindRemovedByPlayer("FishPond"))
+        if (profile.Territory.HasTask("fish_pond") && !hasOwnedPond && !terrData.IsEstateKindRemovedByPlayer("FishPond")
+            && !ShouldFishPondWaitForStone(profile, terrOwned))
         {
             if (!HasFundsAndMaterials(profile, FishPondCostGold, 0, FishPondCostStone, bypassResources: instantComplete))
             {
@@ -797,6 +1246,27 @@ public sealed class GrownChildEstateBuilderService
         return false;
     }
 
+    /// <summary>
+    /// v9.4.1 The Fish Pond needs 200 Stone and nothing else of the valley's; the Shed only needs Wood. While stone is out of
+    /// reach (quarry closed, Robin too expensive) the Shed goes first: a child used to sit on 20,000g+ for seasons waiting
+    /// for stone that did not exist. Shared by the real builder, the Hub forecast and, through it, the gathering trips.
+    /// </summary>
+    private static bool ShouldFishPondWaitForStone(GrownChildProfile profile, List<Building> ownedHere)
+    {
+        if (profile.Territory == null || profile.Territory.StoneCount >= FishPondCostStone || !profile.Territory.HasTask("artisan")
+            || profile.Territory.IsEstateKindRemovedByPlayer("Shed") || profile.Territory.IsEstateKindRemovedByPlayer("BigShed"))
+            return false;
+        for (int i = 0; i < ownedHere.Count; i++)
+        {
+            string kind = ownedHere[i]?.buildingType.Value ?? string.Empty;
+            if (kind.Equals("Shed", StringComparison.OrdinalIgnoreCase) || kind.Equals("Big Shed", StringComparison.OrdinalIgnoreCase))
+                return false;
+        }
+        // With the wood of the Shed already in the backpack there is nothing to wait for either
+        return profile.Territory.WoodCount >= ShedCostWood
+            || GrownChildResourceGatheringService.IsStoneOutOfReach(profile, FishPondCostStone - profile.Territory.StoneCount);
+    }
+
     private bool ConstructVanillaEstateBuilding(
         GrownChildProfile profile,
         GameLocation terrLoc,
@@ -811,7 +1281,11 @@ public sealed class GrownChildEstateBuilderService
         bool instantComplete,
         out string report)
     {
-        if (!TryFindClearEstateSpot(terrLoc, profile, footW, footH, out Point buildTile))
+        string preferredZone = string.Equals(estateKind, "Coop", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(estateKind, "Barn", StringComparison.OrdinalIgnoreCase)
+            ? TerritoryColoredZone.KindRanch
+            : TerritoryColoredZone.KindBuildings;
+        if (!TryFindClearEstateSpot(terrLoc, profile, footW, footH, out Point buildTile, preferredZoneKind: preferredZone))
         {
             int obstaclesLeft = GrownChildTerritoryWorkDirector.IsZonePreparationEligible(profile)
                 ? GrownChildTerritoryWorkDirector.CountRemainingZoneObstacles(terrLoc, profile, stopAt: 999)
@@ -838,6 +1312,7 @@ public sealed class GrownChildEstateBuilderService
         b.daysOfConstructionLeft.Value = instantComplete ? 0 : constructionDays;
         b.modData[EstateOwnerModDataKey] = profile.ChildNpcId;
         b.modData[EstateKindModDataKey] = estateKind;
+        b.modData[GrownChildSitePlanner.SiteCheckedModDataKey] = "true";
         if (string.Equals(estateKind, "Coop", StringComparison.OrdinalIgnoreCase)
             || string.Equals(estateKind, "Barn", StringComparison.OrdinalIgnoreCase))
         {
@@ -858,6 +1333,7 @@ public sealed class GrownChildEstateBuilderService
         }
         GrownChildRanchService.EvacuateEntitiesFromRanchFootprint(terrLoc, buildTile.X, buildTile.Y, footW, footH);
         InvalidateFootprintWalkability(terrLoc, buildTile.X, buildTile.Y, footW, footH);
+        GrownChildTerritoryHelper.InvalidateReachabilityCache(terrLoc.NameOrUniqueName);
 
         if (!instantComplete && b.daysOfConstructionLeft.Value > 0)
         {
@@ -981,6 +1457,12 @@ public sealed class GrownChildEstateBuilderService
             return false;
         }
 
+        if (!instantComplete && HasUnusedPatioMachine(terrLoc, profile.ChildNpcId))
+        {
+            report = $"'{profile.DisplayName}' wants to put the patio machines it already has to use before buying another.";
+            return false;
+        }
+
         if (!HasFundsAndMaterials(profile, PatioMachineCostGold, PatioMachineCostWood, 0, bypassResources: instantComplete))
         {
             report = $"Needs {PatioMachineCostGold}g and {PatioMachineCostWood} Wood for next artisan patio machine.";
@@ -993,8 +1475,12 @@ public sealed class GrownChildEstateBuilderService
         bool workshopHasPigs = workshopHasAnimals && GrownChildRanchService.HasOwnedAnimalType(profile, "Pig");
         string[] patioCatalog = workshopHasAnimals
             ? new[] { "(BC)16", "(BC)24", "(BC)17", workshopHasPigs ? "(BC)19" : "(BC)12", "(BC)16", "(BC)24" }
-            : new[] { "(BC)FishSmoker", "(BC)15", "(BC)12", "(BC)15", "(BC)12", "(BC)FishSmoker" };
-        string chosenQid = patioCatalog[existingCount % patioCatalog.Length];
+            : profile.IsFisher
+                ? new[] { "(BC)FishSmoker", "(BC)15", "(BC)12", "(BC)15", "(BC)12", "(BC)FishSmoker" }
+                // v9.4.1 Whoever lives off the land starts with what turns crops and fruit into gold
+                : new[] { "(BC)15", "(BC)12", "(BC)FishSmoker", "(BC)15", "(BC)12", "(BC)15" };
+        // v9.4.1 Only the machines of the patio itself set the order (a worm bin or a scarecrow used to skip the first one)
+        string chosenQid = patioCatalog[CountPatioMachines(terrLoc, profile.ChildNpcId) % patioCatalog.Length];
         StardewValley.Object? machine = CreateVerifiedBigCraftable(chosenQid)
             ?? CreateVerifiedBigCraftable(workshopHasAnimals ? "(BC)16" : "(BC)15");
         if (machine == null)
@@ -1015,7 +1501,7 @@ public sealed class GrownChildEstateBuilderService
         terrLoc.objects[tile] = machine;
         NpcActionExecutor.InvalidateWalkabilityTile(terrLoc, tile.ToPoint());
 
-        DeductFundsAndMaterials(profile, PatioMachineCostGold, PatioMachineCostWood, 0, "ArtisanPatio", instantComplete);
+        DeductFundsAndMaterials(profile, PatioMachineCostGold, PatioMachineCostWood, 0, "ArtisanPatio", instantComplete, machine.DisplayName);
         profile.Territory.LastAutonomousBuildTotalDay = Game1.Date.TotalDays;
 
         int newCount = existingCount + 1;
@@ -1065,6 +1551,13 @@ public sealed class GrownChildEstateBuilderService
     /// v9.0 Player-intent tombstones (host): an owned estate building removed from the world and NOT re-placed elsewhere
     /// (a demolition, not a move) is remembered so the autonomous builder never rebuilds it against the player's will.
     /// </summary>
+    /// <summary>v9.3.10 (A3c): call right before the mod itself removes <paramref name="building"/> from a location.</summary>
+    internal static void ExpectInternalBuildingRemoval(Building? building)
+    {
+        if (building != null && Context.IsMainPlayer)
+            _expectedInternalBuildingRemovals.Add(building);
+    }
+
     private static void RecordPlayerRemovedEstateBuildings(IEnumerable<Building> removed)
     {
         if (!Context.IsMainPlayer || removed == null)
@@ -1073,6 +1566,9 @@ public sealed class GrownChildEstateBuilderService
         var reg = GrownChildRegistryService.Instance;
         foreach (var b in removed)
         {
+            // v9.3.10 (A3c): the mod's own liquidation / demolition is never a player decision
+            if (b != null && _expectedInternalBuildingRemovals.Remove(b))
+                continue;
             if (b?.modData == null
                 || !b.modData.TryGetValue(EstateOwnerModDataKey, out string? ownerId)
                 || string.IsNullOrWhiteSpace(ownerId)
@@ -1139,6 +1635,8 @@ public sealed class GrownChildEstateBuilderService
     /// <summary>v9.1.1 (Q10) Tombstone kind for outdoor artisan patio machines picked up by the player.</summary>
     public const string ArtisanPatioEstateKind = "ArtisanPatio";
     public const string PatioMachineModDataKey = "Juxxan.ValleyBuddies/EstatePatioMachine";
+    private const string MachineLastUsedModDataKey = "Juxxan.ValleyBuddies/EstateMachineLastUsedDay";
+    private const int PatioMachineIdleDays = 7;
 
     /// <summary>
     /// v9.1.1 (Q10) Host: a child-owned outdoor patio machine removed by the player (pickaxe / axe) is remembered as a
@@ -1169,6 +1667,13 @@ public sealed class GrownChildEstateBuilderService
             // Still somewhere in the same map (e.g. moved by a third-party mod): not a removal.
             if (loc.objects.TryGetValue(kv.Key, out var stillThere) && ReferenceEquals(stillThere, obj))
                 continue;
+            // v9.2.2 Same instance re-placed on another tile of this map (clean zone migration): not a removal either.
+            if (obj.TileLocation != kv.Key
+                && loc.objects.TryGetValue(obj.TileLocation, out var movedTo)
+                && ReferenceEquals(movedTo, obj))
+            {
+                continue;
+            }
 
             profile.Territory ??= new ChildTerritoryData();
             if (profile.Territory.AddPlayerRemovedEstateKind(ArtisanPatioEstateKind))
@@ -1401,6 +1906,22 @@ public sealed class GrownChildEstateBuilderService
         if (existing >= targetCount)
             return;
 
+        // v9.3.10 (A1a): workshop machines are provisioned once (counter in the interior's modData). A machine the player
+        // picks up is never regenerated for free; a Shed -> Big Shed upgrade only adds the 4 -> 8 delta. Legacy interiors
+        // without a counter that already hold the child's machines count as fully provisioned.
+        string provisionedKey = $"{ShedMachinesProvisionedModDataKey}/{profile.ChildNpcId}";
+        int provisioned = shedIndoors.modData.TryGetValue(provisionedKey, out string? rawProvisioned)
+            && int.TryParse(rawProvisioned, out int parsedProvisioned)
+                ? Math.Max(0, parsedProvisioned)
+                : (existing > 0 ? Math.Min(targetCount, Math.Max(existing, 4)) : 0);
+        int toProvision = targetCount - provisioned;
+        if (toProvision <= 0)
+        {
+            if (!shedIndoors.modData.ContainsKey(provisionedKey))
+                shedIndoors.modData[provisionedKey] = provisioned.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            return;
+        }
+
         string[] workshopCatalog =
         {
             "(BC)15",        // Preserves Jar
@@ -1426,7 +1947,8 @@ public sealed class GrownChildEstateBuilderService
         int mapH = shedIndoors.map?.Layers?.Count > 0 ? shedIndoors.map.Layers[0].LayerHeight : 9;
 
         int placed = existing;
-        for (int i = 0; i < candidateTiles.Length && placed < targetCount; i++)
+        int newlyPlaced = 0;
+        for (int i = 0; i < candidateTiles.Length && placed < targetCount && newlyPlaced < toProvision; i++)
         {
             Point pt = candidateTiles[i];
             if (pt.X < 1 || pt.Y < 3 || pt.X >= mapW - 1 || pt.Y >= mapH - 2)
@@ -1448,7 +1970,11 @@ public sealed class GrownChildEstateBuilderService
             shedIndoors.objects[vTile] = machine;
             NpcActionExecutor.InvalidateWalkabilityTile(shedIndoors, pt);
             placed++;
+            newlyPlaced++;
         }
+
+        if (newlyPlaced > 0 || !shedIndoors.modData.ContainsKey(provisionedKey))
+            shedIndoors.modData[provisionedKey] = (provisioned + newlyPlaced).ToString(System.Globalization.CultureInfo.InvariantCulture);
     }
 
     private static void SendAutonomousBuildLetter(
@@ -1529,15 +2055,17 @@ public sealed class GrownChildEstateBuilderService
             return false;
 
         int stack = Math.Max(1, output.Stack);
-        int unitPrice = 0;
-        try { unitPrice = output.sellToStorePrice(); } catch (Exception vbEx) { ModEntry.ModMonitor?.Log($"[GrownChildren][Estate] Non-critical step skipped: {vbEx.Message}", LogLevel.Trace); }
-        if (unitPrice <= 0 && !string.IsNullOrWhiteSpace(output.QualifiedItemId))
-        {
-            unitPrice = GrownChildEconomyService.ResolveExactItemSalePrice(
-                output.QualifiedItemId, profile.GrowthStage, out _, out _, explicitQuality: output.Quality);
-        }
+        // v9.3.11 (D1) neutral price: base x quality x difficulty, no player profession
+        int unitPrice = GrownChildHarvestMath.GetNeutralSellPrice(output);
 
         goldEarned = Math.Max(0, unitPrice * stack);
+        // v9.3.10 (A3g): never empty the pond for nothing. With the economy disabled, or an output that cannot be priced,
+        // the roe / item stays in the pond for the player to collect.
+        if (goldEarned <= 0 || !GrownChildEconomyService.IsEconomyEnabled())
+        {
+            goldEarned = 0;
+            return false;
+        }
         string itemName = !string.IsNullOrWhiteSpace(output.DisplayName)
             ? output.DisplayName
             : I18n.Get("grown_child.ledger.kind.sale_artisan");
@@ -1612,20 +2140,228 @@ public sealed class GrownChildEstateBuilderService
         if (machine.heldObject.Value != null || machine.readyForHarvest.Value || machine.MinutesUntilReady > 0)
             return false;
 
+        // v9.2.2 Clean zone migration: a machine left outside the purple artisan zones (or at the house door) is never
+        // reloaded in place; once empty it moves into the new zones instead.
+        if (IsDisplacedOutdoorArtisanMachine(loc, machine.TileLocation, machine, profile))
+            return false;
+
         string machineKey = $"{profile.ChildNpcId}|{loc.NameOrUniqueName}|{(int)machine.TileLocation.X},{(int)machine.TileLocation.Y}";
         if (Instance._reloadedMachinesToday.Contains(machineKey))
             return false;
 
-        if (!TryClassifySupportedArtisanMachine(machine, out bool isSmoker, out bool isKeg, out bool isJar, out bool isMayo, out bool isCheese, out bool isLoom, out bool isOilMaker))
+        if (!TryClassifySupportedArtisanMachine(machine, out bool isSmoker, out bool isKeg, out bool isJar, out bool isDehydrator, out bool isMayo, out bool isCheese, out bool isLoom, out bool isOilMaker))
             return false;
 
-        // v9.1.1 (Q07): same honest input plan as the real reload (own produce 0g, else real market price)
-        if (!TryPlanArtisanInput(loc, profile, isSmoker, isKeg, isJar, isMayo, isCheese, isLoom, isOilMaker,
-                out string _, out int _, out int totalCost, out bool _))
+        // v9.3.6 100% real, traceable economy: reload ONLY when a real owned input exists in BackpackItems / FishBasket / Ranch Pantry!
+        return TryPlanRealArtisanInput(loc, machine, profile, isSmoker, isKeg, isJar, isDehydrator, isMayo, isCheese, isLoom, isOilMaker,
+            out _, out _, out _, out _);
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // v9.2.2 Clean Zone Migration for outdoor machines ("Wait -> Collect -> Relocate")
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// v9.2.2 True for this child's own OUTDOOR machine on its territory map standing inside the house-entrance
+    /// margin or, once purple <c>artisan</c> zones exist, outside them. Never applies to interiors (Coop, Barn, Shed,
+    /// cottage), the branch sign <c>(BC)37</c>, the Scarecrow <c>(BC)8</c>, chests or garden pots.
+    /// </summary>
+    public static bool IsDisplacedOutdoorArtisanMachine(GameLocation? loc, Vector2 tile, StardewValley.Object? machine, GrownChildProfile? profile)
+    {
+        if (!IsOwnOutdoorMachine(loc, machine, profile))
+            return false;
+
+        int tx = (int)tile.X;
+        int ty = (int)tile.Y;
+        if (GrownChildTerritoryHelper.IsTileInHouseEntranceSafetyMargin(loc, profile, tx, ty))
+            return true;
+        return GrownChildTerritoryHelper.HasColoredZones(profile, TerritoryColoredZone.KindArtisan)
+            && !GrownChildTerritoryHelper.IsTileInsideColoredZones(profile, TerritoryColoredZone.KindArtisan, tx, ty);
+    }
+
+    /// <summary>One of this child's working machines standing outdoors on its territory map (never signs, scarecrows, chests or pots).</summary>
+    private static bool IsOwnOutdoorMachine(GameLocation? loc, StardewValley.Object? machine, GrownChildProfile? profile)
+    {
+        if (loc == null || machine == null || profile == null || !loc.IsOutdoors)
+            return false;
+        if (!string.Equals(loc.NameOrUniqueName, profile.EffectiveTerritoryLocationName, StringComparison.OrdinalIgnoreCase))
+            return false;
+        if (!GrownChildTerritoryHelper.IsChildOwnedMachine(machine, profile.ChildNpcId))
+            return false;
+        if (machine is StardewValley.Objects.Sign || machine is StardewValley.Objects.Chest || machine is StardewValley.Objects.IndoorPot)
+            return false;
+        string qid = machine.QualifiedItemId ?? string.Empty;
+        return !string.Equals(qid, "(BC)37", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(qid, "(BC)8", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// v9.4.1 Patio machines placed before the site planner existed could stand shoulder to shoulder across the only way
+    /// out of a small map. Each machine is looked at once; the ones that close a way are collected and moved when empty
+    /// (a machine still working waits for another morning). Host only, at day start.
+    /// </summary>
+    private static int MoveMachinesOutOfTheWay(GrownChildProfile profile)
+    {
+        var loc = GrownChildTerritoryHelper.ResolveTerritoryLocation(profile);
+        if (loc?.map?.Layers == null || loc.map.Layers.Count == 0 || !loc.IsOutdoors || loc.objects == null)
+            return 0;
+
+        List<Vector2>? fresh = null;
+        foreach (var kv in loc.objects.Pairs)
+        {
+            if (kv.Value != null && !kv.Value.modData.ContainsKey(GrownChildSitePlanner.SiteCheckedModDataKey) && IsOwnOutdoorMachine(loc, kv.Value, profile))
+                (fresh ??= new List<Vector2>()).Add(kv.Key);
+        }
+        if (fresh == null)
+            return 0;
+
+        var inTheWay = GrownChildSitePlanner.FindMachinesInTheWay(loc, profile, fresh);
+        var owner = Game1.GetPlayer(profile.OwnerFarmerId, onlyOnline: false) ?? Game1.MasterPlayer;
+        int moved = 0;
+        for (int i = 0; i < fresh.Count; i++)
+        {
+            Vector2 tile = fresh[i];
+            if (!loc.objects.TryGetValue(tile, out var machine) || machine == null)
+                continue;
+            if (inTheWay.Contains(tile))
+            {
+                if (machine.readyForHarvest.Value && machine.heldObject.Value != null)
+                {
+                    GrownChildTerritoryWorkDirector.TryHarvestArtisanMachine(
+                        loc, tile, machine, profile, null, owner, ModEntry.CurrentTick, playVisualAndAudio: false, out _);
+                }
+                if (!IsArtisanMachineEmpty(machine) || !TryFindClearOutdoorPatioTile(loc, profile, out Vector2 newTile))
+                    continue;
+                MoveArtisanMachine(loc, tile, newTile, machine, profile, playVisualAndAudio: false);
+                moved++;
+            }
+            machine.modData[GrownChildSitePlanner.SiteCheckedModDataKey] = "true";
+        }
+        return moved;
+    }
+
+    private static bool IsArtisanMachineEmpty(StardewValley.Object machine)
+        => machine.heldObject.Value == null && !machine.readyForHarvest.Value && machine.MinutesUntilReady <= 0;
+
+    /// <summary>
+    /// v9.2.2 Host-only: moves a displaced, EMPTY outdoor machine of the child (same instance, all modData kept) to a
+    /// free tile inside the purple artisan zones (or, without artisan zones, out of the entrance margin via
+    /// <see cref="TryFindClearOutdoorPatioTile"/>). A machine still holding / processing output never moves; when no
+    /// free tile exists yet it stays where it is.
+    /// </summary>
+    public static bool TryRelocateDisplacedArtisanMachine(
+        GameLocation? loc,
+        Vector2 tile,
+        StardewValley.Object? machine,
+        GrownChildProfile? profile,
+        bool playVisualAndAudio)
+    {
+        if (!Context.IsMainPlayer || loc?.objects == null || machine == null || profile == null)
+            return false;
+        if (!loc.objects.TryGetValue(tile, out var atTile) || !ReferenceEquals(atTile, machine))
+            return false;
+        if (!IsDisplacedOutdoorArtisanMachine(loc, tile, machine, profile) || !IsArtisanMachineEmpty(machine))
+            return false;
+        if (!TryFindClearOutdoorPatioTile(loc, profile, out Vector2 newTile) || newTile == tile)
+            return false;
+
+        int nx = (int)newTile.X;
+        int ny = (int)newTile.Y;
+        if (GrownChildTerritoryHelper.IsTileInHouseEntranceSafetyMargin(loc, profile, nx, ny))
+            return false;
+        if (GrownChildTerritoryHelper.HasColoredZones(profile, TerritoryColoredZone.KindArtisan)
+            && !GrownChildTerritoryHelper.IsTileInsideColoredZones(profile, TerritoryColoredZone.KindArtisan, nx, ny))
         {
             return false;
         }
-        return totalCost <= 0 || profile.SavingsGold >= totalCost;
+
+        MoveArtisanMachine(loc, tile, newTile, machine, profile, playVisualAndAudio);
+        return true;
+    }
+
+    /// <summary>Moves one empty machine (same instance, all modData kept) to a tile that was already checked.</summary>
+    private static void MoveArtisanMachine(GameLocation loc, Vector2 tile, Vector2 newTile, StardewValley.Object machine, GrownChildProfile profile, bool playVisualAndAudio)
+    {
+        int nx = (int)newTile.X;
+        int ny = (int)newTile.Y;
+        string oldKey = $"{profile.ChildNpcId}|{loc.NameOrUniqueName}|{(int)tile.X},{(int)tile.Y}";
+        string newKey = $"{profile.ChildNpcId}|{loc.NameOrUniqueName}|{nx},{ny}";
+
+        loc.objects.Remove(tile);
+        machine.TileLocation = newTile;
+        loc.objects[newTile] = machine;
+        NpcActionExecutor.InvalidateWalkabilityTile(loc, tile.ToPoint());
+        NpcActionExecutor.InvalidateWalkabilityTile(loc, newTile.ToPoint());
+        if (Instance._reloadedMachinesToday.Remove(oldKey))
+            Instance._reloadedMachinesToday.Add(newKey);
+
+        if (playVisualAndAudio)
+        {
+            try
+            {
+                Vector2 puffPx = new(newTile.X * 64f, newTile.Y * 64f);
+                loc.temporarySprites.Add(new TemporaryAnimatedSprite(5, puffPx, Color.White, 8, false, 60f)
+                {
+                    layerDepth = Math.Clamp((puffPx.Y + 64f) / 10000f, 0.001f, 0.999f)
+                });
+            }
+            catch (Exception ex)
+            {
+                ModEntry.ModMonitor?.Log($"[GrownChildren][ZoneMigration] Non-critical relocation puff skipped: {ex.Message}", LogLevel.Trace);
+            }
+        }
+
+        ModEntry.ModMonitor?.Log(
+            $"[GrownChildren][ZoneMigration] Moved '{profile.DisplayName}''s empty machine {machine.QualifiedItemId} {loc.NameOrUniqueName}({(int)tile.X},{(int)tile.Y}) -> ({nx},{ny}).",
+            LogLevel.Info);
+    }
+
+    /// <summary>
+    /// v9.2.2 Host-only sweep: relocates up to <paramref name="maxCount"/> displaced, already EMPTY outdoor machines of
+    /// the child on its territory map (collected first, moved after the scan: the objects dictionary is never mutated
+    /// while it is enumerated). Interiors are skipped by <see cref="IsDisplacedOutdoorArtisanMachine"/>.
+    /// </summary>
+    public static int RelocateIdleDisplacedArtisanMachines(GrownChildProfile? profile, GameLocation? loc, int maxCount, bool collectReadyOutput = false)
+    {
+        if (!Context.IsMainPlayer || profile == null || loc?.objects == null || loc.objects.Length == 0 || maxCount <= 0 || !loc.IsOutdoors)
+            return 0;
+        if (!string.Equals(loc.NameOrUniqueName, profile.EffectiveTerritoryLocationName, StringComparison.OrdinalIgnoreCase))
+            return 0;
+
+        List<(Vector2 Tile, StardewValley.Object Obj)>? displaced = null;
+        foreach (var kv in loc.objects.Pairs)
+        {
+            var obj = kv.Value;
+            if (obj == null || !IsDisplacedOutdoorArtisanMachine(loc, kv.Key, obj, profile))
+                continue;
+            displaced ??= new List<(Vector2, StardewValley.Object)>(2);
+            displaced.Add((kv.Key, obj));
+        }
+        if (displaced == null)
+            return 0;
+
+        // Day start: self-refilling machines nobody else collects (e.g. a Fisher's Worm Bin) would never be empty, so
+        // their READY output is collected first (sale credited to the child, 0 loss). Still-processing ones never move.
+        Farmer? owner = collectReadyOutput
+            ? Game1.GetPlayer(profile.OwnerFarmerId, onlyOnline: false) ?? Game1.MasterPlayer
+            : null;
+        int moved = 0;
+        for (int i = 0; i < displaced.Count && moved < maxCount; i++)
+        {
+            var (tile, obj) = displaced[i];
+            if (collectReadyOutput && obj.readyForHarvest.Value && obj.heldObject.Value != null)
+            {
+                GrownChildTerritoryWorkDirector.TryHarvestArtisanMachine(
+                    loc, tile, obj, profile, null, owner, ModEntry.CurrentTick, playVisualAndAudio: false, out _);
+            }
+            if (!IsArtisanMachineEmpty(obj))
+                continue;
+            if (TryRelocateDisplacedArtisanMachine(loc, tile, obj, profile, playVisualAndAudio: false))
+                moved++;
+            else
+                break; // no free tile in the zones yet: the next empty machine would fail the same search
+        }
+        return moved;
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -1640,8 +2376,7 @@ public sealed class GrownChildEstateBuilderService
 
     private readonly Dictionary<string, List<StardewValley.Object>> _workshopPantry = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, int[]> _workshopPantryDemand = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, int> _ingredientBuysInTopEntry = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, int> _marketPriceCache = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, int> _workshopCropMachineCount = new(StringComparer.OrdinalIgnoreCase);
     private bool _workshopPantryClosed;
 
     private static int ResolvePantryKindForRawProduce(string? qid)
@@ -1727,13 +2462,186 @@ public sealed class GrownChildEstateBuilderService
             var obj = kv.Value;
             if (obj == null || !GrownChildTerritoryHelper.IsChildOwnedMachine(obj, profile.ChildNpcId))
                 continue;
-            if (!TryClassifySupportedArtisanMachine(obj, out _, out _, out _, out bool isMayo, out bool isCheese, out bool isLoom, out bool isOilMaker))
+            if (!TryClassifySupportedArtisanMachine(obj, out _, out _, out _, out _, out bool isMayo, out bool isCheese, out bool isLoom, out bool isOilMaker))
                 continue;
             int k = ResolvePantryKindForMachine(isMayo, isCheese, isLoom, isOilMaker);
             if (k >= 0)
                 demand[k]++;
         }
         return demand;
+    }
+
+    private static int CountOwnedCropArtisanMachines(GrownChildProfile profile)
+    {
+        var self = Instance;
+        if (string.IsNullOrWhiteSpace(profile.ChildNpcId))
+            return 0;
+        if (self._workshopCropMachineCount.TryGetValue(profile.ChildNpcId, out int cached))
+            return cached;
+
+        int count = 0;
+        void CountIn(GameLocation? loc)
+        {
+            if (loc?.objects == null || loc.objects.Length == 0)
+                return;
+            foreach (var kv in loc.objects.Pairs)
+            {
+                var obj = kv.Value;
+                if (obj == null || !GrownChildTerritoryHelper.IsChildOwnedMachine(obj, profile.ChildNpcId))
+                    continue;
+                if (TryClassifySupportedArtisanMachine(obj, out _, out bool isKeg, out bool isJar, out bool isDehydrator, out _, out _, out _, out bool isOilMaker)
+                    && (isKeg || isJar || isDehydrator || isOilMaker))
+                {
+                    count++;
+                }
+            }
+        }
+
+        var terrLoc = GrownChildTerritoryHelper.ResolveTerritoryLocation(profile);
+        CountIn(terrLoc);
+        var ownedBuildings = profile.Territory?.OwnedEstateBuildingIds;
+        if (ownedBuildings != null)
+        {
+            for (int i = 0; i < ownedBuildings.Count; i++)
+            {
+                var interior = Game1.getLocationFromName(ownedBuildings[i]);
+                if (interior != null && !ReferenceEquals(interior, terrLoc))
+                    CountIn(interior);
+            }
+        }
+
+        self._workshopCropMachineCount[profile.ChildNpcId] = count;
+        return count;
+    }
+
+    private static bool IsRealArtisanCropOrForageProduce(Item? item)
+    {
+        if (item is not StardewValley.Object obj || obj.bigCraftable.Value)
+            return false;
+        int cat = obj.Category;
+        if (cat == StardewValley.Object.FruitsCategory
+            || cat == StardewValley.Object.VegetableCategory
+            || cat == StardewValley.Object.GreensCategory
+            || cat == StardewValley.Object.flowersCategory)
+        {
+            return true;
+        }
+        string qid = obj.QualifiedItemId ?? string.Empty;
+        return qid is "(O)262" or "(O)304" or "(O)433" or "(O)815" or "(O)270" or "(O)421" or "(O)431";
+    }
+
+    /// <summary>
+    /// v9.3.6 Host-only: when the child harvests a real crop/produce and owns crop-processing artisan machines
+    /// (Keg, Preserves Jar, Dehydrator, Oil Maker), stores 1 real unit in <c>profile.BackpackItems</c> up to the
+    /// workshop reserve cap (instead of selling it raw) so machines run exclusively on authentic own harvests.
+    /// </summary>
+    public static bool TryDivertRealCropToBackpackForWorkshop(GrownChildProfile? profile, string? qualifiedItemId)
+    {
+        if (!Context.IsMainPlayer || profile == null || string.IsNullOrWhiteSpace(qualifiedItemId))
+            return false;
+
+        int cropMachines = CountOwnedCropArtisanMachines(profile);
+        if (cropMachines <= 0)
+            return false;
+
+        // v9.3.11 (D7): the entry may carry its real harvest quality ("qid|quality"); the backpack keeps it in the key
+        if (!GrownChildHarvestMath.TryParseEntry(qualifiedItemId, out string rawQid, out int quality))
+            return false;
+        string qid = ItemRegistry.QualifyItemId(rawQid) ?? rawQid;
+        Item? sample = null;
+        try { sample = ItemRegistry.Create(qid, 1, quality, allowNull: true); }
+        catch (Exception ex)
+        {
+            ModEntry.ModMonitor?.Log($"[GrownChildren][Estate] Could not inspect harvested item '{qid}': {ex.Message}", LogLevel.Trace);
+            return false;
+        }
+        if (!IsRealArtisanCropOrForageProduce(sample))
+            return false;
+
+        int reserveCap = Math.Clamp(cropMachines * 2, 2, 24);
+        int currentProduceInBackpack = 0;
+        if (profile.BackpackItems != null && profile.BackpackItems.Count > 0)
+        {
+            foreach (var kv in profile.BackpackItems)
+            {
+                if (kv.Value <= 0 || string.Equals(kv.Key, CoalQid, StringComparison.OrdinalIgnoreCase)
+                    || GrownChildMiniFarmService.IsSpeedGroBackpackKey(kv.Key))
+                    continue;
+                if (kv.Key.StartsWith("(O)", StringComparison.OrdinalIgnoreCase))
+                    currentProduceInBackpack += kv.Value;
+            }
+        }
+        if (currentProduceInBackpack >= reserveCap)
+            return false;
+
+        return profile.AddMaterialToBackpack(GrownChildHarvestMath.EncodeEntry(qid, quality), 1) > 0;
+    }
+
+    /// <summary>
+    /// v9.3.11 (N1): real Coal for the child's own Fish Smoker bought from Clint with the child's own spendable gold at
+    /// the vanilla Blacksmith price (150g in Year 1, 250g from Year 2), only during Clint's opening hours (09:00-16:00,
+    /// never on festival days) and only when it pays off: the smoked fish adds at least the coal price. Ledger-recorded.
+    /// </summary>
+    private static bool TryBuyCoalFromClintForSmoker(GrownChildProfile profile)
+    {
+        if (profile == null || !Context.IsMainPlayer || !GrownChildEconomyService.IsEconomyEnabled())
+            return false;
+        if (Game1.timeOfDay < 900 || Game1.timeOfDay >= 1600 || Utility.isFestivalDay(Game1.dayOfMonth, Game1.season))
+            return false;
+        if (!GrownChildFisherService.HasPhysicalOwnedCatalogMachine(profile, smoker: true))
+            return false;
+
+        // The smoker doubles the fish value: buying coal is only worth it when the best fish on hand leaves a real gain
+        // over the coal (v9.4.1: at least a fifth of its price, it used to accept a profit of zero)
+        int coalPrice = Game1.year <= 1 ? 150 : 250;
+        if (!TryFindBestFishInBasket(profile, out _, out int bestFishGold) || bestFishGold < coalPrice * 6 / 5)
+            return false;
+        if (GrownChildEconomyService.GetSpendableGold(profile) < coalPrice)
+            return false;
+
+        if (profile.AddMaterialToBackpack(CoalQid, 1) <= 0)
+            return false;
+        profile.SavingsGold = Math.Max(0, profile.SavingsGold - coalPrice);
+        GrownChildEconomyService.Instance.RecordLedgerTransaction(
+            profile,
+            -coalPrice,
+            "buy_ingredients",
+            I18n.Get("grown_child.ledger.kind.buy_ingredients"),
+            notifyParentIfSale: false);
+        ModEntry.ModMonitor?.Log($"[GrownChildren][Estate] '{profile.DisplayName}' bought 1 Coal from Clint for {coalPrice}g (Fish Smoker).", LogLevel.Trace);
+        return true;
+    }
+
+    /// <summary>
+    /// v9.4.1 The most valuable real fish of the basket (never algae, seaweed or shells): the one worth smoking. The smoker
+    /// used to take whatever lay on top, so a child could pay for coal and then smoke a sardine.
+    /// </summary>
+    private static bool TryFindBestFishInBasket(GrownChildProfile profile, out int index, out int gold)
+    {
+        index = -1;
+        gold = 0;
+        if (profile.FishBasketIds == null)
+            return false;
+        for (int i = 0; i < profile.FishBasketIds.Count; i++)
+        {
+            if (!GrownChildHarvestMath.TryParseEntry(profile.FishBasketIds[i], out string qid, out int quality)
+                || ItemRegistry.GetData(qid)?.Category != StardewValley.Object.FishCategory)
+                continue;
+            int price = GrownChildHarvestMath.GetNeutralUnitPrice(qid, quality, out _);
+            if (index >= 0 && price <= gold)
+                continue;
+            index = i;
+            gold = price;
+        }
+        return index >= 0;
+    }
+
+    /// <summary>v9.3.11 Creates the real item stored under a backpack key (<c>qid</c> or <c>qid|quality</c>).</summary>
+    private static Item? CreateBackpackItem(string backpackKey, int count)
+    {
+        if (!GrownChildHarvestMath.TryParseEntry(backpackKey, out string qid, out int quality))
+            return null;
+        return ItemRegistry.Create(qid, Math.Max(1, count), quality, allowNull: true);
     }
 
     private static bool PantryHasKind(GrownChildProfile profile, int kind, out int index)
@@ -1752,126 +2660,133 @@ public sealed class GrownChildEstateBuilderService
         return false;
     }
 
-    /// <summary>Real vanilla <c>sellToStorePrice()</c> of one normal-quality unit (cached per day, 0 if unknown).</summary>
-    private static int GetMarketUnitPrice(string qid)
-    {
-        var self = Instance;
-        if (self._marketPriceCache.TryGetValue(qid, out int cached))
-            return cached;
-
-        int price = 0;
-        try
-        {
-            var sample = ItemRegistry.Create(qid, 1, 0, allowNull: true);
-            if (sample != null)
-                price = Math.Max(0, sample.sellToStorePrice());
-        }
-        catch (Exception ex)
-        {
-            ModEntry.ModMonitor?.Log($"[GrownChildren][Estate] Could not resolve market price for '{qid}': {ex.Message}", LogLevel.Trace);
-        }
-        self._marketPriceCache[qid] = price;
-        return price;
-    }
-
     /// <summary>
-    /// Allocation-free plan of the input of one artisan reload. <paramref name="inputQid"/> is empty when the input
-    /// comes from the child's own pantry or fish basket. Never buys Truffles (Oil Maker uses own truffles or Corn).
-    /// Animal-input machines (Mayo / Cheese / Loom / Oil) only run while the child keeps live animals.
+    /// v9.3.6 100% real, traceable input planner: NEVER buys or invents Strawberries, seasonal produce, fish,
+    /// eggs, milk, wool, or corn out of thin air. Every machine reload must consume real items actually owned
+    /// in <c>profile.BackpackItems</c>, <c>profile.FishBasketIds</c>, or today's real ranch <c>_workshopPantry</c>.
+    /// If no compatible real item exists, returns false and the machine remains empty/idle.
     /// </summary>
-    private static bool TryPlanArtisanInput(
+    private static bool TryPlanRealArtisanInput(
         GameLocation loc,
+        StardewValley.Object machine,
         GrownChildProfile profile,
-        bool isSmoker, bool isKeg, bool isJar, bool isMayo, bool isCheese, bool isLoom, bool isOilMaker,
-        out string inputQid,
+        bool isSmoker, bool isKeg, bool isJar, bool isDehydrator, bool isMayo, bool isCheese, bool isLoom, bool isOilMaker,
+        out string backpackKey,
+        out int requiredCount,
         out int pantryIndex,
-        out int totalCost,
         out bool fromFishBasket)
     {
-        inputQid = string.Empty;
+        backpackKey = string.Empty;
+        requiredCount = 1;
         pantryIndex = -1;
-        totalCost = 0;
         fromFishBasket = false;
 
         if (isSmoker)
         {
-            int coal = GetMarketUnitPrice(CoalQid);
-            if (coal <= 0)
-                coal = 15;
-            if (profile.FishBasketIds != null && profile.FishBasketIds.Count > 0)
+            // Fish Smoker requires 1 real Coal in BackpackItems + 1 real caught fish in FishBasketIds or BackpackItems
+            if (profile.GetMaterialCountInBackpack(CoalQid) < 1 && !TryBuyCoalFromClintForSmoker(profile))
+                return false;
+
+            if (TryFindBestFishInBasket(profile, out _, out _))
             {
                 fromFishBasket = true;
-                totalCost = coal;
                 return true;
             }
-            inputQid = GrownChildTerritoryHelper.IsAllSeasonTerritory(loc) ? "(O)836" : "(O)130";
-            int fishPrice = GetMarketUnitPrice(inputQid);
-            if (fishPrice <= 0)
-                return false;
-            totalCost = fishPrice + coal;
+
+            if (profile.BackpackItems != null && profile.BackpackItems.Count > 0)
+            {
+                foreach (var kv in profile.BackpackItems)
+                {
+                    if (kv.Value < 1 || string.Equals(kv.Key, CoalQid, StringComparison.OrdinalIgnoreCase))
+                        continue;
+                    try
+                    {
+                        var sample = CreateBackpackItem(kv.Key, 1);
+                        if (sample is StardewValley.Object obj && obj.Category == StardewValley.Object.FishCategory)
+                        {
+                            backpackKey = kv.Key;
+                            requiredCount = 1;
+                            return true;
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        ModEntry.ModMonitor?.Log($"[GrownChildren][Estate] Fish probe skipped for '{kv.Key}': {ex.Message}", LogLevel.Trace);
+                    }
+                }
+            }
+            return false;
+        }
+
+        // Ranch animal-input machines check real own animal produce diverted today into _workshopPantry first
+        int pantryKind = ResolvePantryKindForMachine(isMayo, isCheese, isLoom, isOilMaker);
+        if (pantryKind >= 0 && GrownChildRanchService.CountOwnedAnimals(profile) > 0 && PantryHasKind(profile, pantryKind, out pantryIndex))
             return true;
-        }
 
-        if (isKeg || isJar)
-        {
-            inputQid = ResolveSeasonalArtisanProduceQid(loc, forKeg: isKeg);
-            totalCost = GetMarketUnitPrice(inputQid);
-            return totalCost > 0;
-        }
-
-        int kind = ResolvePantryKindForMachine(isMayo, isCheese, isLoom, isOilMaker);
-        if (kind < 0)
+        // Otherwise, ONLY accept real items physically present in profile.BackpackItems (never invent or buy magically!)
+        if (profile.BackpackItems == null || profile.BackpackItems.Count == 0)
             return false;
 
-        // A "ranch workshop" never runs on invented produce: no live animals, no animal-input reloads.
-        if (GrownChildRanchService.CountOwnedAnimals(profile) <= 0)
+        var machineData = machine.GetMachineData();
+        if (machineData == null)
+            return false;
+        if (machineData.AdditionalConsumedItems != null && machineData.AdditionalConsumedItems.Count > 0)
             return false;
 
-        if (PantryHasKind(profile, kind, out pantryIndex))
-            return true; // own produce: 0g
+        var owner = Game1.GetPlayer(profile.OwnerFarmerId, onlyOnline: false) ?? Game1.MasterPlayer ?? Game1.player;
+        if (owner == null)
+            return false;
 
-        inputQid = kind switch
+        int needQty = isDehydrator ? 5 : 1;
+        bool hasOwnedAnimals = (isMayo || isCheese || isLoom) && GrownChildRanchService.CountOwnedAnimals(profile) > 0;
+        if ((isMayo || isCheese || isLoom) && !hasOwnedAnimals)
+            return false;
+
+        foreach (var kv in profile.BackpackItems)
         {
-            PantryKindMayo => "(O)176",   // Egg
-            PantryKindCheese => "(O)184", // Milk
-            PantryKindLoom => "(O)440",   // Wool
-            _ => "(O)270"                 // Corn (legal Oil Maker input; Truffles are never bought)
-        };
-        totalCost = GetMarketUnitPrice(inputQid);
-        return totalCost > 0;
-    }
+            if (kv.Value < needQty)
+                continue;
+            string key = kv.Key;
+            if (string.IsNullOrWhiteSpace(key)
+                || string.Equals(key, GrownChildProfile.MaterialWood, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(key, GrownChildProfile.MaterialStone, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(key, GrownChildProfile.MaterialFiber, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(key, CoalQid, StringComparison.OrdinalIgnoreCase)
+                || GrownChildMiniFarmService.IsSpeedGroBackpackKey(key))
+            {
+                continue;
+            }
 
-    /// <summary>Deducts an ingredient purchase and records it in the Savings Ledger (coalesced per day).</summary>
-    private static void ChargeIngredientCost(GrownChildProfile profile, int cost, string itemLabel)
-    {
-        if (cost <= 0)
-            return;
+            // Restrict animal-input machines to real animal produce
+            if (isMayo || isCheese || isLoom)
+            {
+                if (!GrownChildHarvestMath.TryParseEntry(key, out string animalQid, out _)
+                    || ResolvePantryKindForRawProduce(animalQid) != pantryKind)
+                    continue;
+            }
 
-        var self = Instance;
-        profile.SavingsGold = Math.Max(0, profile.SavingsGold - cost);
-
-        var top = profile.RecentLedger != null && profile.RecentLedger.Count > 0 ? profile.RecentLedger[0] : null;
-        bool sameDayTop = top != null
-            && string.Equals(top.Kind, "buy_ingredients", StringComparison.OrdinalIgnoreCase)
-            && top.Year == Game1.year
-            && string.Equals(top.Season, Game1.currentSeason ?? "spring", StringComparison.OrdinalIgnoreCase)
-            && top.Day == Game1.dayOfMonth
-            && self._ingredientBuysInTopEntry.ContainsKey(profile.ChildNpcId);
-
-        if (sameDayTop && top != null)
-        {
-            int n = self._ingredientBuysInTopEntry[profile.ChildNpcId] + 1;
-            self._ingredientBuysInTopEntry[profile.ChildNpcId] = n;
-            top.DeltaGold -= cost;
-            top.BalanceAfter = profile.SavingsGold;
-            top.DetailText = I18n.Get("grown_child.estate.ingredients_bought_detail", new { count = n.ToString() });
-            profile.TotalGoldSpent += cost;
-            GrownChildRegistryService.Instance.MarkProfileDirtyForCoalescedSave(profile);
-            return;
+            try
+            {
+                var probeItem = CreateBackpackItem(key, needQty);
+                if (probeItem is not StardewValley.Object)
+                    continue;
+                if (machine.PlaceInMachine(machineData, probeItem, probe: true, who: owner, showMessages: false, playSounds: false))
+                {
+                    backpackKey = key;
+                    requiredCount = needQty;
+                    return true;
+                }
+            }
+            catch (Exception ex)
+            {
+                ModEntry.ModMonitor?.Log($"[GrownChildren][Estate] Backpack probe skipped for '{key}' in '{machine.QualifiedItemId}': {ex.Message}", LogLevel.Trace);
+            }
         }
 
-        self._ingredientBuysInTopEntry[profile.ChildNpcId] = 1;
-        GrownChildEconomyService.Instance.RecordLedgerTransaction(profile, -cost, "buy_ingredients", itemLabel, notifyParentIfSale: false);
+        _ = loc;
+        _ = isKeg;
+        _ = isJar;
+        return false;
     }
 
     /// <summary>Sells (at real store price) any pantry produce that no machine used today. Host-only.</summary>
@@ -1895,11 +2810,7 @@ public sealed class GrownChildEstateBuilderService
             int gold = 0;
             for (int i = 0; i < kv.Value.Count; i++)
             {
-                try { gold += Math.Max(0, kv.Value[i].sellToStorePrice()); }
-                catch (Exception ex)
-                {
-                    ModEntry.ModMonitor?.Log($"[GrownChildren][Estate] Pantry sale price failed for '{kv.Value[i].QualifiedItemId}': {ex.Message}", LogLevel.Trace);
-                }
+                gold += GrownChildHarvestMath.GetNeutralSellPrice(kv.Value[i]);
             }
             int count = kv.Value.Count;
             kv.Value.Clear();
@@ -1920,6 +2831,7 @@ public sealed class GrownChildEstateBuilderService
         out bool isSmoker,
         out bool isKeg,
         out bool isJar,
+        out bool isDehydrator,
         out bool isMayo,
         out bool isCheese,
         out bool isLoom,
@@ -1931,17 +2843,19 @@ public sealed class GrownChildEstateBuilderService
             || itemId.Equals("FishSmoker", StringComparison.OrdinalIgnoreCase);
         isKeg = qid.Equals("(BC)12", StringComparison.OrdinalIgnoreCase) || itemId == "12";
         isJar = qid.Equals("(BC)15", StringComparison.OrdinalIgnoreCase) || itemId == "15";
+        isDehydrator = qid.Equals("(BC)Dehydrator", StringComparison.OrdinalIgnoreCase)
+            || itemId.Equals("Dehydrator", StringComparison.OrdinalIgnoreCase);
         isMayo = qid.Equals("(BC)24", StringComparison.OrdinalIgnoreCase) || itemId == "24";
         isCheese = qid.Equals("(BC)16", StringComparison.OrdinalIgnoreCase) || itemId == "16";
         isLoom = qid.Equals("(BC)17", StringComparison.OrdinalIgnoreCase) || itemId == "17";
         isOilMaker = qid.Equals("(BC)19", StringComparison.OrdinalIgnoreCase) || itemId == "19";
-        return isSmoker || isKeg || isJar || isMayo || isCheese || isLoom || isOilMaker;
+        return isSmoker || isKeg || isJar || isDehydrator || isMayo || isCheese || isLoom || isOilMaker;
     }
 
     /// <summary>
-    /// Reloads an idle child-owned artisan BigCraftable machine (at most once per machine per day)
-    /// using Stardew Valley 1.6's native <see cref="StardewValley.Object.PlaceInMachine"/> API
-    /// (and direct SmokedFish creation for Fish Smoker so the parent's backpack Coal is NEVER touched!).
+    /// v9.3.6 Reloads an idle child-owned artisan BigCraftable machine (at most once per machine per day)
+    /// EXCLUSIVELY from real items owned in <c>profile.BackpackItems</c>, <c>profile.FishBasketIds</c>, or
+    /// today's real ranch <c>_workshopPantry</c> (ZERO invented or magically bought ingredients!).
     /// </summary>
     public static bool TryReloadIdleOwnedArtisanMachine(
         GameLocation? loc,
@@ -1952,41 +2866,32 @@ public sealed class GrownChildEstateBuilderService
             return false;
 
         string machineKey = $"{profile.ChildNpcId}|{loc.NameOrUniqueName}|{(int)machine.TileLocation.X},{(int)machine.TileLocation.Y}";
-        if (!TryClassifySupportedArtisanMachine(machine, out bool isSmoker, out bool isKeg, out bool isJar, out bool isMayo, out bool isCheese, out bool isLoom, out bool isOilMaker))
+        if (!TryClassifySupportedArtisanMachine(machine, out bool isSmoker, out bool isKeg, out bool isJar, out bool isDehydrator, out bool isMayo, out bool isCheese, out bool isLoom, out bool isOilMaker))
             return false;
 
-        // v9.1.1 (Q07): honest input plan (own pantry / fish basket first, else real market price)
-        if (!TryPlanArtisanInput(loc, profile, isSmoker, isKeg, isJar, isMayo, isCheese, isLoom, isOilMaker,
-                out string marketQid, out int pantryIndex, out int totalCost, out bool fromFishBasket))
+        if (!TryPlanRealArtisanInput(loc, machine, profile, isSmoker, isKeg, isJar, isDehydrator, isMayo, isCheese, isLoom, isOilMaker,
+                out string backpackKey, out int requiredCount, out int pantryIndex, out bool fromFishBasket))
         {
             return false;
         }
-        if (totalCost > 0 && profile.SavingsGold < totalCost)
-            return false;
 
         if (isSmoker)
         {
+            if (profile.GetMaterialCountInBackpack(CoalQid) < 1)
+                return false;
+
             Item? fishItem = null;
-            if (fromFishBasket && profile.FishBasketIds != null && profile.FishBasketIds.Count > 0)
+            int basketIndex = -1;
+            if (fromFishBasket && TryFindBestFishInBasket(profile, out basketIndex, out _))
             {
-                string fishQid = profile.FishBasketIds[0].Split('|')[0];
-                fishItem = ItemRegistry.Create(fishQid, 1, 0, allowNull: true);
+                fishItem = CreateBackpackItem(profile.FishBasketIds![basketIndex], 1);
             }
-            if (fishItem == null)
+            else if (!string.IsNullOrEmpty(backpackKey))
             {
-                fromFishBasket = false;
-                string fallbackQid = string.IsNullOrEmpty(marketQid)
-                    ? (GrownChildTerritoryHelper.IsAllSeasonTerritory(loc) ? "(O)836" : "(O)130")
-                    : marketQid;
-                fishItem = ItemRegistry.Create(fallbackQid, 1, 0, allowNull: true);
-                int coal = GetMarketUnitPrice(CoalQid);
-                totalCost = GetMarketUnitPrice(fallbackQid) + (coal > 0 ? coal : 15);
-                if (profile.SavingsGold < totalCost)
-                    return false;
+                fishItem = CreateBackpackItem(backpackKey, 1);
             }
 
-            // NEVER call PlaceInMachine on FishSmoker (SDV 1.6 would consume Coal from owner.Items!).
-            // Construct authentic (O)SmokedFish directly; the coal (and fish, if bought) is paid from savings.
+            // NEVER invent a fish if the real basket/backpack item could not be resolved
             if (fishItem is not StardewValley.Object fishObj)
                 return false;
 
@@ -2008,14 +2913,14 @@ public sealed class GrownChildEstateBuilderService
                 return false;
             }
 
-            if (fromFishBasket && profile.FishBasketIds != null && profile.FishBasketIds.Count > 0)
-                profile.FishBasketIds.RemoveAt(0);
+            // Consume 1 real Coal + 1 real fish from child's own inventory
+            profile.ConsumeMaterialFromBackpack(CoalQid, 1);
+            if (basketIndex >= 0)
+                profile.FishBasketIds!.RemoveAt(basketIndex);
+            else if (!string.IsNullOrEmpty(backpackKey))
+                profile.ConsumeMaterialFromBackpack(backpackKey, 1);
 
-            string smokerLabel = fromFishBasket
-                ? (ItemRegistry.Create(CoalQid, 1, 0, allowNull: true)?.DisplayName ?? "Coal")
-                : (fishObj.DisplayName ?? fishObj.Name);
-            ChargeIngredientCost(profile, totalCost, smokerLabel);
-
+            StampMachineUsedToday(machine);
             Instance._reloadedMachinesToday.Add(machineKey);
             return true;
         }
@@ -2030,16 +2935,18 @@ public sealed class GrownChildEstateBuilderService
 
         Item? inputItem = null;
         List<StardewValley.Object>? pantryList = null;
+        bool usingBackpack = false;
         if (pantryIndex >= 0
             && Instance._workshopPantry.TryGetValue(profile.ChildNpcId, out pantryList)
             && pantryIndex < pantryList.Count)
         {
             inputItem = pantryList[pantryIndex];
-            totalCost = 0;
         }
-        else if (!string.IsNullOrEmpty(marketQid))
+        else if (!string.IsNullOrEmpty(backpackKey)
+            && profile.GetMaterialCountInBackpack(backpackKey) >= requiredCount)
         {
-            inputItem = ItemRegistry.Create(marketQid, 1, 0, allowNull: true);
+            inputItem = CreateBackpackItem(backpackKey, requiredCount);
+            usingBackpack = true;
         }
 
         if (inputItem == null)
@@ -2049,7 +2956,6 @@ public sealed class GrownChildEstateBuilderService
         if (owner == null)
             return false;
 
-        string inputLabel = inputItem.DisplayName ?? inputItem.Name ?? marketQid;
         bool loaded = false;
         try
         {
@@ -2063,19 +2969,58 @@ public sealed class GrownChildEstateBuilderService
         if (!loaded)
             return false;
 
-        if (pantryList != null && pantryIndex >= 0 && pantryIndex < pantryList.Count)
+        if (usingBackpack)
+            profile.ConsumeMaterialFromBackpack(backpackKey, requiredCount);
+        else if (pantryList != null && pantryIndex >= 0 && pantryIndex < pantryList.Count)
             pantryList.RemoveAt(pantryIndex);
 
-        // Keep Keg & Preserves Jar responsive for visible family workshop pacing (capped naturally to 360/240 min)
-        if (isKeg && machine.MinutesUntilReady > 360)
-            machine.MinutesUntilReady = 360;
-        else if (isJar && machine.MinutesUntilReady > 240)
-            machine.MinutesUntilReady = 240;
+        // v9.3.3 Exact vanilla SDV 1.6 processing durations (no artificial speedups):
+        // Keg Wine = 10,000 min, Keg Juice = 6,000 min, Preserves Jar = 4,000 min,
+        // Cheese Press / Mayo Machine = 180 min, Loom = 240 min, Oil Maker = 360 min, Fish Smoker = 50 min.
+        // Worm Bin ((BC)154) is never manually reloaded here and follows SDV's native morning cycle.
+        ApplyExactVanillaArtisanMinutes(machine, inputItem, isKeg, isJar, isMayo, isCheese, isLoom, isOilMaker);
 
-        ChargeIngredientCost(profile, totalCost, inputLabel);
-
+        StampMachineUsedToday(machine);
         Instance._reloadedMachinesToday.Add(machineKey);
         return true;
+    }
+
+    private static void ApplyExactVanillaArtisanMinutes(
+        StardewValley.Object machine,
+        Item inputItem,
+        bool isKeg,
+        bool isJar,
+        bool isMayo,
+        bool isCheese,
+        bool isLoom,
+        bool isOilMaker)
+    {
+        if (isKeg)
+        {
+            string heldId = machine.heldObject.Value?.ItemId ?? string.Empty;
+            if (heldId == "348" || inputItem.Category == StardewValley.Object.FruitsCategory)
+                machine.MinutesUntilReady = 10000;
+            else if (heldId == "350" || inputItem.Category == StardewValley.Object.VegetableCategory)
+                machine.MinutesUntilReady = 6000;
+            else if (machine.MinutesUntilReady <= 0)
+                machine.MinutesUntilReady = 10000;
+        }
+        else if (isJar)
+        {
+            machine.MinutesUntilReady = 4000;
+        }
+        else if (isMayo || isCheese)
+        {
+            machine.MinutesUntilReady = 180;
+        }
+        else if (isLoom)
+        {
+            machine.MinutesUntilReady = 240;
+        }
+        else if (isOilMaker)
+        {
+            machine.MinutesUntilReady = 360;
+        }
     }
 
     /// <summary>
@@ -2273,6 +3218,8 @@ public sealed class GrownChildEstateBuilderService
                 if (string.Equals(answer, "keep_building_spot", StringComparison.OrdinalIgnoreCase))
                 {
                     Game1.playSound("dwop");
+                    if (Context.IsMainPlayer)
+                        targetBuilding.modData[GrownChildSitePlanner.SiteCheckedModDataKey] = "true";
                     var liveNpc = Game1.getCharacterFromName(profile.ChildNpcId, mustBeVillager: false);
                     string reply = I18n.Get("grown_child.ranch.review_place.reply_keep", tokens);
                     if (liveNpc != null)
@@ -2286,7 +3233,7 @@ public sealed class GrownChildEstateBuilderService
                         }
                         catch (Exception vbEx) { ModEntry.ModMonitor?.Log($"[GrownChildren][Estate] Non-critical step skipped: {vbEx.Message}", LogLevel.Trace); }
                     }
-                    Game1.addHUDMessage(new HUDMessage(reply, HUDMessage.newQuest_type));
+                    Game1.addHUDMessage(new HudNotice(reply, HUDMessage.newQuest_type));
                 }
             });
         };
@@ -2445,7 +3392,7 @@ public sealed class GrownChildEstateBuilderService
                 if (showLocalFeedback)
                 {
                     Game1.playSound("cancel");
-                    Game1.addHUDMessage(new HUDMessage(
+                    Game1.addHUDMessage(new HudNotice(
                         I18n.Get("grown_child.estate.move_blocked_occupied", new { buildingName = GetLocalizedBuildingName(building) }),
                         HUDMessage.error_type));
                 }
@@ -2463,7 +3410,7 @@ public sealed class GrownChildEstateBuilderService
             if (showLocalFeedback)
             {
                 Game1.playSound("dwop");
-                Game1.addHUDMessage(new HUDMessage(
+                Game1.addHUDMessage(new HudNotice(
                     I18n.Get("grown_child.estate.moved_hud", new
                     {
                         buildingName = GetLocalizedBuildingName(building),
@@ -2502,7 +3449,7 @@ public sealed class GrownChildEstateBuilderService
                 if (showLocalFeedback)
                 {
                     Game1.playSound("cancel");
-                    Game1.addHUDMessage(new HUDMessage(occMsg, HUDMessage.error_type));
+                    Game1.addHUDMessage(new HudNotice(occMsg, HUDMessage.error_type));
                 }
                 else if (actingFarmer != null)
                 {
@@ -2519,6 +3466,8 @@ public sealed class GrownChildEstateBuilderService
 
         int oldX = building.tileX.Value;
         int oldY = building.tileY.Value;
+        // The parent chose this spot: the site planner never second-guesses it
+        building.modData[GrownChildSitePlanner.SiteCheckedModDataKey] = "true";
 
         if (isCrossMapMove)
         {
@@ -2544,6 +3493,8 @@ public sealed class GrownChildEstateBuilderService
             GrownChildRanchService.EvacuateEntitiesFromRanchFootprint(destLoc, newTile.X, newTile.Y, footW, footH);
             InvalidateFootprintWalkability(hostLoc, oldX, oldY, footW, footH);
             InvalidateFootprintWalkability(destLoc, newTile.X, newTile.Y, footW, footH);
+            GrownChildTerritoryHelper.InvalidateReachabilityCache(hostLoc.NameOrUniqueName);
+            GrownChildTerritoryHelper.InvalidateReachabilityCache(destLoc.NameOrUniqueName);
             if (GrownChildBuildingCatalogService.IsChildCottage(building))
                 GrownChildBuildingCatalogService.Instance.InvalidateBuildingsCache();
 
@@ -2553,7 +3504,7 @@ public sealed class GrownChildEstateBuilderService
         }
         else
         {
-            GrownChildRanchService.ClearNaturalDebrisUnderRanchFootprint(hostLoc, newTile.X, newTile.Y, footW, footH);
+            GrownChildRanchService.ClearNaturalDebrisUnderRanchFootprint(hostLoc, newTile.X, newTile.Y, footW, footH, ownerChildNpcId: profile.ChildNpcId);
             building.tileX.Value = newTile.X;
             building.tileY.Value = newTile.Y;
             try
@@ -2567,6 +3518,7 @@ public sealed class GrownChildEstateBuilderService
             GrownChildRanchService.EvacuateEntitiesFromRanchFootprint(hostLoc, newTile.X, newTile.Y, footW, footH);
             InvalidateFootprintWalkability(hostLoc, oldX, oldY, footW, footH);
             InvalidateFootprintWalkability(hostLoc, newTile.X, newTile.Y, footW, footH);
+            GrownChildTerritoryHelper.InvalidateReachabilityCache(hostLoc.NameOrUniqueName);
         }
 
         // Keep profile cached coordinates in sync for Cottage / Coop / Barn
@@ -2615,7 +3567,7 @@ public sealed class GrownChildEstateBuilderService
             catch (Exception vbEx) { ModEntry.ModMonitor?.Log($"[GrownChildren][Estate] Non-critical step skipped: {vbEx.Message}", LogLevel.Trace); }
 
             string movedBuildingLabel = GetLocalizedBuildingName(building);
-            Game1.addHUDMessage(new HUDMessage(
+            Game1.addHUDMessage(new HudNotice(
                 I18n.Get("grown_child.estate.moved_hud", new
                 {
                     buildingName = movedBuildingLabel,
@@ -2690,7 +3642,8 @@ public sealed class GrownChildEstateBuilderService
         // v9.0 Never build with an open parent loan, and always keep the career operating reserve after paying.
         if (profile.LoanOwedToParentGold > 0)
             return false;
-        return profile.SavingsGold - gold >= GrownChildHomeDecorService.GetOperatingReserveGold(profile)
+        // v9.3.11 (D5): same spendable figure as every other optional purchase (reserve + approved constructions)
+        return GrownChildEconomyService.GetSpendableGold(profile) >= gold
             && profile.Territory.WoodCount >= wood
             && profile.Territory.StoneCount >= stone;
     }
@@ -2706,7 +3659,8 @@ public sealed class GrownChildEstateBuilderService
     private static int GetBuildFinancialBufferGold(GrownChildProfile profile)
     {
         return Math.Max(0, GrownChildHomeDecorService.GetOperatingReserveGold(profile, includeLoanDebt: false))
-            + Math.Max(0, profile.LoanOwedToParentGold);
+            + Math.Max(0, profile.LoanOwedToParentGold)
+            + GrownChildEconomyService.GetCommittedConstructionGold(profile);
     }
 
     private static void DeductFundsAndMaterials(
@@ -2715,7 +3669,8 @@ public sealed class GrownChildEstateBuilderService
         int wood,
         int stone,
         string estateKind,
-        bool instantComplete)
+        bool instantComplete,
+        string? patioMachineName = null)
     {
         if (instantComplete)
             return;
@@ -2728,11 +3683,51 @@ public sealed class GrownChildEstateBuilderService
         if (spentGold > 0)
         {
             string label = estateKind == "ArtisanPatio"
-                ? I18n.Get("grown_child.ledger.kind.estate_build")
+                ? $"{I18n.Get("grown_child.ledger.kind.estate_build")}: {(string.IsNullOrWhiteSpace(patioMachineName) ? I18n.Get("grown_child.qol.forecast.patio_machine") : patioMachineName)}"
                 : $"{I18n.Get("grown_child.ledger.kind.estate_build")}: {GetLocalizedKindName(estateKind)}";
             GrownChildEconomyService.Instance.RecordLedgerTransaction(
                 profile, -spentGold, "estate_build", label, notifyParentIfSale: false);
         }
+    }
+
+    private static void StampMachineUsedToday(StardewValley.Object machine)
+        => machine.modData[MachineLastUsedModDataKey] = Game1.Date.TotalDays.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// v9.4.1 True while a patio machine of this child stands empty and nobody has used it for a week (or ever). The next
+    /// machine waits until then: a fisher with nothing to put in a keg used to keep buying one every five days.
+    /// </summary>
+    private static bool HasUnusedPatioMachine(GameLocation? loc, string childNpcId)
+    {
+        if (loc?.objects == null || string.IsNullOrWhiteSpace(childNpcId))
+            return false;
+        foreach (var kv in loc.objects.Pairs)
+        {
+            var machine = kv.Value;
+            if (machine?.modData == null || machine.heldObject.Value != null
+                || !machine.modData.ContainsKey(PatioMachineModDataKey)
+                || !GrownChildTerritoryHelper.IsChildOwnedMachine(machine, childNpcId))
+                continue;
+            if (!machine.modData.TryGetValue(MachineLastUsedModDataKey, out string? raw)
+                || !int.TryParse(raw, out int usedDay)
+                || Game1.Date.TotalDays - usedDay > PatioMachineIdleDays)
+                return true;
+        }
+        return false;
+    }
+
+    private static int CountPatioMachines(GameLocation? loc, string childNpcId)
+    {
+        if (loc?.objects == null || string.IsNullOrWhiteSpace(childNpcId))
+            return 0;
+        int count = 0;
+        foreach (var kv in loc.objects.Pairs)
+        {
+            if (kv.Value?.modData?.ContainsKey(PatioMachineModDataKey) == true
+                && GrownChildTerritoryHelper.IsChildOwnedMachine(kv.Value, childNpcId))
+                count++;
+        }
+        return count;
     }
 
     private static int CountChildOwnedMachinesInLocation(GameLocation? loc, string childNpcId)
@@ -2755,13 +3750,19 @@ public sealed class GrownChildEstateBuilderService
         {
             var created = ItemRegistry.Create<StardewValley.Object>(qualifiedId, 1, 0, allowNull: true);
             if (created != null && created.bigCraftable.Value)
+            {
+                // v9.3.3 Guarantee no newly spawned machine ever starts pre-loaded
+                created.heldObject.Value = null;
+                created.readyForHarvest.Value = false;
+                created.MinutesUntilReady = 0;
                 return created;
+            }
         }
         catch (Exception vbEx) { ModEntry.ModMonitor?.Log($"[GrownChildren][Estate] Non-critical step skipped: {vbEx.Message}", LogLevel.Trace); }
         return null;
     }
 
-    private static bool TryFindClearOutdoorPatioTile(GameLocation loc, GrownChildProfile profile, out Vector2 tile)
+    internal static bool TryFindClearOutdoorPatioTile(GameLocation loc, GrownChildProfile profile, out Vector2 tile)
     {
         tile = Vector2.Zero;
         if (loc?.map?.Layers == null || loc.map.Layers.Count == 0)
@@ -2770,41 +3771,117 @@ public sealed class GrownChildEstateBuilderService
         int mapW = loc.map.Layers[0].LayerWidth;
         int mapH = loc.map.Layers[0].LayerHeight;
         Point anchor = ResolveTerritoryAnchor(loc, profile);
+        var reachable = GrownChildTerritoryHelper.GetReachableTilesForTerritory(loc, profile);
+        GrownChildSitePlanner? planner = null;
+        bool tidy = false; // painted zones: the parent chose the place, so only the ways through are protected
 
-        for (int radius = 3; radius <= 12; radius++)
+        bool IsValidArtisanSpot(int tx, int ty, out Vector2 v)
         {
-            for (int dy = -radius; dy <= radius; dy++)
+            v = new Vector2(tx, ty);
+            if (tx < 2 || ty < 4 || tx >= mapW - 2 || ty >= mapH - 2)
+                return false;
+            if (GrownChildTerritoryHelper.IsTileInHouseEntranceSafetyMargin(loc, profile, tx, ty))
+                return false;
+            if (GrownChildTerritoryHelper.DoesRectOverlapAnySiblingTerritory(loc.NameOrUniqueName, new Rectangle(tx, ty, 1, 1), profile.ChildNpcId, out _))
+                return false;
+            if (loc.isWaterTile(tx, ty) || loc.objects.ContainsKey(v) || loc.getBuildingAt(v) != null)
+                return false;
+            if (loc.terrainFeatures.ContainsKey(v))
+                return false;
+            if (!GrownChildMiniFarmService.IsTileLayersPassableViewportFree(loc, tx, ty))
+                return false;
+            if (!GrownChildMiniFarmService.IsTileLayersPassableViewportFree(loc, tx, ty + 1))
+                return false;
+            if (reachable.Count > 0 && !reachable.Contains(new Point(tx, ty + 1)))
+                return false;
+            // v9.4.1 A row of machines must never wall off an exit, a door or a piece of land (read once, only when needed)
+            planner ??= new GrownChildSitePlanner(loc, profile);
+            return planner.IsGoodMachineSpot(tx, ty, tidy);
+        }
+
+        bool onTerrMap =string.Equals(loc.NameOrUniqueName, profile.EffectiveTerritoryLocationName, StringComparison.OrdinalIgnoreCase);
+
+        // v9.2.0 Priority 1: Tidy placement inside purple "artisan" Workshop zones
+        if (onTerrMap && GrownChildTerritoryHelper.HasColoredZones(profile, TerritoryColoredZone.KindArtisan))
+        {
+            var artisanZones = GrownChildTerritoryHelper.GetColoredZones(profile, TerritoryColoredZone.KindArtisan);
+            for (int zi = 0; zi < artisanZones.Count; zi++)
             {
-                for (int dx = -radius; dx <= radius; dx++)
+                Rectangle zr = artisanZones[zi].ToRectangle();
+                // Leave alternating walkway rows (step 2 vertically) first for clean access; then fill remaining rows
+                for (int pass = 0; pass < 2; pass++)
                 {
-                    if (Math.Abs(dx) != radius && Math.Abs(dy) != radius)
+                    for (int ty = zr.Top; ty < zr.Bottom; ty++)
+                    {
+                        if (pass == 0 && ((ty - zr.Top) % 2 != 0))
+                            continue;
+                        for (int tx = zr.Left; tx < zr.Right; tx++)
+                        {
+                            if (IsValidArtisanSpot(tx, ty, out tile))
+                                return true;
+                        }
+                    }
+                }
+            }
+        }
+
+        // v9.2.1 Priority 2: When colored zones exist on this map, stay strictly inside painted zones (never leak into
+        // the empty Bounds gap). 2 passes: Pass 0 avoids Crops; Pass 1 allows unoccupied tiles inside Crops as last resort.
+        if (onTerrMap && GrownChildTerritoryHelper.HasColoredZones(profile))
+        {
+            var allZones = GrownChildTerritoryHelper.GetColoredZones(profile);
+            for (int pass = 0; pass < 2; pass++)
+            {
+                for (int zi = 0; zi < allZones.Count; zi++)
+                {
+                    var z = allZones[zi];
+                    bool isCrops = string.Equals(z.Kind, TerritoryColoredZone.KindCrops, StringComparison.OrdinalIgnoreCase);
+                    if (pass == 0 && isCrops)
+                        continue;
+                    if (pass == 1 && !isCrops)
                         continue;
 
-                    int tx = anchor.X + dx;
-                    int ty = anchor.Y + dy;
-                    if (tx < 2 || ty < 4 || tx >= mapW - 2 || ty >= mapH - 2)
-                        continue;
+                    Rectangle zr = z.ToRectangle();
+                    for (int rowPass = 0; rowPass < 2; rowPass++)
+                    {
+                        for (int ty = zr.Top; ty < zr.Bottom; ty++)
+                        {
+                            if (rowPass == 0 && ((ty - zr.Top) % 2 != 0))
+                                continue;
+                            for (int tx = zr.Left; tx < zr.Right; tx++)
+                            {
+                                if (pass == 0 && GrownChildTerritoryHelper.IsTileInsideColoredZones(profile, TerritoryColoredZone.KindCrops, tx, ty))
+                                    continue;
+                                if (IsValidArtisanSpot(tx, ty, out tile))
+                                    return true;
+                            }
+                        }
+                    }
+                }
+            }
+            return false;
+        }
 
-                    Point pt = new(tx, ty);
-                    if (!GrownChildTerritoryHelper.IsTileInsideTerritory(profile, pt))
-                        continue;
-                    if (GrownChildTerritoryHelper.DoesRectOverlapAnySiblingTerritory(loc.NameOrUniqueName, new Rectangle(tx, ty, 1, 1), profile.ChildNpcId, out _))
-                        continue;
+        for (int pass = 0; pass < 2; pass++)
+        {
+            tidy = pass == 0;
+            for (int radius = 3; radius <= 12; radius++)
+            {
+                for (int dy = -radius; dy <= radius; dy++)
+                {
+                    for (int dx = -radius; dx <= radius; dx++)
+                    {
+                        if (Math.Abs(dx) != radius && Math.Abs(dy) != radius)
+                            continue;
 
-                    Vector2 v = new(tx, ty);
-                    if (loc.isWaterTile(tx, ty) || loc.objects.ContainsKey(v) || loc.getBuildingAt(v) != null)
-                        continue;
-                    if (loc.terrainFeatures.ContainsKey(v))
-                        continue;
-                    if (!GrownChildMiniFarmService.IsTileLayersPassableViewportFree(loc, tx, ty))
-                        continue;
+                        int tx = anchor.X + dx;
+                        int ty = anchor.Y + dy;
+                        if (!GrownChildTerritoryHelper.IsTileInsideTerritory(profile, new Point(tx, ty)))
+                            continue;
 
-                    // Keep adjacent south tile passable so the child & player can always reach it cleanly
-                    if (!GrownChildMiniFarmService.IsTileLayersPassableViewportFree(loc, tx, ty + 1))
-                        continue;
-
-                    tile = v;
-                    return true;
+                        if (IsValidArtisanSpot(tx, ty, out tile))
+                            return true;
+                    }
                 }
             }
         }
@@ -2812,46 +3889,62 @@ public sealed class GrownChildEstateBuilderService
         return false;
     }
 
-    private static string ResolveSeasonalArtisanProduceQid(GameLocation loc, bool forKeg)
-    {
-        if (GrownChildTerritoryHelper.IsAllSeasonTerritory(loc))
-            return forKeg ? "(O)832" : "(O)834"; // Pineapple / Mango
-
-        string s = (Game1.currentSeason ?? "spring").Trim().ToLowerInvariant();
-        if (forKeg)
-        {
-            return s switch
-            {
-                "summer" => "(O)258", // Blueberry
-                "fall" => "(O)282",   // Cranberries
-                "winter" => "(O)414", // Crystal Fruit
-                _ => "(O)400"         // Strawberry
-            };
-        }
-
-        return s switch
-        {
-            "summer" => "(O)254", // Melon
-            "fall" => "(O)276",   // Pumpkin
-            "winter" => "(O)412", // Winter Root
-            _ => "(O)190"         // Cauliflower
-        };
-    }
-
     internal static Point ResolveTerritoryAnchor(GameLocation loc, GrownChildProfile profile)
     {
-        Point porch = GrownChildIndependenceService.GetCottageDoorExteriorTile(profile);
-        if (porch != Point.Zero)
-            return porch;
-
-        if (profile.Territory != null && profile.Territory.HasBounds)
+        // v9.2.1 Only use the cottage/house exterior door when that home actually stands on THIS location.
+        // In Commuter mode (external territory without own home here), never project Farm coordinates onto loc.
+        if (GrownChildTerritoryHelper.IsHomeExteriorOnLocation(profile, loc))
         {
-            Rectangle tb = profile.Territory.GetBoundsRect();
-            return new Point(tb.X + tb.Width / 2, tb.Y + tb.Height / 2);
+            Point porch = GrownChildIndependenceService.GetCottageDoorExteriorTile(profile);
+            if (porch != Point.Zero)
+                return porch;
         }
 
         int mapW = loc.map?.Layers?.Count > 0 ? loc.map.Layers[0].LayerWidth : 80;
         int mapH = loc.map?.Layers?.Count > 0 ? loc.map.Layers[0].LayerHeight : 65;
+
+        if (string.Equals(loc.NameOrUniqueName, profile.EffectiveTerritoryLocationName, StringComparison.OrdinalIgnoreCase))
+        {
+            var zones = GrownChildTerritoryHelper.GetColoredZones(profile);
+            if (zones.Count > 0)
+            {
+                Rectangle zr = zones[0].ToRectangle();
+                Point center = new(zr.X + zr.Width / 2, zr.Y + zr.Height / 2);
+                if (GrownChildMiniFarmService.IsTileLayersPassableViewportFree(loc, center.X, center.Y))
+                    return center;
+                for (int y = zr.Top; y < zr.Bottom; y++)
+                {
+                    for (int x = zr.Left; x < zr.Right; x++)
+                    {
+                        if (GrownChildMiniFarmService.IsTileLayersPassableViewportFree(loc, x, y))
+                            return new Point(x, y);
+                    }
+                }
+                return center;
+            }
+
+            if (profile.Territory != null && profile.Territory.HasBounds)
+            {
+                Rectangle tb = profile.Territory.GetBoundsRect();
+                Point center = new(tb.X + tb.Width / 2, tb.Y + tb.Height / 2);
+                if (GrownChildMiniFarmService.IsTileLayersPassableViewportFree(loc, center.X, center.Y))
+                    return center;
+            }
+        }
+
+        Point entryWarp = GrownChildTerritoryHelper.TryFindWalkableEntryWarpTile(loc, mapW, mapH);
+        if (entryWarp != Point.Zero)
+            return entryWarp;
+
+        if (string.Equals(loc.NameOrUniqueName, profile.EffectiveTerritoryLocationName, StringComparison.OrdinalIgnoreCase)
+            && profile.Territory != null && profile.Territory.HasBounds)
+        {
+            Rectangle tb = profile.Territory.GetBoundsRect();
+            int cx = Math.Clamp(tb.X + tb.Width / 2, 1, Math.Max(1, mapW - 2));
+            int cy = Math.Clamp(tb.Y + tb.Height / 2, 1, Math.Max(1, mapH - 2));
+            return new Point(cx, cy);
+        }
+
         return new Point(mapW / 2, mapH / 2);
     }
 
@@ -2886,6 +3979,22 @@ public sealed class GrownChildEstateBuilderService
             "fish_pond" => I18n.Get("grown_child.qol.task.fish_pond"),
             _ => (taskId ?? string.Empty).Trim()
         };
+    }
+
+    // v9.4.1 The forecast only needs "is there room"; a full farm would otherwise repeat the whole search every 10 minutes.
+    // Asked again when the day, the territory, the buildings or the amount of things on the ground change.
+    private static readonly Dictionary<string, ((int Day, string Map, int W, int H, int Buildings, int Objects, int Features) Key, bool Room)> _roomToday =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    private static bool HasRoomToday(GameLocation loc, GrownChildProfile profile, int footW, int footH, string? preferredZoneKind)
+    {
+        var key = (Game1.Date.TotalDays, loc.NameOrUniqueName, footW, footH, loc.buildings?.Count ?? 0,
+            loc.objects?.Length ?? 0, loc.terrainFeatures?.Length ?? 0);
+        if (_roomToday.TryGetValue(profile.ChildNpcId, out var known) && known.Key == key)
+            return known.Room;
+        bool room = TryFindClearEstateSpot(loc, profile, footW, footH, out _, preferredZoneKind: preferredZoneKind);
+        _roomToday[profile.ChildNpcId] = (key, room);
+        return room;
     }
 
     public static EstateNextBuildForecast EvaluateNextBuildForecast(GrownChildProfile? profile)
@@ -2950,6 +4059,13 @@ public sealed class GrownChildEstateBuilderService
                 return fc;
             }
 
+            if (HasUnusedPatioMachine(terrLoc, profile.ChildNpcId))
+            {
+                // v9.4.1 Same wait as the real builder: first put the machines it already has to use
+                fc.StatusKind = "waits_machine_use";
+                return fc;
+            }
+
             // v9.1.1 (transversal): single source of truth with the real patio builder (TryExpandArtisanPatioInNonBuildableTerritory
             // uses HasFundsAndMaterials = cost + operating reserve, and no build while a parent loan is open).
             fc.RequiredGold = GetRequiredGoldForPatioMachine(profile);
@@ -2977,6 +4093,19 @@ public sealed class GrownChildEstateBuilderService
             return fc;
         }
 
+        // v9.4.1 Same priority as the real builder: the first Coop of a Rancher comes before any estate building
+        if (GrownChildRanchService.IsPreparingFirstCoop(profile))
+        {
+            GrownChildRanchService.GetRanchBuildCostsAndShortfall(profile, "Coop",
+                out int coopGold, out int coopWood, out int coopStone, out _, out _, out _);
+            fc.TargetName = I18n.Get("grown_child.ranch_place.building.coop");
+            fc.RequiredGold = coopGold;
+            fc.RequiredWood = coopWood;
+            fc.RequiredStone = coopStone;
+            fc.StatusKind = "needs_resources";
+            return fc;
+        }
+
         var ownedBuildings = GetAllOwnedBuildingsForChild(profile, out _);
 
         // Active construction or upgrade already underway
@@ -2994,7 +4123,7 @@ public sealed class GrownChildEstateBuilderService
 
         Point anchor = ResolveTerritoryAnchor(terrLoc, profile);
 
-        EstateNextBuildForecast EvaluateCandidateStep(string targetName, int reqGold, int reqWood, int reqStone, int footW, int footH, bool requiresNewFootprint)
+        EstateNextBuildForecast EvaluateCandidateStep(string targetName, int reqGold, int reqWood, int reqStone, int footW, int footH, bool requiresNewFootprint, string? preferredZoneKind = null)
         {
             fc.TargetName = targetName;
             // Same rule as HasFundsAndMaterials: the Hub shows the cost plus the reserve / open loan it must keep
@@ -3013,7 +4142,7 @@ public sealed class GrownChildEstateBuilderService
                 fc.StatusKind = "needs_resources";
                 return fc;
             }
-            if (requiresNewFootprint && !TryFindClearEstateSpot(terrLoc, profile, footW, footH, out _))
+            if (requiresNewFootprint && !HasRoomToday(terrLoc, profile, footW, footH, preferredZoneKind))
             {
                 fc.StatusKind = GrownChildTerritoryWorkDirector.IsZonePreparationEligible(profile)
                     && GrownChildTerritoryWorkDirector.CountRemainingZoneObstacles(terrLoc, profile, stopAt: 1) > 0
@@ -3040,18 +4169,21 @@ public sealed class GrownChildEstateBuilderService
                 return EvaluateCandidateStep(
                     GetLocalizedKindName("ShippingBin"),
                     ShippingBinCostGold, ShippingBinCostWood, 0,
-                    footW: 2, footH: 1, requiresNewFootprint: true);
+                    footW: 2, footH: 1, requiresNewFootprint: true,
+                    preferredZoneKind: TerritoryColoredZone.KindBuildings);
             }
         }
 
         // Step 2: Fish Pond
         bool hasOwnedPond = fcTerrOwned.Any(b => b is FishPond || string.Equals(b.buildingType.Value, "Fish Pond", StringComparison.OrdinalIgnoreCase));
-        if (profile.Territory.HasTask("fish_pond") && !hasOwnedPond && !fcTerr.IsEstateKindRemovedByPlayer("FishPond"))
+        if (profile.Territory.HasTask("fish_pond") && !hasOwnedPond && !fcTerr.IsEstateKindRemovedByPlayer("FishPond")
+            && !ShouldFishPondWaitForStone(profile, fcTerrOwned))
         {
             return EvaluateCandidateStep(
                 GetLocalizedKindName("FishPond"),
                 FishPondCostGold, 0, FishPondCostStone,
-                footW: 5, footH: 5, requiresNewFootprint: true);
+                footW: 5, footH: 5, requiresNewFootprint: true,
+                preferredZoneKind: TerritoryColoredZone.KindBuildings);
         }
 
         // Step 3: Shed
@@ -3064,7 +4196,8 @@ public sealed class GrownChildEstateBuilderService
             return EvaluateCandidateStep(
                 GetLocalizedKindName("Shed"),
                 ShedCostGold, ShedCostWood, 0,
-                footW: 7, footH: 3, requiresNewFootprint: true);
+                footW: 7, footH: 3, requiresNewFootprint: true,
+                preferredZoneKind: TerritoryColoredZone.KindBuildings);
         }
 
         // Step 4: Big Shed upgrade in-place
@@ -3092,7 +4225,8 @@ public sealed class GrownChildEstateBuilderService
             return EvaluateCandidateStep(
                 GetLocalizedKindName("Coop"),
                 ExpansionCoopCostGold, ExpansionCoopCostWood, ExpansionCoopCostStone,
-                footW: 6, footH: 3, requiresNewFootprint: true);
+                footW: 6, footH: 3, requiresNewFootprint: true,
+                preferredZoneKind: TerritoryColoredZone.KindRanch);
         }
 
         fc.StatusKind = "all_done";
@@ -3169,6 +4303,9 @@ public sealed class GrownChildEstateBuilderService
             case "non_buildable":
                 return I18n.Get("grown_child.qol.forecast.non_buildable", new { location = fc.LocationLabel });
 
+            case "waits_machine_use":
+                return I18n.Get("grown_child.qol.forecast.waits_machine_use", new { target = fc.TargetName });
+
             case "paused_by_player":
                 return I18n.Get("grown_child.qol.forecast.paused_by_player", new { target = fc.TargetName });
 
@@ -3207,7 +4344,7 @@ public sealed class GrownChildEstateBuilderService
             if (showLocalFeedback)
             {
                 Game1.playSound("cancel");
-                Game1.addHUDMessage(new HUDMessage(feedbackMsg, HUDMessage.error_type));
+                Game1.addHUDMessage(new HudNotice(feedbackMsg, HUDMessage.error_type));
             }
             return false;
         }
@@ -3235,7 +4372,12 @@ public sealed class GrownChildEstateBuilderService
         }
         else
         {
-            ApplyMaterialDonationOnHost(profile, wood, stone);
+            // v9.3.11 (Co-op): whatever does not fit in the child's Backpack goes back to the donor
+            ApplyMaterialDonationOnHost(profile, wood, stone, out int backWood, out int backStone);
+            if (backWood > 0)
+                donor.addItemByMenuIfNecessary(ItemRegistry.Create("(O)388", backWood));
+            if (backStone > 0)
+                donor.addItemByMenuIfNecessary(ItemRegistry.Create("(O)390", backStone));
         }
 
         if (showLocalFeedback)
@@ -3246,14 +4388,23 @@ public sealed class GrownChildEstateBuilderService
                 Game1.playSound("coin");
             }
             catch (Exception vbEx) { ModEntry.ModMonitor?.Log($"[GrownChildren][Estate] Non-critical step skipped: {vbEx.Message}", LogLevel.Trace); }
-            Game1.addHUDMessage(new HUDMessage(feedbackMsg, HUDMessage.newQuest_type));
+            Game1.addHUDMessage(new HudNotice(feedbackMsg, HUDMessage.newQuest_type));
         }
 
         return true;
     }
 
     public bool ApplyMaterialDonationOnHost(GrownChildProfile? profile, int woodAmount, int stoneAmount)
+        => ApplyMaterialDonationOnHost(profile, woodAmount, stoneAmount, out _, out _);
+
+    /// <summary>
+    /// v9.3.11 (Co-op): credits only what fits in the child's Backpack (max stack); <paramref name="excessWood"/> /
+    /// <paramref name="excessStone"/> report the part the caller must give back to the donor (never silently lost).
+    /// </summary>
+    public bool ApplyMaterialDonationOnHost(GrownChildProfile? profile, int woodAmount, int stoneAmount, out int excessWood, out int excessStone)
     {
+        excessWood = Math.Max(0, woodAmount);
+        excessStone = Math.Max(0, stoneAmount);
         if (!Context.IsMainPlayer || profile == null || !profile.IsIndependent)
             return false;
 
@@ -3263,8 +4414,12 @@ public sealed class GrownChildEstateBuilderService
             return false;
 
         profile.Territory ??= new ChildTerritoryData();
-        profile.Territory.WoodCount += wood;
-        profile.Territory.StoneCount += stone;
+        int addedWood = wood > 0 ? profile.AddMaterialToBackpack(GrownChildProfile.MaterialWood, wood) : 0;
+        int addedStone = stone > 0 ? profile.AddMaterialToBackpack(GrownChildProfile.MaterialStone, stone) : 0;
+        excessWood = Math.Max(0, woodAmount) - addedWood;
+        excessStone = Math.Max(0, stoneAmount) - addedStone;
+        if (addedWood <= 0 && addedStone <= 0)
+            return false;
         profile.Territory.NormalizeAndSanitize();
         GrownChildRegistryService.Instance.SaveAndSyncProfileMutation(profile, refreshAssetsAndNpc: false);
         return true;
@@ -3329,7 +4484,7 @@ public sealed class GrownChildEstateBuilderService
                 if (showLocalFeedback)
                 {
                     Game1.playSound("cancel");
-                    Game1.addHUDMessage(new HUDMessage(
+                    Game1.addHUDMessage(new HudNotice(
                         I18n.Get("grown_child.qol.tasks.core_locked", new { childName = profile.DisplayName, task = GetLocalizedTaskName(taskId) }),
                         HUDMessage.error_type));
                 }
@@ -3356,7 +4511,7 @@ public sealed class GrownChildEstateBuilderService
         if (showLocalFeedback && reauthorizeRebuild)
         {
             Game1.playSound("smallSelect");
-            Game1.addHUDMessage(new HUDMessage(
+            Game1.addHUDMessage(new HudNotice(
                 I18n.Get("grown_child.qol.tasks.rebuild_allowed", new { childName = profile.DisplayName, task = GetLocalizedTaskName(taskId) }),
                 HUDMessage.newQuest_type));
         }
@@ -3372,7 +4527,7 @@ public sealed class GrownChildEstateBuilderService
                 task = GetLocalizedTaskName(taskId),
                 state = stateLabel
             });
-            Game1.addHUDMessage(new HUDMessage(hud, HUDMessage.newQuest_type));
+            Game1.addHUDMessage(new HudNotice(hud, HUDMessage.newQuest_type));
         }
 
         return true;
@@ -3417,6 +4572,69 @@ public sealed class GrownChildEstateBuilderService
             GrownChildTerritoryWorkDirector.Instance.ClearActiveOrderForChild(profile.ChildNpcId);
             GrownChildCareerRegistry.ClearAllActiveWorkForChild(profile.ChildNpcId);
         }
+        GrownChildHouseholdRoutineService.Instance.ClearScheduleBlockForChild(profile.ChildNpcId);
+        GrownChildRegistryService.Instance.SaveAndSyncProfileMutation(profile, refreshAssetsAndNpc: false);
+    }
+
+    /// <summary>
+    /// v9.3.4 Per-child toggle between clearing only painted territory zones (false) and clearing natural
+    /// weeds/grass/twigs/stones/debris across the entire BFS-reachable territory map (true). Host-authoritative in Co-op.
+    /// </summary>
+    public bool ApplySetClearEntireMap(GrownChildProfile? profile, bool clearEntireMap, bool showLocalFeedback, long? actingFarmerId = null)
+    {
+        if (!Context.IsWorldReady || profile == null || !profile.IsIndependent)
+            return false;
+
+        long effectiveFarmerId = actingFarmerId ?? Game1.player?.UniqueMultiplayerID ?? 0L;
+        if (Game1.IsMultiplayer && profile.OwnerFarmerId != effectiveFarmerId)
+            return false;
+
+        profile.Territory ??= new ChildTerritoryData();
+        if (profile.Territory.ClearEntireReachableMap == clearEntireMap)
+            return false;
+
+        if (Game1.IsMultiplayer && !Context.IsMainPlayer)
+        {
+            // Immediate local UI reflection while the Host validates OwnerFarmerId and broadcasts the authoritative profile.
+            profile.Territory.ClearEntireReachableMap = clearEntireMap;
+            ModEntry.MultiplayerSync?.SendChildTerritoryClearMapToggleRequest(profile.ChildNpcId, clearEntireMap);
+        }
+        else
+        {
+            ApplySetClearEntireMapOnHost(profile, clearEntireMap, effectiveFarmerId);
+        }
+
+        if (showLocalFeedback)
+        {
+            Game1.playSound("smallSelect");
+            string hudKey = clearEntireMap
+                ? "grown_child.territory.hud_clear_full_map"
+                : "grown_child.territory.hud_clear_zones";
+            Game1.addHUDMessage(new HudNotice(
+                I18n.Get(hudKey, new { childName = profile.DisplayName }),
+                HUDMessage.newQuest_type));
+        }
+
+        return true;
+    }
+
+    public void ApplySetClearEntireMapOnHost(GrownChildProfile? profile, bool clearEntireMap, long? actingFarmerId = null)
+    {
+        if (!Context.IsMainPlayer || profile == null || !profile.IsIndependent)
+            return;
+
+        if (Game1.IsMultiplayer && actingFarmerId.HasValue && profile.OwnerFarmerId != actingFarmerId.Value)
+            return;
+
+        profile.Territory ??= new ChildTerritoryData();
+        if (profile.Territory.ClearEntireReachableMap == clearEntireMap)
+            return;
+
+        profile.Territory.ClearEntireReachableMap = clearEntireMap;
+        profile.Territory.NormalizeAndSanitize();
+        GrownChildTerritoryWorkDirector.Instance.InvalidatePendingZoneWork(profile.ChildNpcId);
+        if (!clearEntireMap)
+            GrownChildTerritoryWorkDirector.Instance.ClearZoneClearingOrdersForChild(profile.ChildNpcId);
         GrownChildHouseholdRoutineService.Instance.ClearScheduleBlockForChild(profile.ChildNpcId);
         GrownChildRegistryService.Instance.SaveAndSyncProfileMutation(profile, refreshAssetsAndNpc: false);
     }

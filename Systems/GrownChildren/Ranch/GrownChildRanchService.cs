@@ -7,10 +7,7 @@ using StardewModdingAPI.Events;
 using StardewValley;
 using StardewValley.Buildings;
 using StardewValley.Locations;
-using ValleyBuddies.AgencyCore;
 using ValleyBuddies.Config;
-using ValleyBuddies.Execution;
-using ValleyBuddies.Systems.LivingEvents;
 using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Systems.GrownChildren;
@@ -472,8 +469,8 @@ public sealed partial class GrownChildRanchService
 
             if (!GrownChildControlArbiter.CanTakeWorkControl(profile.ChildNpcId, ChildWorkEngineKind.RanchWork))
             {
-                if (GrownChildControlArbiter.IsYieldedToHigherPriority(profile.ChildNpcId, ChildControlOwner.MiniFarmOrRanchWork))
-                    FlushPendingBinSaleIfAny(farm, npc, profile, gameTick);
+                // v9.3.11: the produce was already collected; whoever takes control, its pending sale is never dropped
+                FlushPendingBinSaleIfAny(farm, npc, profile, gameTick);
                 _activeOrders.Remove(profile.ChildNpcId);
                 _orderQueues.Remove(profile.ChildNpcId);
                 continue;
@@ -629,6 +626,6 @@ public sealed partial class GrownChildRanchService
             catch (Exception vbEx) { ModEntry.ModMonitor?.Log($"[GrownChildren][Ranch] Non-critical step skipped: {vbEx.Message}", LogLevel.Trace); }
         }
 
-        Game1.addHUDMessage(new HUDMessage(text, HUDMessage.newQuest_type));
+        Game1.addHUDMessage(new HudNotice(text, HUDMessage.newQuest_type));
     }
 }

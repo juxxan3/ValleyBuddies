@@ -12,6 +12,7 @@ public enum ChildControlOwner
     CompanionOrJob = 100,        // NpcActionExecutor.IsManagedCompanion || HasActiveJob
     ApproachMilestone = 90,      // GrownChildApproachService.IsChildApproaching
     ParentHelpReaction = 80,     // GrownChildParentHelpReactionService.IsChildReactingToParentHelp
+    FamilyPortrait = 75,         // v9.5.0 GrownChildFamilyPortraitService.IsNpcInPortrait (season's end family photo)
     SiblingPlay = 70,            // GrownChildSiblingService.IsNpcInActiveSiblingPlay
     FamilyBondWalk = 65,         // GrownChildFamilyBondService.IsNpcInActiveBondWalk
     ValleyForagePick = 60,       // GrownChildEconomyService.IsActivelyPickingValleyForage
@@ -58,6 +59,9 @@ public static class GrownChildControlArbiter
 
         if (GrownChildParentHelpReactionService.Instance.IsChildReactingToParentHelp(childNpcId))
             return ChildControlOwner.ParentHelpReaction;
+
+        if (GrownChildFamilyPortraitService.Instance.IsNpcInPortrait(childNpcId))
+            return ChildControlOwner.FamilyPortrait;
 
         if (GrownChildSiblingService.Instance.IsNpcInActiveSiblingPlay(childNpcId))
             return ChildControlOwner.SiblingPlay;

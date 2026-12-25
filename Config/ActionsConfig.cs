@@ -80,6 +80,7 @@ public sealed class ActionsConfig
     public bool   EnableAutonomousForaging    { get; set; } = false;
     public bool   EnableFatigueSystem         { get; set; } = true;
     public bool   EnableEasterEggs            { get; set; } = true;
+    public bool   EnableFourthWallEasterEggs  { get; set; } = true;
 
     // ── Vida Hogareña y Correo v3.0 ──────────────────────────────
     public bool EnableCozyIndoorEvening       { get; set; } = true;

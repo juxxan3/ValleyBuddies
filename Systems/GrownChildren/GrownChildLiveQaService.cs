@@ -630,6 +630,16 @@ public sealed class GrownChildLiveQaService
                 return true;
             }
 
+            default:
+                return ExecuteLateStepLiveActions(targetStep, state, profile, fromMorningSleep, ref report, reg, terrLoc, careerLabel);
+        }
+    }
+
+    /// <summary>Second half of <see cref="ExecuteStepLiveActions"/>: steps 6 to 12.</summary>
+    private bool ExecuteLateStepLiveActions(int targetStep, LiveQaCampaignState state, GrownChildProfile profile, bool fromMorningSleep, ref string report, GrownChildRegistryService reg, GameLocation terrLoc, string careerLabel)
+    {
+        switch (targetStep)
+        {
             // ── PASO 6: Pedir Casita Grande con Cocina ──
             case 6:
             {
@@ -1387,7 +1397,7 @@ public sealed class GrownChildLiveQaService
         ModEntry.ModMonitor?.Log($"[LiveQA Paso {clamped}/{TotalSteps}] {hudText}", LogLevel.Info);
         if (Context.IsWorldReady && Game1.player != null)
         {
-            Game1.addHUDMessage(new HUDMessage(hudText, HUDMessage.newQuest_type));
+            Game1.addHUDMessage(new HudNotice(hudText, HUDMessage.newQuest_type));
         }
     }
 }

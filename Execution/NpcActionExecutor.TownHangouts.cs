@@ -549,16 +549,7 @@ public sealed partial class NpcActionExecutor
                 // Ondas de agua periódicas alrededor del cuerpo
                 if (gameTick % 40 == 0)
                 {
-                    BroadcastTemporarySprite(loc, new TemporaryAnimatedSprite(
-                        29,
-                        new Vector2(npc.Position.X + 32f, npc.Position.Y + 48f),
-                        Color.White * 0.7f,
-                        4,
-                        false,
-                        80f)
-                    {
-                        scale = 1.0f
-                    });
+                    Systems.Effects.LittleThings.Let(loc, Systems.Effects.LittleThings.Make(Systems.Effects.Little.Ring, npc.Position + new Vector2(32f, 40f), Color.White * 0.7f, 1f, depth: Math.Clamp((npc.Position.Y - 8f) / 10000f, 0.0001f, 0.99f)));
                 }
 
                 return true;
@@ -621,6 +612,7 @@ public sealed partial class NpcActionExecutor
 
         var loc = npc.currentLocation;
         if (loc == null || loc != owner.currentLocation) return;
+        if (UmbraPreDawnGate.IsSuppressedContext(loc, npc)) return;
         string locName = loc.NameOrUniqueName ?? string.Empty;
 
         if (comp.LastHangoutLocationName != locName)
@@ -752,9 +744,23 @@ public sealed partial class NpcActionExecutor
         if (gameTick % 120 != 0) return;
         var loc = npc.currentLocation;
         if (loc == null || loc != owner.currentLocation || !loc.IsOutdoors) return;
-        if (comp.TriggeredHangoutLocationsToday.Contains("SeasonWeatherFlavor")) return;
+        if (UmbraPreDawnGate.IsSuppressedContext(loc, npc)) return;
+        bool flavorSaid = comp.TriggeredHangoutLocationsToday.Contains("SeasonWeatherFlavor");
+        if (flavorSaid && comp.TriggeredHangoutLocationsToday.Contains("PersonalVoice")) return;
 
         comp.OutdoorWeatherFlavorTicks += 120;
+        if (flavorSaid)
+        {
+            // Mas tarde, ya con confianza (~2 minutos y medio juntos al aire libre): una frase propia de ese personaje, una vez al dia
+            if (comp.OutdoorWeatherFlavorTicks < 9000 || ValleyBuddies.Systems.LivingEvents.BubbleBreathingDirector.HasActiveBubble(npc)) return;
+            comp.TriggeredHangoutLocationsToday.Add("PersonalVoice");
+            string? own = NpcPersonalityDialogueService.GetPersonalVoiceLine(npc, owner);
+            if (own == null) return;
+            npc.faceGeneralDirection(owner.Position);
+            ModEntry.ConversationBridge.ShowCompanionBubble(npc, own, 4200);
+            ValleyBuddies.Systems.LivingEvents.BubbleBreathingDirector.Instance.RecordSpeech(loc, npc, gameTick, 4200);
+            return;
+        }
         if (comp.OutdoorWeatherFlavorTicks >= 2700 && !ValleyBuddies.Systems.LivingEvents.BubbleBreathingDirector.HasActiveBubble(npc)) // ~45 segundos juntos al aire libre
         {
             comp.TriggeredHangoutLocationsToday.Add("SeasonWeatherFlavor");
@@ -879,6 +885,7 @@ public sealed partial class NpcActionExecutor
         var loc = npc.currentLocation;
         if (loc == null || loc != owner.currentLocation) return;
         if (!StardewModdingAPI.Context.IsMainPlayer) return;
+        if (UmbraPreDawnGate.IsSuppressedContext(loc, npc)) return;
 
         // Seguimiento cada ~1s de caricias animales en Farm/AnimalHouse + tiempo en sitio favorito
         if (gameTick % 60 == 0)
@@ -1120,7 +1127,7 @@ public sealed partial class NpcActionExecutor
         npc.faceGeneralDirection(owner.Position);
         npc.doEmote(20);
 
-        string destDisplay = I18n.Get($"outing.loc.{scene}");
+        string destDisplay = PlaceNames.BeingAt(scene);
         int introVar = Game1.random.Next(1, 5);
         string introKey = introVar == 1 ? "cinematic.fav_spot.intro" : $"cinematic.fav_spot.intro.v{introVar}";
         string promptKey = introVar == 1 ? "cinematic.fav_spot.prompt" : $"cinematic.fav_spot.prompt.v{introVar}";

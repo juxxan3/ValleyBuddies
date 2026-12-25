@@ -5,13 +5,7 @@ using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewValley;
 using StardewValley.GameData.Characters;
-using StardewValley.Locations;
-using StardewValley.Objects;
-using StardewValley.Pathfinding;
-using StardewValley.TerrainFeatures;
-using ValleyBuddies.Config;
 using ValleyBuddies.Execution;
-using ValleyBuddies.Systems.LivingEvents;
 using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Systems.GrownChildren;
@@ -167,8 +161,8 @@ public sealed partial class GrownChildMarriageService
             bool dueBySchedule = (dow == 3 || dow == 6) && (Game1.Date.TotalDays - profile.LastCourtshipVisitTotalDay) >= 5;
             if (dueBySchedule)
             {
-                BeginCourtshipVisitNow(terrLoc, childNpc, partner, profile, gameTick);
-                isActive = true;
+                // v9.5.0 (M-07): false while a farmer watches the partner's map or the territory; retried next tick
+                isActive = BeginCourtshipVisitNow(terrLoc, childNpc, partner, profile, gameTick);
             }
         }
 
@@ -177,15 +171,15 @@ public sealed partial class GrownChildMarriageService
 
         // End visit gracefully at 12:00 (unless a QA visit grace timer is still active)
         bool qaKeepActive = _qaVisitKeepUntilTick.TryGetValue(profile.ChildNpcId, out ulong keepUntil) && gameTick < keepUntil;
-        if (Game1.timeOfDay >= 1200 && !qaKeepActive)
-        {
-            FinishCourtshipVisit(partner, profile);
+        if (Game1.timeOfDay >= 1200 && !qaKeepActive && FinishCourtshipVisit(partner, profile))
             return;
-        }
 
         // Physical helping action in child's territory + partner follows child closely when not busy helping
         if (ReferenceEquals(partner.currentLocation, terrLoc))
         {
+            if (GrownChildTerritoryHelper.TryRescueNpcIfOffReachableArea(terrLoc, partner, profile, "partner:courtship"))
+                return;
+
             bool busyHelping = TickPartnerFarmHelpStep(terrLoc, partner, profile, isMarried: false, gameTick);
             if (!busyHelping)
             {
@@ -211,12 +205,28 @@ public sealed partial class GrownChildMarriageService
         }
     }
 
-    public bool BeginCourtshipVisitNow(GameLocation terrLoc, NPC childNpc, NPC partner, GrownChildProfile profile, ulong gameTick)
+    public bool BeginCourtshipVisitNow(GameLocation terrLoc, NPC childNpc, NPC partner, GrownChildProfile profile, ulong gameTick, bool allowObservedArrival = false)
     {
         if (!Context.IsMainPlayer || terrLoc == null || childNpc == null || partner == null || profile == null)
             return false;
+        // v9.5.0 (M-07): the partner's arrival is a remote hop, so it waits until no online farmer is on either map
+        if (!allowObservedArrival
+            && !ReferenceEquals(partner.currentLocation, terrLoc)
+            && !GrownChildTerritoryHelper.IsWarpUnobserved(partner.currentLocation, terrLoc))
+            return false;
 
-        Point porch = GrownChildIndependenceService.GetCottageDoorExteriorTile(profile);
+        var terrReachable = GrownChildTerritoryHelper.GetReachableTilesForTerritory(terrLoc, profile);
+        var reachFilter = terrReachable.Count > 0 ? terrReachable : null;
+
+        Point porch = GrownChildTerritoryHelper.IsHomeExteriorOnLocation(profile, terrLoc)
+            ? GrownChildIndependenceService.GetCottageDoorExteriorTile(profile)
+            : Point.Zero;
+        if (porch == Point.Zero || (reachFilter != null && !reachFilter.Contains(porch)))
+        {
+            Point seed = GrownChildTerritoryHelper.ResolveReachabilitySeedTile(terrLoc, profile);
+            if (seed != Point.Zero)
+                porch = seed;
+        }
         if (porch == Point.Zero)
         {
             int w = terrLoc.map?.Layers?.Count > 0 ? terrLoc.map.Layers[0].LayerWidth : 80;
@@ -227,18 +237,30 @@ public sealed partial class GrownChildMarriageService
         LockPartnerToChildHousehold(partner);
         partner.Halt();
 
-        Point arrival = FindViewportFreeStandTile(terrLoc, new Point(porch.X + 2, porch.Y + 1), porch, partner);
-        if (arrival == Point.Zero) arrival = porch;
+        Point arrival = FindViewportFreeStandTile(terrLoc, new Point(porch.X + 2, porch.Y + 1), porch, partner, maxRadius: 4, reachable: reachFilter);
+        if (arrival == Point.Zero)
+            arrival = FindViewportFreeStandTile(terrLoc, porch, porch, partner, maxRadius: 4, reachable: reachFilter);
+        if (arrival == Point.Zero)
+            arrival = porch;
         Game1.warpCharacter(partner, terrLoc.NameOrUniqueName, arrival.ToVector2());
         partner.faceGeneralDirection(porch.ToVector2() * 64f);
         partner.doEmote(20);
 
+        // v9.4.0 Anti-Teleport: NEVER warp the grown child out to the porch at 08:30 AM!
+        // If they are still indoors (or on an adjacent map) and free, dispatch a real physical walk out to meet their partner.
         if (!ReferenceEquals(childNpc.currentLocation, terrLoc)
-            && !GrownChildControlArbiter.IsBusyForWarpOrRespawn(childNpc.Name))
+            && !GrownChildControlArbiter.IsBusyForWarpOrRespawn(childNpc.Name)
+            && !GrownChildHouseholdRoutineService.Instance.HasActiveMultiMapJourney(childNpc.Name))
         {
-            Point childStand = FindViewportFreeStandTile(terrLoc, porch, porch, childNpc);
+            Point childStand = FindViewportFreeStandTile(terrLoc, porch, porch, childNpc, maxRadius: 4, reachable: reachFilter);
             if (childStand == Point.Zero) childStand = porch;
-            Game1.warpCharacter(childNpc, terrLoc.NameOrUniqueName, childStand.ToVector2());
+            GrownChildHouseholdRoutineService.Instance.TryStartDirectMultiMapWalk(
+                childNpc,
+                profile,
+                terrLoc.NameOrUniqueName,
+                childStand,
+                targetFacing: 2,
+                blockKey: 830);
         }
 
         _activeVisitChildrenToday.Add(profile.ChildNpcId);
@@ -247,12 +269,14 @@ public sealed partial class GrownChildMarriageService
         return true;
     }
 
-    private void FinishCourtshipVisit(NPC partner, GrownChildProfile profile)
+    private bool FinishCourtshipVisit(NPC partner, GrownChildProfile profile)
     {
+        // v9.5.0 (M-07): the partner leaves only when no online farmer watches the hop; the visit goes on meanwhile
+        if (!ReleasePartnerBackToValleySchedule(partner, requireUnobserved: true))
+            return false;
+
         _activeVisitChildrenToday.Remove(profile.ChildNpcId);
         _completedVisitChildrenToday.Add(profile.ChildNpcId);
-
-        ReleasePartnerBackToValleySchedule(partner);
 
         profile.CourtshipVisitsCompleted++;
         profile.LastCourtshipVisitTotalDay = Game1.Date.TotalDays;
@@ -264,6 +288,7 @@ public sealed partial class GrownChildMarriageService
         }
 
         GrownChildRegistryService.Instance.SaveAndSyncProfileMutation(profile, refreshAssetsAndNpc: false);
+        return true;
     }
 
     public static bool IsEligibleForBlessingAnnouncement(GrownChildProfile? profile)
@@ -419,7 +444,7 @@ public sealed partial class GrownChildMarriageService
                     Game1.playSound("getNewSpecialItem");
                     npc?.doEmote(20);
                     ShowResponse(npc, I18n.Get("grown_child.marriage.reply_approved", tokens));
-                    Game1.addHUDMessage(new HUDMessage(I18n.Get("grown_child.marriage.hud_engaged", tokens), HUDMessage.newQuest_type));
+                    Game1.addHUDMessage(new HudNotice(I18n.Get("grown_child.marriage.hud_engaged", tokens), HUDMessage.newQuest_type));
                 }
                 else if (decision == "defer_marriage")
                 {
@@ -459,7 +484,7 @@ public sealed partial class GrownChildMarriageService
                     Game1.playSound("getNewSpecialItem");
                     npc?.doEmote(20);
                     ShowResponse(npc, I18n.Get("grown_child.marriage.reply_approved", tokens));
-                    Game1.addHUDMessage(new HUDMessage(I18n.Get("grown_child.marriage.hud_engaged", tokens), HUDMessage.newQuest_type));
+                    Game1.addHUDMessage(new HudNotice(I18n.Get("grown_child.marriage.hud_engaged", tokens), HUDMessage.newQuest_type));
                 }
                 break;
 
@@ -548,14 +573,23 @@ public sealed partial class GrownChildMarriageService
 
                 if (terrLoc != null && (ReferenceEquals(owner?.currentLocation, terrLoc) || ReferenceEquals(Game1.currentLocation, terrLoc)))
                 {
-                    Point porch = GrownChildIndependenceService.GetCottageDoorExteriorTile(profile);
+                    var terrReachable = GrownChildTerritoryHelper.GetReachableTilesForTerritory(terrLoc, profile);
+                    var reachFilter = terrReachable.Count > 0 ? terrReachable : null;
+                    Point porch = GrownChildTerritoryHelper.IsHomeExteriorOnLocation(profile, terrLoc)
+                        ? GrownChildIndependenceService.GetCottageDoorExteriorTile(profile)
+                        : Point.Zero;
+                    if (porch == Point.Zero || (reachFilter != null && !reachFilter.Contains(porch)))
+                        porch = GrownChildTerritoryHelper.ResolveReachabilitySeedTile(terrLoc, profile);
                     if (porch != Point.Zero)
                     {
-                        Point cPos = FindViewportFreeStandTile(terrLoc, porch, porch, childNpc);
-                        Point pPos = FindViewportFreeStandTile(terrLoc, new Point(porch.X + 1, porch.Y + 1), porch, partnerNpc);
+                        Point cPos = FindViewportFreeStandTile(terrLoc, porch, porch, childNpc, maxRadius: 4, reachable: reachFilter);
+                        Point pPos = FindViewportFreeStandTile(terrLoc, new Point(porch.X + 1, porch.Y + 1), porch, partnerNpc, maxRadius: 4, reachable: reachFilter);
+                        if (pPos == Point.Zero)
+                            pPos = FindViewportFreeStandTile(terrLoc, porch, porch, partnerNpc, maxRadius: 4, reachable: reachFilter);
                         if (childNpc != null && GrownChildControlArbiter.GetActiveOwner(childNpc.Name) != ChildControlOwner.CompanionOrJob)
                         {
                             childNpc.controller = null;
+                            childNpc.temporaryController = null;
                             childNpc.Halt();
                             Game1.warpCharacter(childNpc, terrLoc.NameOrUniqueName, (cPos != Point.Zero ? cPos : porch).ToVector2());
                             childNpc.doEmote(20);
@@ -633,6 +667,6 @@ public sealed partial class GrownChildMarriageService
             childName = profile.DisplayName,
             partnerName
         });
-        Game1.addHUDMessage(new HUDMessage(hudMsg, HUDMessage.newQuest_type));
+        Game1.addHUDMessage(new HudNotice(hudMsg, HUDMessage.newQuest_type));
     }
 }

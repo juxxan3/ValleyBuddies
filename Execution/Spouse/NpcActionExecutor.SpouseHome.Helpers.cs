@@ -10,7 +10,6 @@ using StardewValley.Locations;
 using StardewValley.Objects;
 using StardewValley.TerrainFeatures;
 using ValleyBuddies.Systems;
-using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Execution;
 

@@ -2,11 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Xna.Framework;
-using StardewModdingAPI;
 using StardewValley;
 using StardewValley.Locations;
 using StardewValley.Objects;
-using ValleyBuddies.Config;
 using ValleyBuddies.Execution;
 using ValleyBuddies.Systems.LivingEvents;
 using ValleyBuddies.Utilities;
@@ -66,7 +64,27 @@ public sealed partial class GrownChildHouseholdRoutineService
             return;
         }
 
-        // Still actively walking to current indoor spot
+        // Evaluate watchdog while walking OR when controller dropped before reaching TargetTile (> 1.5 tiles away)
+        bool activeUnfinishedWalk = !state.ArrivedEmoted
+            && state.TargetTile != Point.Zero
+            && Vector2.Distance(npc.Tile, state.TargetTile.ToVector2()) > 1.5f;
+        if ((npc.controller != null && state.TargetTile != Point.Zero) || activeUnfinishedWalk)
+        {
+            GrownChildNavigationService.Instance.TickNavigationWatchdog(
+                npc,
+                homeLoc,
+                state.TargetTile,
+                gameTick,
+                isIntermediateLeg: false,
+                maxExpansions: 2500);
+            if (npc.controller != null)
+                return;
+            if (activeUnfinishedWalk && gameTick < state.NextMoveTick)
+                return;
+            if (activeUnfinishedWalk)
+                GrownChildNavigationService.Instance.ClearWatch(npc.Name, npc);
+        }
+
         if (npc.controller != null)
             return;
 
@@ -88,23 +106,21 @@ public sealed partial class GrownChildHouseholdRoutineService
 
         if (TryPickIndoorWanderDestination(homeLoc, npc, out Point destTile, out int destFacing))
         {
-            bool started = NpcActionExecutor.TryStartPathTo(npc, homeLoc, destTile, allowWarpExit: false);
+            // v9.4.0 Unified viewport-free indoor navigation (aligned stack + dynamic entity avoidance + watchdog, preserving SacredTiles v9.4.0)
+            bool started = GrownChildNavigationService.Instance.TryAssignPath(
+                npc,
+                homeLoc,
+                destTile,
+                avoidOccupiedTiles: true,
+                maxExpansions: 2500);
             if (!started)
             {
-                // v8.9.6 FarmHouse1 cross-room A* fallback (reliably navigates the (18..19,9) dividing doorway between living room & bedroom!)
-                var indoorPath = ComputeFullMapAStarPath(homeLoc, npc.TilePoint, destTile, npc, maxExpansions: 2500);
-                if (indoorPath != null && indoorPath.Count > 1)
-                {
-                    var stack = new Stack<Point>(indoorPath.Count - 1);
-                    for (int i = indoorPath.Count - 1; i >= 1; i--)
-                        stack.Push(indoorPath[i]);
-                    npc.Halt();
-                    npc.controller = new StardewValley.Pathfinding.PathFindController(stack, homeLoc, npc, destTile)
-                    {
-                        nonDestructivePathing = true
-                    };
-                    started = true;
-                }
+                started = GrownChildNavigationService.Instance.TryAssignPath(
+                    npc,
+                    homeLoc,
+                    destTile,
+                    avoidOccupiedTiles: false,
+                    maxExpansions: 2500);
             }
 
             if (started)
@@ -125,7 +141,7 @@ public sealed partial class GrownChildHouseholdRoutineService
     /// every 7-10s (420-600 ticks), picks a walkable yard tile 3-6 tiles around parent's porch or near crops/animals,
     /// walks smoothly there, looks around, and occasionally shows a cheerful emote (32/20).
     /// </summary>
-    private void TickYear1FarmYardStroll(Farm farm, NPC npc, GrownChildProfile profile, ulong gameTick)
+    private void TickYear1FarmYardStroll(GameLocation farm, NPC npc, GrownChildProfile profile, ulong gameTick)
     {
         if (npc == null || farm == null || profile == null)
             return;
@@ -147,6 +163,26 @@ public sealed partial class GrownChildHouseholdRoutineService
             return;
         }
 
+        bool activeUnfinishedStroll = !state.ArrivedEmoted
+            && state.TargetTile != Point.Zero
+            && Vector2.Distance(npc.Tile, state.TargetTile.ToVector2()) > 1.5f;
+        if ((npc.controller != null && state.TargetTile != Point.Zero) || activeUnfinishedStroll)
+        {
+            GrownChildNavigationService.Instance.TickNavigationWatchdog(
+                npc,
+                farm,
+                state.TargetTile,
+                gameTick,
+                isIntermediateLeg: false,
+                profile: profile);
+            if (npc.controller != null)
+                return;
+            if (activeUnfinishedStroll && gameTick < state.NextMoveTick)
+                return;
+            if (activeUnfinishedStroll)
+                GrownChildNavigationService.Instance.ClearWatch(npc.Name, npc);
+        }
+
         if (npc.controller != null)
             return;
 
@@ -166,7 +202,23 @@ public sealed partial class GrownChildHouseholdRoutineService
             return;
 
         var owner = Game1.GetPlayer(profile.OwnerFarmerId, onlyOnline: false) ?? Game1.MasterPlayer ?? Game1.player;
-        Point anchor = GetSafeFarmHouseFrontGroundTile(farm, owner, npc, profile.SlotIndex);
+        Point anchor;
+        if (profile.IsIndependent)
+        {
+            if (!TryResolveOwnYardAnchor(profile, npc, out anchor))
+            {
+                state.NextMoveTick = gameTick + 360UL;
+                return;
+            }
+        }
+        else if (farm is Farm mainFarm)
+        {
+            anchor = GetSafeFarmHouseFrontGroundTile(mainFarm, owner, npc, profile.SlotIndex);
+        }
+        else
+        {
+            return;
+        }
         Point chosen = Point.Zero;
         int facing = 2;
 
@@ -189,7 +241,7 @@ public sealed partial class GrownChildHouseholdRoutineService
 
         if (chosen != Point.Zero)
         {
-            if (NpcActionExecutor.TryStartPathTo(npc, farm, chosen, allowWarpExit: false))
+            if (GrownChildNavigationService.Instance.TryAssignPath(npc, farm, chosen, avoidOccupiedTiles: true, maxExpansions: 4500))
             {
                 state.TargetTile = chosen;
                 state.TargetFacing = facing;
@@ -200,6 +252,34 @@ public sealed partial class GrownChildHouseholdRoutineService
         }
 
         state.NextMoveTick = gameTick + 360UL;
+    }
+
+    /// <summary>
+    /// v9.4.1 Anchor of the own-yard stroll of an independent child: the cottage porch or the coop / barn door, whichever is closer.
+    /// False while the child carries something to sell, has an errand, or their scheduled stop is not their own yard on the map they stand on.
+    /// </summary>
+    private bool TryResolveOwnYardAnchor(GrownChildProfile profile, NPC npc, out Point anchor)
+    {
+        anchor = Point.Zero;
+        if (!string.IsNullOrWhiteSpace(profile.PendingRobinErrandKind)
+            || (profile.FishBasketIds?.Count ?? 0) > 0
+            || (profile.HarvestBasketIds?.Count ?? 0) > 0
+            || (profile.ForageBasketIds?.Count ?? 0) > 0)
+            return false;
+
+        var stop = ResolveScheduledStop(profile, Game1.timeOfDay);
+        if (!string.Equals(stop.LocationName, npc.currentLocation?.NameOrUniqueName, StringComparison.OrdinalIgnoreCase)
+            || stop.ActivityTag is not ("cottage_porch" or "ranch_morning" or "minifarm_morning" or "fisher_bin_return"))
+            return false;
+
+        Point porch = GrownChildTerritoryHelper.IsHomeExteriorOnLocation(profile, npc.currentLocation)
+            ? GrownChildIndependenceService.GetCottageDoorExteriorTile(profile)
+            : stop.TargetTile;
+        Point work = profile.IsRancher ? GrownChildRanchService.GetRanchAnchorTile(profile) : stop.TargetTile;
+        bool isNearWork = work != Point.Zero
+            && Vector2.Distance(npc.Tile, work.ToVector2()) < Vector2.Distance(npc.Tile, porch.ToVector2());
+        anchor = isNearWork ? work : porch;
+        return anchor != Point.Zero && Vector2.Distance(npc.Tile, anchor.ToVector2()) <= 12f;
     }
 
     private static bool TryPickIndoorWanderDestination(GameLocation homeLoc, NPC npc, out Point destTile, out int facingDir)
@@ -219,9 +299,14 @@ public sealed partial class GrownChildHouseholdRoutineService
             protectKitchen = true;
         }
 
+        // v9.3.3 Door-connected indoor BFS floor set (excludes black void Back.Tiles == null, furniture, warps, and isolated rooms)
+        var indoorReach = GrownChildTerritoryHelper.GetReachableIndoorTiles(homeLoc);
+
         bool IsAllowed(Point p)
         {
             if (p.X < 1 || p.Y < 2 || p.X >= mapW - 1 || p.Y >= mapH - 1)
+                return false;
+            if (indoorReach.Count > 0 && !indoorReach.Contains(p))
                 return false;
             if (Vector2.Distance(p.ToVector2(), npc.Tile) < 2.0f || Vector2.Distance(p.ToVector2(), npc.Tile) > 14f)
                 return false;
@@ -269,17 +354,38 @@ public sealed partial class GrownChildHouseholdRoutineService
             }
         }
 
-        // 2. Also sample open floor spots so empty rooms still feel lively
-        for (int attempt = 0; attempt < 24; attempt++)
+        // 2. Also sample open floor spots so empty rooms still feel lively (directly from indoor BFS when available)
+        if (indoorReach.Count > 0)
         {
-            int rx = Game1.random.Next(2, Math.Max(3, mapW - 2));
-            int ry = Game1.random.Next(3, Math.Max(4, mapH - 2));
-            Point p = new(rx, ry);
-            if (IsAllowed(p))
+            int added = 0;
+            int step = Math.Max(1, indoorReach.Count / 24);
+            int idx = 0;
+            int offset = Game1.random.Next(step);
+            foreach (Point p in indoorReach)
             {
-                candidates.Add((p, Game1.random.Next(0, 4)));
-                if (candidates.Count >= 18)
-                    break;
+                if (idx++ % step != offset)
+                    continue;
+                if (IsAllowed(p))
+                {
+                    candidates.Add((p, Game1.random.Next(0, 4)));
+                    if (++added >= 18)
+                        break;
+                }
+            }
+        }
+        else
+        {
+            for (int attempt = 0; attempt < 24; attempt++)
+            {
+                int rx = Game1.random.Next(2, Math.Max(3, mapW - 2));
+                int ry = Game1.random.Next(3, Math.Max(4, mapH - 2));
+                Point p = new(rx, ry);
+                if (IsAllowed(p))
+                {
+                    candidates.Add((p, Game1.random.Next(0, 4)));
+                    if (candidates.Count >= 18)
+                        break;
+                }
             }
         }
 
@@ -351,57 +457,126 @@ public sealed partial class GrownChildHouseholdRoutineService
             ? validBeds[0]
             : validBeds[profile.SlotIndex % validBeds.Count];
         Point bedSpot = chosenBed.GetBedSpot();
+        var indoorReach = GrownChildTerritoryHelper.GetReachableIndoorTiles(homeLoc);
 
         if (!_sentToBedTonight.Contains(profile.ChildNpcId))
         {
+            // v9.5.0 (M-05): an active walk onto the mattress finishes (or fails safely) before anything else runs
+            var entryStatus = GrownChildBedEntryHelper.Tick(npc, gameTick);
+            if (entryStatus == GrownChildBedEntryHelper.BedEntryStatus.InProgress)
+                return;
+            if (entryStatus != GrownChildBedEntryHelper.BedEntryStatus.None)
+            {
+                MarkChildRestingForNight(npc, profile, gameTick);
+                return;
+            }
+
+            // v9.5.0 (M-05): only inside the child's own cottage (never the player's FarmHouse/Cabin bed); a double bed
+            // gives the child the LEFT column so the partner takes the RIGHT one.
+            bool ownCottage = GrownChildRegistryService.Instance.IsChildCottageLocation(homeLoc);
+            Point bedEntryTile = Point.Zero;
+            Point inBedTile = Point.Zero;
+            if (ownCottage)
+            {
+                int side = chosenBed.bedType == BedFurniture.BedType.Double
+                    ? GrownChildBedEntryHelper.SideLeft
+                    : GrownChildBedEntryHelper.SideAuto;
+                if (!GrownChildBedEntryHelper.TryResolveBedEntry(homeLoc, chosenBed, side, indoorReach, npc, out bedEntryTile, out inBedTile))
+                {
+                    bedEntryTile = Point.Zero;
+                    inBedTile = Point.Zero;
+                }
+            }
+
+            if (bedEntryTile != Point.Zero)
+            {
+                if (npc.TilePoint == bedEntryTile)
+                {
+                    if (GrownChildBedEntryHelper.TryBeginWalkIntoBed(npc, homeLoc, bedEntryTile, inBedTile, gameTick))
+                        return;
+                    MarkChildRestingForNight(npc, profile, gameTick);
+                    return;
+                }
+
+                var entryNav = GrownChildNavigationService.Instance.TickNavigationWatchdog(
+                    npc,
+                    homeLoc,
+                    bedEntryTile,
+                    gameTick,
+                    isIntermediateLeg: false,
+                    profile: profile,
+                    maxExpansions: 2500);
+                if (entryNav == NavigationWatchdogAction.AbortOrAdvanceLeg)
+                {
+                    MarkChildRestingForNight(npc, profile, gameTick);
+                    return;
+                }
+                if (npc.controller == null
+                    && !GrownChildNavigationService.Instance.TryAssignPath(npc, homeLoc, bedEntryTile, avoidOccupiedTiles: true, maxExpansions: 2500, preserveWatchProgress: true)
+                    && !GrownChildNavigationService.Instance.TryAssignPath(npc, homeLoc, bedEntryTile, avoidOccupiedTiles: false, maxExpansions: 2500, preserveWatchProgress: true))
+                {
+                    // Entry tile unreachable right now: rest beside the bed exactly like before (ZERO teleport)
+                    MarkChildRestingForNight(npc, profile, gameTick);
+                }
+                return;
+            }
+
             Point standTile = homeLoc is FarmHouse fh
                 ? NpcActionExecutor.FindBestWalkableIndoorStandTile(fh, bedSpot, maxRadius: 2)
-                : NpcActionExecutor.GetAdjacentWalkableTile(homeLoc, bedSpot, npc.TilePoint, npc);
+                : (indoorReach.Count > 0
+                    ? GrownChildTerritoryHelper.FindNearestValidIndoorTile(homeLoc, bedSpot)
+                    : NpcActionExecutor.GetAdjacentWalkableTile(homeLoc, bedSpot, npc.TilePoint, npc));
+            if (indoorReach.Count > 0 && (standTile == Point.Zero || !indoorReach.Contains(standTile)))
+                standTile = GrownChildTerritoryHelper.FindNearestValidIndoorTile(homeLoc, bedSpot);
 
-            float dist = Vector2.Distance(npc.Tile, bedSpot.ToVector2());
-            if (dist <= 2.3f || npc.TilePoint == standTile)
+            Point walkTarget = standTile != Point.Zero ? standTile : bedSpot;
+            float distToTarget = Vector2.Distance(npc.Tile, walkTarget.ToVector2());
+            if (distToTarget <= 1.25f || (standTile != Point.Zero && npc.TilePoint == standTile))
             {
                 _sentToBedTonight.Add(profile.ChildNpcId);
+                GrownChildNavigationService.Instance.ClearWatch(profile.ChildNpcId, npc);
                 npc.controller = null;
                 npc.Halt();
-                if (allowDoubleInOwnCottage && chosenBed.bedType == BedFurniture.BedType.Double && homeLoc.isTileOnMap(bedSpot.ToVector2()))
-                {
-                    // Left side of Double bed for the married child; right side (bedSpot.X + 1) reserved for their partner
-                    npc.setTileLocation(bedSpot.ToVector2());
-                }
                 npc.faceDirection(2);
                 npc.doEmote(24);
                 _lastSleepEmoteTick[profile.ChildNpcId] = gameTick;
+                return;
             }
-            else if (npc.controller == null)
-            {
-                bool started = NpcActionExecutor.TryStartPathTo(npc, homeLoc, standTile, allowWarpExit: false);
-                if (!started)
-                {
-                    // FarmHouse1 cross-room A* fallback (reliably navigates the (18..19,9) dividing doorway to bedroom!)
-                    var bedPath = ComputeFullMapAStarPath(homeLoc, npc.TilePoint, standTile, npc, maxExpansions: 2500);
-                    if (bedPath != null && bedPath.Count > 1)
-                    {
-                        var stack = new Stack<Point>(bedPath.Count - 1);
-                        for (int i = bedPath.Count - 1; i >= 1; i--)
-                            stack.Push(bedPath[i]);
-                        npc.Halt();
-                        npc.controller = new StardewValley.Pathfinding.PathFindController(stack, homeLoc, npc, standTile)
-                        {
-                            nonDestructivePathing = true
-                        };
-                        started = true;
-                    }
-                }
 
+            var navAction = GrownChildNavigationService.Instance.TickNavigationWatchdog(
+                npc,
+                homeLoc,
+                walkTarget,
+                gameTick,
+                isIntermediateLeg: false,
+                profile: profile,
+                maxExpansions: 2500);
+
+            if (navAction == NavigationWatchdogAction.AbortOrAdvanceLeg)
+            {
+                // Bed genuinely unreachable (e.g., player blocked bedroom with furniture): rest cleanly in place without teleporting
+                _sentToBedTonight.Add(profile.ChildNpcId);
+                GrownChildNavigationService.Instance.ClearWatch(profile.ChildNpcId, npc);
+                npc.controller = null;
+                npc.Halt();
+                npc.faceDirection(2);
+                npc.doEmote(24);
+                _lastSleepEmoteTick[profile.ChildNpcId] = gameTick;
+                return;
+            }
+
+            if (npc.controller == null)
+            {
+                bool started = walkTarget != Point.Zero
+                    && (GrownChildNavigationService.Instance.TryAssignPath(npc, homeLoc, walkTarget, avoidOccupiedTiles: true, maxExpansions: 2500, preserveWatchProgress: true)
+                        || GrownChildNavigationService.Instance.TryAssignPath(npc, homeLoc, walkTarget, avoidOccupiedTiles: false, maxExpansions: 2500, preserveWatchProgress: true));
                 if (!started)
                 {
+                    // No walkable path to the bed -> rest cleanly right where the child stands (ZERO setTileLocation / ZERO teleport)
                     _sentToBedTonight.Add(profile.ChildNpcId);
+                    GrownChildNavigationService.Instance.ClearWatch(profile.ChildNpcId, npc);
+                    npc.controller = null;
                     npc.Halt();
-                    if (allowDoubleInOwnCottage && chosenBed.bedType == BedFurniture.BedType.Double && homeLoc.isTileOnMap(bedSpot.ToVector2()))
-                    {
-                        npc.setTileLocation(bedSpot.ToVector2());
-                    }
                     npc.faceDirection(2);
                     npc.doEmote(24);
                     _lastSleepEmoteTick[profile.ChildNpcId] = gameTick;
@@ -418,5 +593,18 @@ public sealed partial class GrownChildHouseholdRoutineService
                 npc.doEmote(24);
             }
         }
+    }
+
+    /// <summary>v9.5.0 (M-05): common "rest for the night where the child stands" ending (ZERO teleport).</summary>
+    private void MarkChildRestingForNight(NPC npc, GrownChildProfile profile, ulong gameTick)
+    {
+        _sentToBedTonight.Add(profile.ChildNpcId);
+        GrownChildBedEntryHelper.Clear(npc.Name);
+        GrownChildNavigationService.Instance.ClearWatch(profile.ChildNpcId, npc);
+        npc.controller = null;
+        npc.Halt();
+        npc.faceDirection(2);
+        npc.doEmote(24);
+        _lastSleepEmoteTick[profile.ChildNpcId] = gameTick;
     }
 }

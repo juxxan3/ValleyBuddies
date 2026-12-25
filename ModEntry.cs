@@ -1,12 +1,7 @@
 using System;
 using Microsoft.Xna.Framework;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using System.Text;
-using System.Text.Json;
-using System.Threading;
 using ValleyBuddies.Actions;
 using ValleyBuddies.AgencyCore;
 using ValleyBuddies.Bridge;
@@ -71,6 +66,7 @@ public sealed class ModEntry : Mod
         _instance = this;
         _staticHelper = helper;
         _staticManifest = ModManifest;
+        ValleyBuddies.Systems.EasterEggEngine.InitializeFourthWall(helper);
 
         _config = helper.ReadConfig<ActionsConfig>();
         _memory = new ActionMemory(helper, Monitor);
@@ -81,6 +77,7 @@ public sealed class ModEntry : Mod
         Utilities.I18n.Configure(helper, () => _config?.LanguageOverride);
         Utilities.I18n.SetLanguageOverride(_config.LanguageOverride);
         Utilities.AssetLocalizationService.Initialize(helper, Monitor);
+        ValleyBuddies.Systems.TogetherModule.Initialize(helper, Monitor);
         ShopDutyDetector.Initialize(helper, Monitor);
         PostDialogueInviteMonitor.Initialize(helper, Monitor, _config);
         _multiplayerSync = new Multiplayer.MultiplayerSyncService(
@@ -217,6 +214,8 @@ public sealed class ModEntry : Mod
         helper.Events.GameLoop.TimeChanged  += OnTimeChanged;
         helper.Events.GameLoop.UpdateTicked += OnUpdateTicked;
         helper.Events.Player.Warped         += OnPlayerWarped;
+        // v9.4.0 (M2): items picked up from a child's decor lose their mod ownership tags when entering a player inventory
+        helper.Events.Player.InventoryChanged += (s, e) => ValleyBuddies.Systems.GrownChildren.GrownChildHomeDecorService.OnPlayerInventoryChanged(e);
         helper.Events.Input.ButtonPressed   += OnButtonPressed;
         helper.Events.Input.ButtonsChanged  += OnButtonsChanged;
         helper.Events.Content.AssetRequested += OnAssetRequested;
@@ -239,6 +238,9 @@ public sealed class ModEntry : Mod
                 ValleyBuddies.Systems.GrownChildren.GrownChildBranchSignService.Instance.OnLocationObjectsRemoved(e.Location, e.Removed);
                 ValleyBuddies.Systems.GrownChildren.GrownChildEstateBuilderService.OnLocationObjectsRemoved(e.Location, e.Removed);
             }
+            // v9.3.10 (A1b): a child machine / pot carried out of an interior stops counting as the child's
+            if (e.Removed != null && !e.Location.IsOutdoors)
+                ValleyBuddies.Systems.GrownChildren.GrownChildMiniFarmService.OnIndoorChildObjectsRemoved(e.Location, e.Removed);
             int changed = 0;
             bool fullInvalidate = false;
             foreach (var kv in e.Added)
@@ -368,6 +370,7 @@ public sealed class ModEntry : Mod
     {
         RegisterGmcm();
         ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.RegisterGameStateQueries();
+        Utilities.UmbraPreDawnGate.Initialize(Helper.ModRegistry);
 
         if (!_config.EnableMod)
         {
@@ -402,6 +405,7 @@ public sealed class ModEntry : Mod
         ValleyBuddies.Systems.LivingEvents.CinematicDirectorService.Instance.Initialize(Helper, Monitor);
         ValleyBuddies.Systems.AmbientTownBanterService.Instance.Initialize(Helper, Monitor);
         ValleyBuddies.Systems.CharacterAmbientChatterService.Instance.Initialize(Helper, Monitor);
+        ValleyBuddies.Systems.Saloon.SaloonAtmosphereService.Instance.Initialize(Helper, Monitor);
         ValleyBuddies.Systems.PassByGreetingService.Instance.Initialize(Helper, Monitor);
         ValleyBuddies.Systems.LivingTownVignetteService.Instance.Initialize(Helper, Monitor);
         ValleyBuddies.Systems.LivingEvents.AmbientCutsceneDirectorService.Instance.Initialize(Helper, Monitor);
@@ -705,6 +709,13 @@ public sealed class ModEntry : Mod
 
     private void OnSaveLoaded(object? sender, SaveLoadedEventArgs e)
     {
+        // v9.3.5 Split-Screen: secondary screens share singletons with the local Host; never wipe Host save/memory/mail state!
+        if (!Context.IsMainPlayer && Context.IsSplitScreen)
+        {
+            ValleyBuddies.Systems.GrownChildren.GrownChildFamilyStatusService.Instance.InvalidateHudLayoutCache();
+            return;
+        }
+
         if (_bridgeNeedsReinit && _active && _config.EnableMod)
         {
             _bridgeNeedsReinit = false;
@@ -720,6 +731,7 @@ public sealed class ModEntry : Mod
         ValleyBuddies.Systems.LivingEvents.CinematicDirectorService.Instance.ResetAll();
         ValleyBuddies.Systems.AmbientTownBanterService.Instance.ResetDaily();
         ValleyBuddies.Systems.CharacterAmbientChatterService.Instance.ResetDaily();
+        ValleyBuddies.Systems.Saloon.SaloonAtmosphereService.Instance.OnSaveLoaded();
         ValleyBuddies.Systems.PassByGreetingService.Instance.ResetDaily();
         ValleyBuddies.Systems.LivingTownVignetteService.Instance.ResetDaily();
         ValleyBuddies.Systems.LivingEvents.AmbientCutsceneDirectorService.Instance.OnSaveLoaded();
@@ -741,6 +753,7 @@ public sealed class ModEntry : Mod
         ValleyBuddies.Systems.LivingEvents.BubbleBreathingDirector.Instance.ResetAll();
         ValleyBuddies.Systems.LivingEvents.LivingVisualFxService.Reset();
         ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.OnSaveLoaded(Game1.player);
+        ValleyBuddies.Systems.EasterEggEngine.OnSaveLoadedFourthWall();
         if (Game1.IsMasterGame && Game1.IsMultiplayer)
         {
             Helper.Multiplayer.SendMessage("ResetAllDayState", "AliveNpcsResetState", modIDs: new[] { ModManifest.UniqueID });
@@ -749,9 +762,16 @@ public sealed class ModEntry : Mod
 
     private void OnDayEnding(object? sender, DayEndingEventArgs e)
     {
+        NpcActionExecutor.Instance.ClearAllRides();
+        if (!Context.IsMainPlayer && Context.IsSplitScreen)
+        {
+            ValleyBuddies.Systems.CompanionBackpackService.Instance.RescueAllBackpacks();
+            return;
+        }
         ValleyBuddies.Systems.PicnicSceneService.Instance.Reset();
         ValleyBuddies.Systems.AmbientTownBanterService.Instance.ResetDaily();
         ValleyBuddies.Systems.CharacterAmbientChatterService.Instance.ResetDaily();
+        ValleyBuddies.Systems.Saloon.SaloonAtmosphereService.Instance.OnDayEnding();
         ValleyBuddies.Systems.PassByGreetingService.Instance.ResetDaily();
         ValleyBuddies.Systems.LivingTownVignetteService.Instance.ResetDaily();
         ValleyBuddies.Systems.LivingEvents.AmbientCutsceneDirectorService.Instance.ResetDaily();
@@ -799,6 +819,13 @@ public sealed class ModEntry : Mod
 
     private void OnReturnedToTitle(object? sender, ReturnedToTitleEventArgs e)
     {
+        NpcActionExecutor.Instance.ClearAllRides();
+        if (!Context.IsMainPlayer && Context.IsSplitScreen)
+        {
+            ValleyBuddies.Systems.CompanionBackpackService.Instance.RescueAllBackpacks();
+            ValleyBuddies.Systems.GrownChildren.GrownChildFamilyStatusService.Instance.OnReturnedToTitle();
+            return;
+        }
         _publicApi.ResetNavJobs();
         NpcAnimationService.ResetDaily();
         ValleyBuddies.Systems.ToolAnimationService.Reset();
@@ -808,6 +835,7 @@ public sealed class ModEntry : Mod
         ValleyBuddies.Systems.PicnicSceneService.Instance.Reset();
         ValleyBuddies.Systems.AmbientTownBanterService.Instance.ResetAll();
         ValleyBuddies.Systems.CharacterAmbientChatterService.Instance.ResetAll();
+        ValleyBuddies.Systems.Saloon.SaloonAtmosphereService.Instance.OnReturnedToTitle();
         ValleyBuddies.Systems.PassByGreetingService.Instance.ResetAll();
         ValleyBuddies.Systems.LivingTownVignetteService.Instance.ResetAll();
         ValleyBuddies.Systems.LivingEvents.NpcOutingInvitationService.Instance.OnReturnedToTitle();
@@ -828,7 +856,7 @@ public sealed class ModEntry : Mod
         ValleyBuddies.Systems.SpouseDomesticDialogueBank.Instance.ResetAll();
         ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.OnReturnedToTitle();
         ValleyBuddies.Systems.SpontaneousLetterService.Instance.ResetAll();
-        ValleyBuddies.Systems.CompanionBackpackService.Instance.RescueAllBackpacks();
+        ValleyBuddies.Systems.CompanionBackpackService.Instance.ClearAllOnHostReturnedToTitle();
         ValleyBuddies.Systems.CompanionGearResolver.Reset();
         ValleyBuddies.Systems.CompanionUmbrellaService.Instance.Reset();
         ValleyBuddies.Systems.CompanionGiftReactionService.Instance.ResetAll();
@@ -841,6 +869,7 @@ public sealed class ModEntry : Mod
         ValleyBuddies.Systems.LivingEvents.ValleyPacingDirector.Instance.ResetAll();
         ValleyBuddies.Systems.CompanionSynergyManager.Instance.ResetDaily();
         ValleyBuddies.Systems.EasterEggEngine.ResetDaily();
+        ValleyBuddies.Systems.EasterEggEngine.ResetFourthWallAll();
         _memory.Clear();
         DialogueBypassPatches.ResetDaily();
         ConversationBridge.ResetDaily();
@@ -863,12 +892,18 @@ public sealed class ModEntry : Mod
 
     private void OnDayStarted(object? sender, DayStartedEventArgs e)
     {
+        if (!Context.IsMainPlayer && Context.IsSplitScreen)
+        {
+            ValleyBuddies.Systems.GrownChildren.GrownChildFamilyStatusService.Instance.OnDayStarted();
+            return;
+        }
         _publicApi.ResetNavJobs();
         NpcAnimationService.ResetDaily();
         ValleyBuddies.Systems.ToolAnimationService.Reset();
         ValleyBuddies.Systems.PicnicSceneService.Instance.Reset();
         ValleyBuddies.Systems.AmbientTownBanterService.Instance.ResetDaily();
         ValleyBuddies.Systems.CharacterAmbientChatterService.Instance.ResetDaily();
+        ValleyBuddies.Systems.Saloon.SaloonAtmosphereService.Instance.OnDayStarted();
         ValleyBuddies.Systems.PassByGreetingService.Instance.ResetDaily();
         ValleyBuddies.Systems.LivingTownVignetteService.Instance.ResetDaily();
         ValleyBuddies.Systems.LivingEvents.AmbientCutsceneDirectorService.Instance.ResetDaily();
@@ -908,6 +943,7 @@ public sealed class ModEntry : Mod
         PostDialogueInviteMonitor.ResetAllScreens();
         ValleyBuddies.Systems.CompanionSynergyManager.Instance.ResetDaily();
         ValleyBuddies.Systems.EasterEggEngine.ResetDaily();
+        ValleyBuddies.Systems.EasterEggEngine.OnDayStartedFourthWall();
         NpcActionExecutor.InvalidateWalkabilityCache();
         NpcActionExecutor.ClearUnattendedStepCache();
         NpcActionExecutor.Instance.RemoveAllCaveLights();
@@ -933,7 +969,7 @@ public sealed class ModEntry : Mod
             {
                 if (!Context.IsWorldReady || ModEntry.Config?.EnableMorningValleySummary == false) return;
                 string msg = Utilities.I18n.Get("qol.morning_summary.birthday", new { npcName = bdayName });
-                Game1.addHUDMessage(new HUDMessage(msg, HUDMessage.newQuest_type));
+                Game1.addHUDMessage(new Utilities.HudNotice(msg, HUDMessage.newQuest_type));
             }, 1200);
         }
 
@@ -953,13 +989,19 @@ public sealed class ModEntry : Mod
             {
                 if (!Context.IsWorldReady || ModEntry.Config?.EnableMorningValleySummary == false) return;
                 string msg = Utilities.I18n.Get("qol.morning_summary.anniversary", new { npcName = spouseDisplay });
-                Game1.addHUDMessage(new HUDMessage(msg, HUDMessage.newQuest_type));
+                Game1.addHUDMessage(new Utilities.HudNotice(msg, HUDMessage.newQuest_type));
             }, delayMs);
         }
     }
 
     private void OnSaving(object? sender, SavingEventArgs e)
     {
+        NpcActionExecutor.Instance.ClearAllRides();
+        if (!Context.IsMainPlayer && Context.IsSplitScreen)
+        {
+            ValleyBuddies.Systems.CompanionBackpackService.Instance.RescueAllBackpacks();
+            return;
+        }
         ValleyBuddies.Systems.CompanionBackpackService.Instance.RescueAllBackpacks();
         ValleyBuddies.Systems.CompanionGearResolver.Reset();
         ValleyBuddies.Systems.LivingEvents.LivingVisualFxService.Reset();
@@ -976,11 +1018,15 @@ public sealed class ModEntry : Mod
 
     private void OnSaved(object? sender, SavedEventArgs e)
     {
+        if (!Context.IsMainPlayer && Context.IsSplitScreen)
+            return;
         ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.OnSaved();
     }
 
     private void OnTimeChanged(object? sender, TimeChangedEventArgs e)
     {
+        if (!Context.IsMainPlayer && Context.IsSplitScreen)
+            return;
         ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.OnTimeChanged(e.NewTime);
     }
 
@@ -992,16 +1038,38 @@ public sealed class ModEntry : Mod
 
     private void OnUpdateTicked(object? sender, UpdateTickedEventArgs e)
     {
+        // v9.3.5 Split-Screen: secondary local screens must NOT run Host global simulation loops a second time per tick!
+        if (!Context.IsMainPlayer && Context.IsSplitScreen)
+        {
+            if (!_active || !Context.IsWorldReady) return;
+            ValleyBuddies.Systems.GrownChildren.GrownChildFamilyStatusService.Instance.Update(e.Ticks);
+            if (e.IsMultipleOf(300) && _config.EnableCompanionBuffs)
+            {
+                long localSplitId = Game1.player?.UniqueMultiplayerID ?? 0;
+                var splitFollower = NpcActionExecutor.Instance.GetActiveFollowerForPlayer(localSplitId);
+                if (splitFollower != null && Game1.player != null)
+                    ValleyBuddies.Systems.CompanionSynergyManager.Instance.RefreshCompanionAura(splitFollower, Game1.player, true);
+            }
+            return;
+        }
+
         CurrentTick = e.Ticks;
         if (!_active || !Context.IsWorldReady) return;
         ConversationBridge.DrainQueue();
+        ValleyBuddies.Systems.MoneyOriginService.Update(); // must also run under menus: that is where honest money comes from
+        ValleyBuddies.Systems.TownWhispersService.Update(e.Ticks);
         if (!Context.IsMultiplayer && (Game1.paused || Game1.activeClickableMenu != null || Game1.eventUp))
+        {
+            ValleyBuddies.Systems.EasterEggEngine.NotifyWorldPausedOrEvent(e.Ticks);
             return;
+        }
         ValleyBuddies.Systems.LivingEvents.LivingVisualFxService.Update(e.Ticks);
         ValleyBuddies.Systems.LivingEvents.LivingEventManager.Instance.Update(e.Ticks);
         ValleyBuddies.Systems.LivingEvents.NpcOutingInvitationService.Instance.Update(e.Ticks);
         ValleyBuddies.Systems.AmbientTownBanterService.Instance.Update(e.Ticks);
         ValleyBuddies.Systems.CharacterAmbientChatterService.Instance.Update(e.Ticks);
+        ValleyBuddies.Systems.Saloon.SaloonAtmosphereService.Instance.Update(e.Ticks);
+        ValleyBuddies.Systems.TownLife.TownLifeModule.Update(e.Ticks);
         ValleyBuddies.Systems.PassByGreetingService.Instance.Update(e.Ticks);
         ValleyBuddies.Systems.LivingTownVignetteService.Instance.Update(e.Ticks);
         ValleyBuddies.Systems.LivingEvents.AmbientCutsceneDirectorService.Instance.Update(e.Ticks);
@@ -1023,6 +1091,7 @@ public sealed class ModEntry : Mod
         }
         ValleyBuddies.Systems.NpcScheduleResumeService.Instance.Update(e.Ticks);
         NpcActionExecutor.Instance.Tick(e.Ticks);
+        ValleyBuddies.Systems.EasterEggEngine.UpdateFourthWall(e.Ticks);
 
         if (e.IsMultipleOf(300) && _config.EnableCompanionBuffs)
         {
@@ -1044,8 +1113,12 @@ public sealed class ModEntry : Mod
         ValleyBuddies.Systems.SpousePlayfulLifeService.Instance.OnPlayerWarped(e);
         ValleyBuddies.Systems.SpouseCinematicService.Instance.OnPlayerWarped(e);
         ValleyBuddies.Systems.SpouseJealousyService.Instance.OnPlayerWarped(e);
+        ValleyBuddies.Systems.Saloon.SaloonAtmosphereService.Instance.OnPlayerWarped(e.OldLocation, e.NewLocation);
         if (e.IsLocalPlayer)
+        {
             ValleyBuddies.Systems.LivingEvents.AmbientCutsceneDirectorService.Instance.OnPlayerWarped(e.NewLocation, CurrentTick);
+            ValleyBuddies.Systems.EasterEggEngine.OnLocalPlayerWarped(e.NewLocation);
+        }
         ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.OnPlayerWarped(e.NewLocation);
     }
 
@@ -1066,6 +1139,7 @@ public sealed class ModEntry : Mod
     {
         if (!_active) return;
         ValleyBuddies.Systems.CompanionMiniHudService.Instance.Draw(e.SpriteBatch);
+        ValleyBuddies.Systems.GrownChildren.GrownChildFamilyPortraitService.Instance.DrawHud(e.SpriteBatch);
     }
 
     // v8.4.0: the Family button lives in the GameMenu inventory tab (drawn after the menu, UI coordinates)
@@ -1087,7 +1161,7 @@ public sealed class ModEntry : Mod
             Helper.WriteConfig(_config);
             NpcActionExecutor.Instance.ApplyLiveConfigChanges(_config);
             string msg = Utilities.I18n.Get(_config.QuietPhotoMode ? "qol.quiet_mode.on" : "qol.quiet_mode.off");
-            Game1.addHUDMessage(new HUDMessage(msg, HUDMessage.newQuest_type));
+            Game1.addHUDMessage(new Utilities.HudNotice(msg, HUDMessage.newQuest_type));
             return;
         }
 
@@ -1106,6 +1180,11 @@ public sealed class ModEntry : Mod
                 if (snap != null)
                 {
                     Helper.Input.SuppressActiveKeybinds(_config.CompanionQuickBarKey);
+                    if (ValleyBuddies.Systems.Clouds.CloudWheel.Enabled)
+                    {
+                        NpcActionExecutor.Instance.ShowFollowerActionMenu(snap.Value.PrimaryNpc, Game1.player);
+                        return;
+                    }
                     Game1.playSound("smallSelect");
                     Game1.activeClickableMenu = new ValleyBuddies.Systems.CompanionQuickBarMenu(snap.Value.PrimaryNpc, Game1.player);
                     return;
@@ -1169,7 +1248,7 @@ public sealed class ModEntry : Mod
                 }
                 else
                 {
-                    Game1.addHUDMessage(new HUDMessage(Utilities.I18n.Get("backpack.no_active_companion"), HUDMessage.newQuest_type));
+                    Game1.addHUDMessage(new Utilities.HudNotice(Utilities.I18n.Get("backpack.no_active_companion"), HUDMessage.newQuest_type));
                 }
             }
             return;
@@ -1240,7 +1319,7 @@ public sealed class ModEntry : Mod
                 ModMonitor?.Log($"[OfflineHotKey] Could not list nearby NPCs: {ex.Message}", LogLevel.Trace);
             }
 
-            Game1.showRedMessage(Utilities.I18n.Get("offline.invite.no_npc_nearby"));
+            Utilities.HudNotice.ShowError(Utilities.I18n.Get("offline.invite.no_npc_nearby"));
             return;
         }
 
@@ -1255,6 +1334,14 @@ public sealed class ModEntry : Mod
 
     private void OnMenuChanged(object? sender, MenuChangedEventArgs e)
     {
+        ValleyBuddies.Systems.GrownChildren.GrownChildFamilyStatusService.Instance.OnInventoryMenuChanged(e.OldMenu, e.NewMenu);
+        if (_active)
+            ValleyBuddies.Systems.EasterEggEngine.OnMenuChangedFourthWall(e.OldMenu, e.NewMenu);
+        if (Context.IsWorldReady && e.NewMenu != null)
+        {
+            ValleyBuddies.Utilities.NpcChatEcho.StepAside();
+            ValleyBuddies.Utilities.TwoColumnQuestionBox.FitIfTooTall(e.NewMenu);
+        }
         if (!Context.IsWorldReady || e.NewMenu != null || e.OldMenu == null)
             return;
 
@@ -1270,7 +1357,8 @@ public sealed class ModEntry : Mod
         // after Valley Buddies custom menus or a Valley Buddies question DialogueBox.
         bool isVbCustomMenu = ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.IsGrownChildCustomMenu(e.OldMenu)
             || e.OldMenu is ValleyBuddies.Systems.CompanionJournalMenu
-            || e.OldMenu is ValleyBuddies.Systems.CompanionQuickBarMenu;
+            || e.OldMenu is ValleyBuddies.Systems.CompanionQuickBarMenu
+            || e.OldMenu is ValleyBuddies.Systems.Clouds.CloudWheelMenu;
 
         if (isVbCustomMenu)
         {
@@ -1294,6 +1382,7 @@ public sealed class ModEntry : Mod
     private void OnButtonPressed(object? sender, ButtonPressedEventArgs e)
     {
         if (!_active || !Context.IsWorldReady) return;
+        ValleyBuddies.Systems.EasterEggEngine.NotifyPlayerInput();
 
         // v8.4.0 Family button inside the GameMenu inventory tab (mouse, Android tap, gamepad A on the snapped cursor).
         // Suppressed so the inventory never receives the click.
@@ -1310,7 +1399,7 @@ public sealed class ModEntry : Mod
             }
         }
 
-        if (!Context.IsPlayerFree) return;
+        if (!Context.IsPlayerFree || Systems.Games.GameHost.IsOn) return;
 
         // Direct click on Companion Mini-HUD (left click = Quick Bar, right click = Full Action Hub)
         if (e.Button == SButton.MouseLeft)
@@ -1362,7 +1451,7 @@ public sealed class ModEntry : Mod
                 }
                 if (_config.ShowHudMessages)
                 {
-                    Game1.addHUDMessage(new HUDMessage(
+                    Game1.addHUDMessage(new Utilities.HudNotice(
                         Utilities.I18n.Get("hud.dismissed", new { name = follower.displayName }),
                         HUDMessage.newQuest_type));
                 }
@@ -1371,7 +1460,9 @@ public sealed class ModEntry : Mod
         }
 
         // Action menu when right-clicking / interacting with follower or visitor
-        if (ConversationBridge.Mode == ConversationBridgeMode.AliveNpcsIntegrated && e.Button.IsActionButton() && _config.EnableFollowerActionMenu && Game1.currentLocation != null && Game1.player != null)
+        // (a click that has already been used to hand something over does not open it as well)
+        if (ConversationBridge.Mode == ConversationBridgeMode.AliveNpcsIntegrated && e.Button.IsActionButton() && _config.EnableFollowerActionMenu && Game1.currentLocation != null && Game1.player != null
+            && !Systems.Crafts.Workshop.OrderPost.HasTakenClick)
         {
             if (_config.DisableCompanionMenuInMines && NpcActionExecutor.IsUndergroundDangerLocation(Game1.currentLocation))
                 return;
@@ -1406,6 +1497,13 @@ public sealed class ModEntry : Mod
         if (e.FromModID != ModManifest.UniqueID) return;
 
         _multiplayerSync.OnModMessageReceived(sender, e);
+
+        if (e.Type == ValleyBuddies.Systems.GrownChildren.GrownChildFamilyPortraitService.CardMessageType)
+        {
+            ValleyBuddies.Systems.GrownChildren.GrownChildFamilyPortraitService.Instance.OnRemoteCard(
+                e.ReadAs<ValleyBuddies.Systems.GrownChildren.GrownChildFamilyPortraitService.PortraitCardMessage>());
+            return;
+        }
 
         if (e.Type == "AliveNpcsActionSync")
         {
@@ -1508,9 +1606,32 @@ public sealed class ModEntry : Mod
         }
     }
 
+    /// <summary>v9.5.0: host -> every other Valley Buddies peer (e.g. the family portrait card).</summary>
+    public static void BroadcastModMessage<T>(T message, string messageType)
+    {
+        try
+        {
+            if (_staticHelper == null || _staticManifest == null || !Context.IsMultiplayer || message == null) return;
+            _staticHelper.Multiplayer.SendMessage(message, messageType, modIDs: new[] { _staticManifest.UniqueID });
+        }
+        catch (Exception ex)
+        {
+            ModMonitor?.Log($"[Multiplayer] Failed to broadcast '{messageType}': {ex.Message}", LogLevel.Trace);
+        }
+    }
+
     // ──────────────────── Console commands ───────────────────────
 
     private void RegisterConsoleCommands(IModHelper helper)
+    {
+        RegisterStatusAndCutsceneCommands(helper);
+        RegisterBanterAndVignetteCommands(helper);
+        RegisterTraceAndSpouseCommands(helper);
+        RegisterGiftAndLetterCommands(helper);
+        RegisterModuleCommands(helper);
+    }
+
+    private void RegisterStatusAndCutsceneCommands(IModHelper helper)
     {
         helper.ConsoleCommands.Add("actions_status",
             "Show ValleyBuddies status and active NPC jobs.",
@@ -1653,6 +1774,27 @@ public sealed class ModEntry : Mod
                 Monitor.Log(ValleyBuddies.Systems.LivingEvents.ValleyPacingDirector.Instance.FormatStatusReport(Game1.player.UniqueMultiplayerID), LogLevel.Info);
             });
 
+        helper.ConsoleCommands.Add("vb_saloon_status",
+            "Inspect the Stardrop Saloon / social venue engine here: toggles, banks, venue, claim, cooldowns and the first gate blocking each villager.",
+            (_, _) =>
+            {
+                if (!Context.IsWorldReady || Game1.player == null)
+                {
+                    Monitor.Log("You must be in-game to inspect the Saloon engine.", LogLevel.Warn);
+                    return;
+                }
+                Monitor.Log(ValleyBuddies.Systems.Saloon.SaloonAtmosphereService.Instance.BuildStatusReport(Game1.player), LogLevel.Info);
+            });
+
+        helper.ConsoleCommands.Add("vb_saloon_now",
+            "Force one Saloon / social venue moment here now, skipping cooldowns only (a disabled toggle aborts with its name). Usage: vb_saloon_now [auto|solo|duo|trio]",
+            (_, args) =>
+            {
+                bool started = ValleyBuddies.Systems.Saloon.SaloonAtmosphereService.Instance.TryForceMoment(
+                    Game1.player, args.Length > 0 ? args[0] : null, out string report);
+                Monitor.Log($"[Saloon] {report}", started ? LogLevel.Info : LogLevel.Warn);
+            });
+
         helper.ConsoleCommands.Add("vb_test_spouse_date",
             "Trigger a surprise spouse date prompt immediately for testing. Usage: vb_test_spouse_date [npcName]",
             (_, args) =>
@@ -1668,6 +1810,10 @@ public sealed class ModEntry : Mod
                 }
             });
 
+    }
+
+    private void RegisterBanterAndVignetteCommands(IModHelper helper)
+    {
         helper.ConsoleCommands.Add("vb_test_banter",
             "Trigger a multi-turn Living Town banter conversation immediately for testing. Usage: vb_test_banter [npcA] [npcB]",
             (_, args) =>
@@ -1815,6 +1961,33 @@ public sealed class ModEntry : Mod
                 }
             });
 
+        helper.ConsoleCommands.Add("vb_easter_egg",
+            "v9.3.0 Fourth-Wall & Life Easter Eggs QA. Usage: vb_easter_egg list | status | test <id> [category]",
+            (_, args) =>
+            {
+                string sub = args.Length > 0 ? args[0].Trim().ToLowerInvariant() : "list";
+                switch (sub)
+                {
+                    case "list":
+                        Monitor.Log($"[EasterEgg] {ValleyBuddies.Systems.EasterEggEngine.BuildFourthWallList()}", LogLevel.Info);
+                        break;
+                    case "status":
+                        Monitor.Log($"[EasterEgg] {ValleyBuddies.Systems.EasterEggEngine.BuildFourthWallStatus()}", LogLevel.Info);
+                        break;
+                    case "test":
+                    {
+                        string? eggId = args.Length > 1 ? args[1] : null;
+                        string? category = args.Length > 2 ? args[2] : null;
+                        bool ok = ValleyBuddies.Systems.EasterEggEngine.TestFourthWallEasterEgg(eggId, category, out string report);
+                        Monitor.Log($"[EasterEgg] {report}", ok ? LogLevel.Info : LogLevel.Warn);
+                        break;
+                    }
+                    default:
+                        Monitor.Log("[EasterEgg] Usage: vb_easter_egg list | status | test <id> [category]", LogLevel.Warn);
+                        break;
+                }
+            });
+
         helper.ConsoleCommands.Add("vb_dedup_npcs",
             "Scan world and cabins to remove duplicate villager clones on Host.",
             (_, _) =>
@@ -1841,6 +2014,10 @@ public sealed class ModEntry : Mod
                 Monitor.Log($"[DedupGuard] {qiReport}", LogLevel.Info);
             });
 
+    }
+
+    private void RegisterTraceAndSpouseCommands(IModHelper helper)
+    {
         helper.ConsoleCommands.Add("vb_warp_trace",
             "Forensic warp/teleport stack tracer. Usage: vb_warp_trace <on|off|npcName|dump|clear>",
             (_, args) =>
@@ -2041,6 +2218,10 @@ public sealed class ModEntry : Mod
                 Monitor.Log($"[Umbrella] Preview mode set to '{nextMode}' (Config EnableCompanionUmbrellas={_config.EnableCompanionUmbrellas}).", LogLevel.Info);
             });
 
+    }
+
+    private void RegisterGiftAndLetterCommands(IModHelper helper)
+    {
         helper.ConsoleCommands.Add("vb_test_gift_react",
             "Immediately trigger a companion reaction to gifting another villager. Usage: vb_test_gift_react [companionName] [recipientName]",
             (_, args) =>
@@ -2299,7 +2480,17 @@ public sealed class ModEntry : Mod
                     Monitor.Log($"[SocialCircle] {report}", LogLevel.Warn);
             });
 
+    }
+
+    private void RegisterModuleCommands(IModHelper helper)
+    {
         ValleyBuddies.Systems.GrownChildren.GrownChildConsoleCommands.Register(helper, Monitor);
+        ValleyBuddies.Systems.Crafts.CraftsModule.Register(helper, Monitor);
+        ValleyBuddies.Systems.GrownChildren.Town.GrownChildTownModule.Register(helper, Monitor);
+        ValleyBuddies.Systems.GrownChildren.Legacy.GrownChildLegacyModule.Register(helper, Monitor);
+        ValleyBuddies.Systems.CaveRescueModule.Register(helper, Monitor);
+        ValleyBuddies.Systems.TownLife.TownLifeModule.Register(helper, Monitor);
+        ValleyBuddies.Systems.Keepsakes.KeepsakesModule.Register(helper, Monitor);
     }
 
     // ──────────────────── GMCM registration ──────────────────────
@@ -2376,6 +2567,7 @@ public sealed class ModEntry : Mod
             _config.EnableToolVisualOverlays = true;
             _config.EnableOfflineGroupBanter = true;
             _config.EnableEasterEggs = true;
+            _config.EnableFourthWallEasterEggs = true;
             _config.ShowCompanionRadarArrow = true;
             _config.EnableCompanionUmbrellas = true;
             _config.EnableOtherNpcGiftReactions = true;
@@ -2453,6 +2645,7 @@ public sealed class ModEntry : Mod
             _config.EnableToolVisualOverlays = false;
             _config.EnableOfflineGroupBanter = false;
             _config.EnableEasterEggs = false;
+            _config.EnableFourthWallEasterEggs = false;
             _config.ShowCompanionRadarArrow = false;
             _config.EnableCompanionUmbrellas = false;
             _config.EnableOtherNpcGiftReactions = false;
@@ -2472,6 +2665,11 @@ public sealed class ModEntry : Mod
             _config.EnableMorningValleySummary = false;
         }
 
+        // S-11: the selector returns to "Custom" right after, so leave a visible trace of what the profile switched
+        Monitor.Log(
+            $"[Config] Quick profile '{preset}' applied; the selector returns to 'Custom'. Villager chatter and Saloon atmosphere: {(_config.EnableCharacterAmbientChatter ? "on" : "off")}, "
+            + $"living town conversations (incl. Saloon duos / trios): {(_config.EnableAmbientTownConversations ? "on" : "off")}.",
+            LogLevel.Info);
         _config.QuickProfilePreset = "Custom";
     }
 
@@ -2479,7 +2677,7 @@ public sealed class ModEntry : Mod
     {
         try
         {
-            var gmcm = Helper.ModRegistry.GetApi<IGenericModConfigMenuApi>("spacechase0.GenericModConfigMenu");
+            var gmcm = RoomyConfigMenu.Around(Helper.ModRegistry.GetApi<IGenericModConfigMenuApi>("spacechase0.GenericModConfigMenu"));
             if (gmcm == null) return;
 
             gmcm.Register(ModManifest,
@@ -2487,6 +2685,8 @@ public sealed class ModEntry : Mod
                 {
                     string langBeforeReset = Utilities.I18n.GetActiveLanguageCode();
                     _config.ResetToDefaults();
+                    TogetherOptions.ResetToDefaults();
+                    TogetherPage.WasReset();
                     ApplyLanguageOverrideLive(_config.LanguageOverride, langBeforeReset);
                     ValleyBuddies.Bridge.TextAboveHeadPatches.ClearLayoutCache();
                 },
@@ -2495,6 +2695,8 @@ public sealed class ModEntry : Mod
                     string langBeforeSave = Utilities.I18n.GetActiveLanguageCode();
                     ApplyQuickProfilePresetIfSelected();
                     Helper.WriteConfig(_config);
+                    TogetherOptions.Save();
+                    Systems.TogetherModule.OptionsChanged();
                     ApplyLanguageOverrideLive(_config.LanguageOverride, langBeforeSave);
                     ValleyBuddies.Bridge.TextAboveHeadPatches.ClearLayoutCache();
                     NpcActionExecutor.Instance.ApplyLiveConfigChanges(_config);
@@ -2574,6 +2776,7 @@ public sealed class ModEntry : Mod
                 () => Utilities.I18n.Get("config.main.section.pages.title"),
                 () => Utilities.I18n.Get("config.main.section.pages.tooltip")
             );
+            TogetherPage.AddLink(gmcm, ModManifest);
             gmcm.AddPageLink(ModManifest, "page_immersion",
                 text: () => Utilities.I18n.Get("config.page.immersion.link"),
                 tooltip: () => Utilities.I18n.Get("config.page.immersion.tooltip"));
@@ -2696,6 +2899,11 @@ public sealed class ModEntry : Mod
                 setValue: v => _config.EnableEasterEggs = v,
                 name: () => Utilities.I18n.Get("config.EnableEasterEggs.label"),
                 tooltip: () => Utilities.I18n.Get("config.EnableEasterEggs.desc"));
+            gmcm.AddBoolOption(ModManifest,
+                getValue: () => _config.EnableFourthWallEasterEggs,
+                setValue: v => _config.EnableFourthWallEasterEggs = v,
+                name: () => Utilities.I18n.Get("gmcm.enable_fourth_wall_easter_eggs.name"),
+                tooltip: () => Utilities.I18n.Get("gmcm.enable_fourth_wall_easter_eggs.tooltip"));
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.EnableCompanionTenderMoments,
                 setValue: v => _config.EnableCompanionTenderMoments = v,
@@ -3452,6 +3660,9 @@ public sealed class ModEntry : Mod
                 setValue: v => _config.DebugLogging = v,
                 name: () => Utilities.I18n.Get("config.DebugLogging.label"),
                 tooltip: () => Utilities.I18n.Get("config.DebugLogging.desc"));
+
+            // the page of what version 11 brought has options of its own (together.json)
+            TogetherPage.Add(gmcm, Helper.ModRegistry.GetApi<IConfigStageApi>("spacechase0.GenericModConfigMenu"), ModManifest);
         }
         catch (Exception ex)
         {

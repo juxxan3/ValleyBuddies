@@ -4,15 +4,9 @@ using System.Linq;
 using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewValley;
-using StardewValley.GameData.Characters;
 using StardewValley.Locations;
-using StardewValley.Objects;
 using StardewValley.Pathfinding;
-using StardewValley.TerrainFeatures;
 using ValleyBuddies.Config;
-using ValleyBuddies.Execution;
-using ValleyBuddies.Systems.LivingEvents;
-using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Systems.GrownChildren;
 
@@ -36,15 +30,20 @@ public sealed partial class GrownChildMarriageService
     private readonly HashSet<string> _completedVisitChildrenToday = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _triggeredVisitBanterToday = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _marriedHelpDoneToday = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _partnerWateredRealCropToday = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _partnerReleasedAfternoonToday = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _partnerReturnedEveningToday = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _partnerSentToBedTonight = new(StringComparer.OrdinalIgnoreCase);
+    // v9.5.0 (M-05): partners whose walked bed entry failed tonight fall back to resting beside the bed
+    private readonly HashSet<string> _partnerBedEntryFallbackTonight = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, int> _partnerWateredCountToday = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, ulong> _partnerNextStepTick = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, ulong> _qaVisitKeepUntilTick = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, Vector2> _partnerLastTile = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, int> _partnerStuckTicks = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, ulong> _lastCoupleEmoteTick = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>v9.3.13 Child tile the partner's current follow walk was planned toward (re-plan only when it moves > 2 tiles).</summary>
+    private readonly Dictionary<string, Point> _partnerFollowChildAnchor = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, int> _partnerBreakfastPhase = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, ulong> _partnerCookUntilTick = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, ulong> _partnerIndoorTaskStartedTick = new(StringComparer.OrdinalIgnoreCase);
@@ -268,7 +267,18 @@ public sealed partial class GrownChildMarriageService
             LockPartnerToChildHousehold(partner);
             partner.controller = null;
             partner.Halt();
-            Game1.warpCharacter(partner, cottageName, savedTile);
+            Vector2 restoreTile = savedTile;
+            if (!cottageLoc.IsOutdoors)
+            {
+                var indoorReach = GrownChildTerritoryHelper.GetReachableIndoorTiles(cottageLoc);
+                if (indoorReach.Count > 0 && !indoorReach.Contains(savedTile.ToPoint()))
+                {
+                    Point safeIndoor = GrownChildTerritoryHelper.FindNearestValidIndoorTile(cottageLoc, savedTile.ToPoint());
+                    if (safeIndoor != Point.Zero)
+                        restoreTile = safeIndoor.ToVector2();
+                }
+            }
+            Game1.warpCharacter(partner, cottageName, restoreTile);
         }
 
         _partnersWarpedOutForSave.Clear();
@@ -281,15 +291,18 @@ public sealed partial class GrownChildMarriageService
         _completedVisitChildrenToday.Clear();
         _triggeredVisitBanterToday.Clear();
         _marriedHelpDoneToday.Clear();
+        _partnerWateredRealCropToday.Clear();
         _partnerReleasedAfternoonToday.Clear();
         _partnerReturnedEveningToday.Clear();
         _partnerSentToBedTonight.Clear();
+        _partnerBedEntryFallbackTonight.Clear();
         _partnerWateredCountToday.Clear();
         _partnerNextStepTick.Clear();
         _qaVisitKeepUntilTick.Clear();
         _partnerLastTile.Clear();
         _partnerStuckTicks.Clear();
         _lastCoupleEmoteTick.Clear();
+        _partnerFollowChildAnchor.Clear();
         _partnerBreakfastPhase.Clear();
         _partnerCookUntilTick.Clear();
         _partnerIndoorTaskStartedTick.Clear();
@@ -424,6 +437,9 @@ public sealed partial class GrownChildMarriageService
             // Yield 100% if player recruited either partner or child as a companion
             if (GrownChildControlArbiter.GetActiveOwner(partner.Name) == ChildControlOwner.CompanionOrJob)
                 continue;
+            // v9.5.0: the partner is posing in the season's end family portrait
+            if (GrownChildFamilyPortraitService.Instance.IsNpcInPortrait(partner.Name))
+                continue;
 
             if (profile.CourtshipStage == 1)
             {
@@ -452,22 +468,25 @@ public sealed partial class GrownChildMarriageService
         partner.ignoreScheduleToday = true;
         partner.controller = null;
         partner.temporaryController = null;
+        // v10.0.0: a partner who walked a real valley schedule today (the doctor coming back from the clinic) keeps the
+        // "walks through anything" flag of that walk. Left on, the next step indoors went straight through the cottage wall
+        // and out of the map, over and over. Back at home they walk like everybody else.
+        partner.isCharging = false;
     }
 
     /// <summary>
     /// Cleanly releases a partner NPC from Farm / Child Cottage back to their real vanilla/mod valley schedule
     /// with 0 SpaceCore pathfinding warnings so clinics, shops, saloons, and modded schedules resume smoothly.
     /// </summary>
-    internal static void ReleasePartnerBackToValleySchedule(NPC partner)
+    /// <param name="requireUnobserved">
+    /// v9.5.0 (M-07): routine releases pass true, so the remote hop off the farm / cottage (and the jump to the active
+    /// schedule block) only happens when no online farmer is on the source or destination map. Returns false, with
+    /// nothing changed, when the release must wait. Divorce / QA / save paths keep the immediate release.
+    /// </param>
+    internal static bool ReleasePartnerBackToValleySchedule(NPC partner, bool requireUnobserved = false)
     {
         if (partner == null)
-            return;
-
-        partner.controller = null;
-        partner.temporaryController = null;
-        partner.Halt();
-        partner.ignoreScheduleToday = false;
-        partner.followSchedule = true;
+            return false;
 
         string curLocName = partner.currentLocation?.NameOrUniqueName ?? string.Empty;
         bool onFarmOrCottage = partner.currentLocation is Farm
@@ -477,6 +496,21 @@ public sealed partial class GrownChildMarriageService
                     string.Equals(p.EffectiveTerritoryLocationName, curLocName, StringComparison.OrdinalIgnoreCase)
                     || (!string.IsNullOrWhiteSpace(p.AssignedCottageIndoorsName)
                         && string.Equals(p.AssignedCottageIndoorsName, curLocName, StringComparison.OrdinalIgnoreCase)))));
+
+        if (requireUnobserved && onFarmOrCottage)
+        {
+            string checkDefaultMap = !string.IsNullOrWhiteSpace(partner.DefaultMap) && Game1.getLocationFromName(partner.DefaultMap) != null
+                ? partner.DefaultMap
+                : "BusStop";
+            if (!GrownChildTerritoryHelper.IsWarpUnobserved(partner.currentLocation, Game1.getLocationFromName(checkDefaultMap)))
+                return false;
+        }
+
+        partner.controller = null;
+        partner.temporaryController = null;
+        partner.Halt();
+        partner.ignoreScheduleToday = false;
+        partner.followSchedule = true;
 
         if (onFarmOrCottage)
         {
@@ -512,7 +546,9 @@ public sealed partial class GrownChildMarriageService
                 if (activeBlock != null && !string.IsNullOrWhiteSpace(activeBlock.targetLocationName))
                 {
                     var destLoc = Game1.getLocationFromName(activeBlock.targetLocationName);
-                    if (destLoc != null)
+                    // v9.5.0 (M-07): a watched source or destination keeps the partner where it is; vanilla checkSchedule walks it on
+                    if (destLoc != null
+                        && (!requireUnobserved || GrownChildTerritoryHelper.IsWarpUnobserved(partner.currentLocation, destLoc)))
                     {
                         Point tile = activeBlock.targetTile;
                         if (!destLoc.isTileOnMap(tile.ToVector2()))
@@ -530,6 +566,7 @@ public sealed partial class GrownChildMarriageService
         {
             ModEntry.ModMonitor?.Log($"[GrownChildren][Marriage] Valley schedule placement skipped for '{partner.Name}': {ex.Message}", LogLevel.Trace);
         }
+        return true;
     }
 
     private static void EvacuateCottageResidentsForCarpenterMenu()
@@ -553,28 +590,45 @@ public sealed partial class GrownChildMarriageService
             var childNpc = Game1.getCharacterFromName(profile.ChildNpcId, mustBeVillager: false);
             if (childNpc?.currentLocation != null && reg.IsChildCottageLocation(childNpc.currentLocation) && terrLoc != null)
             {
-                Point porch = GrownChildIndependenceService.GetCottageDoorExteriorTile(profile);
+                var reachable = GrownChildTerritoryHelper.GetReachableTilesForTerritory(terrLoc, profile);
+                Point porch = GrownChildTerritoryHelper.IsHomeExteriorOnLocation(profile, terrLoc)
+                    ? GrownChildIndependenceService.GetCottageDoorExteriorTile(profile)
+                    : Point.Zero;
+                if (porch == Point.Zero || (reachable.Count > 0 && !reachable.Contains(porch)))
+                {
+                    Point seed = GrownChildTerritoryHelper.ResolveReachabilitySeedTile(terrLoc, profile);
+                    if (seed != Point.Zero)
+                        porch = seed;
+                }
                 if (porch == Point.Zero)
                 {
                     int w = terrLoc.map?.Layers?.Count > 0 ? terrLoc.map.Layers[0].LayerWidth : 80;
                     int h = terrLoc.map?.Layers?.Count > 0 ? terrLoc.map.Layers[0].LayerHeight : 65;
                     porch = terrLoc is Farm ? new Point(64, 17) : new Point(Math.Max(2, w / 2), Math.Max(2, h / 2));
                 }
-                Point safeStand = FindViewportFreeStandTile(terrLoc, porch, porch, childNpc, maxRadius: 4);
+                Point safeStand = FindViewportFreeStandTile(terrLoc, porch, porch, childNpc, maxRadius: 4, reachable: reachable.Count > 0 ? reachable : null);
                 if (safeStand == Point.Zero)
                     safeStand = porch;
                 childNpc.controller = null;
+                childNpc.temporaryController = null;
                 childNpc.Halt();
                 Game1.warpCharacter(childNpc, terrLoc.NameOrUniqueName, safeStand.ToVector2());
             }
         }
     }
 
-    internal static Point FindViewportFreeStandTile(GameLocation? loc, Point targetTile, Point fromTile, NPC? npc, int maxRadius = 2)
+    internal static Point FindViewportFreeStandTile(
+        GameLocation? loc,
+        Point targetTile,
+        Point fromTile,
+        NPC? npc,
+        int maxRadius = 2,
+        HashSet<Point>? reachable = null)
     {
         if (loc == null)
             return Point.Zero;
-        if (GrownChildMiniFarmService.IsLocationTileStaticPassable(loc, targetTile.X, targetTile.Y, npc, allowFarmGrassAndFlatDirt: true))
+        if ((reachable == null || reachable.Contains(targetTile))
+            && GrownChildMiniFarmService.IsLocationTileStaticPassable(loc, targetTile.X, targetTile.Y, npc, allowFarmGrassAndFlatDirt: true))
             return targetTile;
 
         Point best = Point.Zero;
@@ -589,6 +643,8 @@ public sealed partial class GrownChildMarriageService
                         continue;
                     int nx = targetTile.X + dx;
                     int ny = targetTile.Y + dy;
+                    if (reachable != null && !reachable.Contains(new Point(nx, ny)))
+                        continue;
                     if (!GrownChildMiniFarmService.IsLocationTileStaticPassable(loc, nx, ny, npc, allowFarmGrassAndFlatDirt: true))
                         continue;
                     int dSq = (nx - fromTile.X) * (nx - fromTile.X) + (ny - fromTile.Y) * (ny - fromTile.Y);
@@ -613,15 +669,18 @@ public sealed partial class GrownChildMarriageService
         _completedVisitChildrenToday.Remove(childNpcId);
         _triggeredVisitBanterToday.Remove(childNpcId);
         _marriedHelpDoneToday.Remove(childNpcId);
+        _partnerWateredRealCropToday.Remove(childNpcId);
         _partnerReleasedAfternoonToday.Remove(childNpcId);
         _partnerReturnedEveningToday.Remove(childNpcId);
         _partnerSentToBedTonight.Remove(childNpcId);
+        _partnerBedEntryFallbackTonight.Remove(childNpcId);
         _partnerWateredCountToday.Remove(childNpcId);
         _partnerNextStepTick.Remove(childNpcId);
         _qaVisitKeepUntilTick.Remove(childNpcId);
         _partnerLastTile.Remove(childNpcId);
         _partnerStuckTicks.Remove(childNpcId);
         _lastCoupleEmoteTick.Remove(childNpcId);
+        _partnerFollowChildAnchor.Remove(childNpcId);
         _partnerBreakfastPhase.Remove(childNpcId);
         _partnerCookUntilTick.Remove(childNpcId);
         _partnerDinnerDoneToday.Remove(childNpcId);
@@ -638,7 +697,10 @@ public sealed partial class GrownChildMarriageService
             if (k.StartsWith(breakfastPrefix, StringComparison.OrdinalIgnoreCase)
                 || k.StartsWith(potPrefix, StringComparison.OrdinalIgnoreCase)
                 || string.Equals(k, dinnerKey, StringComparison.OrdinalIgnoreCase)
-                || string.Equals(k, bedKey, StringComparison.OrdinalIgnoreCase))
+                || string.Equals(k, bedKey, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(k, $"bedentry:{childNpcId}", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(k, $"doorin:{childNpcId}", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(k, $"doorout:{childNpcId}", StringComparison.OrdinalIgnoreCase))
             {
                 ResetIndoorPartnerTaskTimer(k);
             }
@@ -676,6 +738,6 @@ public sealed partial class GrownChildMarriageService
             }
         }
 
-        Game1.addHUDMessage(new HUDMessage(text, HUDMessage.newQuest_type));
+        Game1.addHUDMessage(new Utilities.HudNotice(text, HUDMessage.newQuest_type));
     }
 }

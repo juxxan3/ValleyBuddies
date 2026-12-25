@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Xna.Framework;
 using StardewModdingAPI;
+using StardewModdingAPI.Events;
 using StardewValley;
 using StardewValley.Buildings;
 using StardewValley.Locations;
@@ -22,59 +23,90 @@ namespace ValleyBuddies.Systems.GrownChildren;
 /// - Multi-room wallpaper & flooring application across all FarmHouse1 rooms (LivingRoom, Hallway_Bedroom, Bedroom, Kitchen).
 /// - 0 Harmony patches, unified ModEntry.CurrentTick clock (0 Game1.ticks), 100% modData-tagged for uninstall safety.
 /// </summary>
-public sealed class GrownChildHomeDecorService
+public sealed partial class GrownChildHomeDecorService
 {
     public static GrownChildHomeDecorService Instance { get; } = new();
 
     public const string AutoDecorModDataKey = "Juxxan.ValleyBuddies/ChildAutoDecor";
+    /// <summary>v9.3.10 (C2c): tags the decorative item the mod itself puts on a child's table (never a player item).</summary>
+    public const string AutoDecorHeldModDataKey = "Juxxan.ValleyBuddies/ChildAutoDecorHeld";
+    /// <summary>v9.4.0 (Phase 2C): marks a child house already decorated/refreshed with the vignette engine V2 (one-time soft migration).</summary>
+    public const string DecorEngineV2Key = "Juxxan.ValleyBuddies/DecorEngineV2";
+    private const string DecorPaletteV2Key = "Juxxan.ValleyBuddies/DecorPaletteV2";
+
+    /// <summary>
+    /// v9.4.0 (M2): whenever an item enters a player's inventory, strip auto-decor ownership tags so picking up a child's
+    /// decorative object or furniture converts it into a plain player item (never deleted by later redecorations). Co-op safe.
+    /// </summary>
+    public static void OnPlayerInventoryChanged(InventoryChangedEventArgs? e)
+    {
+        if (e?.Added == null)
+            return;
+        foreach (Item? item in e.Added)
+        {
+            if (item?.modData == null)
+                continue;
+            item.modData.Remove(AutoDecorHeldModDataKey);
+            item.modData.Remove(AutoDecorModDataKey);
+            item.modData.Remove(GrownChildBuildingCatalogService.StarterDecorModDataKey);
+        }
+    }
+
+    /// <summary>
+    /// v9.3.10 (C2c / A3d): before the mod removes a piece of the child's furniture, anything the PLAYER left on it (an
+    /// item on a table that the mod did not place) and any storage-furniture contents go to the shared Lost and Found,
+    /// so nothing is deleted together with the furniture. Host-only.
+    /// </summary>
+    internal static int RescuePlayerItemsFromFurniture(Furniture? f, string? childNpcId)
+    {
+        if (f == null || !Context.IsMainPlayer)
+            return 0;
+
+        int rescued = 0;
+        if (f.heldObject.Value is StardewValley.Object held)
+        {
+            bool isModDecorItem = held.modData != null
+                && held.modData.TryGetValue(AutoDecorHeldModDataKey, out string? heldOwner)
+                && string.Equals(heldOwner, childNpcId, StringComparison.OrdinalIgnoreCase);
+            if (!isModDecorItem)
+            {
+                // a lamp the player set on the table takes its light glow with it
+                if (held is Furniture heldFurniture && heldFurniture.lightSource != null)
+                {
+                    try { heldFurniture.removeLights(); }
+                    catch (Exception vbEx) { ModEntry.ModMonitor?.Log($"[GrownChildren][Decor] Held light removal skipped: {vbEx.Message}", LogLevel.Trace); }
+                }
+                f.heldObject.Value = null;
+                GrownChildRanchService.ReturnItemToSharedLostAndFound(held);
+                rescued++;
+            }
+        }
+
+        if (f is StorageFurniture storage && storage.heldItems != null && storage.heldItems.Count > 0)
+        {
+            var stored = storage.heldItems.Where(it => it != null).ToList();
+            storage.heldItems.Clear();
+            for (int i = 0; i < stored.Count; i++)
+            {
+                GrownChildRanchService.ReturnItemToSharedLostAndFound(stored[i]);
+                rescued++;
+            }
+        }
+
+        if (rescued > 0)
+        {
+            ModEntry.ModMonitor?.Log(
+                $"[GrownChildren][Decor] Returned {rescued} player item(s) held by '{f.QualifiedItemId}' to the Lost and Found before removing it.",
+                LogLevel.Info);
+        }
+        return rescued;
+    }
     public const int WallpaperAndFloorCostGold = 150;
     public const int WallpaperReserveGold = 50;
     public const int TotalDecorSteps = 14;
     public const int StarterCottageDecorSteps = 7;
 
-    public static readonly string[] AllThemeIds =
-    {
-        "rustic_wood",
-        "botanical",
-        "scholar_cozy",
-        "coastal",
-        "modern_farm",
-        "pastel_cottage",
-        "mountain_lodge",
-        "artisan_tea",
-        "stargazer_loft",
-        "sunflower_country"
-    };
-
-    private sealed record DecorThemePalette(
-        string Id,
-        string WallId,
-        string FloorId,
-        string LivingRugId,
-        string BedroomRugId,
-        string DiningRugId,
-        string CouchId,
-        string ArmchairId,
-        string StarterTvId,
-        string BigTvId,
-        string Bookcase1Id,
-        string Bookcase2Id,
-        string DiningTableId,
-        string ChairId,
-        string CoffeeTableId,
-        string EndTableId,
-        string TableHeldItem1,
-        string TableHeldItem2,
-        string Lamp1Id,
-        string Lamp2Id,
-        string WindowId,
-        string Painting1Id,
-        string Painting2Id,
-        string Plant1Id,
-        string Plant2Id,
-        string Plant3Id,
-        string FireplaceId,
-        string AccentId);
+    public static readonly string[] AllThemeIds = GrownChildDecorThemes.AllThemeIds;
 
     private sealed record DecorStepSpec(
         string StepId,
@@ -83,157 +115,7 @@ public sealed class GrownChildHomeDecorService
         string ZoneLabel,
         string LabelI18nKey);
 
-    private sealed record PiecePlacement(
-        string QualifiedId,
-        Vector2[] CandidateTiles,
-        int Rotations = 0,
-        bool IsWallItem = false,
-        bool IsRug = false,
-        string? HeldObjectQualifiedId = null);
-
-    // 100% verified against Stardew Valley 1.6.15 Content/Data/Furniture.xnb (645 entries inspected)
-    private static readonly Dictionary<string, DecorThemePalette> Themes = new(StringComparer.OrdinalIgnoreCase)
-    {
-        ["rustic_wood"] = new DecorThemePalette(
-            Id: "rustic_wood", WallId: "11", FloorId: "0",
-            LivingRugId: "(F)1456", BedroomRugId: "(F)1742", DiningRugId: "(F)1777",
-            CouchId: "(F)536", ArmchairId: "(F)312",
-            StarterTvId: "(F)1466", BigTvId: "(F)1468",
-            Bookcase1Id: "(F)1283", Bookcase2Id: "(F)ShortBookcase",
-            DiningTableId: "(F)1120", ChairId: "(F)18",
-            CoffeeTableId: "(F)724", EndTableId: "(F)1391",
-            TableHeldItem1: "(O)395", TableHeldItem2: "(O)421",
-            Lamp1Id: "(F)1443", Lamp2Id: "(F)1751",
-            WindowId: "(F)1682", Painting1Id: "(F)1541", Painting2Id: "(F)1543",
-            Plant1Id: "(F)1376", Plant2Id: "(F)1747", Plant3Id: "(F)1384",
-            FireplaceId: "(F)1798", AccentId: "(F)1369"),
-
-        ["botanical"] = new DecorThemePalette(
-            Id: "botanical", WallId: "26", FloorId: "34",
-            LivingRugId: "(F)1623", BedroomRugId: "(F)1755", DiningRugId: "(F)2488",
-            CouchId: "(F)432", ArmchairId: "(F)300",
-            StarterTvId: "(F)1680", BigTvId: "(F)2326",
-            Bookcase1Id: "(F)JunimoBookcase", Bookcase2Id: "(F)ShortBookcase",
-            DiningTableId: "(F)1124", ChairId: "(F)6",
-            CoffeeTableId: "(F)724", EndTableId: "(F)1395",
-            TableHeldItem1: "(O)614", TableHeldItem2: "(O)591",
-            Lamp1Id: "(F)1443", Lamp2Id: "(F)1758",
-            WindowId: "(F)1614", Painting1Id: "(F)2419", Painting2Id: "(F)1602",
-            Plant1Id: "(F)LeafyPlant", Plant2Id: "(F)1748", Plant3Id: "(F)TallHousePlant",
-            FireplaceId: "(F)1794", AccentId: "(F)1363"),
-
-        ["scholar_cozy"] = new DecorThemePalette(
-            Id: "scholar_cozy", WallId: "40", FloorId: "3",
-            LivingRugId: "(F)1461", BedroomRugId: "(F)1451", DiningRugId: "(F)1664",
-            CouchId: "(F)528", ArmchairId: "(F)294",
-            StarterTvId: "(F)1466", BigTvId: "(F)1468",
-            Bookcase1Id: "(F)1285", Bookcase2Id: "(F)1289",
-            DiningTableId: "(F)1126", ChairId: "(F)9",
-            CoffeeTableId: "(F)724", EndTableId: "(F)1397",
-            TableHeldItem1: "(O)395", TableHeldItem2: "(O)595",
-            Lamp1Id: "(F)1449", Lamp2Id: "(F)1447",
-            WindowId: "(F)1678", Painting1Id: "(F)1676", Painting2Id: "(F)1565",
-            Plant1Id: "(F)1380", Plant2Id: "(F)1748", Plant3Id: "(F)1385",
-            FireplaceId: "(F)1866", AccentId: "(F)1366"),
-
-        ["coastal"] = new DecorThemePalette(
-            Id: "coastal", WallId: "17", FloorId: "21",
-            LivingRugId: "(F)1737", BedroomRugId: "(F)1228", DiningRugId: "(F)1978",
-            CouchId: "(F)416", ArmchairId: "(F)288",
-            StarterTvId: "(F)1680", BigTvId: "(F)2326",
-            Bookcase1Id: "(F)ShortBookcase", Bookcase2Id: "(F)1283",
-            DiningTableId: "(F)1124", ChairId: "(F)21",
-            CoffeeTableId: "(F)724", EndTableId: "(F)1395",
-            TableHeldItem1: "(O)593", TableHeldItem2: "(O)614",
-            Lamp1Id: "(F)1445", Lamp2Id: "(F)1447",
-            WindowId: "(F)1673", Painting1Id: "(F)2421", Painting2Id: "(F)1675",
-            Plant1Id: "(F)1386", Plant2Id: "(F)1388", Plant3Id: "(F)1390",
-            FireplaceId: "(F)1794", AccentId: "(F)1367"),
-
-        ["modern_farm"] = new DecorThemePalette(
-            Id: "modern_farm", WallId: "7", FloorId: "29",
-            LivingRugId: "(F)1978", BedroomRugId: "(F)1777", DiningRugId: "(F)1618",
-            CouchId: "(F)520", ArmchairId: "(F)306",
-            StarterTvId: "(F)1466", BigTvId: "(F)1468",
-            Bookcase1Id: "(F)1287", Bookcase2Id: "(F)ShortBookcase",
-            DiningTableId: "(F)1132", ChairId: "(F)91",
-            CoffeeTableId: "(F)724", EndTableId: "(F)1399",
-            TableHeldItem1: "(O)395", TableHeldItem2: "(O)421",
-            Lamp1Id: "(F)1447", Lamp2Id: "(F)1445",
-            WindowId: "(F)1749", Painting1Id: "(F)1604", Painting2Id: "(F)1844",
-            Plant1Id: "(F)FancyHousePlant1", Plant2Id: "(F)FancyHousePlant3", Plant3Id: "(F)1389",
-            FireplaceId: "(F)1792", AccentId: "(F)1364"),
-
-        ["pastel_cottage"] = new DecorThemePalette(
-            Id: "pastel_cottage", WallId: "33", FloorId: "26",
-            LivingRugId: "(F)1909", BedroomRugId: "(F)SquareJunimoRug", DiningRugId: "(F)1623",
-            CouchId: "(F)440", ArmchairId: "(F)76",
-            StarterTvId: "(F)RetroTV", BigTvId: "(F)1468",
-            Bookcase1Id: "(F)JunimoBookcase", Bookcase2Id: "(F)ShortBookcase",
-            DiningTableId: "(F)1146", ChairId: "(F)85",
-            CoffeeTableId: "(F)724", EndTableId: "(F)1400",
-            TableHeldItem1: "(O)221", TableHeldItem2: "(O)595",
-            Lamp1Id: "(F)1445", Lamp2Id: "(F)1758",
-            WindowId: "(F)1614", Painting1Id: "(F)1907", Painting2Id: "(F)1567",
-            Plant1Id: "(F)FancyHousePlant2", Plant2Id: "(F)JunimoFlower", Plant3Id: "(F)1378",
-            FireplaceId: "(F)1792", AccentId: "(F)1764"),
-
-        ["mountain_lodge"] = new DecorThemePalette(
-            Id: "mountain_lodge", WallId: "19", FloorId: "1",
-            LivingRugId: "(F)1451", BedroomRugId: "(F)1742", DiningRugId: "(F)1777",
-            CouchId: "(F)512", ArmchairId: "(F)312",
-            StarterTvId: "(F)1466", BigTvId: "(F)1468",
-            Bookcase1Id: "(F)1283", Bookcase2Id: "(F)1285",
-            DiningTableId: "(F)1122", ChairId: "(F)3",
-            CoffeeTableId: "(F)724", EndTableId: "(F)1393",
-            TableHeldItem1: "(O)395", TableHeldItem2: "(O)408",
-            Lamp1Id: "(F)1443", Lamp2Id: "(F)1751",
-            WindowId: "(F)1682", Painting1Id: "(F)1753", Painting2Id: "(F)2423",
-            Plant1Id: "(F)1747", Plant2Id: "(F)1296", Plant3Id: "(F)1384",
-            FireplaceId: "(F)1794", AccentId: "(F)2814"),
-
-        ["artisan_tea"] = new DecorThemePalette(
-            Id: "artisan_tea", WallId: "45", FloorId: "14",
-            LivingRugId: "(F)2488", BedroomRugId: "(F)1755", DiningRugId: "(F)1742",
-            CouchId: "(F)RetroCouch", ArmchairId: "(F)73",
-            StarterTvId: "(F)RetroTV", BigTvId: "(F)2326",
-            Bookcase1Id: "(F)RetroBookcase", Bookcase2Id: "(F)ShortBookcase",
-            DiningTableId: "(F)RetroTable", ChairId: "(F)RetroChair",
-            CoffeeTableId: "(F)724", EndTableId: "(F)RetroEndTable",
-            TableHeldItem1: "(O)614", TableHeldItem2: "(O)340",
-            Lamp1Id: "(F)RetroLamp", Lamp2Id: "(F)1443",
-            WindowId: "(F)1678", Painting1Id: "(F)1848", Painting2Id: "(F)WallClock",
-            Plant1Id: "(F)1748", Plant2Id: "(F)FancyHousePlant4", Plant3Id: "(F)LeafyPlant",
-            FireplaceId: "(F)RetroFireplace", AccentId: "(F)RetroRadio"),
-
-        ["stargazer_loft"] = new DecorThemePalette(
-            Id: "stargazer_loft", WallId: "52", FloorId: "18",
-            LivingRugId: "(F)1664", BedroomRugId: "(F)RuneRug", DiningRugId: "(F)1461",
-            CouchId: "(F)528", ArmchairId: "(F)288",
-            StarterTvId: "(F)1680", BigTvId: "(F)1468",
-            Bookcase1Id: "(F)WizardBookcase", Bookcase2Id: "(F)ShortWizardBookcase",
-            DiningTableId: "(F)1130", ChairId: "(F)131",
-            CoffeeTableId: "(F)724", EndTableId: "(F)WizardEndTable",
-            TableHeldItem1: "(O)395", TableHeldItem2: "(O)66",
-            Lamp1Id: "(F)WizardLamp", Lamp2Id: "(F)1449",
-            WindowId: "(F)TriangleWindow", Painting1Id: "(F)1914", Painting2Id: "(F)1846",
-            Plant1Id: "(F)FancyHousePlant5", Plant2Id: "(F)1385", Plant3Id: "(F)1382",
-            FireplaceId: "(F)1796", AccentId: "(F)1368"),
-
-        ["sunflower_country"] = new DecorThemePalette(
-            Id: "sunflower_country", WallId: "2", FloorId: "4",
-            LivingRugId: "(F)1618", BedroomRugId: "(F)1456", DiningRugId: "(F)1742",
-            CouchId: "(F)440", ArmchairId: "(F)306",
-            StarterTvId: "(F)1466", BigTvId: "(F)1468",
-            Bookcase1Id: "(F)1283", Bookcase2Id: "(F)ShortBookcase",
-            DiningTableId: "(F)1128", ChairId: "(F)18",
-            CoffeeTableId: "(F)724", EndTableId: "(F)1391",
-            TableHeldItem1: "(O)421", TableHeldItem2: "(O)340",
-            Lamp1Id: "(F)1445", Lamp2Id: "(F)1443",
-            WindowId: "(F)1614", Painting1Id: "(F)1557", Painting2Id: "(F)1550",
-            Plant1Id: "(F)1307", Plant2Id: "(F)1376", Plant3Id: "(F)1383",
-            FireplaceId: "(F)1798", AccentId: "(F)1365")
-    };
+    // Themes are defined in GrownChildDecorThemes (10 Claude-style palettes + 3 career signature sets, 100% SDV 1.6.15 verified).
 
     private static readonly DecorStepSpec[] DecorSteps =
     {
@@ -257,6 +139,8 @@ public sealed class GrownChildHomeDecorService
     };
 
     private readonly Dictionary<string, int> _lastDecorTotalDayByChild = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Days between two pieces of furniture while each one costs more than a tenth of the savings.</summary>
+    private const int CostlyPieceWaitDays = 3;
 
     private GrownChildHomeDecorService() { }
 
@@ -273,6 +157,33 @@ public sealed class GrownChildHomeDecorService
                 || string.Equals(profile.AssignedCottageIndoorsName, "IslandFarmHouse", StringComparison.OrdinalIgnoreCase));
     }
 
+    public static GameLocation? ResolveHomeInteriorLocation(
+        GrownChildProfile? profile,
+        out bool isExistingHouse,
+        out Building? cottageBuilding)
+    {
+        isExistingHouse = false;
+        cottageBuilding = null;
+        if (profile == null || !profile.IsIndependent)
+            return null;
+
+        if (UsesExistingPlayerHouse(profile))
+        {
+            isExistingHouse = true;
+            if (string.IsNullOrWhiteSpace(profile.AssignedCottageIndoorsName))
+                return null;
+            var loc = Game1.getLocationFromName(profile.AssignedCottageIndoorsName);
+            if (loc == null || loc.IsOutdoors || loc.map == null || loc.furniture == null)
+                return null;
+            return loc;
+        }
+
+        cottageBuilding = GrownChildIndependenceService.FindAssignedCottageBuilding(profile);
+        if (cottageBuilding == null || cottageBuilding.daysOfConstructionLeft.Value > 0)
+            return null;
+        return cottageBuilding.GetIndoors() as DecoratableLocation;
+    }
+
     public void OnDayStarted()
     {
         if (!Context.IsWorldReady || !Context.IsMainPlayer || !IsDecorEnabled())
@@ -280,14 +191,81 @@ public sealed class GrownChildHomeDecorService
 
         foreach (var profile in GrownChildRegistryService.Instance.GetAllProfiles())
         {
-            if (profile == null || !profile.IsIndependent || UsesExistingPlayerHouse(profile))
+            if (profile == null || !profile.IsIndependent)
                 continue;
             if (GrownChildRegistryService.Instance.HasBlockingMilestonePending(profile))
                 continue;
 
             EnsureThemeAssigned(profile, persist: true);
+
+            // v9.4.0 (Phase 2C) + v9.5.0 (dynamic layouts): one-time morning migration of already decorated homes — legacy
+            // pre-V2 cottages and every home that has no layout plan yet — to a new seeded, BFS-validated plan.
+            // Only by day (OnDayStarted) and only when NO online farmer (host or farmhand) is inside that house;
+            // otherwise it waits for the next morning. Only this child's mod decor moves; player items are rescued.
+            var homeLoc = ResolveHomeInteriorLocation(profile, out bool isExistingHouse, out _);
+            bool needsV2 = !isExistingHouse && homeLoc?.modData != null && !homeLoc.modData.ContainsKey(DecorEngineV2Key);
+            bool needsPlan = !HasAssignedLayoutPlan(profile);
+            if (homeLoc != null && isExistingHouse && !GrownChildTerritoryHelper.HasAnyOnlineFarmerInLocation(homeLoc))
+                EnsureThemedBedInHome(homeLoc, profile, GrownChildDecorThemes.GetOrDefault(profile.DecorThemeId), isExistingHouse: true);
+            if (homeLoc != null
+                && (profile.InstalledDecorStepIds?.Count ?? 0) > 0
+                && (needsV2 || needsPlan))
+            {
+                if (GrownChildTerritoryHelper.HasAnyOnlineFarmerInLocation(homeLoc))
+                {
+                    ModEntry.ModMonitor?.Log(
+                        $"[GrownChildren][Decor][LayoutMigration] '{profile.DisplayName}': a farmer is inside '{homeLoc.NameOrUniqueName}', layout migration postponed to the next morning.",
+                        LogLevel.Trace);
+                }
+                else
+                {
+                    bool migrated = RefreshExistingAutoDecor(
+                        profile,
+                        out string migrationReport,
+                        logPrefix: "[GrownChildren][Decor][LayoutMigration]",
+                        newLayout: true,
+                        applyWalls: !isExistingHouse && profile.AppliedWallpaperAndFloor);
+                    ModEntry.ModMonitor?.Log(
+                        $"[GrownChildren][Decor][LayoutMigration] One-time layout migration for '{profile.DisplayName}' ({(migrated ? "new plan committed" : "previous layout kept")}): {migrationReport}",
+                        LogLevel.Info);
+                    continue;
+                }
+            }
+
+            if (!isExistingHouse && profile.AppliedWallpaperAndFloor)
+                RefreshLegacyPaletteOnce(profile, homeLoc);
+
             TryInstallNextDecorStep(profile, bypassCooldown: false, freeForQa: false, out _);
         }
+    }
+
+    /// <summary>
+    /// v9.4.1 One-time repaint of homes decorated with the first palettes. A wallpaper changed by the player is never touched:
+    /// it only runs while the room still shows exactly the old wallpaper of the child's theme.
+    /// </summary>
+    private static void RefreshLegacyPaletteOnce(GrownChildProfile profile, GameLocation? homeLoc)
+    {
+        if (homeLoc is not DecoratableLocation decor || decor.modData.ContainsKey(DecorPaletteV2Key))
+            return;
+
+        bool isLegacy = false;
+        foreach (string wallId in decor.appliedWallpaper.Values)
+            isLegacy |= GrownChildDecorThemes.IsLegacyLivingWall(profile.DecorThemeId, wallId);
+
+        if (isLegacy && !ApplyWallpaperAndFloorAllRooms(decor, GrownChildDecorThemes.GetOrDefault(profile.DecorThemeId), out string error))
+        {
+            ModEntry.ModMonitor?.Log($"[GrownChildren][Decor] Palette refresh skipped for '{profile.DisplayName}': {error}", LogLevel.Trace);
+            return;
+        }
+        decor.modData[DecorPaletteV2Key] = "1";
+        if (isLegacy)
+            ModEntry.ModMonitor?.Log($"[GrownChildren][Decor] '{profile.DisplayName}' repainted the cottage with the new '{profile.DecorThemeId}' palette.", LogLevel.Info);
+    }
+
+    private static void MarkDecorEngineV2(GameLocation? homeLoc)
+    {
+        if (homeLoc?.modData != null)
+            homeLoc.modData[DecorEngineV2Key] = "1";
     }
 
     public void OnReturnedToTitle()
@@ -312,7 +290,7 @@ public sealed class GrownChildHomeDecorService
         if (profile == null)
             return "rustic_wood";
 
-        if (!string.IsNullOrWhiteSpace(profile.DecorThemeId) && Themes.ContainsKey(profile.DecorThemeId))
+        if (!string.IsNullOrWhiteSpace(profile.DecorThemeId) && GrownChildDecorThemes.HasTheme(profile.DecorThemeId))
             return profile.DecorThemeId;
 
         string[] preferred = profile.IsFisher
@@ -347,10 +325,21 @@ public sealed class GrownChildHomeDecorService
         if (pool.Length == 0)
             pool = preferred;
 
-        int pickIdx = Game1.random.NextDouble() < 0.60 ? 0 : Game1.random.Next(pool.Length);
-        profile.DecorThemeId = pool[pickIdx];
+        // v9.3.10 (C2h): deterministic pick from the child's id (stable across processes, unlike string.GetHashCode), so the
+        // host and every farmhand preview the same theme; only the host ever writes it into the shared profile.
+        uint seed = 2166136261;
+        string idForSeed = profile.ChildNpcId ?? string.Empty;
+        for (int i = 0; i < idForSeed.Length; i++)
+            seed = (seed ^ char.ToLowerInvariant(idForSeed[i])) * 16777619;
+        int pickIdx = (seed % 100) < 60 ? 0 : (int)((seed / 100) % (uint)pool.Length);
+        string picked = pool[pickIdx];
 
-        if (persist && Context.IsMainPlayer)
+        if (!Context.IsMainPlayer)
+            return picked;
+
+        profile.DecorThemeId = picked;
+
+        if (persist)
         {
             GrownChildRegistryService.Instance.SaveAndSyncProfileMutation(profile, refreshAssetsAndNpc: false);
         }
@@ -360,9 +349,9 @@ public sealed class GrownChildHomeDecorService
 
     public static string GetLocalizedThemeName(string? themeId)
     {
-        string clean = !string.IsNullOrWhiteSpace(themeId) && Themes.ContainsKey(themeId)
+        string clean = !string.IsNullOrWhiteSpace(themeId) && GrownChildDecorThemes.HasTheme(themeId)
             ? themeId.ToLowerInvariant()
-            : "rustic_wood";
+            : GrownChildDecorThemes.DefaultThemeId;
         return I18n.Get($"grown_child.decor.theme.{clean}");
     }
 
@@ -378,45 +367,96 @@ public sealed class GrownChildHomeDecorService
             resolvedThemeId = AllThemeIds[num - 1];
             return true;
         }
-        if (Themes.ContainsKey(clean))
+        if (GrownChildDecorThemes.TryGetTheme(clean, out var found))
         {
-            resolvedThemeId = Themes[clean].Id;
+            resolvedThemeId = found.Id;
             return true;
         }
         return false;
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // Multi-Room Wallpaper & Floor Application (Maps/Shed + Maps/FarmHouse1)
+    // Multi-Room Wallpaper & Floor Application (Universal: Shed, FarmHouse1, IslandFarmHouse & Modded DecoratableLocations)
     // ─────────────────────────────────────────────────────────────────────────
 
-    private static bool ApplyWallpaperAndFloorAllRooms(DecoratableLocation decor, DecorThemePalette palette, out string error)
+    private static InteriorRoomRole ResolveDecorZoneRole(
+        string zoneId,
+        IReadOnlyDictionary<string, InteriorRoomRole> scannedRoles)
+    {
+        if (scannedRoles.TryGetValue(zoneId, out var scannedRole))
+            return scannedRole;
+
+        if (zoneId.Contains("Hall", StringComparison.OrdinalIgnoreCase)
+            || zoneId.Contains("Corridor", StringComparison.OrdinalIgnoreCase)
+            || zoneId.Contains("Landing", StringComparison.OrdinalIgnoreCase))
+        {
+            return InteriorRoomRole.Hallway;
+        }
+        if (zoneId.Contains("Kitchen", StringComparison.OrdinalIgnoreCase)
+            || zoneId.Contains("Pantry", StringComparison.OrdinalIgnoreCase))
+        {
+            return InteriorRoomRole.Kitchen;
+        }
+        if (zoneId.Contains("Bed", StringComparison.OrdinalIgnoreCase)
+            || zoneId.Contains("Master", StringComparison.OrdinalIgnoreCase)
+            || zoneId.Contains("Nursery", StringComparison.OrdinalIgnoreCase)
+            || zoneId.Contains("Dorm", StringComparison.OrdinalIgnoreCase))
+        {
+            return InteriorRoomRole.Bedroom;
+        }
+
+        return InteriorRoomRole.LivingRoom;
+    }
+
+    private static bool ApplyWallpaperAndFloorAllRooms(GameLocation? loc, GrownChildDecorTheme palette, out string error)
     {
         error = string.Empty;
+        if (loc is not DecoratableLocation decor)
+        {
+            // Safe no-op for non-DecoratableLocation interiors (e.g. generic modded GameLocation)
+            error = "Location is not a DecoratableLocation; wallpaper/floor skipped safely.";
+            return false;
+        }
+
         try
         {
             // Refresh room WallIDs / FloorIDs from the live map (critical right after Shed -> FarmHouse1 upgrade!)
             try { decor.ReadWallpaperAndFloorTileData(); } catch (Exception vbEx) { ModEntry.ModMonitor?.Log($"[GrownChildren][Decor] Non-critical step skipped: {vbEx.Message}", LogLevel.Trace); }
 
-            // 1. Apply globally with null (covers every registered room in SDV 1.6)
-            decor.SetWallpaper(palette.WallId, null);
-            decor.SetFloor(palette.FloorId, null);
+            // 1. Apply harmonious LivingRoom base globally with null (covers Shed 1-room & any unrecognized room)
+            decor.SetWallpaper(palette.LivingWallId, null);
+            decor.SetFloor(palette.LivingFloorId, null);
 
-            // 2. Explicitly paint every wall/floor zone in FarmHouse1 (LivingRoom, Hallway_Bedroom, Bedroom, Kitchen)
+            // 2. Scan geometry universally so FarmHouse1, IslandFarmHouse, and any multi-room modded DecoratableLocation
+            //    gets harmonious per-room contrast (Kitchen / LivingRoom / Hallway / Bedroom) automatically!
+            var blueprint = GrownChildInteriorGeometryScanner.Scan(decor);
+            bool hasMultiWallZones = decor.wallpaperIDs != null && decor.wallpaperIDs.Count > 1;
+            bool hasMultiFloorZones = decor.floorIDs != null && decor.floorIDs.Count > 1;
+
             if (decor.wallpaperIDs != null)
             {
                 foreach (string wallZone in decor.wallpaperIDs)
                 {
-                    if (!string.IsNullOrWhiteSpace(wallZone))
-                        decor.SetWallpaper(palette.WallId, wallZone);
+                    if (string.IsNullOrWhiteSpace(wallZone))
+                        continue;
+
+                    string wallId = hasMultiWallZones
+                        ? palette.ResolveWallForRole(ResolveDecorZoneRole(wallZone, blueprint.WallZoneRoles))
+                        : palette.LivingWallId;
+                    decor.SetWallpaper(wallId, wallZone);
                 }
             }
             if (decor.floorIDs != null)
             {
                 foreach (string floorZone in decor.floorIDs)
                 {
-                    if (!string.IsNullOrWhiteSpace(floorZone))
-                        decor.SetFloor(palette.FloorId, floorZone);
+                    if (string.IsNullOrWhiteSpace(floorZone))
+                        continue;
+
+                    string floorId = hasMultiFloorZones
+                        ? palette.ResolveFloorForRole(ResolveDecorZoneRole(floorZone, blueprint.FloorZoneRoles))
+                        : palette.LivingFloorId;
+                    decor.SetFloor(floorId, floorZone);
                 }
             }
 
@@ -450,7 +490,7 @@ public sealed class GrownChildHomeDecorService
         }
 
         string themeId = EnsureThemeAssigned(profile, persist: false);
-        var palette = Themes[themeId];
+        var palette = GrownChildDecorThemes.GetOrDefault(themeId);
 
         if (chargeSavings && profile.SavingsGold < WallpaperAndFloorCostGold)
         {
@@ -464,6 +504,7 @@ public sealed class GrownChildHomeDecorService
             return false;
         }
 
+        MarkDecorEngineV2(decor);
         profile.AppliedWallpaperAndFloor = true;
         if (chargeSavings)
         {
@@ -482,7 +523,7 @@ public sealed class GrownChildHomeDecorService
             GrownChildRegistryService.Instance.SaveAndSyncProfileMutation(profile, refreshAssetsAndNpc: false);
         }
 
-        report = $"Applied '{themeId}' wallpaper ({palette.WallId}) & floor ({palette.FloorId}) across all rooms of '{decor.NameOrUniqueName}'.";
+        report = $"Applied '{themeId}' multi-room wallpaper (Living={palette.LivingWallId}, Bed={palette.BedroomWallId}, Kitchen={palette.KitchenWallId}) & floor (Living={palette.LivingFloorId}, Bed={palette.BedroomFloorId}, Kitchen={palette.KitchenFloorId}) across '{decor.NameOrUniqueName}'.";
         return true;
     }
 
@@ -509,8 +550,17 @@ public sealed class GrownChildHomeDecorService
         var modOwnedToRemove = decor.furniture
             .Where(f => f != null && IsModOwnedDecor(f, profile.ChildNpcId))
             .ToList();
+        // v9.3.10 (C2b): only the auto-decor pieces that are physically present now are re-installed afterwards; pieces
+        // the player already took away are never regenerated for free.
+        int removedAutoPieces = 0;
         foreach (var f in modOwnedToRemove)
+        {
+            if (IsAutoDecorOfChild(f, profile.ChildNpcId))
+                removedAutoPieces++;
+            // v9.3.10 (C2c): an item the player left on the piece goes to the Lost and Found instead of vanishing
+            RescuePlayerItemsFromFurniture(f, profile.ChildNpcId);
             decor.furniture.Remove(f);
+        }
 
         // 2. Player-Safe Rescue: relocate any remaining player furniture or placed objects (chests, machines, pots)
         //    that ended up out of bounds, on unpassable tiles, on FarmHouse1's kitchen counters/fridge, or on the dividing wall!
@@ -520,26 +570,53 @@ public sealed class GrownChildHomeDecorService
             RescueMisplacedPlayerObjects(decor, mapW, mapH);
         }
 
-        // 3. Ensure the child's bed sits cleanly in FarmHouse1's real Bedroom (x: 20..28, y: 4..10)
-        EnsureBedInMigratedBedroom(decor, profile, isFh1);
-
-        // 4. Paint all FarmHouse1 rooms with the child's theme & re-install all previously unlocked steps cleanly!
+        // 3. Paint all FarmHouse1 rooms with the child's multi-room theme & ensure themed bed sits cleanly in the Bedroom!
         string themeId = EnsureThemeAssigned(profile, persist: false);
-        var palette = Themes[themeId];
+        var palette = GrownChildDecorThemes.GetOrDefault(themeId);
+        EnsureBedInMigratedBedroom(decor, profile, isFh1, palette);
+
         if (profile.AppliedWallpaperAndFloor)
         {
             ApplyWallpaperAndFloorAllRooms(decor, palette, out _);
         }
 
         var unlockedSnapshot = (profile.InstalledDecorStepIds ?? new List<string>()).ToList();
-        if (unlockedSnapshot.Count > 0)
+        int reinstalledPieces = 0;
+        if (unlockedSnapshot.Count > 0 && removedAutoPieces > 0)
         {
-            ReinstallSpecificSteps(decor, profile, palette, unlockedSnapshot, isBig: true);
+            reinstalledPieces = ReinstallSpecificSteps(decor, profile, palette, unlockedSnapshot, isBig: true, maxPieces: removedAutoPieces);
         }
 
         ModEntry.ModMonitor?.Log(
-            $"[GrownChildren][Decor] Migrated '{profile.DisplayName}' cottage interior to '{decor.NameOrUniqueName}' (FarmHouse1={isFh1}, Theme={themeId}, ReinstalledSteps={unlockedSnapshot.Count}, PlayerItemsPreserved=100%).",
+            $"[GrownChildren][Decor] Migrated '{profile.DisplayName}' cottage interior to '{decor.NameOrUniqueName}' (FarmHouse1={isFh1}, Theme={themeId}, UnlockedSteps={unlockedSnapshot.Count}, ReinstalledPieces={reinstalledPieces}/{removedAutoPieces}, PlayerItemsPreserved=100%).",
             LogLevel.Info);
+    }
+
+    /// <summary>
+    /// v9.3.10 (C2d): undoes a partially installed decor step: removes every piece added since the snapshot and puts
+    /// back any starter placeholder that was replaced during the attempt. Player furniture is never in the diff
+    /// (the decor engine only adds its own pieces and only removes its own starter placeholders).
+    /// </summary>
+    private static void RollbackPartialDecorStep(GameLocation homeLoc, HashSet<Furniture> furnitureBefore)
+    {
+        var current = new HashSet<Furniture>(homeLoc.furniture, ReferenceEqualityComparer.Instance);
+        var added = homeLoc.furniture.Where(f => f != null && !furnitureBefore.Contains(f)).ToList();
+        for (int i = 0; i < added.Count; i++)
+            homeLoc.furniture.Remove(added[i]);
+
+        foreach (var original in furnitureBefore)
+        {
+            if (original == null || current.Contains(original))
+                continue;
+            homeLoc.furniture.Add(original);
+        }
+    }
+
+    private static bool IsAutoDecorOfChild(Furniture f, string childNpcId)
+    {
+        return f?.modData != null
+            && f.modData.TryGetValue(AutoDecorModDataKey, out string? oid)
+            && string.Equals(oid, childNpcId, StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool IsModOwnedDecor(Furniture f, string childNpcId)
@@ -714,41 +791,216 @@ public sealed class GrownChildHomeDecorService
     {
         int w = Math.Max(64, f.boundingBox.Width);
         int h = Math.Max(64, f.boundingBox.Height);
+        // v9.3.10 (C2f): a lit piece (lamp, sconce, window, fish tank) takes its light glow along instead of leaving it
+        // floating at the old tile; an unlit piece stays unlit (addLights() would switch it on).
+        bool wasLit = f.lightSource != null;
+        if (wasLit)
+        {
+            try { f.removeLights(); }
+            catch (Exception vbEx) { ModEntry.ModMonitor?.Log($"[GrownChildren][Decor] Light removal skipped for '{f.QualifiedItemId}': {vbEx.Message}", LogLevel.Trace); }
+        }
         f.TileLocation = newTile;
         f.boundingBox.Value = new Rectangle((int)newTile.X * 64, (int)newTile.Y * 64, w, h);
         f.updateDrawPosition();
+        if (wasLit)
+        {
+            try { f.addLights(); }
+            catch (Exception vbEx) { ModEntry.ModMonitor?.Log($"[GrownChildren][Decor] Light refresh skipped for '{f.QualifiedItemId}': {vbEx.Message}", LogLevel.Trace); }
+        }
     }
 
-    private static void EnsureBedInMigratedBedroom(DecoratableLocation decor, GrownChildProfile profile, bool isFh1)
+    private static void EnsureBedInMigratedBedroom(
+        DecoratableLocation decor,
+        GrownChildProfile profile,
+        bool isFh1,
+        GrownChildDecorTheme? palette = null)
     {
+        var activePalette = palette ?? GrownChildDecorThemes.GetOrDefault(EnsureThemeAssigned(profile, persist: false));
+        EnsureThemedBedInHome(decor, profile, activePalette, isExistingHouse: false, isFh1Hint: isFh1);
+    }
+
+    /// <summary>
+    /// Ensures the child's home has a themed Single (unmarried) or Double (married) bed validated via
+    /// <see cref="GrownChildDecorThemes.IsValidVanillaFurnitureId"/>. 100% player-safe: NEVER removes or replaces
+    /// a player-placed bed (only upgrades/replaces beds tagged with StarterDecorModDataKey or AutoDecorModDataKey).
+    /// </summary>
+    internal static void EnsureThemedBedInHome(
+        GameLocation? homeLoc,
+        GrownChildProfile profile,
+        GrownChildDecorTheme palette,
+        bool isExistingHouse,
+        bool? isFh1Hint = null,
+        Vector2? preferredBedTile = null)
+    {
+        if (!Context.IsMainPlayer || homeLoc?.furniture == null || profile == null)
+            return;
+
         bool wantsDouble = profile.IsMarried;
-        var existingBed = decor.furniture.OfType<BedFurniture>().FirstOrDefault();
+        string desiredBedQid = wantsDouble ? palette.ResolveDoubleBedId() : palette.ResolveSingleBedId();
+        var existingBed = homeLoc.furniture.OfType<BedFurniture>().FirstOrDefault(b => b != null);
+
         if (existingBed != null)
         {
-            // If child is married and only has a Single bed, upgrade it cleanly via MarriageService
-            if (wantsDouble && existingBed.bedType != BedFurniture.BedType.Double)
-                GrownChildMarriageService.EnsureDoubleBedInCottage(profile);
+            // Never alter or delete a player-placed bed!
+            bool isModOwnedBed = IsModOwnedDecor(existingBed, profile.ChildNpcId);
+            if (!isModOwnedBed)
+                return;
+
+            bool matchesType = wantsDouble
+                ? existingBed.bedType == BedFurniture.BedType.Double
+                : existingBed.bedType == BedFurniture.BedType.Single;
+            if (matchesType && string.Equals(existingBed.QualifiedItemId, desiredBedQid, StringComparison.OrdinalIgnoreCase))
+                return;
+
+            if (isExistingHouse)
+            {
+                SwapBroughtBed(homeLoc, profile, palette, desiredBedQid, existingBed);
+                return;
+            }
+
+            // Only replace the mod-owned bed after creating and finding a clear slot for the themed replacement
+            if (homeLoc is not DecoratableLocation decorForSwap)
+                return;
+
+            if (ItemRegistry.Create(desiredBedQid, allowNull: true) is not BedFurniture themedBed)
+                return;
+
+            int tw = Math.Max(wantsDouble ? 3 : 2, Math.Max(themedBed.getTilesWide(), themedBed.boundingBox.Width / 64));
+            int th = Math.Max(3, Math.Max(themedBed.getTilesHigh(), themedBed.boundingBox.Height / 64));
+            bool isFh1 = isFh1Hint ?? GrownChildBuildingCatalogService.IsFarmHouse1Layout(decorForSwap);
+
+            int mapW = decorForSwap.map?.Layers?.Count > 0 ? decorForSwap.map.Layers[0].LayerWidth : 30;
+            int mapH = decorForSwap.map?.Layers?.Count > 0 ? decorForSwap.map.Layers[0].LayerHeight : 12;
+            var candidates = BuildThemedBedCandidates(decorForSwap, isFh1, wantsDouble, existingBed.TileLocation, profile);
+            for (int i = 0; i < candidates.Count; i++)
+            {
+                Vector2 spot = candidates[i];
+                if (isFh1 && IsTileInvalidInFarmHouse1(decorForSwap, (int)spot.X, (int)spot.Y, tw, th, mapW, mapH, isWall: false))
+                    continue;
+                Rectangle probe = new((int)spot.X * 64, (int)spot.Y * 64, tw * 64, th * 64);
+                if (!IsFloorRectClear(decorForSwap, (int)spot.X, (int)spot.Y, tw, th, probe, isPlacingRug: false, ignore: existingBed))
+                    continue;
+
+                RescuePlayerItemsFromFurniture(existingBed, profile.ChildNpcId);
+                decorForSwap.furniture.Remove(existingBed);
+
+                themedBed.TileLocation = spot;
+                themedBed.boundingBox.Value = probe;
+                themedBed.updateDrawPosition();
+                themedBed.modData[GrownChildBuildingCatalogService.StarterDecorModDataKey] = "true";
+                decorForSwap.furniture.Add(themedBed);
+                return;
+            }
             return;
         }
 
-        string bedQid = wantsDouble ? "(F)2058" : "(F)2048";
-        Vector2[] bedSpots = isFh1
-            ? (wantsDouble
-                ? new[] { new Vector2(23, 4), new Vector2(24, 4), new Vector2(22, 4), new Vector2(25, 4) }
-                : new[] { new Vector2(24, 4), new Vector2(23, 4), new Vector2(25, 4), new Vector2(22, 4) })
-            : new[] { new Vector2(10, 4), new Vector2(9, 4), new Vector2(8, 4) };
-
-        foreach (var spot in bedSpots)
+        if (isExistingHouse)
         {
-            int tw = wantsDouble ? 3 : 2;
-            int th = 3;
-            Rectangle probe = new((int)spot.X * 64, (int)spot.Y * 64, tw * 64, th * 64);
-            if (IsFloorRectClear(decor, (int)spot.X, (int)spot.Y, tw, th, probe, isPlacingRug: false))
+            TryBringBedToExistingHouse(homeLoc, profile, palette, desiredBedQid);
+            return;
+        }
+        if (homeLoc is not DecoratableLocation decor)
+            return;
+
+        bool isFh1Place = isFh1Hint ?? GrownChildBuildingCatalogService.IsFarmHouse1Layout(decor);
+        int placeW = wantsDouble ? 3 : 2;
+        int placeH = 3;
+        int placeMapW = decor.map?.Layers?.Count > 0 ? decor.map.Layers[0].LayerWidth : 30;
+        int placeMapH = decor.map?.Layers?.Count > 0 ? decor.map.Layers[0].LayerHeight : 12;
+        var bedSpots = BuildThemedBedCandidates(decor, isFh1Place, wantsDouble, preferredExistingTile: preferredBedTile, profile);
+
+        for (int i = 0; i < bedSpots.Count; i++)
+        {
+            Vector2 spot = bedSpots[i];
+            if (isFh1Place && IsTileInvalidInFarmHouse1(decor, (int)spot.X, (int)spot.Y, placeW, placeH, placeMapW, placeMapH, isWall: false))
+                continue;
+            Rectangle probe = new((int)spot.X * 64, (int)spot.Y * 64, placeW * 64, placeH * 64);
+            if (IsFloorRectClear(decor, (int)spot.X, (int)spot.Y, placeW, placeH, probe, isPlacingRug: false))
             {
-                GrownChildBuildingCatalogService.TryAddStarterFurniture(decor, bedQid, spot);
+                GrownChildBuildingCatalogService.TryAddStarterFurniture(decor, desiredBedQid, spot);
                 return;
             }
         }
+    }
+
+    private static List<Vector2> BuildThemedBedCandidates(
+        DecoratableLocation decor,
+        bool isFh1,
+        bool wantsDouble,
+        Vector2? preferredExistingTile,
+        GrownChildProfile? profile = null)
+    {
+        var list = new List<Vector2>(14);
+        void AddUnique(Vector2 v)
+        {
+            if (!list.Contains(v))
+                list.Add(v);
+        }
+
+        if (preferredExistingTile.HasValue)
+        {
+            if (wantsDouble && preferredExistingTile.Value.X > 1)
+                AddUnique(new Vector2(preferredExistingTile.Value.X - 1, preferredExistingTile.Value.Y));
+            AddUnique(preferredExistingTile.Value);
+        }
+
+        // v9.5.0: the bed is part of the child's layout plan (B/C/D); legacy plan A keeps the proven spots below.
+        var plan = ResolveLayoutPlan(profile);
+        if (!plan.IsLegacy)
+        {
+            int planMapW = decor.map?.Layers?.Count > 0 ? decor.map.Layers[0].LayerWidth : (isFh1 ? 30 : 13);
+            InteriorLayoutKind planKind = isFh1
+                ? InteriorLayoutKind.FarmHouse1MultiRoom
+                : GrownChildInteriorGeometryScanner.Scan(decor).LayoutKind;
+            AddPlanBedCandidates(planKind, planMapW, wantsDouble, plan, AddUnique);
+        }
+
+        if (isFh1)
+        {
+            if (wantsDouble)
+            {
+                AddUnique(new Vector2(23, 4));
+                AddUnique(new Vector2(24, 4));
+                AddUnique(new Vector2(22, 4));
+                AddUnique(new Vector2(25, 4));
+                AddUnique(new Vector2(21, 4));
+            }
+            else
+            {
+                AddUnique(new Vector2(24, 4));
+                AddUnique(new Vector2(23, 4));
+                AddUnique(new Vector2(25, 4));
+                AddUnique(new Vector2(22, 4));
+            }
+            return list;
+        }
+
+        // Check universal scanner Bedroom room for custom/relocated layouts before falling back to Shed spots
+        var blueprint = GrownChildInteriorGeometryScanner.Scan(decor);
+        var bedRoom = blueprint.FindPrimaryRoom(InteriorRoomRole.Bedroom);
+        if (bedRoom != null && bedRoom.Bounds != Rectangle.Empty && blueprint.LayoutKind != InteriorLayoutKind.ShedSingleRoom)
+        {
+            int topY = bedRoom.Bounds.Top;
+            int centerX = bedRoom.Bounds.Left + Math.Max(0, (bedRoom.Bounds.Width - (wantsDouble ? 3 : 2)) / 2);
+            AddUnique(new Vector2(centerX, topY));
+            AddUnique(new Vector2(bedRoom.Bounds.Left + 1, topY));
+            AddUnique(new Vector2(Math.Max(1, bedRoom.Bounds.Right - (wantsDouble ? 3 : 2)), topY));
+        }
+
+        if (wantsDouble)
+        {
+            AddUnique(new Vector2(9, 4));
+            AddUnique(new Vector2(8, 4));
+            AddUnique(new Vector2(10, 4));
+        }
+        else
+        {
+            AddUnique(new Vector2(10, 4));
+            AddUnique(new Vector2(9, 4));
+            AddUnique(new Vector2(8, 4));
+        }
+
+        return list;
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -775,11 +1027,9 @@ public sealed class GrownChildHomeDecorService
         out string report)
     {
         report = string.Empty;
-        if (!Context.IsMainPlayer || profile == null || !profile.IsIndependent || UsesExistingPlayerHouse(profile))
+        if (!Context.IsMainPlayer || profile == null || !profile.IsIndependent)
         {
-            report = UsesExistingPlayerHouse(profile)
-                ? "Auto-decor skipped to preserve player's existing house (IslandFarmHouse)."
-                : "Child is not independent yet.";
+            report = "Child is not independent yet.";
             return false;
         }
         if (chargeSavings && !IsDecorEnabled())
@@ -788,16 +1038,18 @@ public sealed class GrownChildHomeDecorService
             return false;
         }
 
-        var cottage = GrownChildIndependenceService.FindAssignedCottageBuilding(profile);
-        if (cottage == null || cottage.daysOfConstructionLeft.Value > 0 || cottage.GetIndoors() is not DecoratableLocation decor)
+        var homeLoc = ResolveHomeInteriorLocation(profile, out bool isExistingHouse, out var cottage);
+        if (homeLoc == null)
         {
-            report = "Child cottage interior is not ready.";
+            report = isExistingHouse
+                ? "Existing house interior location is not ready."
+                : "Child cottage interior is not ready.";
             return false;
         }
 
         profile.InstalledDecorStepIds ??= new List<string>();
         string themeId = EnsureThemeAssigned(profile, persist: false);
-        var palette = Themes[themeId];
+        var palette = GrownChildDecorThemes.GetOrDefault(themeId);
 
         // Organic cadence: 1 piece per morning whenever savings allow (v8.9.3 reduced from 2 days -> 1 day)
         if (!bypassCooldown
@@ -808,11 +1060,12 @@ public sealed class GrownChildHomeDecorService
             return false;
         }
 
-        // First milestone: Wallpaper & Flooring (150g + operating reserve)
-        // NEVER blocks furniture purchases on the next morning
-        if (!profile.AppliedWallpaperAndFloor)
+        // First milestone: Wallpaper & Flooring (150g + operating reserve) — cottage only; existing houses preserve player walls/floors!
+        if (!isExistingHouse && !profile.AppliedWallpaperAndFloor)
         {
-            int wallReserve = chargeSavings ? Math.Max(WallpaperReserveGold, GetOperatingReserveGold(profile)) : 0;
+            int wallReserve = chargeSavings
+                ? Math.Max(WallpaperReserveGold, GetOperatingReserveGold(profile)) + GrownChildEconomyService.GetCommittedConstructionGold(profile)
+                : 0;
             if (!chargeSavings || profile.SavingsGold >= WallpaperAndFloorCostGold + wallReserve)
             {
                 if (TryApplyWallpaperAndFloor(profile, chargeSavings: chargeSavings, out string wallReport))
@@ -832,9 +1085,11 @@ public sealed class GrownChildHomeDecorService
             }
         }
 
-        bool isBig = profile.BigCottageUpgraded
+        DecoratableLocation? decor = homeLoc as DecoratableLocation;
+        bool isBig = isExistingHouse
+            || profile.BigCottageUpgraded
             || GrownChildBuildingCatalogService.IsBigChildCottage(cottage)
-            || GrownChildBuildingCatalogService.IsFarmHouse1Layout(decor);
+            || (decor != null && GrownChildBuildingCatalogService.IsFarmHouse1Layout(decor));
 
         int installedCount = profile.InstalledDecorStepIds.Count;
         if (!isBig && !allowStarterCapOverride && installedCount >= StarterCottageDecorSteps)
@@ -843,8 +1098,21 @@ public sealed class GrownChildHomeDecorService
             return false;
         }
 
+        // v9.5.0 (dynamic layouts): the very first decoration picks this child's seeded plan and moves the starter bed /
+        // placeholders to it (by day; never while a farmer is inside unless it is an explicit QA command). Validated by
+        // BFS and rolled back to the starter layout if nothing fits.
+        if (installedCount == 0 && !HasAssignedLayoutPlan(profile)
+            && (allowStarterCapOverride || !GrownChildTerritoryHelper.HasAnyOnlineFarmerInLocation(homeLoc)))
+        {
+            RefreshExistingAutoDecor(profile, out string firstLayoutReport, "[GrownChildren][Decor][FirstLayout]", newLayout: true, applyWalls: false);
+            ModEntry.ModMonitor?.Log($"[GrownChildren][Decor][FirstLayout] {firstLayoutReport}", LogLevel.Trace);
+        }
+
         var owner = Game1.GetPlayer(profile.OwnerFarmerId, onlyOnline: false) ?? Game1.MasterPlayer ?? Game1.player;
-        int operatingReserve = chargeSavings ? GetOperatingReserveGold(profile) : 0;
+        // v9.3.11 (D5): decor also keeps approved-but-unpaid construction money (Big Cottage / Coop / Barn) untouched
+        int operatingReserve = chargeSavings
+            ? GetOperatingReserveGold(profile) + GrownChildEconomyService.GetCommittedConstructionGold(profile)
+            : 0;
 
         foreach (var step in DecorSteps)
         {
@@ -854,31 +1122,51 @@ public sealed class GrownChildHomeDecorService
                 continue;
             if (chargeSavings && profile.SavingsGold < step.CostGold + operatingReserve)
                 continue;
-
-            var placements = BuildPlacementsForStep(step.StepId, palette, decor, isBig);
-            int placedCount = 0;
-            var placedLog = new List<string>();
-
-            foreach (var p in placements)
+            // v9.4.1: furniture is a treat, it never swallows most of the savings
+            if (chargeSavings && !GrownChildEconomyService.CanAffordOptionalPurchase(profile, step.CostGold, GrownChildEconomyService.FurnitureSavingsPercent))
+                continue;
+            // v9.4.1: after a piece that weighs on the purse the child waits some days before the next one; small ones still come daily
+            if (chargeSavings && !bypassCooldown && step.CostGold * 10L > profile.SavingsGold
+                && _lastDecorTotalDayByChild.TryGetValue(profile.ChildNpcId, out int lastPieceDay)
+                && Game1.Date.TotalDays - lastPieceDay < CostlyPieceWaitDays)
             {
-                if (TryPlaceFurnitureOrdered(decor, profile.ChildNpcId, p, out Vector2 placedTile))
+                continue;
+            }
+
+            // v9.3.10 (C2d) / v9.4.0 (Phase 2B): "all or nothing" atomic Claude vignette placement — snapshot the furniture list
+            // so a step whose required vignette pieces do not fit completely is rolled back cleanly and not charged.
+            var furnitureBefore = new HashSet<Furniture>(homeLoc.furniture, ReferenceEqualityComparer.Instance);
+            var outcome = TryInstallDecorStepViaVignettes(
+                homeLoc,
+                profile,
+                palette,
+                step.StepId,
+                isExistingHouse,
+                isBig);
+
+            // v8.9.2 / v9.3.4 Strict physical verification: never charge or announce a TV unless a real TV object was placed
+            bool tvMissing = string.Equals(step.StepId, "step_08_living_tv", StringComparison.OrdinalIgnoreCase)
+                && !homeLoc.furniture.Any(f => f is TV && !furnitureBefore.Contains(f));
+
+            if (outcome.RequiredExpected <= 0 || outcome.RequiredPlaced < outcome.RequiredExpected || outcome.PlacedCount <= 0 || tvMissing)
+            {
+                if (outcome.PlacedCount > 0 || homeLoc.furniture.Count != furnitureBefore.Count)
                 {
-                    placedCount++;
-                    placedLog.Add($"{p.QualifiedId}@({placedTile.X},{placedTile.Y})");
+                    RollbackPartialDecorStep(homeLoc, furnitureBefore);
+                    if (isExistingHouse)
+                        GrownChildTerritoryHelper.InvalidateReachabilityCache(homeLoc.NameOrUniqueName);
+                    ModEntry.ModMonitor?.Log(
+                        $"[GrownChildren][Decor] Step '{step.StepId}' for '{profile.DisplayName}' only fit {outcome.RequiredPlaced}/{outcome.RequiredExpected} required piece(s) in '{homeLoc.NameOrUniqueName}': rolled back (not charged), trying the next eligible step.",
+                        LogLevel.Trace);
                 }
-            }
-
-            if (placedCount == 0)
-                continue;
-
-            // v8.9.2 Strict physical verification: never charge or announce a TV unless a real TV object exists in decor.furniture!
-            if (string.Equals(step.StepId, "step_08_living_tv", StringComparison.OrdinalIgnoreCase)
-                && !decor.furniture.Any(f => f is TV))
-            {
                 continue;
             }
+
+            if (isExistingHouse)
+                GrownChildTerritoryHelper.InvalidateReachabilityCache(homeLoc.NameOrUniqueName);
 
             profile.InstalledDecorStepIds.Add(step.StepId);
+            MarkDecorEngineV2(homeLoc);
             _lastDecorTotalDayByChild[profile.ChildNpcId] = Game1.Date.TotalDays;
 
             string stepLabel = I18n.Get(step.LabelI18nKey);
@@ -915,11 +1203,11 @@ public sealed class GrownChildHomeDecorService
                 NotifyParentDecorUpdate(profile, stepLabel);
             }
 
-            report = $"Installed '{step.StepId}' ({step.ZoneLabel}) [{string.Join(", ", placedLog)}] in '{decor.NameOrUniqueName}' ({profile.InstalledDecorStepIds.Count}/{TotalDecorSteps}).";
+            report = $"Installed '{step.StepId}' ({step.ZoneLabel}) [{string.Join(", ", outcome.PlacedLog)}] in '{homeLoc.NameOrUniqueName}' ({profile.InstalledDecorStepIds.Count}/{TotalDecorSteps}).";
             return true;
         }
 
-        report = $"No eligible decor step available right now ({profile.InstalledDecorStepIds.Count}/{TotalDecorSteps}, BigCottage={isBig}, Savings={profile.SavingsGold}g).";
+        report = $"No eligible decor step available right now ({profile.InstalledDecorStepIds.Count}/{TotalDecorSteps}, BigCottage={isBig}, ExistingHouse={isExistingHouse}, Savings={profile.SavingsGold}g).";
         return false;
     }
 
@@ -960,7 +1248,9 @@ public sealed class GrownChildHomeDecorService
             else if (!Game1.IsWinter || allSeason)
             {
                 string seedSeason = allSeason && Game1.IsWinter ? "summer" : (Game1.currentSeason ?? "spring");
-                int maxPlots = terrLoc != null && profile.HasCustomMiniFarmZone && profile.GetCustomMiniFarmRect() != Rectangle.Empty
+                int maxPlots = terrLoc != null
+                    && (GrownChildTerritoryHelper.HasColoredZones(profile, TerritoryColoredZone.KindCrops)
+                        || (profile.HasCustomMiniFarmZone && profile.GetCustomMiniFarmRect() != Rectangle.Empty))
                     ? Math.Max(4, GrownChildMiniFarmService.GetSafeMiniFarmTiles(terrLoc, profile).Count)
                     : Math.Max(4, GrownChildMiniFarmService.GetMaxMiniFarmTilesForProfile(profile));
                 int planted = terrLoc != null
@@ -973,10 +1263,21 @@ public sealed class GrownChildHomeDecorService
                     reserve = Math.Max(reserve, Math.Max(250, cheapSeed * 10));
                 }
             }
+
+            // v9.4.1 The next planting is always kept aside, also while the garden is full or resting in winter: otherwise
+            // the reserve vanished the day everything was planted, the purse was emptied on extras and the next season
+            // started without a single coin for seeds (odd jobs and loan requests).
+            if (profile.IsFarmer)
+            {
+                string replantSeason = Game1.IsWinter && !allSeason ? "spring" : (Game1.IsWinter ? "summer" : (Game1.currentSeason ?? "spring"));
+                int replantSeed = GrownChildEconomyService.GetCheapestSeasonalSeedPrice(replantSeason, isJojaMart: false, owner);
+                int gardenPlots = Math.Max(4, GrownChildMiniFarmService.GetMaxMiniFarmTilesForProfile(profile));
+                reserve = Math.Max(reserve, Math.Clamp(gardenPlots * replantSeed, MinReplantReserveGold, MaxReplantReserveGold));
+            }
         }
 
-        // 2. Rancher Coop reserve (after wallpaper/floor is applied) + starter animal purchase reserve (all ranching professions)
-        if (profile.IsRancher && profile.AppliedWallpaperAndFloor
+        // 2. Rancher Coop reserve (after wallpaper/floor is applied or in an existing house) + starter animal purchase reserve (all ranching professions)
+        if (profile.IsRancher && (profile.AppliedWallpaperAndFloor || UsesExistingPlayerHouse(profile))
             && terrLoc != null && terrLoc.IsBuildableLocation()
             && GrownChildRanchService.FindOwnedCoop(profile) == null)
         {
@@ -989,8 +1290,8 @@ public sealed class GrownChildHomeDecorService
             reserve = Math.Max(reserve, animalReserve);
         }
 
-        // 3. Fisher Fiberglass Rod reserve (after wallpaper/floor + 2 basic furniture steps)
-        if (profile.IsFisher && profile.AppliedWallpaperAndFloor
+        // 3. Fisher Fiberglass Rod reserve (after wallpaper/floor or in an existing house + 2 basic furniture steps)
+        if (profile.IsFisher && (profile.AppliedWallpaperAndFloor || UsesExistingPlayerHouse(profile))
             && Math.Clamp(profile.FishingRodTier <= 0 ? 1 : profile.FishingRodTier, 1, 3) == 1
             && (profile.InstalledDecorStepIds?.Count ?? 0) >= 2)
         {
@@ -1008,30 +1309,40 @@ public sealed class GrownChildHomeDecorService
 
     /// <summary>Minimum winter seed budget kept for indoor pots (v9.0).</summary>
     private const int WinterIndoorPotSeedReserveGold = 250;
+    /// <summary>Gold a farmer always keeps for the next planting (v9.4.1).</summary>
+    private const int MinReplantReserveGold = 250;
+    private const int MaxReplantReserveGold = 1000;
 
     private static int ReinstallSpecificSteps(
         DecoratableLocation decor,
         GrownChildProfile profile,
-        DecorThemePalette palette,
+        GrownChildDecorTheme palette,
         IReadOnlyList<string> stepIds,
-        bool isBig)
+        bool isBig,
+        int maxPieces)
     {
         int placedTotal = 0;
         var orderedSet = new HashSet<string>(stepIds, StringComparer.OrdinalIgnoreCase);
 
         foreach (var step in DecorSteps)
         {
+            // v9.3.10 (C2b): never re-create more pieces than were physically removed right before the reinstall
+            if (placedTotal >= maxPieces)
+                break;
             if (!orderedSet.Contains(step.StepId))
                 continue;
             if (step.RequiresBigCottage && !isBig)
                 continue;
 
-            var placements = BuildPlacementsForStep(step.StepId, palette, decor, isBig);
-            foreach (var p in placements)
-            {
-                if (TryPlaceFurnitureOrdered(decor, profile.ChildNpcId, p, out _))
-                    placedTotal++;
-            }
+            var outcome = TryInstallDecorStepViaVignettes(
+                decor,
+                profile,
+                palette,
+                step.StepId,
+                isExistingHouse: false,
+                isBigLayout: isBig,
+                maxPieces: maxPieces - placedTotal);
+            placedTotal += outcome.PlacedCount;
         }
 
         return placedTotal;
@@ -1062,14 +1373,14 @@ public sealed class GrownChildHomeDecorService
             return 0;
         }
 
-        var cottage = GrownChildIndependenceService.FindAssignedCottageBuilding(profile);
-        if (cottage?.GetIndoors() is not DecoratableLocation decor)
+        var homeLoc = ResolveHomeInteriorLocation(profile, out bool isExistingHouse, out _);
+        if (homeLoc == null)
         {
-            report = "Cottage interior not found.";
+            report = isExistingHouse ? "Existing house interior not found." : "Cottage interior not found.";
             return 0;
         }
 
-        var toRemove = decor.furniture
+        var toRemove = homeLoc.furniture
             .Where(f => f != null
                 && f.modData != null
                 && f.modData.TryGetValue(AutoDecorModDataKey, out string? oid)
@@ -1077,452 +1388,28 @@ public sealed class GrownChildHomeDecorService
             .ToList();
 
         foreach (var f in toRemove)
-            decor.furniture.Remove(f);
+        {
+            // v9.3.10 (C2c): an item the player left on the piece goes to the Lost and Found instead of vanishing
+            RescuePlayerItemsFromFurniture(f, profile.ChildNpcId);
+            homeLoc.furniture.Remove(f);
+        }
+
+        if (isExistingHouse && toRemove.Count > 0)
+            GrownChildTerritoryHelper.InvalidateReachabilityCache(homeLoc.NameOrUniqueName);
 
         if (resetStepProgress)
         {
             profile.InstalledDecorStepIds.Clear();
-            profile.AppliedWallpaperAndFloor = false;
+            if (!isExistingHouse)
+                profile.AppliedWallpaperAndFloor = false;
             GrownChildRegistryService.Instance.SaveAndSyncProfileMutation(profile, refreshAssetsAndNpc: false);
         }
 
-        report = $"Removed {toRemove.Count} auto-decorated piece(s) from '{decor.NameOrUniqueName}' (0 player furniture touched).";
+        report = $"Removed {toRemove.Count} auto-decorated piece(s) from '{homeLoc.NameOrUniqueName}' (0 player furniture touched).";
         return toRemove.Count;
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // Symmetrical Architectural Blueprints:
-    //   Plan A: Maps/Shed (13x14, floor x:1..11 y:3..11, exit x:6 y:12)
-    //   Plan B: Maps/FarmHouse1 (30x12, floor y:4..10, kitchen x:1..6 y:4..5,
-    //           living x:7..17, exit x:9 y:11, doorway x:18..19 y:9, bedroom x:20..28)
-    // ─────────────────────────────────────────────────────────────────────────
-
-    private static List<PiecePlacement> BuildPlacementsForStep(
-        string stepId,
-        DecorThemePalette p,
-        DecoratableLocation decor,
-        bool isBig)
-    {
-        bool isFh1 = GrownChildBuildingCatalogService.IsFarmHouse1Layout(decor);
-        return isFh1
-            ? BuildFarmHouse1Placements(stepId, p)
-            : BuildShedPlacements(stepId, p, decor, isBig);
-    }
-
-    private static List<PiecePlacement> BuildFarmHouse1Placements(string stepId, DecorThemePalette p)
-    {
-        var list = new List<PiecePlacement>();
-
-        switch (stepId)
-        {
-            // ── LIVING ROOM (Center Wing: x:7..17, y:4..10; Exit corridor x:8..10 y:8..11 clear!) ──
-            case "step_01_living_rug":
-                list.Add(new PiecePlacement(
-                    p.LivingRugId,
-                    new[] { new Vector2(11, 6), new Vector2(12, 6), new Vector2(11, 5), new Vector2(12, 5) },
-                    IsRug: true));
-                break;
-
-            case "step_02_living_couch":
-                // Couch (3x1) facing SOUTH (Rotations=0) along north wall (x:11..13, y:4) facing the living rug & coffee table!
-                list.Add(new PiecePlacement(
-                    p.CouchId,
-                    new[] { new Vector2(11, 4), new Vector2(12, 4), new Vector2(11, 5), new Vector2(12, 5) },
-                    Rotations: 0));
-                break;
-
-            case "step_03_bedroom_lamp":
-                // Real Bedroom (Right Wing: x:20..28, y:4..10; Bed sits at x:23..25 y:4..6):
-                // 1 single EndTable left of bed (22,4) + standing floor lamp in cozy bedroom/living corner (never 2 tables together!)
-                list.Add(new PiecePlacement(
-                    p.EndTableId,
-                    new[] { new Vector2(22, 4), new Vector2(26, 4), new Vector2(21, 4) },
-                    HeldObjectQualifiedId: p.TableHeldItem2));
-                list.Add(new PiecePlacement(
-                    p.Lamp1Id,
-                    new[] { new Vector2(27, 6), new Vector2(20, 6), new Vector2(14, 4), new Vector2(28, 6) }));
-                break;
-
-            case "step_04_wall_art":
-                // Living Room North Wall centerpiece above Fireplace (y=1, x:10..11)
-                list.Add(new PiecePlacement(
-                    p.Painting1Id,
-                    new[] { new Vector2(10, 1), new Vector2(9, 1), new Vector2(11, 1), new Vector2(8, 1) },
-                    IsWallItem: true));
-                break;
-
-            case "step_05_hobby_bookcase":
-                // Living Room North Floor left (x:7..8, y:4) neatly beside kitchen fridge (x:6, y:4)
-                list.Add(new PiecePlacement(
-                    p.Bookcase1Id,
-                    new[] { new Vector2(7, 4), new Vector2(8, 4), new Vector2(15, 4), new Vector2(20, 4) }));
-                break;
-
-            case "step_06_entry_plants":
-                // Symmetrical entryway greenery flanking the exit corridor (x:8..10, y:11)
-                list.Add(new PiecePlacement(
-                    p.Plant1Id,
-                    new[] { new Vector2(7, 10), new Vector2(6, 10), new Vector2(7, 9), new Vector2(17, 4) }));
-                list.Add(new PiecePlacement(
-                    p.Plant2Id,
-                    new[] { new Vector2(11, 10), new Vector2(12, 10), new Vector2(16, 10), new Vector2(17, 5) }));
-                break;
-
-            // ── BIG COTTAGE FULL-HOME STEPS (07..14 — ALL 4 ROOMS OF FARMHOUSE1) ──
-            case "step_07_bedroom_rug_window":
-                // Private Bedroom Rug at foot of bed (y:7..8, doorway y=9 stays 100% open) + centered Bedroom Window
-                list.Add(new PiecePlacement(
-                    p.BedroomRugId,
-                    new[] { new Vector2(23, 7), new Vector2(24, 7), new Vector2(22, 7), new Vector2(23, 8) },
-                    IsRug: true));
-                list.Add(new PiecePlacement(
-                    p.WindowId,
-                    new[] { new Vector2(24, 1), new Vector2(23, 1), new Vector2(25, 1), new Vector2(26, 1) },
-                    IsWallItem: true));
-                break;
-
-            case "step_08_living_tv":
-                // Big TV (3x1) on Living Room north floor right of couch (x:15..17, y:4)
-                list.Add(new PiecePlacement(
-                    p.BigTvId,
-                    new[] { new Vector2(15, 4), new Vector2(14, 4), new Vector2(13, 4), new Vector2(12, 4) }));
-                break;
-
-            case "step_09_living_table_chair":
-                // Coffee table (2x1) centered on living rug + cozy armchair facing inward (Rotations=3 = Left)
-                list.Add(new PiecePlacement(
-                    p.CoffeeTableId,
-                    new[] { new Vector2(12, 6), new Vector2(11, 6), new Vector2(13, 6), new Vector2(12, 7) },
-                    HeldObjectQualifiedId: p.TableHeldItem1));
-                list.Add(new PiecePlacement(
-                    p.ArmchairId,
-                    new[] { new Vector2(15, 6), new Vector2(16, 6), new Vector2(15, 7), new Vector2(16, 7) },
-                    Rotations: 3));
-                break;
-
-            case "step_10_dining_set":
-                // Kitchen & Dining Left Wing (x:2..6, y:7..9; leaves kitchen counters y=4 & walkway y=5..6 100% open!)
-                list.Add(new PiecePlacement(
-                    p.DiningRugId,
-                    new[] { new Vector2(2, 7), new Vector2(3, 7), new Vector2(2, 8) },
-                    IsRug: true));
-                list.Add(new PiecePlacement(
-                    p.DiningTableId,
-                    new[] { new Vector2(3, 7), new Vector2(4, 7), new Vector2(3, 8) },
-                    HeldObjectQualifiedId: p.TableHeldItem1));
-                list.Add(new PiecePlacement(
-                    p.ChairId,
-                    new[] { new Vector2(2, 7), new Vector2(2, 8) },
-                    Rotations: 1)); // Facing Right toward table
-                list.Add(new PiecePlacement(
-                    p.ChairId,
-                    new[] { new Vector2(5, 7), new Vector2(5, 8) },
-                    Rotations: 3)); // Facing Left toward table
-                break;
-
-            case "step_11_fireplace":
-                // Living Room Fireplace centerpiece (x:9..10, y:4) between bookcase (7..8) and south-facing couch (11..13)
-                list.Add(new PiecePlacement(
-                    p.FireplaceId,
-                    new[] { new Vector2(9, 4), new Vector2(10, 4), new Vector2(15, 4), new Vector2(7, 4) }));
-                break;
-
-            case "step_12_study_nook":
-                // Private Bedroom Study Corner: Bookcase on left bedroom wall (x:20..21, y:4) + far-corner accent table (28,7)
-                list.Add(new PiecePlacement(
-                    p.Bookcase2Id,
-                    new[] { new Vector2(20, 4), new Vector2(26, 4), new Vector2(27, 4), new Vector2(20, 6) }));
-                list.Add(new PiecePlacement(
-                    p.EndTableId,
-                    new[] { new Vector2(28, 7), new Vector2(27, 8), new Vector2(20, 7), new Vector2(28, 8) },
-                    HeldObjectQualifiedId: p.AccentId));
-                break;
-
-            case "step_13_wall_gallery":
-                // Symmetrical wall windows & bedroom painting across y=1 (respecting x=1 kitchen hood & x=18..19 divider!)
-                list.Add(new PiecePlacement(
-                    p.WindowId,
-                    new[] { new Vector2(7, 1), new Vector2(14, 1), new Vector2(6, 1), new Vector2(15, 1) },
-                    IsWallItem: true));
-                list.Add(new PiecePlacement(
-                    p.Painting2Id,
-                    new[] { new Vector2(21, 1), new Vector2(20, 1), new Vector2(14, 1), new Vector2(26, 1) },
-                    IsWallItem: true));
-                break;
-
-            case "step_14_cozy_finishing":
-                // Ambient Living Lamp + Bedroom Corner Plant
-                list.Add(new PiecePlacement(
-                    p.Lamp2Id,
-                    new[] { new Vector2(17, 6), new Vector2(16, 7), new Vector2(14, 4), new Vector2(2, 10) }));
-                list.Add(new PiecePlacement(
-                    p.Plant3Id,
-                    new[] { new Vector2(28, 10), new Vector2(27, 10), new Vector2(28, 9), new Vector2(6, 10) }));
-                break;
-        }
-
-        return list;
-    }
-
-    private static List<PiecePlacement> BuildShedPlacements(
-        string stepId,
-        DecorThemePalette p,
-        DecoratableLocation decor,
-        bool isBig)
-    {
-        int mapW = decor.map?.Layers?.Count > 0 ? decor.map.Layers[0].LayerWidth : (isBig ? 19 : 13);
-        int mapH = decor.map?.Layers?.Count > 0 ? decor.map.Layers[0].LayerHeight : (isBig ? 17 : 14);
-        int maxFloorX = Math.Max(8, mapW - 2);
-        int maxFloorY = Math.Max(9, mapH - 3);
-        int doorX = mapW / 2;
-
-        var list = new List<PiecePlacement>();
-
-        switch (stepId)
-        {
-            // ── PLAN A: STARTER COTTAGE (Maps/Shed 13x14, passable floor x:1..11 y:4..11, exit corridor x:5..7 y:8..11) ──
-            // North wall (y=4): Bookcase(1..2) | Couch facing South(3..5) | gap(6) | TV(7..8) | 1 EndTable(9) | Bed(10..11)
-            case "step_01_living_rug":
-                list.Add(new PiecePlacement(
-                    p.LivingRugId,
-                    new[] { new Vector2(2, 6), new Vector2(3, 6), new Vector2(2, 5), new Vector2(3, 5) },
-                    IsRug: true));
-                break;
-
-            case "step_02_living_couch":
-                // Couch facing SOUTH (Rotations=0) against north wall (3..5, 4) overlooking the centered living rug!
-                list.Add(new PiecePlacement(
-                    p.CouchId,
-                    new[] { new Vector2(3, 4), new Vector2(2, 4), new Vector2(4, 4), new Vector2(2, 6), new Vector2(3, 6) },
-                    Rotations: 0));
-                break;
-
-            case "step_03_bedroom_lamp":
-                // 1 single themed EndTable at (9,4) beside Bed(10,4) + standing Floor Lamp in living corner (1,6) (NEVER 2 tables!)
-                list.Add(new PiecePlacement(
-                    p.EndTableId,
-                    new[] { new Vector2(maxFloorX - 2, 4), new Vector2(maxFloorX, 7), new Vector2(maxFloorX - 2, 5) },
-                    HeldObjectQualifiedId: p.TableHeldItem2));
-                list.Add(new PiecePlacement(
-                    p.Lamp1Id,
-                    new[] { new Vector2(1, 6), new Vector2(1, 7), new Vector2(maxFloorX, 7), new Vector2(1, 8) }));
-                break;
-
-            case "step_04_wall_art":
-                // Left/Right North Wall paintings balanced around starter window at (7, 1)
-                list.Add(new PiecePlacement(
-                    p.Painting1Id,
-                    new[] { new Vector2(2, 1), new Vector2(3, 1), new Vector2(10, 1), new Vector2(9, 1) },
-                    IsWallItem: true));
-                break;
-
-            case "step_05_hobby_bookcase":
-                // Left North Floor bookcase neatly at (1,4) beside the south-facing couch (y>=4 strictly valid in Shed!)
-                list.Add(new PiecePlacement(
-                    p.Bookcase1Id,
-                    new[] { new Vector2(1, 4), new Vector2(1, 5), new Vector2(6, 4), new Vector2(7, 4) }));
-                break;
-
-            case "step_06_entry_plants":
-                // Symmetrical plants flanking the exit corridor (x:5..7, y:8..11)
-                int leftPlantX = Math.Max(1, doorX - 3);
-                int rightPlantX = Math.Min(maxFloorX, doorX + 3);
-                int entryRowY = Math.Max(7, maxFloorY - 1);
-                list.Add(new PiecePlacement(
-                    p.Plant1Id,
-                    new[] { new Vector2(leftPlantX, entryRowY), new Vector2(2, entryRowY), new Vector2(leftPlantX, entryRowY - 1) }));
-                list.Add(new PiecePlacement(
-                    p.Plant2Id,
-                    new[] { new Vector2(rightPlantX, entryRowY), new Vector2(maxFloorX, entryRowY), new Vector2(rightPlantX, entryRowY - 1) }));
-                break;
-
-            // Legacy Shed2 fallback (only if an older save still holds a non-FarmHouse1 Shed2 map)
-            case "step_07_bedroom_rug_window":
-                list.Add(new PiecePlacement(p.BedroomRugId, new[] { new Vector2(maxFloorX - 3, 6), new Vector2(maxFloorX - 4, 6) }, IsRug: true));
-                list.Add(new PiecePlacement(p.WindowId, new[] { new Vector2(maxFloorX - 2, 1), new Vector2(maxFloorX - 3, 1) }, IsWallItem: true));
-                break;
-            case "step_08_living_tv":
-                // Starter Cottage places a cozy Budget/Retro TV cleanly on y=4 floor at (7,4) clear of couch (3..5,4) and EndTable (9,4)!
-                list.Add(new PiecePlacement(
-                    isBig ? p.BigTvId : p.StarterTvId,
-                    new[]
-                    {
-                        new Vector2(7, 4), new Vector2(6, 4), new Vector2(5, 4), new Vector2(4, 4),
-                        new Vector2(2, 4), new Vector2(1, 4)
-                    }));
-                break;
-            case "step_09_living_table_chair":
-                list.Add(new PiecePlacement(p.CoffeeTableId, new[] { new Vector2(3, 6), new Vector2(2, 6), new Vector2(3, 7) }, HeldObjectQualifiedId: p.TableHeldItem1));
-                list.Add(new PiecePlacement(p.ArmchairId, new[] { new Vector2(5, 6), new Vector2(5, 7) }, Rotations: 3));
-                break;
-            case "step_10_dining_set":
-                int dX = Math.Clamp(maxFloorX - 4, 11, 14);
-                int dY = Math.Clamp(maxFloorY - 4, 8, 10);
-                list.Add(new PiecePlacement(p.DiningRugId, new[] { new Vector2(dX - 1, dY) }, IsRug: true));
-                list.Add(new PiecePlacement(p.DiningTableId, new[] { new Vector2(dX, dY) }, HeldObjectQualifiedId: p.TableHeldItem1));
-                list.Add(new PiecePlacement(p.ChairId, new[] { new Vector2(dX - 1, dY) }, Rotations: 1));
-                list.Add(new PiecePlacement(p.ChairId, new[] { new Vector2(dX + 2, dY) }, Rotations: 3));
-                break;
-            case "step_11_fireplace":
-                list.Add(new PiecePlacement(p.FireplaceId, new[] { new Vector2(8, 4), new Vector2(9, 4), new Vector2(7, 4) }));
-                break;
-            case "step_12_study_nook":
-                list.Add(new PiecePlacement(p.Bookcase2Id, new[] { new Vector2(11, 4), new Vector2(12, 4) }));
-                list.Add(new PiecePlacement(p.EndTableId, new[] { new Vector2(13, 4), new Vector2(14, 4) }, HeldObjectQualifiedId: p.AccentId));
-                break;
-            case "step_13_wall_gallery":
-                list.Add(new PiecePlacement(p.Painting2Id, new[] { new Vector2(10, 1), new Vector2(11, 1) }, IsWallItem: true));
-                list.Add(new PiecePlacement(p.WindowId, new[] { new Vector2(5, 1), new Vector2(2, 1) }, IsWallItem: true));
-                break;
-            case "step_14_cozy_finishing":
-                list.Add(new PiecePlacement(p.Lamp2Id, new[] { new Vector2(1, 11), new Vector2(maxFloorX, maxFloorY - 2) }));
-                list.Add(new PiecePlacement(p.Plant3Id, new[] { new Vector2(maxFloorX, maxFloorY - 1), new Vector2(1, maxFloorY - 2) }));
-                break;
-        }
-
-        return list;
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // Strict Multi-Tile Collision-Free Placement Engine
-    // ─────────────────────────────────────────────────────────────────────────
-
-    private static bool TryPlaceFurnitureOrdered(
-        DecoratableLocation decor,
-        string childNpcId,
-        PiecePlacement spec,
-        out Vector2 placedTile)
-    {
-        placedTile = Vector2.Zero;
-        try
-        {
-            Item? created = ItemRegistry.Create(spec.QualifiedId, allowNull: true);
-            if (created is not Furniture furniture)
-                return false;
-
-            for (int r = 0; r < spec.Rotations; r++)
-            {
-                try { furniture.rotate(); } catch (Exception vbEx) { ModEntry.ModMonitor?.Log($"[GrownChildren][Decor] Non-critical step skipped: {vbEx.Message}", LogLevel.Trace); }
-            }
-
-            int mapW = decor.map?.Layers?.Count > 0 ? decor.map.Layers[0].LayerWidth : 13;
-            int mapH = decor.map?.Layers?.Count > 0 ? decor.map.Layers[0].LayerHeight : 14;
-            bool isFh1 = GrownChildBuildingCatalogService.IsFarmHouse1Layout(decor);
-
-            Point exitTile = GrownChildHouseholdRoutineService.FindIndoorExitTile(decor);
-            if (exitTile == Point.Zero)
-                exitTile = isFh1 ? new Point(9, 11) : new Point(mapW / 2, mapH - 1);
-
-            int tilesW = Math.Max(1, Math.Max(furniture.getTilesWide(), furniture.boundingBox.Width / 64));
-            int tilesH = Math.Max(1, Math.Max(furniture.getTilesHigh(), furniture.boundingBox.Height / 64));
-            int fWidthPx = tilesW * 64;
-            int fHeightPx = tilesH * 64;
-
-            foreach (var tile in spec.CandidateTiles)
-            {
-                int tx = (int)tile.X;
-                int ty = (int)tile.Y;
-
-                if (spec.IsWallItem)
-                {
-                    if (ty != 1 || tx < (isFh1 ? 2 : 1) || tx + tilesW > mapW - 1)
-                        continue;
-                    if (isFh1 && IsTileInvalidInFarmHouse1(decor, tx, ty, tilesW, tilesH, mapW, mapH, isWall: true))
-                        continue;
-                    Rectangle wallProbe = new(tx * 64, ty * 64, tilesW * 64, 128);
-                    Furniture? starterWallToUpgrade = FindUpgradeableStarterWallPlaceholder(decor, wallProbe, furniture);
-                    if (!IsWallSlotClear(decor, tx, ty, tilesW, ignore: starterWallToUpgrade))
-                        continue;
-                    if (starterWallToUpgrade != null)
-                        decor.furniture.Remove(starterWallToUpgrade);
-                }
-                else
-                {
-                    int minFloorY = 4;
-                    int maxFloorBottom = isFh1 ? mapH - 1 : mapH - 2;
-                    if (tx < 1 || ty < minFloorY || tx + tilesW > mapW - 1 || ty + tilesH > maxFloorBottom)
-                        continue;
-
-                    if (isFh1)
-                    {
-                        if (IsTileInvalidInFarmHouse1(decor, tx, ty, tilesW, tilesH, mapW, mapH, isWall: false))
-                            continue;
-                        if (!spec.IsRug && BlocksFarmHouse1Walkways(tx, ty, tilesW, tilesH, exitTile))
-                            continue;
-                    }
-                    else
-                    {
-                        if (!spec.IsRug && BlocksExitCorridor(tx, ty, tilesW, tilesH, exitTile))
-                            continue;
-                    }
-
-                    Rectangle probe = new(tx * 64, ty * 64, fWidthPx, fHeightPx);
-                    Furniture? starterToUpgrade = FindUpgradeableStarterPlaceholder(decor, probe, spec.IsRug, furniture);
-                    if (!IsFloorRectClear(decor, tx, ty, tilesW, tilesH, probe, spec.IsRug, ignore: starterToUpgrade))
-                        continue;
-
-                    if (starterToUpgrade != null)
-                        decor.furniture.Remove(starterToUpgrade);
-                }
-
-                furniture.TileLocation = tile;
-                furniture.boundingBox.Value = new Rectangle(tx * 64, ty * 64, fWidthPx, fHeightPx);
-                furniture.updateDrawPosition();
-                furniture.modData[AutoDecorModDataKey] = childNpcId;
-
-                if (!string.IsNullOrWhiteSpace(spec.HeldObjectQualifiedId) && furniture.IsTable() && furniture.heldObject.Value == null)
-                {
-                    try
-                    {
-                        var held = ItemRegistry.Create(spec.HeldObjectQualifiedId, 1, allowNull: true) as StardewValley.Object;
-                        if (held != null)
-                            furniture.heldObject.Value = held;
-                    }
-                    catch (Exception vbEx) { ModEntry.ModMonitor?.Log($"[GrownChildren][Decor] Non-critical step skipped: {vbEx.Message}", LogLevel.Trace); }
-                }
-
-                if (spec.IsRug)
-                    decor.furniture.Insert(0, furniture);
-                else
-                    decor.furniture.Add(furniture);
-
-                placedTile = tile;
-                return true;
-            }
-        }
-        catch (Exception vbEx) { ModEntry.ModMonitor?.Log($"[GrownChildren][Decor] Non-critical step skipped: {vbEx.Message}", LogLevel.Trace); }
-
-        return false;
-    }
-
-    private static Furniture? FindUpgradeableStarterPlaceholder(
-        DecoratableLocation decor,
-        Rectangle probe,
-        bool isPlacingRug,
-        Furniture incoming)
-    {
-        foreach (var existing in decor.furniture)
-        {
-            if (existing == null || existing.modData == null)
-                continue;
-            if (!existing.modData.ContainsKey(GrownChildBuildingCatalogService.StarterDecorModDataKey))
-                continue;
-            if (existing is BedFurniture)
-                continue;
-            if (!existing.boundingBox.Value.Intersects(probe))
-                continue;
-
-            int ft = existing.furniture_type.Value;
-            int inFt = incoming.furniture_type.Value;
-            if (isPlacingRug && ft == Furniture.rug)
-                return existing;
-            if (!isPlacingRug && incoming.IsTable() && existing.IsTable() && existing.heldObject.Value == null)
-                return existing;
-            if (!isPlacingRug && ft == Furniture.decor && inFt == Furniture.decor)
-                return existing;
-        }
-        return null;
-    }
+    // v9.4.0 Phase 2B: All room/vignette placements live in GrownChildHomeDecorService.Vignettes.cs
 
     private static Furniture? FindUpgradeableStarterWallPlaceholder(
         DecoratableLocation decor,
@@ -1648,12 +1535,422 @@ public sealed class GrownChildHomeDecorService
                 return false;
         }
 
+        // v9.3.10 (C2g): solid pieces never land on a farmer or a character standing inside the cottage
+        if (!isPlacingRug)
+        {
+            Rectangle tileRect = new(tx, ty, tilesW, tilesH);
+            foreach (var farmer in decor.farmers)
+            {
+                if (farmer != null && tileRect.Contains(farmer.TilePoint))
+                    return false;
+            }
+            if (decor.characters != null)
+            {
+                for (int i = 0; i < decor.characters.Count; i++)
+                {
+                    var ch = decor.characters[i];
+                    if (ch != null && tileRect.Contains(ch.TilePoint))
+                        return false;
+                }
+            }
+        }
+
         return true;
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // v9.3.4 Dynamic BFS-Safe Placement Engine for Existing Houses (UsesExistingHouse == true)
+    // ─────────────────────────────────────────────────────────────────────────
+
+    private static readonly Point[] ExistingCardinalOffsets =
+    {
+        new(0, 1), new(1, 0), new(-1, 0), new(0, -1)
+    };
+
+    /// <summary>
+    /// Verifies that placing a solid furniture footprint <c>[tx..tx+tw-1] x [ty..ty+th-1]</c> leaves all remaining
+    /// tiles of <paramref name="indoorReach"/> in a single 4-connected BFS component (never blocking hallways/rooms).
+    /// </summary>
+    private static bool PreservesIndoorConnectivity(
+        HashSet<Point> indoorReach,
+        int tx,
+        int ty,
+        int tilesW,
+        int tilesH,
+        Point exitTile)
+    {
+        int footprintCount = tilesW * tilesH;
+        int expectedRemaining = indoorReach.Count - footprintCount;
+        if (expectedRemaining <= 0)
+            return false;
+
+        bool IsBlocked(Point p) => p.X >= tx && p.X < tx + tilesW && p.Y >= ty && p.Y < ty + tilesH;
+
+        Point start = Point.Zero;
+        int bestDistSq = int.MaxValue;
+        foreach (Point p in indoorReach)
+        {
+            if (IsBlocked(p))
+                continue;
+            if (exitTile == Point.Zero)
+            {
+                start = p;
+                break;
+            }
+            int dx = p.X - exitTile.X;
+            int dy = p.Y - exitTile.Y;
+            int dSq = dx * dx + dy * dy;
+            if (dSq < bestDistSq)
+            {
+                bestDistSq = dSq;
+                start = p;
+            }
+        }
+        if (start == Point.Zero)
+            return false;
+
+        var visited = new HashSet<Point>(expectedRemaining) { start };
+        var queue = new Queue<Point>(expectedRemaining);
+        queue.Enqueue(start);
+
+        while (queue.Count > 0)
+        {
+            Point cur = queue.Dequeue();
+            for (int i = 0; i < ExistingCardinalOffsets.Length; i++)
+            {
+                Point next = new(cur.X + ExistingCardinalOffsets[i].X, cur.Y + ExistingCardinalOffsets[i].Y);
+                if (IsBlocked(next) || visited.Contains(next) || !indoorReach.Contains(next))
+                    continue;
+                visited.Add(next);
+                queue.Enqueue(next);
+            }
+        }
+
+        return visited.Count == expectedRemaining;
     }
 
     private static void NotifyParentDecorUpdate(GrownChildProfile profile, string itemLabel)
     {
         GrownChildEconomyService.Instance.QueueChildNewsToShare(profile, itemLabel);
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // v9.4.0 Phase 2C — QA Preview / Refresh (Vignette Engine V2) & Soft Migration
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Removes ONLY mod-owned decor (AutoDecorModDataKey / StarterDecorModDataKey) from the house, rescuing any player item
+    /// resting on it first. Never moves or deletes player furniture, chests, machines, rugs or placed objects.
+    /// Vanilla starter windows (solely StarterDecorModDataKey) are kept as baseline cottage fixtures (Shed has no window step).
+    /// </summary>
+    private static int ClearAllModDecorForQa(GameLocation homeLoc, GrownChildProfile profile, out Vector2? previousBedTile)
+    {
+        previousBedTile = null;
+        if (homeLoc.furniture == null)
+            return 0;
+
+        bool existingHouse = UsesExistingPlayerHouse(profile);
+        var toRemove = new List<Furniture>();
+        for (int i = 0; i < homeLoc.furniture.Count; i++)
+        {
+            var f = homeLoc.furniture[i];
+            if (f?.modData == null)
+                continue;
+            // v9.5.0: only THIS child's auto decor (IsAutoDecorOfChild) — a sibling's pieces in a shared house are never touched
+            bool isAuto = IsAutoDecorOfChild(f, profile.ChildNpcId);
+            // Starter placeholders only exist in the mod's own cottages; in a player's existing house they are player property.
+            bool isStarter = !existingHouse && f.modData.ContainsKey(GrownChildBuildingCatalogService.StarterDecorModDataKey);
+            if (!isAuto && !isStarter)
+                continue;
+            if (!isAuto && isStarter && f.furniture_type.Value == Furniture.window)
+                continue;
+            if (f is BedFurniture && !previousBedTile.HasValue)
+                previousBedTile = f.TileLocation;
+            toRemove.Add(f);
+        }
+
+        int removed = 0;
+        for (int i = 0; i < toRemove.Count; i++)
+        {
+            var f = toRemove[i];
+            RescuePlayerItemsFromFurniture(f, profile.ChildNpcId);
+            if (homeLoc.furniture.Remove(f))
+                removed++;
+        }
+        return removed;
+    }
+
+    private static GrownChildProfile? ResolvePreviewTargetProfile(string? childArg)
+    {
+        if (!string.IsNullOrWhiteSpace(childArg))
+            return GrownChildIndependenceService.ResolveTargetProfile(childArg);
+
+        var current = Game1.currentLocation;
+        GrownChildProfile? firstWithHouse = null;
+        foreach (var p in GrownChildRegistryService.Instance.GetAllProfiles())
+        {
+            if (p == null || !p.IsIndependent)
+                continue;
+            var loc = ResolveHomeInteriorLocation(p, out _, out _);
+            if (loc == null)
+                continue;
+            firstWithHouse ??= p;
+            if (current != null && (ReferenceEquals(loc, current)
+                || (string.Equals(loc.NameOrUniqueName, current.NameOrUniqueName, StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(loc.mapPath?.Value ?? string.Empty, current.mapPath?.Value ?? string.Empty, StringComparison.OrdinalIgnoreCase))))
+            {
+                return p;
+            }
+        }
+        return firstWithHouse ?? GrownChildIndependenceService.ResolveTargetProfile(null);
+    }
+
+    private bool RunDecorPreview(GrownChildProfile profile, string themeId, GrownChildDecorTheme palette, bool forceWalls, out string report)
+    {
+        report = string.Empty;
+        if (!Context.IsMainPlayer)
+        {
+            report = "Host-only command.";
+            return false;
+        }
+        if (profile == null || !profile.IsIndependent)
+        {
+            report = "Child is not independent yet.";
+            return false;
+        }
+
+        var homeLoc = ResolveHomeInteriorLocation(profile, out bool isExistingHouse, out var cottage);
+        if (homeLoc == null)
+        {
+            report = isExistingHouse ? "Existing house interior location not found." : "Cottage interior DecoratableLocation not found.";
+            return false;
+        }
+
+        var blueprint = GrownChildInteriorGeometryScanner.Scan(homeLoc, profile.ChildNpcId);
+        if (!blueprint.IsValid)
+        {
+            report = $"Interior blueprint unsupported/invalid for '{homeLoc.NameOrUniqueName}'.";
+            return false;
+        }
+
+        int removed = ClearAllModDecorForQa(homeLoc, profile, out Vector2? previousBedTile);
+
+        bool appliedWalls = false;
+        if (!isExistingHouse || forceWalls)
+        {
+            if (homeLoc is DecoratableLocation decorWalls)
+            {
+                ApplyWallpaperAndFloorAllRooms(decorWalls, palette, out _);
+                appliedWalls = true;
+            }
+        }
+
+        EnsureThemedBedInHome(homeLoc, profile, palette, isExistingHouse, isFh1Hint: null, preferredBedTile: previousBedTile);
+
+        bool isBig = isExistingHouse
+            || profile.BigCottageUpgraded
+            || GrownChildBuildingCatalogService.IsBigChildCottage(cottage)
+            || (homeLoc is DecoratableLocation decorBig && GrownChildBuildingCatalogService.IsFarmHouse1Layout(decorBig))
+            || blueprint.LayoutKind == InteriorLayoutKind.FarmHouse1MultiRoom;
+
+        int eligibleSteps = 0;
+        int installedSteps = 0;
+        var failedSteps = new List<string>();
+
+        foreach (var step in DecorSteps)
+        {
+            if (step.RequiresBigCottage && !isBig)
+                continue;
+            eligibleSteps++;
+            var furnitureBefore = new HashSet<Furniture>(homeLoc.furniture, ReferenceEqualityComparer.Instance);
+            var outcome = TryInstallDecorStepViaVignettes(homeLoc, profile, palette, step.StepId, isExistingHouse, isBig);
+            bool tvMissing = string.Equals(step.StepId, "step_08_living_tv", StringComparison.OrdinalIgnoreCase)
+                && !homeLoc.furniture.Any(f => f is TV && !furnitureBefore.Contains(f));
+            if (outcome.RequiredExpected <= 0 || outcome.RequiredPlaced < outcome.RequiredExpected || outcome.PlacedCount <= 0 || tvMissing)
+            {
+                RollbackPartialDecorStep(homeLoc, furnitureBefore);
+                failedSteps.Add(step.StepId);
+            }
+            else
+            {
+                installedSteps++;
+            }
+        }
+
+        if (isExistingHouse)
+            GrownChildTerritoryHelper.InvalidateReachabilityCache(homeLoc.NameOrUniqueName);
+
+        if (GrownChildMiniFarmService.GetOwnedIndoorPots(homeLoc, profile.ChildNpcId).Count > 0)
+            GrownChildMiniFarmService.EnsureIndoorGardenPots(homeLoc, profile);
+
+        MarkDecorEngineV2(homeLoc);
+
+        string roomsDesc = blueprint.Rooms.Count > 0
+            ? string.Join(", ", blueprint.Rooms.Select(r => $"{r.RoomId}:{r.Role}"))
+            : "none";
+        Furniture? centre = homeLoc.furniture.FirstOrDefault(f => f != null && f.modData != null && f.modData.ContainsKey(AutoDecorModDataKey)
+            && string.Equals(f.QualifiedItemId, palette.CentrepieceId, StringComparison.OrdinalIgnoreCase));
+        string centreDesc = centre != null
+            ? $"{palette.CentrepieceId}@({(int)centre.TileLocation.X},{(int)centre.TileLocation.Y})"
+            : $"not placed ({palette.CentrepieceId})";
+        var potsNow = GrownChildMiniFarmService.GetOwnedIndoorPots(homeLoc, profile.ChildNpcId);
+        string potsDesc = potsNow.Count > 0
+            ? string.Join(" ", potsNow.Select(p => $"({(int)p.Tile.X},{(int)p.Tile.Y})"))
+            : "none";
+        string wallDesc = appliedWalls ? "Applied" : (isExistingHouse ? "Preserved(existing house)" : "Skipped");
+
+        report = $"Preview theme '{themeId}' ({GetLocalizedThemeName(themeId)}) on '{profile.DisplayName}' house '{homeLoc.NameOrUniqueName}'"
+            + $" | Layout={blueprint.LayoutKind} ({blueprint.MapWidth}x{blueprint.MapHeight})"
+            + $" | Rooms=[{roomsDesc}]"
+            + $" | Steps={installedSteps}/{eligibleSteps} eligible (of {TotalDecorSteps})"
+            + (failedSteps.Count > 0 ? $" failed=[{string.Join(",", failedSteps)}]" : string.Empty)
+            + $" | CentrepieceId={centreDesc}"
+            + $" | IndoorPot={potsDesc}"
+            + $" | Walls={wallDesc}"
+            + $" | RemovedOldModPieces={removed}"
+            + " | PlayerFurnitureTouched=0";
+        return true;
+    }
+
+    /// <summary>
+    /// v9.4.0 (Phase 2C) / v9.5.0 (dynamic layouts): cleanly re-decorates a child house with the vignette V2 engine,
+    /// preserving its DecorThemeId and exactly its already earned InstalledDecorStepIds. With <paramref name="newLayout"/>
+    /// the layout generation is bumped and the seeded plans are tried in order; each attempt is validated (every earned step
+    /// re-fits + full-house BFS targets) and rolled back if it fails, so the previous furniture survives when nothing fits.
+    /// Only this child's mod-owned pieces are removed (player items rescued to the Lost and Found). Host-only.
+    /// Used by `vb_gc_decor refresh`, theme changes, the first decoration and the one-time morning layout migration.
+    /// </summary>
+    private static bool RefreshExistingAutoDecor(
+        GrownChildProfile profile,
+        out string report,
+        string logPrefix = "[GrownChildren][Decor]",
+        bool newLayout = true,
+        bool applyWalls = true)
+    {
+        report = string.Empty;
+        if (!Context.IsMainPlayer || profile == null)
+        {
+            report = "Host-only operation.";
+            return false;
+        }
+        if (!profile.IsIndependent)
+        {
+            report = $"'{profile.DisplayName}' does not have a cottage yet.";
+            return false;
+        }
+
+        var homeLoc = ResolveHomeInteriorLocation(profile, out bool isExistingHouse, out var cottage);
+        if (homeLoc == null)
+        {
+            report = isExistingHouse ? "Existing house interior not found." : "Cottage interior not found.";
+            return false;
+        }
+
+        string themeId = EnsureThemeAssigned(profile, persist: false);
+        var palette = GrownChildDecorThemes.GetOrDefault(themeId);
+        var stepSnapshot = (profile.InstalledDecorStepIds ?? new List<string>()).ToList();
+
+        bool isBig = isExistingHouse
+            || profile.BigCottageUpgraded
+            || GrownChildBuildingCatalogService.IsBigChildCottage(cottage)
+            || (homeLoc is DecoratableLocation decorBig && GrownChildBuildingCatalogService.IsFarmHouse1Layout(decorBig))
+            || GrownChildInteriorGeometryScanner.Scan(homeLoc, profile.ChildNpcId).LayoutKind == InteriorLayoutKind.FarmHouse1MultiRoom;
+
+        var wanted = new HashSet<string>(stepSnapshot, StringComparer.OrdinalIgnoreCase);
+        int eligibleSteps = CountEligibleEarnedSteps(wanted, isBig);
+
+        // Transaction snapshot: the exact furniture list + every reachability target of the house as it is now.
+        var furnitureSnapshot = homeLoc.furniture.Where(f => f != null).ToList();
+        var baselineTargets = EvaluateLayoutTargets(homeLoc, profile.ChildNpcId);
+        string previousPlanId = profile.DecorLayoutPlanId ?? string.Empty;
+        char? previousPlan = HasAssignedLayoutPlan(profile) ? ResolveLayoutPlan(profile).Id : null;
+
+        bool appliedWalls = false;
+        // Economy: a re-layout only RE-TINTS walls/floors the child already paid for (150g milestone); it never gifts them
+        if (applyWalls && !isExistingHouse && profile.AppliedWallpaperAndFloor && homeLoc is DecoratableLocation decor)
+        {
+            if (ApplyWallpaperAndFloorAllRooms(decor, palette, out _))
+                appliedWalls = true;
+        }
+
+        List<char> planOrder;
+        if (newLayout)
+        {
+            profile.DecorLayoutGeneration = Math.Max(0, profile.DecorLayoutGeneration) + 1;
+            planOrder = BuildLayoutPlanOrder(profile, previousPlan);
+        }
+        else
+        {
+            planOrder = new List<char> { ResolveLayoutPlan(profile).Id };
+        }
+
+        LayoutPassResult? committed = null;
+        int removed = -1;
+        var rejected = new List<string>(planOrder.Count);
+        for (int i = 0; i < planOrder.Count; i++)
+        {
+            profile.DecorLayoutPlanId = planOrder[i].ToString();
+            var pass = RunLayoutPass(homeLoc, profile, palette, isExistingHouse, isBig, wanted);
+            if (removed < 0)
+                removed = pass.Removed;
+
+            string reason;
+            bool stepsOk = pass.ReinstalledSteps >= eligibleSteps;
+            if (!stepsOk)
+            {
+                reason = $"steps {pass.ReinstalledSteps}/{eligibleSteps}";
+            }
+            else if (!AreLayoutTargetsPreserved(baselineTargets, EvaluateLayoutTargets(homeLoc, profile.ChildNpcId), out string failedKey))
+            {
+                reason = $"bfs {failedKey}";
+            }
+            else
+            {
+                committed = pass;
+                break;
+            }
+
+            rejected.Add($"{planOrder[i]}({reason})");
+            RestoreFurnitureSnapshot(homeLoc, furnitureSnapshot);
+        }
+
+        if (committed == null)
+        {
+            // Nothing fit: the house keeps its previous furniture untouched (snapshot restored above).
+            profile.DecorLayoutPlanId = string.IsNullOrWhiteSpace(previousPlanId) ? "A" : previousPlanId;
+        }
+
+        if (isExistingHouse)
+            GrownChildTerritoryHelper.InvalidateReachabilityCache(homeLoc.NameOrUniqueName);
+
+        if (GrownChildMiniFarmService.GetOwnedIndoorPots(homeLoc, profile.ChildNpcId).Count > 0)
+            GrownChildMiniFarmService.EnsureIndoorGardenPots(homeLoc, profile);
+
+        MarkDecorEngineV2(homeLoc);
+
+        // (AppliedWallpaperAndFloor is only ever set by the paid TryApplyWallpaperAndFloor milestone)
+        GrownChildRegistryService.Instance.SaveAndSyncProfileMutation(profile, refreshAssetsAndNpc: false);
+
+        var potsNow = GrownChildMiniFarmService.GetOwnedIndoorPots(homeLoc, profile.ChildNpcId);
+        string potsDesc = potsNow.Count > 0
+            ? string.Join(" ", potsNow.Select(p => $"({(int)p.Tile.X},{(int)p.Tile.Y})"))
+            : "none";
+        string wallDesc = appliedWalls ? "Applied" : (isExistingHouse ? "Preserved(existing house)" : "Skipped");
+
+        report = $"Refreshed '{profile.DisplayName}' house '{homeLoc.NameOrUniqueName}' (EngineV2)"
+            + $" | Theme={themeId}"
+            + $" | Plan={profile.DecorLayoutPlanId} Gen={profile.DecorLayoutGeneration}"
+            + (committed == null ? " (no plan fit: previous furniture restored)" : string.Empty)
+            + (rejected.Count > 0 ? $" rejected=[{string.Join(",", rejected)}]" : string.Empty)
+            + $" | RemovedOldModPieces={Math.Max(0, removed)}"
+            + $" | ReinstalledSteps={(committed?.ReinstalledSteps ?? 0)}/{stepSnapshot.Count}"
+            + (committed != null && committed.MissedSteps.Count > 0 ? $" missed=[{string.Join(",", committed.MissedSteps)}]" : string.Empty)
+            + $" | Pieces={(committed?.PlacedPieces ?? 0)}"
+            + $" | Walls={wallDesc}"
+            + $" | IndoorPot={potsDesc}"
+            + " | PlayerFurnitureTouched=0";
+        ModEntry.ModMonitor?.Log($"{logPrefix} {report}", committed == null ? LogLevel.Debug : LogLevel.Trace);
+        return committed != null;
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -1674,8 +1971,8 @@ public sealed class GrownChildHomeDecorService
             for (int i = 0; i < AllThemeIds.Length; i++)
             {
                 string id = AllThemeIds[i];
-                var pal = Themes[id];
-                lines.Add($"  {i + 1,2}. {id,-18} -> {GetLocalizedThemeName(id)} (Wall={pal.WallId}, Floor={pal.FloorId}, Fireplace={pal.FireplaceId})");
+                var pal = GrownChildDecorThemes.GetOrDefault(id);
+                lines.Add($"  {i + 1,2}. {id,-18} -> {GetLocalizedThemeName(id)} (LivingW/F={pal.LivingWallId}/{pal.LivingFloorId}, BedW/F={pal.BedroomWallId}/{pal.BedroomFloorId}, KitchenF={pal.KitchenFloorId}, Rug={pal.LivingRugLargeId}, Table={pal.CoffeeTableId}, Bed={pal.DoubleBedId})");
             }
             report = string.Join(Environment.NewLine, lines);
             return true;
@@ -1685,6 +1982,53 @@ public sealed class GrownChildHomeDecorService
         {
             report = "Load a save first.";
             return false;
+        }
+
+        if (sub == "preview")
+        {
+            if (!Context.IsMainPlayer) { report = "Host-only command."; return false; }
+            string rawTheme = args.Length > 1 ? args[1] : string.Empty;
+            if (!TryResolveThemeId(rawTheme, out string resolvedTheme))
+            {
+                report = $"Invalid theme '{rawTheme}'. Usage: vb_gc_decor preview <1..{AllThemeIds.Length}|themeId> [childNpcId] [--force-walls]";
+                return false;
+            }
+            bool forceWalls = args.Any(a => string.Equals(a, "--force-walls", StringComparison.OrdinalIgnoreCase));
+            string? previewChildArg = null;
+            for (int ai = 2; ai < args.Length; ai++)
+            {
+                string a = args[ai];
+                if (string.IsNullOrWhiteSpace(a) || a.StartsWith("--", StringComparison.Ordinal))
+                    continue;
+                previewChildArg = a;
+                break;
+            }
+            var previewProfile = ResolvePreviewTargetProfile(previewChildArg);
+            if (previewProfile == null)
+            {
+                report = "No promoted grown child with a house found. Promote one first.";
+                return false;
+            }
+            if (!previewProfile.IsIndependent)
+            {
+                report = $"'{previewProfile.DisplayName}' does not have a cottage yet.";
+                return false;
+            }
+            var previewPalette = GrownChildDecorThemes.GetOrDefault(resolvedTheme);
+            return RunDecorPreview(previewProfile, resolvedTheme, previewPalette, forceWalls, out report);
+        }
+
+        if (sub == "refresh")
+        {
+            if (!Context.IsMainPlayer) { report = "Host-only command."; return false; }
+            string? refreshChildArg = args.Length > 1 && !args[1].StartsWith("--", StringComparison.Ordinal) ? args[1] : null;
+            var refreshProfile = GrownChildIndependenceService.ResolveTargetProfile(refreshChildArg);
+            if (refreshProfile == null)
+            {
+                report = "No promoted grown child found. Promote one first.";
+                return false;
+            }
+            return RefreshExistingAutoDecor(refreshProfile, out report);
         }
 
         string? childArg = sub == "theme"
@@ -1709,12 +2053,25 @@ public sealed class GrownChildHomeDecorService
             {
                 string themeId = EnsureThemeAssigned(profile, persist: false);
                 string themeName = GetLocalizedThemeName(themeId);
-                var cottage = GrownChildIndependenceService.FindAssignedCottageBuilding(profile);
-                var indoors = cottage?.GetIndoors();
-                bool isBig = profile.BigCottageUpgraded || GrownChildBuildingCatalogService.IsBigChildCottage(cottage);
-                bool isFh1 = GrownChildBuildingCatalogService.IsFarmHouse1Layout(indoors);
+                var homeLoc = ResolveHomeInteriorLocation(profile, out bool isExistingHouse, out var cottage);
+                bool isBig = isExistingHouse
+                    || profile.BigCottageUpgraded
+                    || GrownChildBuildingCatalogService.IsBigChildCottage(cottage)
+                    || (homeLoc is DecoratableLocation decLoc && GrownChildBuildingCatalogService.IsFarmHouse1Layout(decLoc));
+                string layoutDesc;
+                if (isExistingHouse)
+                {
+                    int bfsCount = homeLoc != null ? GrownChildTerritoryHelper.GetReachableIndoorTiles(homeLoc).Count : 0;
+                    layoutDesc = $"ExistingHouse ({homeLoc?.NameOrUniqueName ?? profile.AssignedCottageIndoorsName}, {bfsCount} BFS floor tiles)";
+                }
+                else
+                {
+                    bool isFh1 = homeLoc is DecoratableLocation d && GrownChildBuildingCatalogService.IsFarmHouse1Layout(d);
+                    layoutDesc = isFh1 ? "FarmHouse1 (30x12 + Real Kitchen)" : "Shed (13x14)";
+                }
+                string wallDesc = isExistingHouse ? "Preserved (ExistingHouse)" : profile.AppliedWallpaperAndFloor.ToString();
                 int maxNow = isBig ? TotalDecorSteps : StarterCottageDecorSteps;
-                report = $"'{profile.DisplayName}' ({profile.ChildNpcId}) | Theme={themeId} ({themeName}) | Layout={(isFh1 ? "FarmHouse1 (30x12 + Real Kitchen)" : "Shed (13x14)")} | Wallpaper&Floor={profile.AppliedWallpaperAndFloor} | Installed={profile.InstalledDecorStepIds?.Count ?? 0}/{TotalDecorSteps} (CurrentMax={maxNow}) | Savings={profile.SavingsGold}g";
+                report = $"'{profile.DisplayName}' ({profile.ChildNpcId}) | Theme={themeId} ({themeName}) | Layout={layoutDesc} | Wallpaper&Floor={wallDesc} | Installed={profile.InstalledDecorStepIds?.Count ?? 0}/{TotalDecorSteps} (CurrentMax={maxNow}) | LayoutPlan={(HasAssignedLayoutPlan(profile) ? profile.DecorLayoutPlanId : "A(legacy, unassigned)")} Gen={profile.DecorLayoutGeneration} | Savings={profile.SavingsGold}g";
                 return true;
             }
 
@@ -1728,32 +2085,39 @@ public sealed class GrownChildHomeDecorService
                     return false;
                 }
 
-                var cottage = GrownChildIndependenceService.FindAssignedCottageBuilding(profile);
-                if (cottage?.GetIndoors() is not DecoratableLocation decor)
+                var homeLoc = ResolveHomeInteriorLocation(profile, out bool isExistingHouse, out _);
+                if (homeLoc == null)
+                {
+                    report = isExistingHouse
+                        ? "Existing house interior location not found."
+                        : "Cottage interior DecoratableLocation not found.";
+                    return false;
+                }
+
+                if (!isExistingHouse && homeLoc is not DecoratableLocation)
                 {
                     report = "Cottage interior DecoratableLocation not found.";
                     return false;
                 }
 
-                // Clear ONLY auto-decorated pieces (0 player furniture touched!), apply new wallpaper/floor, and re-install all unlocked steps!
-                var unlockedSnapshot = (profile.InstalledDecorStepIds ?? new List<string>()).ToList();
-                int removed = ClearAutoDecorFurniture(profile, out _, resetStepProgress: false);
-
+                // v9.5.0: a theme change re-lays the WHOLE house with a new seeded plan (transactional; only this child's
+                // decor is replaced, player items rescued, previous furniture restored if no plan fits).
+                string previousTheme = profile.DecorThemeId ?? string.Empty;
                 profile.DecorThemeId = resolvedTheme;
-                var palette = Themes[resolvedTheme];
-                ApplyWallpaperAndFloorAllRooms(decor, palette, out _);
-                profile.AppliedWallpaperAndFloor = true;
+                bool relaid = RefreshExistingAutoDecor(profile, out string relayoutReport, "[GrownChildren][Decor][ThemeChange]", newLayout: true, applyWalls: true);
+                if (!relaid && !string.IsNullOrWhiteSpace(previousTheme))
+                {
+                    // The previous furniture was restored: keep the theme (and cottage walls/floors) consistent with it
+                    profile.DecorThemeId = previousTheme;
+                    if (!isExistingHouse && profile.AppliedWallpaperAndFloor && homeLoc is DecoratableLocation decorRevert)
+                        ApplyWallpaperAndFloorAllRooms(decorRevert, GrownChildDecorThemes.GetOrDefault(previousTheme), out _);
+                    GrownChildRegistryService.Instance.SaveAndSyncProfileMutation(profile, refreshAssetsAndNpc: false);
+                }
 
-                bool isBig = profile.BigCottageUpgraded
-                    || GrownChildBuildingCatalogService.IsBigChildCottage(cottage)
-                    || GrownChildBuildingCatalogService.IsFarmHouse1Layout(decor);
-                int reinstalled = unlockedSnapshot.Count > 0
-                    ? ReinstallSpecificSteps(decor, profile, palette, unlockedSnapshot, isBig)
-                    : 0;
-
-                GrownChildRegistryService.Instance.SaveAndSyncProfileMutation(profile, refreshAssetsAndNpc: false);
-                report = $"Switched '{profile.DisplayName}' decor theme -> '{resolvedTheme}' ({GetLocalizedThemeName(resolvedTheme)}). Replaced {removed} old auto piece(s), painted all rooms, reinstalled {reinstalled} piece(s) across {unlockedSnapshot.Count} unlocked step(s) (0 player items touched).";
-                return true;
+                report = relaid
+                    ? $"Switched '{profile.DisplayName}' decor theme -> '{resolvedTheme}' ({GetLocalizedThemeName(resolvedTheme)}) with a new layout. {relayoutReport}"
+                    : $"Theme '{resolvedTheme}' could not be laid out in '{homeLoc.NameOrUniqueName}' without blocking a path; kept theme '{profile.DecorThemeId}'. {relayoutReport}";
+                return relaid;
             }
 
             case "step":
@@ -1765,7 +2129,7 @@ public sealed class GrownChildHomeDecorService
             case "all":
             {
                 if (!Context.IsMainPlayer) { report = "Host-only command."; return false; }
-                if (!profile.AppliedWallpaperAndFloor)
+                if (!UsesExistingPlayerHouse(profile) && !profile.AppliedWallpaperAndFloor)
                     TryApplyWallpaperAndFloor(profile, chargeSavings: false, out _);
                 InstallMultipleDecorSteps(profile, TotalDecorSteps + 1, freeForQa: true, out report);
                 return true;
@@ -1779,7 +2143,7 @@ public sealed class GrownChildHomeDecorService
             }
 
             default:
-                report = "Usage: vb_gc_decor <status|list|theme <1..10|themeId>|step|all|clear_auto> [childNpcId]";
+                report = "Usage: vb_gc_decor <status|list|preview <1..10|themeId> [childNpcId] [--force-walls]|refresh [childNpcId]|theme <1..10|themeId>|step|all|clear_auto> [childNpcId]";
                 return false;
         }
     }

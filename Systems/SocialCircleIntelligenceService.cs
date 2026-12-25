@@ -108,7 +108,6 @@ public sealed class SocialCircleIntelligenceService
 
     private static readonly Dictionary<string, List<NpcBondEntry>> BondsByRelatedNpc = BuildBondLookup();
 
-    private IModHelper? _helper;
     private IMonitor? _monitor;
 
     private readonly HashSet<long> _reactedTodayByFarmer = new();
@@ -136,7 +135,6 @@ public sealed class SocialCircleIntelligenceService
 
     public void Initialize(IModHelper helper, IMonitor monitor)
     {
-        _helper = helper;
         _monitor = monitor;
     }
 
@@ -205,7 +203,8 @@ public sealed class SocialCircleIntelligenceService
                 continue;
 
             GameLocation loc = farmer.currentLocation;
-            if (!IsPublicSocialLocation(loc))
+            // v9.5.0 (S-06): Umbra maps stay silent until Eternal Dawn
+            if (UmbraPreDawnGate.IsSuppressedLocation(loc) || !IsPublicSocialLocation(loc))
                 continue;
 
             GetFarmerRelationships(farmer, out HashSet<string> marriedOrRoommate, out HashSet<string> datingTargets);
@@ -221,7 +220,7 @@ public sealed class SocialCircleIntelligenceService
                 if (npc == null || string.IsNullOrWhiteSpace(npc.Name))
                     continue;
 
-                if (!BondsByRelatedNpc.TryGetValue(npc.Name, out var bonds))
+                if (!BondsByRelatedNpc.TryGetValue(npc.Name, out var bonds) || UmbraPreDawnGate.IsSuppressedNpc(npc))
                     continue;
 
                 float distSq = Vector2.DistanceSquared(farmer.Tile, npc.Tile);
@@ -611,7 +610,7 @@ public sealed class SocialCircleIntelligenceService
 
             if (peer.UniqueMultiplayerID == Game1.player?.UniqueMultiplayerID)
             {
-                Bridge.TextAboveHeadPatches.TryAddDeduplicatedNpcChatMessage(speaker.displayName, line, SocialCircleChatColor);
+                Utilities.NpcChatEcho.Add(speaker, speaker.displayName, line, SocialCircleChatColor);
             }
             else if (Context.IsMultiplayer)
             {

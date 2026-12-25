@@ -19,22 +19,4 @@ public sealed class JobHandlerRegistry
     {
         return _handlers.TryGetValue(kind, out handler);
     }
-
-    public bool TryTick(JobExecutionContext ctx)
-    {
-        if (TryGetHandler(ctx.Job.Kind, out var handler))
-        {
-            handler.Tick(ctx);
-            return true;
-        }
-        return false;
-    }
-
-    public void NotifyAbort(JobExecutionContext ctx)
-    {
-        if (TryGetHandler(ctx.Job.Kind, out var handler))
-        {
-            handler.OnAbort(ctx);
-        }
-    }
 }

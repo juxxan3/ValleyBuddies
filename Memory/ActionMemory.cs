@@ -25,6 +25,9 @@ public sealed class ActionMemory
     private readonly IModHelper _helper;
     private readonly IMonitor   _monitor;
     private SaveData            _data = new();
+    private bool                _loadFailed;
+    private bool                _loadFailedWarned;
+    private bool                _hasExplicitMutation;
 
     public ActionMemory(IModHelper helper, IMonitor monitor)
     {
@@ -38,12 +41,26 @@ public sealed class ActionMemory
     {
         if (!Context.IsMainPlayer)
         {
-            _data = new SaveData();
+            // v9.3.5 Split-Screen: secondary screens share this singleton with the local Host; never wipe Host's _data!
+            if (!Context.IsSplitScreen)
+                _data = new SaveData();
             return;
         }
 
-        try { _data = _helper.Data.ReadSaveData<SaveData>("ValleyBuddies.Save") ?? new SaveData(); }
-        catch { _data = new SaveData(); }
+        _loadFailed = false;
+        _loadFailedWarned = false;
+        _hasExplicitMutation = false;
+
+        try
+        {
+            _data = _helper.Data.ReadSaveData<SaveData>("ValleyBuddies.Save") ?? new SaveData();
+        }
+        catch (Exception ex)
+        {
+            _loadFailed = true;
+            _data = new SaveData();
+            _monitor.Log($"[ActionMemory] Failed to read SaveData (quarantine enabled to prevent overwriting save): {ex.Message}", LogLevel.Warn);
+        }
 
         _data.DailyActionCounts = new Dictionary<string, int>(
             _data.DailyActionCounts ?? new Dictionary<string, int>(),
@@ -61,13 +78,28 @@ public sealed class ActionMemory
         if (!Context.IsMainPlayer)
             return;
 
+        if (_loadFailed && !_hasExplicitMutation)
+        {
+            if (!_loadFailedWarned)
+            {
+                _loadFailedWarned = true;
+                _monitor.Log("[ActionMemory] Skipping SaveData write because initial load failed (quarantine active to protect player save).", LogLevel.Warn);
+            }
+            return;
+        }
+
         try { _helper.Data.WriteSaveData("ValleyBuddies.Save", _data); }
         catch (Exception ex) { _monitor.Log("Save failed: " + ex.Message, LogLevel.Warn); }
     }
 
     public void Clear()
     {
+        if (!Context.IsMainPlayer && Context.IsSplitScreen)
+            return;
         _data = new SaveData();
+        _loadFailed = false;
+        _loadFailedWarned = false;
+        _hasExplicitMutation = false;
     }
 
     public void ResetDaily()
@@ -76,18 +108,6 @@ public sealed class ActionMemory
     }
 
     // ── Action count tracking ─────────────────────────────────────
-
-    public int GetDailyCount(string npcName)
-    {
-        _data.DailyActionCounts.TryGetValue(npcName, out int v);
-        return v;
-    }
-
-    public void IncrementDailyCount(string npcName)
-    {
-        _data.DailyActionCounts.TryGetValue(npcName, out int v);
-        _data.DailyActionCounts[npcName] = v + 1;
-    }
 
     // ── History ───────────────────────────────────────────────────
 
@@ -100,6 +120,7 @@ public sealed class ActionMemory
             _data.History[npcName] = list = new List<string>();
         if (list.Count > 20) list.RemoveAt(0);
         list.Add($"[Day {Game1.dayOfMonth}] {description}");
+        _hasExplicitMutation = true;
     }
 
     public List<string> GetRecentEvents(string npcName, int max = 5)
@@ -136,6 +157,7 @@ public sealed class ActionMemory
             rec = new CompanionStatsRecord();
             _data.Stats[npcName] = rec;
         }
+        _hasExplicitMutation = true;
         return rec;
     }
 

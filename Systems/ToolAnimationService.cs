@@ -452,17 +452,8 @@ public static class ToolAnimationService
         Vector2 stovePixel = new Vector2(stoveTile.X * 64f + 24f, stoveTile.Y * 64f - 16f);
         try
         {
-            loc.temporarySprites.Add(new TemporaryAnimatedSprite(10, stovePixel, Color.White * 0.7f, 8, false, 90f)
-            {
-                scale = 2.5f,
-                motion = new Vector2(0f, -0.6f)
-            });
-            loc.temporarySprites.Add(new TemporaryAnimatedSprite(10, stovePixel + new Vector2(12f, -12f), Color.White * 0.5f, 8, false, 110f)
-            {
-                delayBeforeAnimationStart = 140,
-                scale = 2.0f,
-                motion = new Vector2(0.2f, -0.7f)
-            });
+            for (int i = 0; i < 4; i++)
+                loc.temporarySprites.Add(Effects.LittleThings.Make(Effects.Little.Puff, stovePixel + new Vector2(8f + i % 2 * 12f, -4f), Color.White * (0.75f - i * 0.1f), 3f, delay: i * 190, motion: new Vector2(i % 2 * 0.24f - 0.12f, -0.7f), flipped: i % 2 == 1));
             if (broadcast) loc.playSound("fireball");
         }
         catch { }
@@ -486,22 +477,13 @@ public static class ToolAnimationService
 
             for (int i = 0; i < 4; i++)
             {
-                loc.temporarySprites.Add(new TemporaryAnimatedSprite(
-                    @"LooseSprites\Cursors",
-                    new Rectangle(372, 1956, 10, 10),
+                loc.temporarySprites.Add(Effects.LittleThings.Make(
+                    Effects.Little.Bubble,
                     tileCenter + new Vector2(Game1.random.Next(-16, 17), Game1.random.Next(-10, 11)),
-                    false,
-                    0.002f,
-                    Color.LightCyan * 0.8f)
-                {
-                    scale = 2.0f + (float)Game1.random.NextDouble() * 1.0f,
-                    motion = new Vector2((float)(Game1.random.NextDouble() * 0.8 - 0.4), -0.5f - (float)Game1.random.NextDouble() * 0.5f),
-                    acceleration = new Vector2(0f, -0.01f),
-                    interval = 80f,
-                    totalNumberOfLoops = 1,
-                    animationLength = 4,
-                    delayBeforeAnimationStart = i * 60
-                });
+                    scale: i % 3 == 0 ? 2f : 1.5f,
+                    delay: i * 110,
+                    motion: new Vector2((float)(Game1.random.NextDouble() * 0.8 - 0.4), -0.5f - (float)Game1.random.NextDouble() * 0.5f),
+                    pace: 110f));
             }
 
             if (broadcast && Game1.random.NextDouble() < 0.35)
@@ -528,20 +510,13 @@ public static class ToolAnimationService
         {
             Vector2 tileCenter = new Vector2(furnitureTile.X * 64f + 32f, furnitureTile.Y * 64f + 32f);
 
-            loc.temporarySprites.Add(new TemporaryAnimatedSprite(
-                @"LooseSprites\Cursors",
-                new Rectangle(Game1.random.NextDouble() < 0.5 ? 356 : 372, 1956, 10, 10),
+            bool dust = Game1.random.NextDouble() < 0.5;
+            loc.temporarySprites.Add(Effects.LittleThings.Make(
+                dust ? Effects.Little.Puff : Effects.Little.Sparkle,
                 tileCenter + new Vector2(Game1.random.Next(-18, 19), Game1.random.Next(-18, 19)),
-                false,
-                0.002f,
-                Color.LightYellow * 0.85f)
-            {
-                scale = 2.0f,
-                motion = new Vector2((float)(Game1.random.NextDouble() * 0.6 - 0.3), -0.4f),
-                interval = 70f,
-                totalNumberOfLoops = 1,
-                animationLength = 4
-            });
+                dust ? new Color(236, 224, 200) * 0.7f : new Color(255, 248, 200),
+                dust ? 1.5f : 3f,
+                motion: new Vector2((float)(Game1.random.NextDouble() * 0.6 - 0.3), -0.4f)));
 
             if (broadcast && Game1.random.NextDouble() < 0.25)
             {
@@ -976,11 +951,11 @@ public static class ToolAnimationService
                 b.Draw(
                     Game1.mouseCursors,
                     bobberScreen,
-                    new Rectangle(653, 2180, 4, 7),
+                    new Rectangle(170, 1903, 7, 8),     // the red and white float of the game
                     Color.White,
                     0f,
-                    new Vector2(2f, 3.5f),
-                    3.5f,
+                    new Vector2(3.5f, 4f),
+                    4f,
                     SpriteEffects.None,
                     bobberDepth);
             }

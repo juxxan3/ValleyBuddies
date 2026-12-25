@@ -46,51 +46,39 @@ public static class AssetLocalizationService
     {
         string lang = I18n.GetActiveLanguageCode();
 
-        if (lang == "es")
-            return FontSafeTextSanitizer.Sanitize(!string.IsNullOrWhiteSpace(esText) ? esText : (enText ?? string.Empty), lang);
-
         if (lang == "en")
             return FontSafeTextSanitizer.Sanitize(!string.IsNullOrWhiteSpace(enText) ? enText : (esText ?? string.Empty), lang);
 
-        if (!string.IsNullOrWhiteSpace(enText))
-        {
-            EnsureLoadedForLanguage(lang);
+        if (FromOverlay(enText, lang) is { } translated)
+            return FontSafeTextSanitizer.Sanitize(translated, lang);
 
-            Dictionary<string, string>? exact;
-            Dictionary<string, string>? trimmed;
-            lock (SyncLock)
-            {
-                exact = string.Equals(_loadedLang, lang, StringComparison.Ordinal) ? _exactMap : null;
-                trimmed = string.Equals(_loadedLang, lang, StringComparison.Ordinal) ? _trimmedMap : null;
-            }
-
-            if (exact != null && exact.TryGetValue(enText, out string? translated) && !string.IsNullOrWhiteSpace(translated))
-                return FontSafeTextSanitizer.Sanitize(translated, lang);
-
-            string trimmedKey = enText.Trim();
-            if (trimmed != null && trimmedKey.Length > 0 && trimmed.TryGetValue(trimmedKey, out string? trimmedTranslated) && !string.IsNullOrWhiteSpace(trimmedTranslated))
-                return FontSafeTextSanitizer.Sanitize(trimmedTranslated, lang);
-        }
+        // Spanish travels with the line itself; assets/locales/es.json only carries the ones that were written again
+        if (lang == "es" && !string.IsNullOrWhiteSpace(esText))
+            return FontSafeTextSanitizer.Sanitize(esText, lang);
 
         return FontSafeTextSanitizer.Sanitize(!string.IsNullOrWhiteSpace(enText) ? enText : (esText ?? string.Empty), lang);
     }
 
-    public static string[] ResolveList(IReadOnlyList<string>? enList, IReadOnlyList<string>? esList = null)
+    /// <summary>What assets/locales/{lang}.json says for this English line, or nothing.</summary>
+    private static string? FromOverlay(string? enText, string lang)
     {
-        int enCount = enList?.Count ?? 0;
-        int esCount = esList?.Count ?? 0;
-        int count = Math.Max(enCount, esCount);
-        if (count == 0)
-            return Array.Empty<string>();
+        if (string.IsNullOrWhiteSpace(enText))
+            return null;
 
-        var result = new string[count];
-        for (int i = 0; i < count; i++)
+        EnsureLoadedForLanguage(lang);
+
+        Dictionary<string, string>? exact;
+        Dictionary<string, string>? trimmed;
+        lock (SyncLock)
         {
-            string? enItem = i < enCount ? enList![i] : null;
-            string? esItem = i < esCount ? esList![i] : null;
-            result[i] = Resolve(enItem, esItem);
+            exact = string.Equals(_loadedLang, lang, StringComparison.Ordinal) ? _exactMap : null;
+            trimmed = string.Equals(_loadedLang, lang, StringComparison.Ordinal) ? _trimmedMap : null;
         }
-        return result;
+
+        if (exact != null && exact.TryGetValue(enText, out string? translated) && !string.IsNullOrWhiteSpace(translated))
+            return translated;
+
+        return trimmed != null && trimmed.TryGetValue(enText.Trim(), out string? trimmedTranslated) && !string.IsNullOrWhiteSpace(trimmedTranslated) ? trimmedTranslated : null;
     }
 
     public static string? ResolveChoice(Dictionary<string, string>? map)
@@ -99,7 +87,7 @@ public static class AssetLocalizationService
             return null;
 
         string lang = I18n.GetActiveLanguageCode();
-        if (map.TryGetValue(lang, out string? direct) && !string.IsNullOrWhiteSpace(direct))
+        if (lang != "es" && map.TryGetValue(lang, out string? direct) && !string.IsNullOrWhiteSpace(direct))
             return FontSafeTextSanitizer.Sanitize(direct, lang);
 
         map.TryGetValue("en", out string? enVal);
@@ -136,6 +124,38 @@ public static class AssetLocalizationService
     /// <summary>Raw farm name (language-neutral), or the generic localized label when unnamed.</summary>
     public static string ResolveFarmNameOrDefault(string? rawFarmName, string? langCode)
         => string.IsNullOrWhiteSpace(rawFarmName) ? GetFarmDefaultLabel(langCode) : rawFarmName.Trim();
+
+    /// <summary>
+    /// Puts a token into a line. "la granja Luna" becomes "La granja Luna" where it opens a sentence; the names people chose
+    /// for themselves stay as they were written.
+    /// </summary>
+    public static string PutToken(string text, string token, string? value)
+    {
+        value ??= string.Empty;
+        if (value.Length == 0 || !char.IsLower(value[0]) || !string.Equals(token, "{farm}", StringComparison.OrdinalIgnoreCase))
+            return text.Replace(token, value, StringComparison.OrdinalIgnoreCase);
+
+        string capital = char.ToUpperInvariant(value[0]) + value[1..];
+        for (int at = text.IndexOf(token, StringComparison.OrdinalIgnoreCase); at >= 0; at = text.IndexOf(token, at + value.Length, StringComparison.OrdinalIgnoreCase))
+            text = string.Concat(text.AsSpan(0, at), OpensSentence(text, at) ? capital : value, text.AsSpan(at + token.Length));
+        return text;
+    }
+
+    private static bool OpensSentence(string text, int at)
+    {
+        bool mark = false;
+        for (int i = at - 1; i >= 0; i--)
+        {
+            char letter = text[i];
+            if (letter is '\u00a1' or '\u00bf')
+                mark = true;
+            else if (letter == '.')
+                return mark || i == 0 || text[i - 1] != '.'; // "Well... the farm" goes on, "Well. The farm" does not
+            else if (!char.IsWhiteSpace(letter) && letter is not ('"' or '\'' or '('))
+                return letter is '!' or '?';
+        }
+        return true;
+    }
 
     public static string GetFarmerFallback(string? langCode)
         => I18n.GetForLanguage(I18n.NormalizeLanguageCode(langCode), "asset.token.farmer_default");

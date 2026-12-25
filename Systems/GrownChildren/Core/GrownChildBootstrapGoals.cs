@@ -10,7 +10,7 @@ namespace ValleyBuddies.Systems.GrownChildren;
 /// (<see cref="IGrownChildCareerModule.NeedsBootstrapForaging"/> / <see cref="IGrownChildCareerModule.GetBootstrapGoalReserveGold"/>).
 /// - Fisher: Fiberglass Rod (1,800g) while still on the Tier-1 rod.
 /// - Farmer: seeds still missing to fill the garden zone (or the 4 winter indoor pots) at the cheapest maturable price.
-/// - Rancher: gold for the first Coop (garden criterion on non-buildable maps).
+/// - Rancher: gold for the first Coop, then for its starter animals (garden criterion on non-buildable maps).
 /// The garden scan (plots / seeds) is cached per child for one 10-minute game block; savings are always read live.
 /// Viewport-free, never per frame, 0 world mutations.
 /// </summary>
@@ -109,7 +109,8 @@ public static class GrownChildBootstrapGoals
         {
             if (terrLoc == null)
                 return 0;
-            maxPlots = profile.HasCustomMiniFarmZone && profile.GetCustomMiniFarmRect() != Rectangle.Empty
+            maxPlots = (GrownChildTerritoryHelper.HasColoredZones(profile, TerritoryColoredZone.KindCrops)
+                    || (profile.HasCustomMiniFarmZone && profile.GetCustomMiniFarmRect() != Rectangle.Empty))
                 ? Math.Max(4, GrownChildMiniFarmService.GetSafeMiniFarmTiles(terrLoc, profile).Count)
                 : Math.Max(4, GrownChildMiniFarmService.GetMaxMiniFarmTilesForProfile(profile));
             planted = GrownChildMiniFarmService.CountActivePlantedPlotsInZone(terrLoc, profile, new List<Vector2>());
@@ -127,7 +128,7 @@ public static class GrownChildBootstrapGoals
         return unitPrice == int.MaxValue ? 0 : missing;
     }
 
-    // ── Rancher (first Coop) ──
+    // ── Rancher (first Coop, then its starter animals) ──
 
     public static int GetRancherGoalReserveGold(GrownChildProfile? profile, GameLocation? territoryLoc)
     {
@@ -135,12 +136,19 @@ public static class GrownChildBootstrapGoals
             return 0;
         if (territoryLoc != null && !territoryLoc.IsBuildableLocation())
             return GetGardenGoalReserveGold(profile, territoryLoc);
-        if (GrownChildRanchService.FindOwnedCoop(profile) != null)
-            return 0;
+        // v9.4.1 An empty Coop / Barn feeds nobody: the bootstrap goal continues until the starter animals are paid.
+        // Before this the Rancher stopped foraging the day the Coop was finished and waited whole seasons for a first hen.
+        var coop = GrownChildRanchService.FindOwnedCoop(profile);
+        if (coop != null)
+        {
+            return coop.daysOfConstructionLeft.Value > 0
+                ? GrownChildRanchService.ChickenCostGold
+                : GrownChildRanchService.GetNextAnimalOperatingReserveGold(profile);
+        }
         if (profile.CoopRequested
             || string.Equals(profile.PendingRobinErrandKind, "Coop", StringComparison.OrdinalIgnoreCase))
             return 0;
-        return GrownChildRanchService.CoopCostGold;
+        return GrownChildRanchService.CoopCostGold + GrownChildRobinMaterialsService.EstimateFirstCoopMaterialsGold(profile);
     }
 
     public static bool RancherNeedsBootstrap(GrownChildProfile? profile, GameLocation? territoryLoc)

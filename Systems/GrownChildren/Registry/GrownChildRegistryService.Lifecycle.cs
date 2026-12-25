@@ -2,15 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;
-using StardewModdingAPI.Events;
 using StardewValley;
 using StardewValley.Characters;
-using StardewValley.GameData.Characters;
 using StardewValley.Locations;
 using StardewValley.Objects;
-using ValleyBuddies.Config;
 using ValleyBuddies.Execution;
 using ValleyBuddies.Utilities;
 
@@ -266,6 +262,7 @@ public sealed partial class GrownChildRegistryService
         updatedProfile.LastSeedPurchaseSeason = existing.LastSeedPurchaseSeason;
         updatedProfile.LastHarvestGiftTotalDay = existing.LastHarvestGiftTotalDay;
         updatedProfile.LastFarmHelpTotalDay = existing.LastFarmHelpTotalDay;
+        updatedProfile.CropOwnerMarkersMigrated = existing.CropOwnerMarkersMigrated;
         updatedProfile.SavingsGold = existing.SavingsGold;
         updatedProfile.TotalGoldEarned = existing.TotalGoldEarned;
         updatedProfile.TotalCropsHarvested = existing.TotalCropsHarvested;
@@ -304,6 +301,9 @@ public sealed partial class GrownChildRegistryService
         updatedProfile.DecorThemeId = existing.DecorThemeId ?? string.Empty;
         updatedProfile.InstalledDecorStepIds = existing.InstalledDecorStepIds != null ? new List<string>(existing.InstalledDecorStepIds) : new List<string>();
         updatedProfile.AppliedWallpaperAndFloor = existing.AppliedWallpaperAndFloor;
+        updatedProfile.DecorLayoutPlanId = existing.DecorLayoutPlanId ?? string.Empty;
+        updatedProfile.DecorLayoutGeneration = existing.DecorLayoutGeneration;
+        updatedProfile.FamilyPortraitAlbum = existing.FamilyPortraitAlbum != null ? new List<string>(existing.FamilyPortraitAlbum) : new List<string>();
         updatedProfile.TotalGoldSpent = existing.TotalGoldSpent;
         updatedProfile.RecentLedger = existing.RecentLedger != null ? existing.RecentLedger.ConvertAll(e => e.Clone()) : new List<ChildLedgerEntry>();
         updatedProfile.SeedInventory = existing.SeedInventory != null
@@ -951,6 +951,13 @@ public sealed partial class GrownChildRegistryService
 
     private void SpawnOrRefreshGrownNpc(GrownChildProfile profile, bool warpToHome = false)
     {
+        // v9.5.0 On the road with a travel backpack: the child is not in this world until the day of the return
+        if (GrownChildTravelService.Instance.IsAway(profile.ChildNpcId))
+        {
+            RemoveDynamicNpcFromAllLocations(profile.ChildNpcId);
+            return;
+        }
+
         var homeLoc = Game1.getLocationFromName(profile.HomeLocationName)
             ?? (Game1.GetPlayer(profile.OwnerFarmerId, onlyOnline: false) is Farmer ow ? Utility.getHomeOfFarmer(ow) : null)
             ?? Game1.getLocationFromName("FarmHouse");
@@ -987,9 +994,11 @@ public sealed partial class GrownChildRegistryService
                 && !NpcActionExecutor.Instance.HasActiveJob(profile.ChildNpcId);
             bool inActiveJourney = Game1.timeOfDay > 600
                 && GrownChildHouseholdRoutineService.Instance.HasActiveMultiMapJourney(profile.ChildNpcId);
+            // v9.5.0 (M-06): "watching" means ANY online farmer (host or farmhand) on the child's map or on the home map,
+            // not only the local player.
             bool playerWatchingInSameMap = existing.currentLocation != null
-                && Game1.player?.currentLocation == existing.currentLocation
-                && Game1.timeOfDay > 600;
+                && Game1.timeOfDay > 600
+                && !GrownChildTerritoryHelper.IsWarpUnobserved(existing.currentLocation, homeLoc);
             if (isFree && !inActiveJourney && (existing.currentLocation == null || (warpToHome && !playerWatchingInSameMap)))
             {
                 existing.controller = null;
@@ -1107,6 +1116,47 @@ public sealed partial class GrownChildRegistryService
     /// </summary>
     internal static Point ResolveSafeGrownChildSpawnTile(GameLocation homeLoc, int slotIndex)
     {
+        if (homeLoc == null)
+            return new Point(8 + slotIndex, 6);
+
+        if (!homeLoc.IsOutdoors && homeLoc is not FarmHouse)
+        {
+            var indoorReach = GrownChildTerritoryHelper.GetReachableIndoorTiles(homeLoc);
+            if (indoorReach.Count > 0)
+            {
+                bool isExistingHouse = GrownChildTerritoryHelper.IsExistingHouseInteriorForAnyProfile(homeLoc);
+                bool isFh1 = !isExistingHouse && GrownChildBuildingCatalogService.IsFarmHouse1Layout(homeLoc);
+                Point exitTile = GrownChildHouseholdRoutineService.FindIndoorExitTile(homeLoc);
+
+                Point anchor;
+                if (isFh1)
+                {
+                    anchor = new Point(9 + (slotIndex % 2), 7);
+                }
+                else
+                {
+                    // Centroid of the genuinely reachable indoor floor tiles (never biased by black void margins!)
+                    long sumX = 0, sumY = 0;
+                    foreach (Point pt in indoorReach)
+                    {
+                        sumX += pt.X;
+                        sumY += pt.Y;
+                    }
+                    int cx = (int)(sumX / indoorReach.Count) + (slotIndex % 2);
+                    int cy = (int)(sumY / indoorReach.Count);
+                    anchor = new Point(cx, cy);
+                }
+
+                Point chosen = GrownChildTerritoryHelper.FindNearestValidIndoorTile(
+                    homeLoc,
+                    anchor,
+                    avoidNearTile: exitTile != Point.Zero ? exitTile : null,
+                    minAvoidDist: 2.2f);
+                if (chosen != Point.Zero)
+                    return chosen;
+            }
+        }
+
         if (homeLoc is FarmHouse fh)
         {
             Point kitchen = fh.getKitchenStandingSpot();

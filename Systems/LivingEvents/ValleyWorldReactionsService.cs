@@ -186,6 +186,7 @@ public sealed class ValleyWorldReactionsService
         {
             var loc = farmer?.currentLocation;
             if (loc == null || loc.currentEvent != null) continue;
+            if (UmbraPreDawnGate.IsSuppressedLocation(loc)) continue;
 
             string? hatCategory = DetectNotableHatCategory(farmer!);
             bool canHat = hatCategory != null && _hatReactionsToday < 1;
@@ -199,10 +200,12 @@ public sealed class ValleyWorldReactionsService
             foreach (var n in loc.characters)
             {
                 if (n == null || !n.IsVillager || n.IsInvisible || n.isSleeping.Value) continue;
+                if (UmbraPreDawnGate.IsSuppressedNpc(n)) continue;
                 if (Vector2.Distance(n.Tile, farmer!.Tile) > PassByRadiusTiles) continue;
                 if (_npcPassCheckCooldownUntil.TryGetValue(n.Name, out ulong until) && gameTick < until) continue;
                 if (AmbientTownBanterService.Instance.IsNpcInActiveBanter(n.Name)) continue;
                 if (LivingTownVignetteService.Instance.IsNpcInActiveVignette(n.Name)) continue;
+                if (ValleyBuddies.Systems.Saloon.SaloonAtmosphereService.Instance.IsNpcInActiveSaloonChat(n.Name)) continue;
                 if (NpcActionExecutor.Instance.IsNpcBusyForAmbientBanter(n.Name, out _)) continue;
                 _reusableNearbyNpcs.Add(n);
             }
@@ -339,14 +342,18 @@ public sealed class ValleyWorldReactionsService
             var loc = farmer?.currentLocation;
             if (loc == null || !string.Equals(loc.Name, "Saloon", StringComparison.OrdinalIgnoreCase))
                 continue;
+            if (ValleyBuddies.Systems.Saloon.SaloonAtmosphereService.Instance.ShouldClaimSaloon(loc))
+                continue;
 
             var candidate = loc.characters
                 .Where(n => n != null && n.IsVillager && !n.IsInvisible && !n.isSleeping.Value
+                    && !UmbraPreDawnGate.IsSuppressedNpc(n)
                     && n.Age != NPC.child
                     && !_saloonNpcsToday.Contains(n.Name)
                     && !ShopDutyDetector.IsShopkeeperOnDuty(n, loc)
                     && !AmbientTownBanterService.Instance.IsNpcInActiveBanter(n.Name)
-                    && !LivingTownVignetteService.Instance.IsNpcInActiveVignette(n.Name))
+                    && !LivingTownVignetteService.Instance.IsNpcInActiveVignette(n.Name)
+                    && !ValleyBuddies.Systems.Saloon.SaloonAtmosphereService.Instance.IsNpcInActiveSaloonChat(n.Name))
                 .OrderBy(_ => Game1.random.Next())
                 .FirstOrDefault();
 
@@ -394,9 +401,13 @@ public sealed class ValleyWorldReactionsService
             var loc = farmer?.currentLocation;
             if (loc == null || !LocationClimateHelper.IsLightningEffectively(loc))
                 continue;
+            if (UmbraPreDawnGate.IsSuppressedLocation(loc))
+                continue;
 
             var follower = NpcActionExecutor.Instance.GetActiveFollowerForPlayer(farmer!.UniqueMultiplayerID);
             if (follower == null || follower.currentLocation != loc || follower.isSleeping.Value)
+                continue;
+            if (UmbraPreDawnGate.IsSuppressedNpc(follower))
                 continue;
             if (_startledCompanionsToday.Contains(follower.Name))
                 continue;
@@ -509,10 +520,12 @@ public sealed class ValleyWorldReactionsService
         foreach (Farmer farmer in Game1.getOnlineFarmers())
         {
             if (farmer == null || !farmer.isEating || farmer.currentLocation == null) continue;
+            if (UmbraPreDawnGate.IsSuppressedLocation(farmer.currentLocation)) continue;
             if (_eatReactedFarmersToday.Contains(farmer.UniqueMultiplayerID)) continue;
 
             var follower = NpcActionExecutor.Instance.GetActiveFollowerForPlayer(farmer.UniqueMultiplayerID);
             if (follower == null || follower.currentLocation != farmer.currentLocation || follower.isSleeping.Value) continue;
+            if (UmbraPreDawnGate.IsSuppressedNpc(follower)) continue;
             if (Vector2.Distance(follower.Tile, farmer.Tile) > 4.5f) continue;
             if (!BubbleBreathingDirector.Instance.CanStartAmbientSpeech(farmer.currentLocation, follower, gameTick)) continue;
 
@@ -527,6 +540,7 @@ public sealed class ValleyWorldReactionsService
         {
             var loc = farmer?.currentLocation;
             if (loc == null || loc.currentEvent != null) continue;
+            if (UmbraPreDawnGate.IsSuppressedLocation(loc)) continue;
 
             var follower = NpcActionExecutor.Instance.GetActiveFollowerForPlayer(farmer!.UniqueMultiplayerID);
 
@@ -545,6 +559,7 @@ public sealed class ValleyWorldReactionsService
                     }
 
                     if (speaker != null && speaker.currentLocation == loc && !speaker.isSleeping.Value
+                        && !UmbraPreDawnGate.IsSuppressedNpc(speaker)
                         && !string.Equals(speaker.Name, bdayNpc.Name, StringComparison.OrdinalIgnoreCase)
                         && BubbleBreathingDirector.Instance.CanStartAmbientSpeech(loc, speaker, gameTick))
                     {
@@ -555,6 +570,8 @@ public sealed class ValleyWorldReactionsService
             }
 
             if (follower == null || follower.currentLocation != loc || follower.isSleeping.Value)
+                continue;
+            if (UmbraPreDawnGate.IsSuppressedNpc(follower))
                 continue;
 
             // 2. Farm Pet Affection by real name (<= 3.5 tiles, max 1/day per companion)

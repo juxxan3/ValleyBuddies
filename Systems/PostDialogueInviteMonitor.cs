@@ -285,6 +285,7 @@ public static class PostDialogueInviteMonitor
                 }
             }
         );
+        Clouds.CloudWheel.TakeOver(npc, everyAnswer: true);
     }
 
     private static void SubscribeUpdateTicked()

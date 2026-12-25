@@ -2,14 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Xna.Framework;
-using StardewModdingAPI;
 using StardewValley;
 using StardewValley.Locations;
 using StardewValley.Objects;
-using ValleyBuddies.Config;
 using ValleyBuddies.Execution;
-using ValleyBuddies.Systems.LivingEvents;
-using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Systems.GrownChildren;
 
@@ -213,72 +209,6 @@ public sealed partial class GrownChildHouseholdRoutineService
             && string.Equals(loc.NameOrUniqueName, profile.AssignedCottageIndoorsName, StringComparison.OrdinalIgnoreCase);
     }
 
-    private static bool TryResolveDoorExitTile(
-        GameLocation currentLoc,
-        GameLocation targetLoc,
-        GrownChildProfile profile,
-        NPC npc,
-        out Point doorTile,
-        out bool isFarmBorder)
-    {
-        doorTile = Point.Zero;
-        isFarmBorder = false;
-
-        // 1. Leaving FarmHouse / Cabin / Child Cottage / existing home / Shops / Library -> walk to its indoor exit door first
-        if (currentLoc is FarmHouse
-            || GrownChildRegistryService.Instance.IsChildCottageLocation(currentLoc)
-            || IsProfileHomeInterior(currentLoc, profile)
-            || currentLoc.NameOrUniqueName is "SeedShop" or "JojaMart" or "AnimalShop" or "ArchaeologyHouse" or "ScienceHouse" or "FishShop")
-        {
-            Point exit = FindIndoorExitTile(currentLoc);
-            if (exit != Point.Zero)
-            {
-                Point stand = new(exit.X, Math.Max(1, exit.Y - 1));
-                doorTile = ResolveStaticPassableOrNearest(currentLoc, stand, npc, maxRadius: 3);
-                return doorTile != Point.Zero;
-            }
-            return false;
-        }
-
-        // 2. On outdoor territory (Farm / IslandWest / modded farm) or the home's door map -> walk physically to door
-        //    (FarmHouse/Cottage/IslandFarmHouse/existing home) OR real Farm map border
-        if (currentLoc.IsOutdoors
-            && (currentLoc is Farm
-                || string.Equals(currentLoc.NameOrUniqueName, profile.EffectiveTerritoryLocationName, StringComparison.OrdinalIgnoreCase)
-                || (IsProfileHomeInterior(targetLoc, profile)
-                    && string.Equals(currentLoc.NameOrUniqueName, GrownChildTerritoryHelper.ResolveHomeExteriorLocationName(profile), StringComparison.OrdinalIgnoreCase))))
-        {
-            Point porch = Point.Zero;
-            if (GrownChildRegistryService.Instance.IsChildCottageLocation(targetLoc)
-                || (!string.IsNullOrWhiteSpace(profile.AssignedCottageIndoorsName)
-                    && string.Equals(targetLoc.NameOrUniqueName, profile.AssignedCottageIndoorsName, StringComparison.OrdinalIgnoreCase)))
-            {
-                porch = GrownChildIndependenceService.GetCottageDoorExteriorTile(profile);
-            }
-            else if (targetLoc is FarmHouse && currentLoc is Farm curFarmHouse)
-            {
-                var owner = Game1.GetPlayer(profile.OwnerFarmerId, onlyOnline: false) ?? Game1.MasterPlayer ?? Game1.player;
-                porch = GetSafeFarmHouseFrontGroundTile(curFarmHouse, owner, npc);
-            }
-
-            if (porch != Point.Zero)
-            {
-                doorTile = ResolveStaticPassableOrNearest(currentLoc, porch, npc, maxRadius: 3);
-                return doorTile != Point.Zero;
-            }
-
-            // Leaving Farm to any valley map (Town, SeedShop, JojaMart, AnimalShop, Mountain, Forest, Beach, ArchaeologyHouse, BusStop)
-            if (currentLoc is Farm curFarm && TryResolveFarmBorderTile(curFarm, targetLoc.NameOrUniqueName, npc, out Point border))
-            {
-                doorTile = border;
-                isFarmBorder = true;
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     private static Point ResolveCleanArrivalTile(GameLocation? fromLoc, GameLocation targetLoc, Point destTile, GrownChildProfile profile, NPC npc)
     {
         if (targetLoc is Farm targetFarm)
@@ -310,7 +240,9 @@ public sealed partial class GrownChildHouseholdRoutineService
 
             if (profile.IsIndependent)
             {
-                Point porch = GrownChildIndependenceService.GetCottageDoorExteriorTile(profile);
+                Point porch = GrownChildTerritoryHelper.IsHomeExteriorOnLocation(profile, targetFarm)
+                    ? GrownChildIndependenceService.GetCottageDoorExteriorTile(profile)
+                    : Point.Zero;
                 if (porch != Point.Zero && Vector2.Distance(porch.ToVector2(), destTile.ToVector2()) <= 24f)
                     return porch;
             }
@@ -331,7 +263,10 @@ public sealed partial class GrownChildHouseholdRoutineService
             && (string.Equals(targetLoc.NameOrUniqueName, profile.EffectiveTerritoryLocationName, StringComparison.OrdinalIgnoreCase)
                 || string.Equals(targetLoc.NameOrUniqueName, GrownChildTerritoryHelper.ResolveHomeExteriorLocationName(profile), StringComparison.OrdinalIgnoreCase)))
         {
-            Point terrPorch = GrownChildIndependenceService.GetCottageDoorExteriorTile(profile);
+            // v9.4.1 A home on another map has no door here: the child appears at the entrance of the land instead
+            Point terrPorch = GrownChildTerritoryHelper.IsHomeExteriorOnLocation(profile, targetLoc)
+                ? GrownChildIndependenceService.GetCottageDoorExteriorTile(profile)
+                : GrownChildIndependenceService.GetTerritoryWorkAnchorTile(profile);
             if (terrPorch != Point.Zero)
                 return terrPorch;
         }
@@ -346,6 +281,12 @@ public sealed partial class GrownChildHouseholdRoutineService
             if (exit != Point.Zero)
             {
                 Point inside = new(exit.X, Math.Max(2, exit.Y - 1));
+                if (IsProfileHomeInterior(targetLoc, profile) && !targetLoc.IsOutdoors)
+                {
+                    Point bfsInside = GrownChildTerritoryHelper.FindNearestValidIndoorTile(targetLoc, inside);
+                    if (bfsInside != Point.Zero)
+                        return bfsInside;
+                }
                 Point walkable = ResolveStaticPassableOrNearest(targetLoc, inside, npc, maxRadius: 3);
                 if (walkable != Point.Zero)
                     return walkable;
@@ -360,8 +301,71 @@ public sealed partial class GrownChildHouseholdRoutineService
     /// zero edits to Pathfinding.cs!). Routes cleanly around the Farm pond, cabins/coops/barns, fences,
     /// Town river/buildings, and off-screen maps without ever depending on Game1.viewport!
     /// </summary>
-    internal static List<Point>? ComputeFullMapAStarPath(GameLocation loc, Point start, Point goal, NPC? npc, int maxExpansions = 6500)
+    internal static List<Point>? ComputeFullMapAStarPath(
+        GameLocation loc,
+        Point start,
+        Point goal,
+        NPC? npc,
+        int maxExpansions = 6500,
+        bool avoidWarpTiles = false,
+        bool requireExactGoal = false,
+        HashSet<Point>? softBlockedEntities = null)
     {
+        return ComputeFullMapAStarPath(
+            loc,
+            start,
+            goal,
+            npc,
+            out _,
+            maxExpansions: maxExpansions,
+            avoidWarpTiles: avoidWarpTiles,
+            requireExactGoal: requireExactGoal,
+            softBlockedEntities: softBlockedEntities);
+    }
+
+    internal static List<Point>? ComputeFullMapAStarPath(
+        GameLocation loc,
+        Point start,
+        Point goal,
+        NPC? npc,
+        out bool hitExpansionBudget,
+        int maxExpansions = 6500,
+        bool avoidWarpTiles = false,
+        bool requireExactGoal = false,
+        HashSet<Point>? softBlockedEntities = null)
+    {
+        // v9.5.0 (M-02): tiles this NPC was physically pinned against on this map (60 s memory) are hard blocks; if that
+        // leaves no route at all, the plain static A* runs once more so a stale memory can never strand the NPC.
+        HashSet<Point>? learnedBlocked = npc != null
+            ? GrownChildNavigationService.Instance.GetLearnedBlockedTiles(npc.Name, loc)
+            : null;
+        if (learnedBlocked != null && learnedBlocked.Count > 0)
+        {
+            var avoiding = ComputeFullMapAStarPathCore(loc, start, goal, npc, out hitExpansionBudget, maxExpansions, avoidWarpTiles,
+                requireExactGoal, softBlockedEntities, learnedBlocked, out bool reachedAvoiding);
+            if (reachedAvoiding)
+                return avoiding;
+        }
+
+        return ComputeFullMapAStarPathCore(loc, start, goal, npc, out hitExpansionBudget, maxExpansions, avoidWarpTiles,
+            requireExactGoal, softBlockedEntities, hardBlockedTiles: null, out _);
+    }
+
+    private static List<Point>? ComputeFullMapAStarPathCore(
+        GameLocation loc,
+        Point start,
+        Point goal,
+        NPC? npc,
+        out bool hitExpansionBudget,
+        int maxExpansions,
+        bool avoidWarpTiles,
+        bool requireExactGoal,
+        HashSet<Point>? softBlockedEntities,
+        HashSet<Point>? hardBlockedTiles,
+        out bool reached)
+    {
+        hitExpansionBudget = false;
+        reached = false;
         if (loc?.map?.Layers == null || loc.map.Layers.Count == 0)
             return null;
 
@@ -373,15 +377,21 @@ public sealed partial class GrownChildHouseholdRoutineService
         start = new Point(Math.Clamp(start.X, 0, mapW - 1), Math.Clamp(start.Y, 0, mapH - 1));
         goal = new Point(Math.Clamp(goal.X, 0, mapW - 1), Math.Clamp(goal.Y, 0, mapH - 1));
         if (start == goal)
+        {
+            reached = true;
             return new List<Point> { start };
+        }
 
-        // On multi-cliff / large outdoor maps (Standard/Hilltop/FourCorners/Meadowlands/Beach/modded farms), ensure A* has ample budget to route via stairs/bridges
-        if ((loc is Farm || (loc.IsOutdoors && mapW * mapH >= 2500)) && maxExpansions < 20000)
+        // On multi-cliff / large outdoor maps (Standard/Hilltop/FourCorners/Meadowlands/Beach/modded farms), ensure long-route A* has ample budget to route via stairs/bridges;
+        // when requireExactGoal is true (short local stand verification), respect the caller's exact budget to keep 60 FPS!
+        if (!requireExactGoal && (loc is Farm || (loc.IsOutdoors && mapW * mapH >= 2500)) && maxExpansions < 20000)
             maxExpansions = 20000;
 
-        // If exact goal is slightly unpassable, snap to nearest passable neighbor
-        if (GetStaticTileMoveCost(loc, goal.X, goal.Y, npc, allowGoalOverride: true) < 0)
+        // If exact goal is slightly unpassable, snap to nearest passable neighbor (unless caller strictly requires exact goal)
+        if (GetStaticTileMoveCost(loc, goal.X, goal.Y, npc, allowGoalOverride: !requireExactGoal, avoidWarpTiles: avoidWarpTiles) < 0)
         {
+            if (requireExactGoal)
+                return null;
             Point? snapped = FindNearestStaticPassableTile(loc, goal, npc, maxRadius: 4);
             if (snapped.HasValue)
                 goal = snapped.Value;
@@ -390,6 +400,7 @@ public sealed partial class GrownChildHouseholdRoutineService
         var open = new PriorityQueue<Point, int>();
         var gScore = new Dictionary<int, int>(1024);
         var cameFrom = new Dictionary<int, int>(1024);
+        HashSet<Point>? solidFurnitureTiles = BuildSolidFurnitureTileSet(loc, mapW, mapH);
 
         int Encode(int x, int y) => y * mapW + x;
         // Balanced heuristic (11 vs step cost 10) ensures wide cliff/river detours always route around to wooden stairs instead of stalling!
@@ -405,7 +416,6 @@ public sealed partial class GrownChildHouseholdRoutineService
         int bestKey = startKey;
         int bestH = Heuristic(start.X, start.Y);
         int expansions = 0;
-        bool reached = false;
 
         while (open.Count > 0 && expansions < maxExpansions)
         {
@@ -430,7 +440,18 @@ public sealed partial class GrownChildHouseholdRoutineService
 
                 int nKey = Encode(nx, ny);
                 bool isGoalTile = nKey == goalKey;
-                int stepCost = GetStaticTileMoveCost(loc, nx, ny, npc, allowGoalOverride: isGoalTile);
+                if (hardBlockedTiles != null && !isGoalTile && hardBlockedTiles.Contains(new Point(nx, ny)))
+                    continue;
+                int stepCost = GetStaticTileMoveCost(
+                    loc,
+                    nx,
+                    ny,
+                    npc,
+                    allowGoalOverride: isGoalTile && !requireExactGoal,
+                    avoidWarpTiles: avoidWarpTiles,
+                    softBlockedEntities: isGoalTile ? null : softBlockedEntities,
+                    precomputedSolidFurniture: solidFurnitureTiles,
+                    hasPrecomputedFurniture: true);
                 if (stepCost < 0)
                     continue;
 
@@ -449,6 +470,11 @@ public sealed partial class GrownChildHouseholdRoutineService
                 }
             }
         }
+
+        hitExpansionBudget = !reached && expansions >= maxExpansions && open.Count > 0;
+
+        if (requireExactGoal && !reached)
+            return null;
 
         // If goal wasn't reached within budget, still advance along the closest reachable tile (if meaningful progress)
         int endKey = reached ? goalKey : bestKey;
@@ -475,6 +501,229 @@ public sealed partial class GrownChildHouseholdRoutineService
         return loc != null && GetStaticTileMoveCost(loc, p.X, p.Y, npc, allowGoalOverride: false) >= 0;
     }
 
+    /// <summary>
+    /// v9.4.0 Strict viewport-free physical collision check for TemporaryPassThrough, Gate NoClip,
+    /// directional unwedge, and short exit-assist verification.
+    /// Unlike `GetStaticTileMoveCost` (A* planning), this NEVER permits closed gates, Farm debris,
+    /// unpassable objects, solid furniture on ANY GameLocation, or Back.NPCBarrier outside Farm.
+    /// </summary>
+    internal static bool IsTilePhysicallyClearForPassThrough(
+        GameLocation? loc,
+        Point tile,
+        Rectangle? rect = null,
+        NPC? npc = null)
+    {
+        if (loc?.map == null)
+            return false;
+
+        int x = tile.X;
+        int y = tile.Y;
+        var backLayer = loc.map.GetLayer("Back");
+        if (backLayer == null || x < 0 || y < 0 || x >= backLayer.LayerWidth || y >= backLayer.LayerHeight)
+            return false;
+
+        var backTile = backLayer.Tiles[x, y];
+        if (backTile == null)
+            return false;
+
+        // Respect Back.NPCBarrier outside Farm (counter interiors, restricted edges, shops)
+        if (loc is not Farm
+            && (TryGetDirectTileProperty(backTile, "NPCBarrier", out _)
+                || loc.doesTileHaveProperty(x, y, "NPCBarrier", "Back") != null))
+        {
+            return false;
+        }
+
+        bool isBridge = IsViewportIndependentBridgeTile(loc, x, y);
+        if (!isBridge)
+        {
+            if (loc.isWaterTile(x, y))
+                return false;
+
+            if (TryGetDirectTileProperty(backTile, "Passable", out _)
+                || TryGetDirectTileProperty(backTile, "Water", out _)
+                || loc.doesTileHaveProperty(x, y, "Passable", "Back") != null
+                || loc.doesTileHaveProperty(x, y, "Water", "Back") != null)
+            {
+                return false;
+            }
+        }
+
+        var buildingsLayer = loc.map.GetLayer("Buildings");
+        if (!isBridge && buildingsLayer != null && x < buildingsLayer.LayerWidth && y < buildingsLayer.LayerHeight)
+        {
+            var bTile = buildingsLayer.Tiles[x, y];
+            if (bTile != null)
+            {
+                bool explicitlyPassable =
+                    (TryGetDirectTileProperty(bTile, "Passable", out string? bp) && !string.Equals(bp, "F", StringComparison.OrdinalIgnoreCase))
+                    || TryGetDirectTileProperty(bTile, "Shadow", out _)
+                    || TryGetDirectTileProperty(bTile, "NPCPassable", out _)
+                    || (loc.doesTileHaveProperty(x, y, "Passable", "Buildings") is string bdp && !string.Equals(bdp, "F", StringComparison.OrdinalIgnoreCase))
+                    || loc.doesTileHaveProperty(x, y, "Shadow", "Buildings") != null;
+                if (!explicitlyPassable)
+                    return false;
+            }
+        }
+
+        var buildings2Layer = loc.map.GetLayer("Buildings2");
+        if (!isBridge && buildings2Layer != null && x < buildings2Layer.LayerWidth && y < buildings2Layer.LayerHeight)
+        {
+            var b2Tile = buildings2Layer.Tiles[x, y];
+            if (b2Tile != null)
+            {
+                bool explicitlyPassable2 =
+                    (TryGetDirectTileProperty(b2Tile, "Passable", out string? bp2) && !string.Equals(bp2, "F", StringComparison.OrdinalIgnoreCase))
+                    || TryGetDirectTileProperty(b2Tile, "Shadow", out _)
+                    || TryGetDirectTileProperty(b2Tile, "NPCPassable", out _);
+                if (!explicitlyPassable2)
+                    return false;
+            }
+        }
+
+        Vector2 vTile = new(x, y);
+        var bldg = loc.getBuildingAt(vTile);
+        if (bldg != null && !bldg.isTilePassable(vTile))
+            return false;
+
+        if (loc is Farm farmCheck && farmCheck.GetMainFarmHouse() is { } mainHouse
+            && mainHouse.occupiesTile(x, y, true)
+            && !mainHouse.isTilePassable(vTile))
+        {
+            return false;
+        }
+
+        if (loc.objects != null && loc.objects.TryGetValue(vTile, out var obj) && obj != null && !obj.isPassable())
+        {
+            // Only an OPEN fence gate is physically clear; closed gates, fences, rocks, twigs, machines all block.
+            if (obj is Fence fence && fence.isGate.Value)
+            {
+                if (fence.gatePosition.Value < Fence.gateOpenedPosition)
+                    return false;
+            }
+            else
+            {
+                return false;
+            }
+        }
+
+        if (loc.terrainFeatures != null && loc.terrainFeatures.TryGetValue(vTile, out var tf) && tf != null)
+        {
+            bool alwaysWalkableTf = tf is StardewValley.TerrainFeatures.Grass
+                || tf is StardewValley.TerrainFeatures.Flooring
+                || (tf is StardewValley.TerrainFeatures.HoeDirt walkDirt && !(walkDirt.crop != null && walkDirt.crop.raisedSeeds.Value))
+                || (tf is StardewValley.TerrainFeatures.Tree tSeed && tSeed.growthStage.Value <= 0);
+            if (!alwaysWalkableTf && !tf.isPassable(npc))
+                return false;
+        }
+
+        if (GrownChildTerritoryHelper.IsBlockedByLargeFeatureOrClump(loc, x, y))
+            return false;
+
+        // SDV 1.6 allows furniture on ANY GameLocation (Farm, Town, cabins, modded maps, not just DecoratableLocation)
+        if (loc.furniture != null && loc.furniture.Count > 0)
+        {
+            Rectangle checkRect = rect ?? new Rectangle(x * 64, y * 64, 64, 64);
+            // v9.5.0 (M-08): cached tile prefilter — the exact O(furniture) box test only runs when a solid piece is near.
+            if (IsRectClearOfCachedFurnitureTiles(GetFurnitureTileCache(loc), checkRect))
+                return true;
+            for (int i = 0; i < loc.furniture.Count; i++)
+            {
+                var f = loc.furniture[i];
+                if (f == null)
+                    continue;
+                int ft = f.furniture_type.Value;
+                if (ft == Furniture.rug || ft == Furniture.painting || ft == Furniture.window || ft == Furniture.sconce || f.isPassable())
+                    continue;
+                if (f.GetBoundingBox().Intersects(checkRect))
+                    return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// v9.3.12 Builds the vanilla PathFindController stack for an A* path whose first entry is the start tile.
+    /// The start tile is skipped (the child already stands on it) unless the child is misaligned on the axis
+    /// perpendicular to the first step: then it is kept, so vanilla aligns the child inside it and pops it with
+    /// stopWithoutChangingFrame() (clearing every movement flag) before the turn. Without it, a horizontal
+    /// alignment followed by a vertical move leaves moveRight latched, and MovePosition's fixed priority
+    /// (Up > Right > Down > Left) walks the child endlessly to +X, through Buildings-layer cliffs.
+    /// </summary>
+    internal static Stack<Point> BuildAlignedPathStack(GameLocation loc, NPC npc, List<Point> path)
+    {
+        var stack = new Stack<Point>(Math.Max(1, path.Count));
+        for (int i = path.Count - 1; i >= 1; i--)
+            stack.Push(path[i]);
+
+        if (path.Count == 0)
+            return stack;
+
+        Point startTile = path[0];
+        if (path.Count == 1)
+        {
+            stack.Push(startTile);
+            return stack;
+        }
+
+        Point firstStep = path[1];
+        int stepDx = firstStep.X - startTile.X;
+        int stepDy = firstStep.Y - startTile.Y;
+        // Same containment rectangle as vanilla PathFindController.moveCharacter (64x64 tile, inflated -2 px horizontally)
+        Rectangle bbox = npc.GetBoundingBox();
+        Rectangle startRect = new(startTile.X * 64, startTile.Y * 64, 64, 64);
+        startRect.Inflate(-2, 0);
+        bool verticallyMisaligned = bbox.Top < startRect.Top || startRect.Bottom - bbox.Bottom < 2;
+        bool horizontallyMisaligned = bbox.Left < startRect.Left || bbox.Right > startRect.Right;
+        bool needsPerpendicularAlign = (stepDx != 0 && verticallyMisaligned) || (stepDy != 0 && horizontallyMisaligned);
+        if (needsPerpendicularAlign && loc != null && GetStaticTileMoveCost(loc, startTile.X, startTile.Y, npc, allowGoalOverride: false) >= 0)
+            stack.Push(startTile);
+
+        return stack;
+    }
+
+    /// <summary>v9.3.12 Result of <see cref="CheckPathControllerDrift"/>.</summary>
+    internal enum PathControllerDriftVerdict
+    {
+        None,
+        /// <summary>moveRight is latched while the next node needs a vertical move: a Halt() lets vanilla recover.</summary>
+        DirectionLatch,
+        /// <summary>The child is more than one tile away from the controller's next node: the walk is no longer valid.</summary>
+        OffPath
+    }
+
+    /// <summary>
+    /// v9.3.12 Allocation-free drift check for a child walking a vanilla PathFindController (public API only, no A*).
+    /// A valid walk always keeps the next node within one tile (Chebyshev) of the child's tile, and vanilla only
+    /// chooses Right while the bounding box is left of the node: Right still active once aligned with the node's
+    /// column while a vertical move is pending is the latch that leads to the +X escape.
+    /// </summary>
+    internal static PathControllerDriftVerdict CheckPathControllerDrift(NPC npc)
+    {
+        var stack = npc?.controller?.pathToEndPoint;
+        if (npc == null || stack == null || stack.Count == 0)
+            return PathControllerDriftVerdict.None;
+
+        Point next = stack.Peek();
+        Point cur = npc.TilePoint;
+        if (Math.Max(Math.Abs(cur.X - next.X), Math.Abs(cur.Y - next.Y)) > 1)
+            return PathControllerDriftVerdict.OffPath;
+
+        // getDirection() reports Up before Right, so only a latch that actually drives the child right is seen here
+        if (npc.getDirection() == 1)
+        {
+            Rectangle bbox = npc.GetBoundingBox();
+            Rectangle nodeRect = new(next.X * 64, next.Y * 64, 64, 64);
+            nodeRect.Inflate(-2, 0);
+            bool verticallyInside = bbox.Top >= nodeRect.Top && nodeRect.Bottom - bbox.Bottom >= 2;
+            if (bbox.Left >= nodeRect.Left && !verticallyInside)
+                return PathControllerDriftVerdict.DirectionLatch;
+        }
+
+        return PathControllerDriftVerdict.None;
+    }
+
     private static Point ResolveStaticPassableOrNearest(GameLocation loc, Point desired, NPC? npc, int maxRadius = 4)
     {
         if (loc == null)
@@ -484,7 +733,7 @@ public sealed partial class GrownChildHouseholdRoutineService
         return FindNearestStaticPassableTile(loc, desired, npc, maxRadius) ?? desired;
     }
 
-    private static Point? FindNearestStaticPassableTile(GameLocation loc, Point center, NPC? npc, int maxRadius)
+    private static Point? FindNearestStaticPassableTile(GameLocation loc, Point center, NPC? npc, int maxRadius, HashSet<Point>? reachable = null)
     {
         if (loc?.map?.Layers == null || loc.map.Layers.Count == 0)
             return null;
@@ -503,6 +752,8 @@ public sealed partial class GrownChildHouseholdRoutineService
                     int nx = center.X + dx;
                     int ny = center.Y + dy;
                     if (nx < 0 || ny < 0 || nx >= mapW || ny >= mapH)
+                        continue;
+                    if (reachable != null && !reachable.Contains(new Point(nx, ny)))
                         continue;
                     if (GetStaticTileMoveCost(loc, nx, ny, npc, allowGoalOverride: false) >= 0)
                         return new Point(nx, ny);
@@ -561,7 +812,135 @@ public sealed partial class GrownChildHouseholdRoutineService
     /// Returns -1 for cliffs/water/walls/buildings/fences/trees/clumps/furniture, 10 for normal walkable tiles/stairs/bridges,
     /// and 65 for naturally clearable Farm debris (twigs/weeds/small stones) so NPCs prefer walking around them first.
     /// </summary>
-    private static int GetStaticTileMoveCost(GameLocation loc, int x, int y, NPC? npc, bool allowGoalOverride)
+    // v9.5.0 (M-08): per-location cache of solid-furniture tiles for the per-frame collision helpers outside the A*
+    // (IsCollidingPosition_Postfix -> corner checks -> IsTilePhysicallyClearForPassThrough / GetStaticTileMoveCost).
+    // Rebuilt when the furniture count changes or after 30 ticks; weak-keyed so unloaded locations are never retained.
+    private const ulong FurnitureTileCacheTtlTicks = 30UL;
+
+    private sealed class FurnitureTileCache
+    {
+        public int FurnitureCount = -1;
+        public ulong BuiltTick;
+        public HashSet<Point>? InsetTiles;   // same 8px-inset rule as BuildSolidFurnitureTileSet (A* semantics)
+        public HashSet<Point>? OverlapTiles; // every tile any solid bounding box touches (exact-rect prefilter)
+    }
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<GameLocation, FurnitureTileCache> FurnitureTileCaches = new();
+
+    private static FurnitureTileCache GetFurnitureTileCache(GameLocation loc)
+    {
+        var cache = FurnitureTileCaches.GetValue(loc, _ => new FurnitureTileCache());
+        int count = loc.furniture?.Count ?? 0;
+        ulong now = ModEntry.CurrentTick;
+        if (cache.FurnitureCount == count && now < cache.BuiltTick + FurnitureTileCacheTtlTicks && now >= cache.BuiltTick)
+            return cache;
+
+        cache.FurnitureCount = count;
+        cache.BuiltTick = now;
+        cache.InsetTiles = null;
+        cache.OverlapTiles = null;
+        if (count == 0 || loc.map?.Layers == null || loc.map.Layers.Count == 0)
+            return cache;
+
+        int mapW = loc.map.Layers[0].LayerWidth;
+        int mapH = loc.map.Layers[0].LayerHeight;
+        cache.InsetTiles = BuildSolidFurnitureTileSet(loc, mapW, mapH);
+        for (int i = 0; i < loc.furniture!.Count; i++)
+        {
+            var f = loc.furniture[i];
+            if (f == null)
+                continue;
+            int ft = f.furniture_type.Value;
+            if (ft == Furniture.rug || ft == Furniture.painting || ft == Furniture.window || ft == Furniture.sconce || f.isPassable())
+                continue;
+            Rectangle box = f.GetBoundingBox();
+            if (box.Width <= 0 || box.Height <= 0)
+                continue;
+            int minX = Math.Max(0, box.Left / 64);
+            int maxX = Math.Min(mapW - 1, (box.Right - 1) / 64);
+            int minY = Math.Max(0, box.Top / 64);
+            int maxY = Math.Min(mapH - 1, (box.Bottom - 1) / 64);
+            for (int tx = minX; tx <= maxX; tx++)
+            {
+                for (int ty = minY; ty <= maxY; ty++)
+                {
+                    cache.OverlapTiles ??= new HashSet<Point>(32);
+                    cache.OverlapTiles.Add(new Point(tx, ty));
+                }
+            }
+        }
+        return cache;
+    }
+
+    /// <summary>True when <paramref name="rect"/> touches no tile any solid furniture box touches (exact check skipped).</summary>
+    private static bool IsRectClearOfCachedFurnitureTiles(FurnitureTileCache cache, Rectangle rect)
+    {
+        if (cache.OverlapTiles == null || rect.Width <= 0 || rect.Height <= 0)
+            return true;
+        int minX = rect.Left / 64;
+        int maxX = (rect.Right - 1) / 64;
+        int minY = rect.Top / 64;
+        int maxY = (rect.Bottom - 1) / 64;
+        for (int tx = minX; tx <= maxX; tx++)
+        {
+            for (int ty = minY; ty <= maxY; ty++)
+            {
+                if (cache.OverlapTiles.Contains(new Point(tx, ty)))
+                    return false;
+            }
+        }
+        return true;
+    }
+
+    private static HashSet<Point>? BuildSolidFurnitureTileSet(GameLocation loc, int mapW, int mapH)
+    {
+        if (loc.furniture == null || loc.furniture.Count == 0)
+            return null;
+
+        HashSet<Point>? blocked = null;
+        for (int i = 0; i < loc.furniture.Count; i++)
+        {
+            var f = loc.furniture[i];
+            if (f == null)
+                continue;
+            int ft = f.furniture_type.Value;
+            if (ft == Furniture.rug || ft == Furniture.painting || ft == Furniture.window || ft == Furniture.sconce || f.isPassable())
+                continue;
+
+            Rectangle box = f.GetBoundingBox();
+            if (box.Width <= 0 || box.Height <= 0)
+                continue;
+
+            int minX = Math.Clamp((box.Left - 8) / 64, 0, mapW - 1);
+            int maxX = Math.Clamp((box.Right + 8) / 64, 0, mapW - 1);
+            int minY = Math.Clamp((box.Top - 8) / 64, 0, mapH - 1);
+            int maxY = Math.Clamp((box.Bottom + 8) / 64, 0, mapH - 1);
+            for (int tx = minX; tx <= maxX; tx++)
+            {
+                for (int ty = minY; ty <= maxY; ty++)
+                {
+                    Rectangle tileRect = new(tx * 64 + 8, ty * 64 + 8, 48, 48);
+                    if (box.Intersects(tileRect))
+                    {
+                        blocked ??= new HashSet<Point>(32);
+                        blocked.Add(new Point(tx, ty));
+                    }
+                }
+            }
+        }
+        return blocked;
+    }
+
+    private static int GetStaticTileMoveCost(
+        GameLocation loc,
+        int x,
+        int y,
+        NPC? npc,
+        bool allowGoalOverride,
+        bool avoidWarpTiles = false,
+        HashSet<Point>? softBlockedEntities = null,
+        HashSet<Point>? precomputedSolidFurniture = null,
+        bool hasPrecomputedFurniture = false)
     {
         var backLayer = loc.map?.GetLayer("Back");
         if (backLayer == null || x < 0 || y < 0 || x >= backLayer.LayerWidth || y >= backLayer.LayerHeight)
@@ -571,9 +950,18 @@ public sealed partial class GrownChildHouseholdRoutineService
         if (backTile == null)
             return -1;
 
+        if (avoidWarpTiles && GrownChildTerritoryHelper.IsWarpOrDoorTile(loc, x, y))
+            return -1;
+
         // Vanilla Farm border corridors place Back.NPCBarrier solely to keep standard town NPCs off Farm edges;
-        // grown children walk via our viewport-free A* PathFindController all the way to the real 1-2 tile exit
-        // while still strictly respecting water, cliffs, Back.Passable, Buildings/Buildings2, fences, and buildings below.
+        // on non-Farm maps (Town, ScienceHouse, SeedShop, AnimalShop, Mountain, Forest), vanilla isCollidingPosition
+        // enforces Back.NPCBarrier strictly, so A* must respect it too to avoid routing into invisible stalls!
+        if (loc is not Farm
+            && (TryGetDirectTileProperty(backTile, "NPCBarrier", out _)
+                || loc.doesTileHaveProperty(x, y, "NPCBarrier", "Back") != null))
+        {
+            return -1;
+        }
 
         bool isBridge = IsViewportIndependentBridgeTile(loc, x, y);
         if (!isBridge)
@@ -657,48 +1045,43 @@ public sealed partial class GrownChildHouseholdRoutineService
 
         if (loc.terrainFeatures.TryGetValue(vTile, out var tf) && tf != null)
         {
-            // Explicitly treat Grass (including Winter frost grass), Flooring/paths, HoeDirt, and stage-0 Tree seeds as walkable
+            // Explicitly treat Grass (including Winter frost grass), Flooring/paths, HoeDirt, and stage-0 Tree seeds as walkable.
+            // v9.3.13 Except HoeDirt with a raised trellis crop: vanilla HoeDirt.isPassable makes it solid from day 0.
             bool alwaysWalkableTf = tf is StardewValley.TerrainFeatures.Grass
                 || tf is StardewValley.TerrainFeatures.Flooring
-                || tf is StardewValley.TerrainFeatures.HoeDirt
+                || (tf is StardewValley.TerrainFeatures.HoeDirt walkDirt && !(walkDirt.crop != null && walkDirt.crop.raisedSeeds.Value))
                 || (tf is StardewValley.TerrainFeatures.Tree tSeed && tSeed.growthStage.Value <= 0);
             if (!alwaysWalkableTf && !tf.isPassable(npc))
                 return -1;
         }
 
-        if (loc.resourceClumps != null && loc.resourceClumps.Count > 0)
+        if (GrownChildTerritoryHelper.IsBlockedByLargeFeatureOrClump(loc, x, y))
+            return -1;
+
+        // SDV 1.6 allows furniture on ANY GameLocation (Farm, Town, cabins, modded maps, not just DecoratableLocation).
+        // When invoked inside ComputeFullMapAStarPath, uses O(1) precomputed tile set to stay 60 FPS on heavily decorated maps!
+        if (hasPrecomputedFurniture)
         {
-            for (int i = 0; i < loc.resourceClumps.Count; i++)
-            {
-                var clump = loc.resourceClumps[i];
-                if (clump != null && clump.occupiesTile(x, y))
-                    return -1;
-            }
+            if (precomputedSolidFurniture != null && precomputedSolidFurniture.Contains(new Point(x, y)))
+                return -1;
+        }
+        else if (loc.furniture != null && loc.furniture.Count > 0)
+        {
+            // v9.5.0 (M-08): O(1) cached tile set (same 8px-inset rule) instead of an O(furniture) scan per query
+            var furnitureCache = GetFurnitureTileCache(loc);
+            if (furnitureCache.InsetTiles != null && furnitureCache.InsetTiles.Contains(new Point(x, y)))
+                return -1;
         }
 
-        if (loc.largeTerrainFeatures != null && loc.largeTerrainFeatures.Count > 0)
-        {
-            Rectangle tileRect = new(x * 64 + 8, y * 64 + 8, 48, 48);
-            for (int i = 0; i < loc.largeTerrainFeatures.Count; i++)
-            {
-                var ltf = loc.largeTerrainFeatures[i];
-                if (ltf != null && !ltf.isPassable(npc) && ltf.getBoundingBox().Intersects(tileRect))
-                    return -1;
-            }
-        }
+        int baseCost = 10;
+        if (softBlockedEntities != null && softBlockedEntities.Contains(new Point(x, y)))
+            baseCost += GrownChildNavigationService.DynamicEntitySoftPenalty;
 
-        if (loc is DecoratableLocation decor && decor.furniture != null && decor.furniture.Count > 0)
-        {
-            Rectangle tileRect = new(x * 64 + 8, y * 64 + 8, 48, 48);
-            for (int i = 0; i < decor.furniture.Count; i++)
-            {
-                var f = decor.furniture[i];
-                if (f != null && !f.isPassable() && f.boundingBox.Value.Intersects(tileRect))
-                    return -1;
-            }
-        }
+        // Farm's scattered NPCBarrier tiles stay walkable, but a route only crosses them when there is no way around.
+        if (loc is Farm && y > 12 && TryGetDirectTileProperty(backTile, "NPCBarrier", out _))
+            baseCost += GrownChildNavigationService.DynamicEntitySoftPenalty;
 
-        return 10;
+        return baseCost;
     }
 
     internal static bool IsMaritimeBridgeEdge(string? fromMap, string? toMap)
@@ -857,6 +1240,9 @@ public sealed partial class GrownChildHouseholdRoutineService
             if (exit != Point.Zero)
             {
                 Point inside = new(exit.X, Math.Max(1, exit.Y - 1));
+                Point bfsInside = GrownChildTerritoryHelper.FindNearestValidIndoorTile(nextLoc, inside);
+                if (bfsInside != Point.Zero)
+                    return bfsInside;
                 Point walk = GetStaticTileMoveCost(nextLoc, inside.X, inside.Y, npc, allowGoalOverride: false) >= 0
                     ? inside
                     : (FindNearestStaticPassableTile(nextLoc, inside, npc, maxRadius: 3)
@@ -892,9 +1278,10 @@ public sealed partial class GrownChildHouseholdRoutineService
         // 2B. Stepping onto non-Farm territory (IslandWest / modded farm) from child's cottage, IslandFarmHouse, or owned Shed
         if (nextLoc.IsOutdoors
             && !(nextLoc is Farm)
-            && string.Equals(nextLoc.NameOrUniqueName, profile.EffectiveTerritoryLocationName, StringComparison.OrdinalIgnoreCase))
+            && (string.Equals(nextLoc.NameOrUniqueName, profile.EffectiveTerritoryLocationName, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(nextLoc.NameOrUniqueName, GrownChildTerritoryHelper.ResolveHomeExteriorLocationName(profile), StringComparison.OrdinalIgnoreCase)))
         {
-            if (IsLeavingProfileCottage(fromLoc, profile))
+            if (IsLeavingProfileCottage(fromLoc, profile) && GrownChildTerritoryHelper.IsHomeExteriorOnLocation(profile, nextLoc))
             {
                 entryFacing = 2;
                 Point terrPorch = GrownChildIndependenceService.GetCottageDoorExteriorTile(profile);
@@ -1045,6 +1432,67 @@ public sealed partial class GrownChildHouseholdRoutineService
             }
         }
         return points;
+    }
+
+    /// <summary>
+    /// v9.5.0 (M-04): passable, non-warp tile that touches the real <see cref="GameLocation.warps"/> threshold toward
+    /// <paramref name="nextLoc"/> nearest to <paramref name="fromTile"/> (within 5 tiles), strictly closer to the warp than
+    /// the child already is. Never the warp tile itself, so vanilla never auto-warps the NPC mid-step.
+    /// </summary>
+    private static bool TryResolveWarpThresholdApproachTile(GameLocation loc, GameLocation nextLoc, Point fromTile, NPC npc, out Point approachTile)
+    {
+        approachTile = Point.Zero;
+        if (loc?.warps == null || loc.warps.Count == 0 || loc.map?.Layers == null || loc.map.Layers.Count == 0)
+            return false;
+
+        int mapW = loc.map.Layers[0].LayerWidth;
+        int mapH = loc.map.Layers[0].LayerHeight;
+        var warpTiles = new HashSet<Point>();
+        Point bestWarp = Point.Zero;
+        int bestWarpDist = int.MaxValue;
+        foreach (var w in loc.warps)
+        {
+            if (w == null)
+                continue;
+            warpTiles.Add(new Point(w.X, w.Y));
+            bool targetsNext = string.Equals(w.TargetName, nextLoc.Name, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(w.TargetName, nextLoc.NameOrUniqueName, StringComparison.OrdinalIgnoreCase);
+            if (!targetsNext)
+                continue;
+            int d = Math.Abs(w.X - fromTile.X) + Math.Abs(w.Y - fromTile.Y);
+            if (d < bestWarpDist)
+            {
+                bestWarpDist = d;
+                bestWarp = new Point(w.X, w.Y);
+            }
+        }
+        if (bestWarpDist == int.MaxValue || bestWarpDist > 5)
+            return false;
+
+        Point inside = new(Math.Clamp(bestWarp.X, 0, mapW - 1), Math.Clamp(bestWarp.Y, 0, mapH - 1));
+        Point[] candidates =
+        {
+            inside,
+            new(inside.X + 1, inside.Y), new(inside.X - 1, inside.Y),
+            new(inside.X, inside.Y + 1), new(inside.X, inside.Y - 1)
+        };
+
+        int fromDist = Math.Abs(bestWarp.X - fromTile.X) + Math.Abs(bestWarp.Y - fromTile.Y);
+        int bestDist = int.MaxValue;
+        for (int i = 0; i < candidates.Length; i++)
+        {
+            Point c = candidates[i];
+            if (c.X < 0 || c.Y < 0 || c.X >= mapW || c.Y >= mapH || warpTiles.Contains(c) || c == fromTile)
+                continue;
+            if (GetStaticTileMoveCost(loc, c.X, c.Y, npc, allowGoalOverride: false, avoidWarpTiles: true) < 0)
+                continue;
+            int d = Math.Abs(bestWarp.X - c.X) + Math.Abs(bestWarp.Y - c.Y);
+            if (d >= fromDist || d >= bestDist)
+                continue;
+            bestDist = d;
+            approachTile = c;
+        }
+        return approachTile != Point.Zero;
     }
 
     private static bool TryResolveWarpStandTile(
@@ -1239,6 +1687,18 @@ public sealed partial class GrownChildHouseholdRoutineService
         probes.Add(new Point(primary.X, Math.Clamp(primary.Y + 1, 1, mapH - 2)));
         probes.Add(new Point(primary.X, Math.Clamp(primary.Y - 1, 1, mapH - 2)));
 
+        // Live-tested fix: standing on (or behind) Farm's NPCBarrier strip pins a child for hours, because vanilla samples the
+        // bounding box edge inclusively and reports a collision one pixel before our barrier exemption applies.
+        // East and South exits therefore stand on the first free tile on the Farm side of the strip.
+        // (The North corridor is always exempt, so it keeps its original tiles.)
+        if (isFarmBusStopEdge || isFarmForestEdge)
+        {
+            Point inward = isFarmBusStopEdge ? new Point(-1, 0) : new Point(0, -1);
+            for (int i = 0; i < probes.Count; i++)
+                probes[i] = StepInsideFarmBarrier(loc, probes[i], inward);
+            primary = probes[0];
+        }
+
         foreach (var p in probes)
         {
             if (GetStaticTileMoveCost(loc, p.X, p.Y, npc, allowGoalOverride: false) >= 0)
@@ -1263,6 +1723,29 @@ public sealed partial class GrownChildHouseholdRoutineService
         }
 
         return false;
+    }
+
+    /// <summary>First tile past the last NPCBarrier found within 4 tiles of <paramref name="from"/> (unchanged when there is none).</summary>
+    private static Point StepInsideFarmBarrier(GameLocation loc, Point from, Point inward)
+    {
+        Point result = from;
+        for (int step = 0; step <= 4; step++)
+        {
+            Point tile = new(from.X + inward.X * step, from.Y + inward.Y * step);
+            if (tile.X < 1 || tile.Y < 1)
+                break;
+            if (IsBarrierTile(loc, tile.X, tile.Y))
+                result = new Point(Math.Max(1, tile.X + inward.X), Math.Max(1, tile.Y + inward.Y));
+        }
+        return result;
+    }
+
+    private static bool IsBarrierTile(GameLocation loc, int x, int y)
+    {
+        var back = loc.map?.GetLayer("Back");
+        if (back == null || x < 0 || y < 0 || x >= back.LayerWidth || y >= back.LayerHeight)
+            return false;
+        return TryGetDirectTileProperty(back.Tiles[x, y], "NPCBarrier", out _);
     }
 
     /// <summary>

@@ -125,6 +125,9 @@ public sealed class SpouseGiftDeliveryMessage
     public int Quantity { get; set; } = 1;
     public int Quality { get; set; } = 0;
     public string NpcName { get; set; } = string.Empty;
+
+    /// <summary>v11.0.0 What was gathered at work goes straight to the bag; a present is held up and announced.</summary>
+    public bool Gathered { get; set; }
 }
 
 public sealed class ToolVisualEffectMessage
@@ -282,6 +285,8 @@ public sealed class ChildMiniFarmZoneMessage
     public bool IsTerritoryBounds { get; set; } = false;
     /// <summary>v8.4.0: optional unlocked expansion map to move the territory to (null/empty = keep current map).</summary>
     public string? TargetLocationName { get; set; }
+    /// <summary>v9.2.0: optional colored activity zones (crops / ranch / buildings / artisan) inside the territory.</summary>
+    public List<Systems.GrownChildren.TerritoryColoredZone>? ColoredZones { get; set; }
 }
 
 public sealed class ChildRanchPlacementMessage
@@ -303,7 +308,7 @@ public sealed class ChildRanchPlacementMessage
 public sealed class ChildTerritoryActionMessage
 {
     public string ChildNpcId { get; set; } = string.Empty;
-    public string ActionKind { get; set; } = string.Empty; // "donate" | "set_task" | "ranch_strategy" | "branch_name"
+    public string ActionKind { get; set; } = string.Empty; // "donate" | "set_task" | "ranch_strategy" | "branch_name" | "zone_buildings_move"
     public int WoodAmount { get; set; } = 0;
     public int StoneAmount { get; set; } = 0;
     public string TaskId { get; set; } = string.Empty;
@@ -344,7 +349,8 @@ public sealed class MultiplayerSyncService
     public const string MsgLivingEventBuff           = "LivingEventBuff";
     public const string MsgSyncBackpackGear          = "SyncBackpackGear";
     public const string MsgSyncBanterChat            = "SyncBanterChat";
-    public const string MsgSyncChildAppearance       = "SyncChildAppearance";
+    public const string MsgSyncChildAppearance        = "SyncChildAppearance";
+    public const string MsgRequestChildAppearanceSync = "RequestChildAppearanceSync";
     public const string MsgRequestUpsertChildProfile = "RequestUpsertChildProfile";
     public const string MsgRequestDeferChildGrowth   = "RequestDeferChildGrowth";
     public const string MsgRequestChildIndependence  = "RequestChildIndependenceDecision";
@@ -352,18 +358,6 @@ public sealed class MultiplayerSyncService
     public const string MsgSetChildRanchPlacement    = "SetChildRanchPlacement";
     public const string MsgChildTerritoryAction      = "ChildTerritoryAction";
     public const string MsgChildTransferRefund       = "ChildTransferRefund";
-
-    public static Farmer ResolveOwner(long ownerFarmerId)
-    {
-        if (ownerFarmerId != 0)
-        {
-            var online = Game1.GetPlayer(ownerFarmerId, onlyOnline: true);
-            if (online != null) return online;
-            var any = Game1.GetPlayer(ownerFarmerId, onlyOnline: false);
-            if (any != null) return any;
-        }
-        return Game1.player ?? Game1.MasterPlayer;
-    }
 
     private readonly IModHelper _helper;
     private readonly IManifest _manifest;
@@ -520,9 +514,9 @@ public sealed class MultiplayerSyncService
         if (targetFarmerId == Game1.player.UniqueMultiplayerID)
         {
             if (isError)
-                Game1.showRedMessage(text);
+                Utilities.HudNotice.ShowError(text);
             else
-                Game1.addHUDMessage(new HUDMessage(text, hudType));
+                Game1.addHUDMessage(new Utilities.HudNotice(text, hudType));
             return;
         }
 
@@ -536,6 +530,30 @@ public sealed class MultiplayerSyncService
                 FollowUpChildNpcId = followUpChildNpcId ?? string.Empty
             },
             MsgPrivateNotice,
+            modIDs: new[] { _manifest.UniqueID },
+            playerIDs: new[] { targetFarmerId }
+        );
+    }
+
+    /// <summary>
+    /// v11.0.0 What a companion gathers at work for a player of another computer: it goes to their bag as it does for the host,
+    /// without the pose and the box of a present, which stopped them with every single stone.
+    /// </summary>
+    public void SendGathered(long targetFarmerId, Item item, string npcName)
+    {
+        if (!Context.IsMultiplayer || item == null) return;
+
+        _helper.Multiplayer.SendMessage(
+            new SpouseGiftDeliveryMessage
+            {
+                TargetFarmerId = targetFarmerId,
+                ItemQualifiedId = item.QualifiedItemId,
+                Quantity = item.Stack,
+                Quality = item.Quality,
+                NpcName = npcName,
+                Gathered = true
+            },
+            MsgSpouseGiftDelivery,
             modIDs: new[] { _manifest.UniqueID },
             playerIDs: new[] { targetFarmerId }
         );
@@ -626,12 +644,6 @@ public sealed class MultiplayerSyncService
             MsgSyncText,
             modIDs: new[] { _manifest.UniqueID }
         );
-    }
-
-    public void BroadcastNpcSpeech(NPC npc, string text, int durationMs = 3500)
-    {
-        if (npc == null || string.IsNullOrWhiteSpace(text)) return;
-        npc.showTextAboveHead(text, duration: durationMs);
     }
 
     public void SendBanterChatEcho(
@@ -853,6 +865,19 @@ public sealed class MultiplayerSyncService
         );
     }
 
+    public void SendRequestChildAppearanceSync()
+    {
+        if (!Context.IsMultiplayer || Context.IsMainPlayer || Context.IsSplitScreen || Game1.MasterPlayer == null)
+            return;
+
+        _helper.Multiplayer.SendMessage(
+            string.Empty,
+            MsgRequestChildAppearanceSync,
+            modIDs: new[] { _manifest.UniqueID },
+            playerIDs: new[] { Game1.MasterPlayer.UniqueMultiplayerID }
+        );
+    }
+
     public void SendChildProfileUpsertRequest(Systems.GrownChildren.GrownChildProfile profile, bool isNewPromotion, int slotIndex, string sourceChildName)
     {
         if (!Context.IsMultiplayer || Context.IsMainPlayer || Game1.MasterPlayer == null || profile == null)
@@ -908,11 +933,42 @@ public sealed class MultiplayerSyncService
         );
     }
 
-    public void SendChildMiniFarmZoneRequest(string childNpcId, int x, int y, int width, int height, bool clear, bool markPrompted = true, bool isTerritoryBounds = false, string? targetLocationName = null)
+    public void SendChildMiniFarmZoneRequest(
+        string childNpcId,
+        int x,
+        int y,
+        int width,
+        int height,
+        bool clear,
+        bool markPrompted = true,
+        bool isTerritoryBounds = false,
+        string? targetLocationName = null,
+        List<Systems.GrownChildren.TerritoryColoredZone>? coloredZones = null)
     {
         if (!Context.IsMultiplayer || Context.IsMainPlayer || Game1.MasterPlayer == null
             || string.IsNullOrWhiteSpace(childNpcId))
             return;
+
+        // v9.2.1 Defensive clone of coloredZones before sending over SMAPI Multiplayer
+        List<Systems.GrownChildren.TerritoryColoredZone>? clonedZones = null;
+        if (isTerritoryBounds && coloredZones != null)
+        {
+            clonedZones = new List<Systems.GrownChildren.TerritoryColoredZone>(coloredZones.Count);
+            for (int i = 0; i < coloredZones.Count; i++)
+            {
+                var z = coloredZones[i];
+                if (z == null)
+                    continue;
+                clonedZones.Add(new Systems.GrownChildren.TerritoryColoredZone
+                {
+                    Kind = Systems.GrownChildren.TerritoryColoredZone.NormalizeKind(z.Kind),
+                    X = z.X,
+                    Y = z.Y,
+                    Width = z.Width,
+                    Height = z.Height
+                });
+            }
+        }
 
         _helper.Multiplayer.SendMessage(
             new ChildMiniFarmZoneMessage
@@ -925,7 +981,8 @@ public sealed class MultiplayerSyncService
                 Clear = clear,
                 MarkPrompted = markPrompted,
                 IsTerritoryBounds = isTerritoryBounds,
-                TargetLocationName = isTerritoryBounds ? targetLocationName : null
+                TargetLocationName = isTerritoryBounds ? targetLocationName : null,
+                ColoredZones = clonedZones
             },
             MsgSetChildMiniFarmZone,
             modIDs: new[] { _manifest.UniqueID },
@@ -1041,6 +1098,25 @@ public sealed class MultiplayerSyncService
         );
     }
 
+    public void SendChildTerritoryClearMapToggleRequest(string childNpcId, bool clearEntireMap)
+    {
+        if (!Context.IsMultiplayer || Context.IsMainPlayer || Game1.MasterPlayer == null
+            || string.IsNullOrWhiteSpace(childNpcId))
+            return;
+
+        _helper.Multiplayer.SendMessage(
+            new ChildTerritoryActionMessage
+            {
+                ChildNpcId = childNpcId,
+                ActionKind = "set_clear_entire_map",
+                TaskEnabled = clearEntireMap
+            },
+            MsgChildTerritoryAction,
+            modIDs: new[] { _manifest.UniqueID },
+            playerIDs: new[] { Game1.MasterPlayer.UniqueMultiplayerID }
+        );
+    }
+
     public void SendChildRanchStrategyRequest(string childNpcId, string strategy)
     {
         if (!Context.IsMultiplayer || Context.IsMainPlayer || Game1.MasterPlayer == null
@@ -1053,6 +1129,25 @@ public sealed class MultiplayerSyncService
                 ChildNpcId = childNpcId,
                 ActionKind = "ranch_strategy",
                 TextPayload = strategy.Trim()
+            },
+            MsgChildTerritoryAction,
+            modIDs: new[] { _manifest.UniqueID },
+            playerIDs: new[] { Game1.MasterPlayer.UniqueMultiplayerID }
+        );
+    }
+
+    /// <summary>v9.2.2 Farmhand owner accepted moving the child's existing buildings into the new colored zones.</summary>
+    public void SendChildZoneBuildingRelocationRequest(string childNpcId)
+    {
+        if (!Context.IsMultiplayer || Context.IsMainPlayer || Game1.MasterPlayer == null
+            || string.IsNullOrWhiteSpace(childNpcId))
+            return;
+
+        _helper.Multiplayer.SendMessage(
+            new ChildTerritoryActionMessage
+            {
+                ChildNpcId = childNpcId,
+                ActionKind = "zone_buildings_move"
             },
             MsgChildTerritoryAction,
             modIDs: new[] { _manifest.UniqueID },
@@ -1084,7 +1179,8 @@ public sealed class MultiplayerSyncService
     {
         if (!Context.IsMainPlayer) return;
 
-        // Limpieza y liberación ordenada de acompañantes y picnics activos del jugador desconectado
+        // Limpieza y liberación ordenada de acompañantes, mochilas y picnics activos del jugador desconectado
+        Systems.CompanionBackpackService.Instance.RescueAllBackpacksForFarmer(e.Peer.PlayerID);
         NpcActionExecutor.Instance.HandlePeerDisconnected(e.Peer.PlayerID);
         Systems.PicnicSceneService.Instance.EndPicnicsForFarmer(e.Peer.PlayerID);
         Systems.CompanionGearResolver.ClearForFarmer(e.Peer.PlayerID);
@@ -1107,6 +1203,14 @@ public sealed class MultiplayerSyncService
     {
         if (e.FromModID != _manifest.UniqueID) return;
 
+        if (HandleCompanionMessage(e)) return;
+        if (HandleNoticeAndMailMessage(e)) return;
+        if (HandleSceneMessage(e)) return;
+        HandleGrownChildMessage(e);
+    }
+
+    private bool HandleCompanionMessage(ModMessageReceivedEventArgs e)
+    {
         switch (e.Type)
         {
             case MsgSyncBackpackGear when Context.IsMainPlayer:
@@ -1184,24 +1288,40 @@ public sealed class MultiplayerSyncService
                 }
                 break;
 
+            default:
+                return false;
+        }
+        return true;
+    }
+
+    private bool HandleNoticeAndMailMessage(ModMessageReceivedEventArgs e)
+    {
+        switch (e.Type)
+        {
             case MsgPrivateNotice:
                 var noticeDto = e.ReadAs<PrivateNoticeDto>();
                 if (noticeDto != null && !string.IsNullOrWhiteSpace(noticeDto.Text))
                 {
                     if (noticeDto.IsError)
-                        Game1.showRedMessage(noticeDto.Text);
+                        Utilities.HudNotice.ShowError(noticeDto.Text);
                     else
-                        Game1.addHUDMessage(new HUDMessage(noticeDto.Text, noticeDto.HudType));
+                        Game1.addHUDMessage(new Utilities.HudNotice(noticeDto.Text, noticeDto.HudType));
                 }
-                // QA Fix B (Q14): Host-confirmed follow-up (only accepted from the Host)
+                // QA Fix B (Q14) + v9.3.1 (P2-14): Host-confirmed follow-up (only accepted from the Host)
                 if (noticeDto != null
                     && !Context.IsMainPlayer
                     && Game1.MasterPlayer != null
                     && e.FromPlayerID == Game1.MasterPlayer.UniqueMultiplayerID
-                    && string.Equals(noticeDto.FollowUpAction, Systems.GrownChildren.GrownChildRanchService.FollowUpSwitchFarmerPrompt, StringComparison.Ordinal)
                     && !string.IsNullOrWhiteSpace(noticeDto.FollowUpChildNpcId))
                 {
-                    Systems.GrownChildren.GrownChildRanchService.Instance.EnqueueSwitchToFarmerPromptAfterHostLiquidation(noticeDto.FollowUpChildNpcId);
+                    if (string.Equals(noticeDto.FollowUpAction, Systems.GrownChildren.GrownChildRanchService.FollowUpSwitchFarmerPrompt, StringComparison.Ordinal))
+                    {
+                        Systems.GrownChildren.GrownChildRanchService.Instance.EnqueueSwitchToFarmerPromptAfterHostLiquidation(noticeDto.FollowUpChildNpcId);
+                    }
+                    else if (string.Equals(noticeDto.FollowUpAction, Systems.GrownChildren.GrownChildEstateBuilderService.FollowUpOfferZoneBuildingRelocation, StringComparison.Ordinal))
+                    {
+                        Systems.GrownChildren.GrownChildEstateBuilderService.OfferZoneBuildingRelocation(noticeDto.FollowUpChildNpcId, Game1.player);
+                    }
                 }
                 break;
 
@@ -1284,6 +1404,11 @@ public sealed class MultiplayerSyncService
                     if (item != null)
                     {
                         if (giftMsg.Quality > 0) item.Quality = giftMsg.Quality;
+                        if (giftMsg.Gathered)
+                        {
+                            Execution.NpcActionExecutor.GiveItemToFarmerDirectly(Game1.player, item);
+                            break;
+                        }
                         Game1.player.addItemByMenuIfNecessaryElseHoldUp(item);
                         Game1.playSound("coin");
                     }
@@ -1298,6 +1423,16 @@ public sealed class MultiplayerSyncService
                 }
                 break;
 
+            default:
+                return false;
+        }
+        return true;
+    }
+
+    private bool HandleSceneMessage(ModMessageReceivedEventArgs e)
+    {
+        switch (e.Type)
+        {
             case MsgLivingEventPrompt:
                 var promptMsg = e.ReadAs<LivingEventPromptMessage>();
                 if (promptMsg != null && Game1.player?.UniqueMultiplayerID == promptMsg.TargetFarmerId)
@@ -1421,18 +1556,31 @@ public sealed class MultiplayerSyncService
 
                         if (!string.IsNullOrWhiteSpace(line))
                         {
-                            string speakerName = Game1.getCharacterFromName(banterChat.SpeakerInternalName)?.displayName ?? banterChat.SpeakerDisplayName;
+                            NPC? banterSpeaker = Game1.getCharacterFromName(banterChat.SpeakerInternalName);
+                            string speakerName = banterSpeaker?.displayName ?? banterChat.SpeakerDisplayName;
                             Color chatColor = banterChat.IsPersonalChatter
                                 ? new Color(220, 235, 215)
                                 : (banterChat.IsCompanionChat ? new Color(195, 235, 255) : new Color(235, 225, 195));
-                            Bridge.TextAboveHeadPatches.TryAddDeduplicatedNpcChatMessage(speakerName, line, chatColor);
+                            Utilities.NpcChatEcho.Add(banterSpeaker, speakerName, line, chatColor);
                         }
                     }
                 }
                 break;
 
+            default:
+                return false;
+        }
+        return true;
+    }
+
+    private bool HandleGrownChildMessage(ModMessageReceivedEventArgs e)
+    {
+        switch (e.Type)
+        {
             case MsgSyncChildAppearance:
-                if (!Context.IsMainPlayer)
+                if (!Context.IsMainPlayer
+                    && Game1.MasterPlayer != null
+                    && e.FromPlayerID == Game1.MasterPlayer.UniqueMultiplayerID)
                 {
                     var childSync = e.ReadAs<ChildAppearanceSyncMessage>();
                     if (childSync != null)
@@ -1442,6 +1590,13 @@ public sealed class MultiplayerSyncService
                             childSync.DeferredChildKeys,
                             childSync.DeferredUntilTotalDay);
                     }
+                }
+                break;
+
+            case MsgRequestChildAppearanceSync:
+                if (Context.IsMainPlayer && Context.IsWorldReady)
+                {
+                    Systems.GrownChildren.GrownChildRegistryService.Instance.BroadcastAllProfilesToFarmhands(e.FromPlayerID);
                 }
                 break;
 
@@ -1561,62 +1716,297 @@ public sealed class MultiplayerSyncService
                 }
                 break;
 
+            default:
+                return HandleGrownChildZoneMessage(e);
+        }
+        return true;
+    }
+
+    private bool HandleGrownChildZoneMessage(ModMessageReceivedEventArgs e)
+    {
+        switch (e.Type)
+        {
             case MsgSetChildMiniFarmZone:
                 if (Context.IsMainPlayer)
                 {
                     var zoneReq = e.ReadAs<ChildMiniFarmZoneMessage>();
                     if (zoneReq != null && !string.IsNullOrWhiteSpace(zoneReq.ChildNpcId)
                         && Systems.GrownChildren.GrownChildRegistryService.Instance.TryGetProfile(zoneReq.ChildNpcId, out var zProf)
-                        && zProf != null
-                        && zProf.OwnerFarmerId == e.FromPlayerID)
+                        && zProf != null)
                     {
+                        if (zProf.OwnerFarmerId != e.FromPlayerID)
+                        {
+                            ModEntry.ModMonitor?.Log($"[GrownChildren][Sync] Rejected zone request for '{zProf.DisplayName}' from non-owner peer {e.FromPlayerID} (owner={zProf.OwnerFarmerId}).", LogLevel.Info);
+                            SendPrivateNotice(e.FromPlayerID, Utilities.I18n.Get("grown_child.coop.not_owner_error"), isError: true);
+                            Systems.GrownChildren.GrownChildRegistryService.Instance.BroadcastAllProfilesToFarmhands(e.FromPlayerID);
+                            break;
+                        }
+
+                        void RejectZoneAndRollback(string noticeKeyOrText, bool isRawText = false)
+                        {
+                            string notice = isRawText ? noticeKeyOrText : Utilities.I18n.Get(noticeKeyOrText);
+                            if (!string.IsNullOrWhiteSpace(notice))
+                                SendPrivateNotice(e.FromPlayerID, notice, isError: true);
+                            // v9.3.1 (P2-14): Roll back the Farmhand without unnecessary disk write or broadcast to other peers.
+                            Systems.GrownChildren.GrownChildRegistryService.Instance.BroadcastAllProfilesToFarmhands(e.FromPlayerID);
+                        }
+
+                        const int minValidZoneTiles = 4;
                         Rectangle validatedRect = Rectangle.Empty;
+                        List<Systems.GrownChildren.TerritoryColoredZone>? validatedColoredZones = null;
                         bool clearZone = zoneReq.Clear;
                         string? requestedTerritoryLoc = zoneReq.IsTerritoryBounds && !string.IsNullOrWhiteSpace(zoneReq.TargetLocationName)
                             ? zoneReq.TargetLocationName.Trim()
                             : null;
+                        bool rejected = false;
+
                         if (!clearZone)
                         {
-                            // Clamp against the map the rectangle belongs to (the requested expansion map when moving territory)
-                            var hostLoc = (requestedTerritoryLoc != null ? Game1.getLocationFromName(requestedTerritoryLoc) : null)
-                                ?? Systems.GrownChildren.GrownChildTerritoryHelper.ResolveTerritoryLocation(zProf);
-                            int mapW = hostLoc?.map?.Layers?.Count > 0 ? hostLoc.map.Layers[0].LayerWidth : 80;
-                            int mapH = hostLoc?.map?.Layers?.Count > 0 ? hostLoc.map.Layers[0].LayerHeight : 65;
-                            int cx = Math.Clamp(zoneReq.X, 0, Math.Max(0, mapW - 1));
-                            int cy = Math.Clamp(zoneReq.Y, 0, Math.Max(0, mapH - 1));
-                            int cw = Math.Clamp(zoneReq.Width, 0, Math.Max(0, mapW - cx));
-                            int ch = Math.Clamp(zoneReq.Height, 0, Math.Max(0, mapH - cy));
-                            if (cw >= 1 && ch >= 1)
-                                validatedRect = new Rectangle(cx, cy, cw, ch);
+                            // Resolve the exact target location on the Host (reject if missing/unloaded)
+                            var hostLoc = requestedTerritoryLoc != null
+                                ? Game1.getLocationFromName(requestedTerritoryLoc)
+                                : Systems.GrownChildren.GrownChildTerritoryHelper.ResolveTerritoryLocation(zProf);
+                            if (hostLoc == null)
+                            {
+                                ModEntry.ModMonitor?.Log($"[GrownChildren][Sync] Rejected zone request for '{zProf.DisplayName}': location '{requestedTerritoryLoc ?? zProf.EffectiveTerritoryLocationName}' is not loaded on Host.", LogLevel.Info);
+                                RejectZoneAndRollback("grown_child.territory.map_unavailable");
+                                break;
+                            }
+
+                            int mapW = hostLoc.map?.Layers?.Count > 0 ? hostLoc.map.Layers[0].LayerWidth : 80;
+                            int mapH = hostLoc.map?.Layers?.Count > 0 ? hostLoc.map.Layers[0].LayerHeight : 65;
+                            bool hostLocBuildable = hostLoc.IsBuildableLocation();
+
+                            if (zoneReq.IsTerritoryBounds && zoneReq.ColoredZones != null)
+                            {
+                                bool clientSentColoredZones = zoneReq.ColoredZones.Count > 0;
+                                validatedColoredZones = new List<Systems.GrownChildren.TerritoryColoredZone>();
+                                int maxZones = Systems.GrownChildren.ChildTerritoryData.MaxColoredZones;
+                                for (int i = 0; i < zoneReq.ColoredZones.Count && validatedColoredZones.Count < maxZones; i++)
+                                {
+                                    var z = zoneReq.ColoredZones[i];
+                                    if (z == null || z.Width <= 0 || z.Height <= 0)
+                                        continue;
+
+                                    string normKind = Systems.GrownChildren.TerritoryColoredZone.NormalizeKind(z.Kind);
+                                    if (!hostLocBuildable
+                                        && (normKind == Systems.GrownChildren.TerritoryColoredZone.KindRanch
+                                            || normKind == Systems.GrownChildren.TerritoryColoredZone.KindBuildings))
+                                    {
+                                        continue;
+                                    }
+
+                                    int zx = Math.Clamp(z.X, 0, Math.Max(0, mapW - 1));
+                                    int zy = Math.Clamp(z.Y, 0, Math.Max(0, mapH - 1));
+                                    int zw = Math.Clamp(z.Width, 0, Math.Max(0, mapW - zx));
+                                    int zh = Math.Clamp(z.Height, 0, Math.Max(0, mapH - zy));
+                                    if (zw < 1 || zh < 1)
+                                        continue;
+
+                                    int assignableCount = 0;
+                                    bool hitsWarpOrDoor = false;
+                                    for (int ty = zy; ty < zy + zh && !hitsWarpOrDoor; ty++)
+                                    {
+                                        for (int tx = zx; tx < zx + zw; tx++)
+                                        {
+                                            if (Systems.GrownChildren.GrownChildTerritoryHelper.IsWarpOrDoorTile(hostLoc, tx, ty))
+                                            {
+                                                hitsWarpOrDoor = true;
+                                                break;
+                                            }
+                                            if (!Systems.GrownChildren.GrownChildTerritoryHelper.IsTileInHouseEntranceSafetyMargin(hostLoc, zProf, tx, ty)
+                                                && Systems.GrownChildren.GrownChildTerritoryHelper.IsExpansionZoneTileAssignable(hostLoc, tx, ty))
+                                                assignableCount++;
+                                        }
+                                    }
+
+                                    if (hitsWarpOrDoor)
+                                    {
+                                        ModEntry.ModMonitor?.Log($"[GrownChildren][Sync] Rejected colored zone ({zx},{zy} {zw}x{zh}) for '{zProf.DisplayName}': covers warp/door.", LogLevel.Info);
+                                        RejectZoneAndRollback("grown_child.territory.warp_blocked");
+                                        rejected = true;
+                                        break;
+                                    }
+                                    if (assignableCount < minValidZoneTiles)
+                                    {
+                                        ModEntry.ModMonitor?.Log($"[GrownChildren][Sync] Rejected colored zone ({zx},{zy} {zw}x{zh}) for '{zProf.DisplayName}': only {assignableCount}/{minValidZoneTiles} assignable tiles.", LogLevel.Info);
+                                        RejectZoneAndRollback("grown_child.farm_zone.need_min_tiles");
+                                        rejected = true;
+                                        break;
+                                    }
+
+                                    validatedColoredZones.Add(new Systems.GrownChildren.TerritoryColoredZone
+                                    {
+                                        Kind = normKind,
+                                        X = zx,
+                                        Y = zy,
+                                        Width = zw,
+                                        Height = zh
+                                    });
+                                }
+
+                                if (rejected)
+                                    break;
+
+                                if (clientSentColoredZones && validatedColoredZones.Count == 0)
+                                {
+                                    ModEntry.ModMonitor?.Log($"[GrownChildren][Sync] Rejected colored zones for '{zProf.DisplayName}' on '{hostLoc.NameOrUniqueName}': all zones filtered out (Buildable={hostLocBuildable}).", LogLevel.Info);
+                                    RejectZoneAndRollback("grown_child.territory.zones.non_buildable_tip");
+                                    break;
+                                }
+
+                                if (validatedColoredZones.Count > 0)
+                                {
+                                    // v9.2.1 Host ALWAYS derives Bounds from validatedColoredZones (never trusts client X/Y/W/H)
+                                    validatedRect = Systems.GrownChildren.GrownChildTerritoryHelper.ComputeBoundingRect(validatedColoredZones);
+                                }
+                                else
+                                {
+                                    int cx = Math.Clamp(zoneReq.X, 0, Math.Max(0, mapW - 1));
+                                    int cy = Math.Clamp(zoneReq.Y, 0, Math.Max(0, mapH - 1));
+                                    int cw = Math.Clamp(zoneReq.Width, 0, Math.Max(0, mapW - cx));
+                                    int ch = Math.Clamp(zoneReq.Height, 0, Math.Max(0, mapH - cy));
+                                    if (cw >= 1 && ch >= 1)
+                                        validatedRect = new Rectangle(cx, cy, cw, ch);
+                                    else
+                                        clearZone = true;
+                                }
+                            }
                             else
-                                clearZone = true;
+                            {
+                                int cx = Math.Clamp(zoneReq.X, 0, Math.Max(0, mapW - 1));
+                                int cy = Math.Clamp(zoneReq.Y, 0, Math.Max(0, mapH - 1));
+                                int cw = Math.Clamp(zoneReq.Width, 0, Math.Max(0, mapW - cx));
+                                int ch = Math.Clamp(zoneReq.Height, 0, Math.Max(0, mapH - cy));
+                                if (cw >= 1 && ch >= 1)
+                                    validatedRect = new Rectangle(cx, cy, cw, ch);
+                                else
+                                    clearZone = true;
+                            }
+
+                            // Legacy single-rect territory bounds validation (warp/door + MinValidTiles >= 4)
+                            if (!clearZone && zoneReq.IsTerritoryBounds && (validatedColoredZones == null || validatedColoredZones.Count == 0))
+                            {
+                                int assignableCount = 0;
+                                bool hitsWarpOrDoor = false;
+                                for (int ty = validatedRect.Top; ty < validatedRect.Bottom && !hitsWarpOrDoor; ty++)
+                                {
+                                    for (int tx = validatedRect.Left; tx < validatedRect.Right; tx++)
+                                    {
+                                        if (Systems.GrownChildren.GrownChildTerritoryHelper.IsWarpOrDoorTile(hostLoc, tx, ty))
+                                        {
+                                            hitsWarpOrDoor = true;
+                                            break;
+                                        }
+                                        if (!Systems.GrownChildren.GrownChildTerritoryHelper.IsTileInHouseEntranceSafetyMargin(hostLoc, zProf, tx, ty)
+                                            && Systems.GrownChildren.GrownChildTerritoryHelper.IsExpansionZoneTileAssignable(hostLoc, tx, ty))
+                                            assignableCount++;
+                                    }
+                                }
+
+                                if (hitsWarpOrDoor)
+                                {
+                                    ModEntry.ModMonitor?.Log($"[GrownChildren][Sync] Rejected territory rect {validatedRect} for '{zProf.DisplayName}': covers warp/door.", LogLevel.Info);
+                                    RejectZoneAndRollback("grown_child.territory.warp_blocked");
+                                    break;
+                                }
+                                if (assignableCount < minValidZoneTiles)
+                                {
+                                    ModEntry.ModMonitor?.Log($"[GrownChildren][Sync] Rejected territory rect {validatedRect} for '{zProf.DisplayName}': only {assignableCount}/{minValidZoneTiles} assignable tiles.", LogLevel.Info);
+                                    RejectZoneAndRollback("grown_child.farm_zone.need_min_tiles");
+                                    break;
+                                }
+                            }
+
+                            // v9.3.1 (P1-3): Mini-Farm zone validation parity on Host (warps/doors + entrance margin + MinValidTiles >= 4)
+                            if (!clearZone && !zoneReq.IsTerritoryBounds)
+                            {
+                                int validMiniFarmTiles = 0;
+                                bool hitsWarpOrDoor = false;
+                                bool hasOwnTerritoryBounds = zProf.Territory != null && zProf.Territory.HasBounds;
+                                for (int ty = validatedRect.Top; ty < validatedRect.Bottom && !hitsWarpOrDoor; ty++)
+                                {
+                                    for (int tx = validatedRect.Left; tx < validatedRect.Right; tx++)
+                                    {
+                                        if (Systems.GrownChildren.GrownChildTerritoryHelper.IsWarpOrDoorTile(hostLoc, tx, ty))
+                                        {
+                                            hitsWarpOrDoor = true;
+                                            break;
+                                        }
+                                        if (hasOwnTerritoryBounds && !Systems.GrownChildren.GrownChildTerritoryHelper.IsTileInsideTerritory(zProf, new Point(tx, ty)))
+                                            continue;
+                                        if (!Systems.GrownChildren.GrownChildTerritoryHelper.IsTileInHouseEntranceSafetyMargin(hostLoc, zProf, tx, ty)
+                                            && Systems.GrownChildren.GrownChildMiniFarmService.IsTileValidForMiniFarmZonePreview(hostLoc, new Vector2(tx, ty), zProf.ChildNpcId))
+                                        {
+                                            validMiniFarmTiles++;
+                                        }
+                                    }
+                                }
+
+                                if (hitsWarpOrDoor)
+                                {
+                                    ModEntry.ModMonitor?.Log($"[GrownChildren][Sync] Rejected mini-farm rect {validatedRect} for '{zProf.DisplayName}': covers warp/door.", LogLevel.Info);
+                                    RejectZoneAndRollback("grown_child.territory.warp_blocked");
+                                    break;
+                                }
+                                if (validMiniFarmTiles < minValidZoneTiles)
+                                {
+                                    ModEntry.ModMonitor?.Log($"[GrownChildren][Sync] Rejected mini-farm rect {validatedRect} for '{zProf.DisplayName}': only {validMiniFarmTiles}/{minValidZoneTiles} usable tiles.", LogLevel.Info);
+                                    RejectZoneAndRollback("grown_child.farm_zone.need_min_tiles");
+                                    break;
+                                }
+                            }
                         }
 
-                        // v9.0 Host revalidation against every other child's territory AND mini-farm zone on that map
+                        // v9.2.1 Host revalidation against every other child's territory/zones zone-by-zone
                         string overlapLoc = requestedTerritoryLoc ?? zProf.EffectiveTerritoryLocationName;
-                        if (!clearZone
-                            && Systems.GrownChildren.GrownChildTerritoryHelper.DoesRectOverlapAnyOtherChildZone(
-                                overlapLoc, validatedRect, zProf.ChildNpcId, out string zoneConflictName))
+                        if (!clearZone)
                         {
-                            ModEntry.ModMonitor?.Log($"[GrownChildren][Sync] Rejected {(zoneReq.IsTerritoryBounds ? "territory" : "mini-farm")} rectangle {validatedRect} for '{zProf.DisplayName}' on '{overlapLoc}': overlaps '{zoneConflictName}'.", LogLevel.Info);
-                            SendPrivateNotice(
-                                e.FromPlayerID,
-                                Utilities.I18n.Get("grown_child.territory.overlap_blocked", new { siblingName = zoneConflictName }),
-                                isError: true);
-                            // Roll back the Farmhand's optimistic local rectangle with the authoritative profile
-                            Systems.GrownChildren.GrownChildRegistryService.Instance.SaveAndSyncProfileMutation(zProf, refreshAssetsAndNpc: false);
-                            break;
+                            string zoneConflictName = string.Empty;
+                            bool overlapsOther = false;
+                            if (validatedColoredZones != null && validatedColoredZones.Count > 0)
+                            {
+                                for (int i = 0; i < validatedColoredZones.Count; i++)
+                                {
+                                    if (Systems.GrownChildren.GrownChildTerritoryHelper.DoesRectOverlapAnyOtherChildZone(
+                                        overlapLoc, validatedColoredZones[i].ToRectangle(), zProf.ChildNpcId, out zoneConflictName))
+                                    {
+                                        overlapsOther = true;
+                                        break;
+                                    }
+                                }
+                            }
+                            else
+                            {
+                                overlapsOther = Systems.GrownChildren.GrownChildTerritoryHelper.DoesRectOverlapAnyOtherChildZone(
+                                    overlapLoc, validatedRect, zProf.ChildNpcId, out zoneConflictName);
+                            }
+
+                            if (overlapsOther)
+                            {
+                                ModEntry.ModMonitor?.Log($"[GrownChildren][Sync] Rejected {(zoneReq.IsTerritoryBounds ? "territory" : "mini-farm")} rectangle {validatedRect} for '{zProf.DisplayName}' on '{overlapLoc}': overlaps '{zoneConflictName}'.", LogLevel.Info);
+                                RejectZoneAndRollback(
+                                    Utilities.I18n.Get("grown_child.territory.overlap_blocked", new { siblingName = zoneConflictName }),
+                                    isRawText: true);
+                                break;
+                            }
                         }
 
                         if (zoneReq.IsTerritoryBounds)
                         {
-                            Systems.GrownChildren.GrownChildIndependenceService.Instance.ApplyTerritoryBoundsAssignment(
+                            bool ok = Systems.GrownChildren.GrownChildIndependenceService.Instance.ApplyTerritoryBoundsAssignment(
                                 zProf,
                                 clearZone ? Rectangle.Empty : validatedRect,
                                 clear: clearZone,
                                 actingFarmer: Game1.GetPlayer(e.FromPlayerID, onlyOnline: false),
                                 showLocalFeedback: false,
-                                targetLocationName: requestedTerritoryLoc);
+                                targetLocationName: requestedTerritoryLoc,
+                                coloredZones: clearZone ? null : validatedColoredZones);
+                            if (!ok)
+                            {
+                                ModEntry.ModMonitor?.Log($"[GrownChildren][Sync] ApplyTerritoryBoundsAssignment rejected request from peer {e.FromPlayerID} for '{zProf.DisplayName}' on '{overlapLoc}'; rolling back Farmhand.", LogLevel.Info);
+                                RejectZoneAndRollback("grown_child.territory.map_unavailable");
+                            }
                         }
                         else
                         {
@@ -1631,7 +2021,16 @@ public sealed class MultiplayerSyncService
                     }
                 }
                 break;
+            default: return HandleGrownChildRanchAndTerritoryMessage(e);
+        }
+        return true;
+    }
 
+    /// <summary>Last part of <see cref="HandleGrownChildMessage"/>: ranch placement and territory actions.</summary>
+    private bool HandleGrownChildRanchAndTerritoryMessage(ModMessageReceivedEventArgs e)
+    {
+        switch (e.Type)
+        {
             case MsgSetChildRanchPlacement:
                 if (Context.IsMainPlayer)
                 {
@@ -1702,16 +2101,21 @@ public sealed class MultiplayerSyncService
                     {
                         if (string.Equals(actReq.ActionKind, "donate", StringComparison.OrdinalIgnoreCase))
                         {
-                            bool donated = Systems.GrownChildren.GrownChildEstateBuilderService.Instance.ApplyMaterialDonationOnHost(
-                                aProf, actReq.WoodAmount, actReq.StoneAmount);
-                            // GC-01: el donante ya perdio los objetos; si el host rechaza, se le devuelven.
-                            if (!donated)
-                                SendChildTransferRefund(e.FromPlayerID, 0, actReq.WoodAmount, actReq.StoneAmount);
+                            Systems.GrownChildren.GrownChildEstateBuilderService.Instance.ApplyMaterialDonationOnHost(
+                                aProf, actReq.WoodAmount, actReq.StoneAmount, out int backWood, out int backStone);
+                            // GC-01 + v9.3.11: el donante ya perdio los objetos; lo rechazado o lo que no cabe se le devuelve.
+                            if (backWood > 0 || backStone > 0)
+                                SendChildTransferRefund(e.FromPlayerID, 0, backWood, backStone);
                         }
                         else if (string.Equals(actReq.ActionKind, "set_task", StringComparison.OrdinalIgnoreCase))
                         {
                             Systems.GrownChildren.GrownChildEstateBuilderService.Instance.ApplySetTaskEnabledOnHost(
                                 aProf, actReq.TaskId, actReq.TaskEnabled, e.FromPlayerID);
+                        }
+                        else if (string.Equals(actReq.ActionKind, "set_clear_entire_map", StringComparison.OrdinalIgnoreCase))
+                        {
+                            Systems.GrownChildren.GrownChildEstateBuilderService.Instance.ApplySetClearEntireMapOnHost(
+                                aProf, actReq.TaskEnabled, e.FromPlayerID);
                         }
                         else if (string.Equals(actReq.ActionKind, "ranch_strategy", StringComparison.OrdinalIgnoreCase))
                         {
@@ -1724,6 +2128,12 @@ public sealed class MultiplayerSyncService
                         {
                             Systems.GrownChildren.GrownChildBranchSignService.Instance.ApplyBranchNameOnHost(
                                 aProf, actReq.TextPayload, actReq.TaskEnabled);
+                        }
+                        else if (string.Equals(actReq.ActionKind, "zone_buildings_move", StringComparison.OrdinalIgnoreCase))
+                        {
+                            // v9.2.2 Host revalidates candidates, zones and footprints; result reported privately
+                            Systems.GrownChildren.GrownChildEstateBuilderService.ApplyZoneBuildingRelocationOnHost(
+                                aProf.ChildNpcId, showLocalFeedback: false, notifyFarmerId: e.FromPlayerID);
                         }
                     }
                     else if (actReq != null && string.Equals(actReq.ActionKind, "donate", StringComparison.OrdinalIgnoreCase))
@@ -1739,7 +2149,11 @@ public sealed class MultiplayerSyncService
                     }
                 }
                 break;
+
+            default:
+                return false;
         }
+        return true;
     }
 
     /// <summary>
@@ -1791,7 +2205,7 @@ public sealed class MultiplayerSyncService
             foreach (var (key, val) in tokens)
             {
                 if (string.IsNullOrWhiteSpace(key)) continue;
-                rendered = rendered.Replace(key, val ?? string.Empty, StringComparison.OrdinalIgnoreCase);
+                rendered = Utilities.AssetLocalizationService.PutToken(rendered, key, val);
             }
         }
         return rendered;

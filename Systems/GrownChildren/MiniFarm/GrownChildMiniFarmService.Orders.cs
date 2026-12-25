@@ -1,19 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewValley;
-using StardewValley.Buildings;
-using StardewValley.Locations;
-using StardewValley.Objects;
 using StardewValley.TerrainFeatures;
 using ValleyBuddies.AgencyCore;
-using ValleyBuddies.Config;
 using ValleyBuddies.Execution;
-using ValleyBuddies.Systems.LivingEvents;
-using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Systems.GrownChildren;
 
@@ -31,9 +24,186 @@ public sealed partial class GrownChildMiniFarmService
             && string.Equals(ownerId, childNpcId, StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    /// v9.3.11 Single harvest gate shared by live, offscreen, indoor-pot and partner harvests:
+    /// a ready, living crop that THIS child planted (<see cref="GrownChildHarvestMath.ChildCropOwnerModDataKey"/>; a crop a
+    /// player replanted in the child's soil never qualifies) and only while the child economy is on (D4: with the economy
+    /// disabled nothing is harvested, every crop stays in the field for the player).
+    /// </summary>
+    public static bool IsChildHarvestableCrop(HoeDirt? hd, string? childNpcId)
+    {
+        return hd?.crop != null
+            && !hd.crop.dead.Value
+            && GrownChildHarvestMath.IsChildPlantedCrop(hd, childNpcId)
+            && GrownChildEconomyService.IsEconomyEnabled()
+            && hd.readyForHarvest();
+    }
+
+    /// <summary>
+    /// v9.3.11 (D7) Harvests a ready child crop exactly like vanilla <c>Crop.harvest</c> (quality from real fertilizer and the
+    /// child's stage, real stack / extra harvest) and applies the vanilla regrow or removal. Returns the real units as
+    /// <c>qid|quality</c> entries (index 0 is the main harvest). Host-only; never allocates per frame (one call per harvest).
+    /// </summary>
+    internal static List<string> HarvestChildCropVanilla(HoeDirt hd, Vector2 tile, GrownChildProfile profile, bool forceRemove, bool showAnimation)
+    {
+        var entries = new List<string>(4);
+        if (hd?.crop == null || profile == null)
+            return entries;
+
+        GrownChildHarvestMath.RollVanillaHarvest(hd.crop, hd, tile, GrownChildHarvestMath.GetChildFarmingLevelEquivalent(profile), entries);
+        if (hd.crop.RegrowsAfterHarvest() && !forceRemove)
+        {
+            int regrowDays = hd.crop.GetData()?.RegrowDays ?? 4;
+            hd.crop.fullyGrown.Value = true;
+            hd.crop.dayOfCurrentPhase.Value = Math.Max(1, regrowDays);
+        }
+        else
+        {
+            hd.destroyCrop(showAnimation);
+        }
+        return entries;
+    }
+
+    /// <summary>
+    /// v9.3.11 Keeps each real harvested unit (with its quality) for the child's own crop machines when there is
+    /// workshop demand, otherwise puts it in the persistent harvest basket for the physical Shipping Bin walk.
+    /// </summary>
+    internal static void StoreHarvestEntries(GrownChildProfile profile, List<string> entries, int startIndex = 0)
+    {
+        if (profile == null || entries == null)
+            return;
+        for (int i = Math.Max(0, startIndex); i < entries.Count; i++)
+        {
+            string entry = entries[i];
+            if (string.IsNullOrWhiteSpace(entry))
+                continue;
+            if (GrownChildEstateBuilderService.TryDivertRealCropToBackpackForWorkshop(profile, entry))
+            {
+                profile.TotalCropsHarvested++;
+                continue;
+            }
+            profile.HarvestBasketIds ??= new List<string>();
+            profile.HarvestBasketIds.Add(entry);
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // v9.2.2 Clean Zone Migration ("Finish -> Harvest -> Clean") for retired mini-farm tiles
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /// <summary>Upper bound of retired plots restored per 10-minute offscreen batch (keeps each batch light).</summary>
+    internal const int MaxRetiredPlotsRestoredPerBatch = 6;
+
+    /// <summary>
+    /// v9.2.2 A "retired" mini-farm tile on <paramref name="terrLoc"/>: inside the house-entrance / mailbox safety
+    /// margin, or outside every green <c>crops</c> zone once crop zones exist on the child's territory map.
+    /// Crops already growing there are still watered and harvested (0 loss), but the tile is never replanted and its
+    /// owned HoeDirt is restored to clean ground as soon as it is empty.
+    /// </summary>
+    public static bool IsRetiredMiniFarmTile(GameLocation? terrLoc, GrownChildProfile? profile, int tx, int ty)
+    {
+        if (terrLoc == null || profile == null)
+            return false;
+        if (GrownChildTerritoryHelper.IsTileInHouseEntranceSafetyMargin(terrLoc, profile, tx, ty))
+            return true;
+        if (!string.Equals(terrLoc.NameOrUniqueName, profile.EffectiveTerritoryLocationName, StringComparison.OrdinalIgnoreCase)
+            || !GrownChildTerritoryHelper.HasColoredZones(profile))
+        {
+            return false;
+        }
+        if (GrownChildTerritoryHelper.HasColoredZones(profile, TerritoryColoredZone.KindCrops))
+            return !GrownChildTerritoryHelper.IsTileInsideColoredZones(profile, TerritoryColoredZone.KindCrops, tx, ty);
+
+        // v9.3.2 (Fix 1): 1-to-1 parity with GetSafeMiniFarmTiles (Zones.cs:506-536):
+        // when only non-crop zones (e.g. ranch/artisan) are painted, a classic custom mini-farm rectangle remains active.
+        Rectangle customRect = profile.GetCustomMiniFarmRect();
+        if (profile.HasCustomMiniFarmZone
+            && customRect != Rectangle.Empty
+            && customRect.Contains(tx, ty)
+            && GrownChildTerritoryHelper.IsTileInsideTerritory(profile, new Point(tx, ty)))
+        {
+            return false;
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// v9.2.2 True when <paramref name="hd"/> is this child's own HoeDirt on a retired tile, already empty (or withered),
+    /// with no object of any kind on top: it can be restored to clean ground without touching anything else.
+    /// </summary>
+    public static bool IsRetiredDirtReadyForCleanup(GameLocation? terrLoc, GrownChildProfile? profile, Vector2 tile, HoeDirt? hd, bool includeWithered = true)
+    {
+        if (terrLoc == null || profile == null || hd == null || !IsOwnedMiniFarmDirt(hd, profile.ChildNpcId))
+            return false;
+        if (hd.crop != null && !(includeWithered && hd.crop.dead.Value))
+            return false;
+        if (terrLoc.objects.ContainsKey(tile))
+            return false;
+        return IsRetiredMiniFarmTile(terrLoc, profile, (int)tile.X, (int)tile.Y);
+    }
+
+    /// <summary>
+    /// v9.2.2 Host-only: removes this child's empty (or withered) HoeDirt from a retired tile, restoring clean ground.
+    /// Never touches untagged / player HoeDirt, nor any tile with an object on it. Live: soft hoe swing + "dirtyHit".
+    /// </summary>
+    public static bool TryRestoreRetiredMiniFarmTile(
+        GameLocation? terrLoc,
+        GrownChildProfile? profile,
+        Vector2 tile,
+        NPC? npc,
+        bool playVisualAndAudio,
+        bool includeWithered = true)
+    {
+        if (!Context.IsMainPlayer || terrLoc == null || profile == null)
+            return false;
+        if (!terrLoc.terrainFeatures.TryGetValue(tile, out var tf) || tf is not HoeDirt hd)
+            return false;
+        if (!IsRetiredDirtReadyForCleanup(terrLoc, profile, tile, hd, includeWithered))
+            return false;
+
+        if (playVisualAndAudio)
+        {
+            try
+            {
+                if (npc != null)
+                    ToolAnimationService.PlayHoeSwing(terrLoc, npc, tile.ToPoint(), playSound: false);
+                if (Game1.soundBank != null && Game1.soundBank.Exists("dirtyHit"))
+                    terrLoc.playSound("dirtyHit", tile);
+            }
+            catch (Exception swallowedEx) { GrownChildDiag.Ignored("MiniFarm", swallowedEx); }
+        }
+
+        terrLoc.terrainFeatures.Remove(tile);
+        NpcActionExecutor.InvalidateWalkabilityTile(terrLoc, tile.ToPoint());
+        ModEntry.ModMonitor?.Log(
+            $"[GrownChildren][ZoneMigration] Restored retired plot of '{profile.DisplayName}' at {terrLoc.NameOrUniqueName}({(int)tile.X},{(int)tile.Y}).",
+            LogLevel.Trace);
+        return true;
+    }
+
+    /// <summary>
+    /// v9.2.2 Host-only batch: restores up to <paramref name="maxCount"/> retired empty (or withered) owned plots on
+    /// <paramref name="terrLoc"/> (0 A*, 0 animations). Used by the offscreen batch and the day-start sweep.
+    /// </summary>
+    public static int RestoreRetiredMiniFarmTiles(GameLocation? terrLoc, GrownChildProfile? profile, int maxCount, bool includeWithered = true)
+    {
+        if (!Context.IsMainPlayer || terrLoc == null || profile == null || maxCount <= 0)
+            return 0;
+
+        int restored = 0;
+        var plots = GetOwnedMiniFarmPlots(terrLoc, profile.ChildNpcId);
+        for (int i = 0; i < plots.Count && restored < maxCount; i++)
+        {
+            if (TryRestoreRetiredMiniFarmTile(terrLoc, profile, plots[i].Tile, npc: null, playVisualAndAudio: false, includeWithered))
+                restored++;
+        }
+        return restored;
+    }
+
     private ChildPhysicalWorkOrder? TryPickNextMiniFarmOrder(GameLocation farm, NPC npc, GrownChildProfile profile, ulong gameTick)
     {
-        int basketCount = profile.HarvestBasketIds?.Count ?? 0;
+        // v9.3.11 (D4): with the economy disabled the basket is kept intact (never shipped for 0g)
+        int basketCount = GrownChildEconomyService.IsEconomyEnabled() ? (profile.HarvestBasketIds?.Count ?? 0) : 0;
 
         // Priority 0: Full basket (>= 8 harvested crops) -> walk physically to the nearest Shipping Bin on Farm!
         if (basketCount >= 8)
@@ -56,8 +226,7 @@ public sealed partial class GrownChildMiniFarmService
         var ownedPlots = GetOwnedMiniFarmPlots(farm, profile.ChildNpcId);
         var readyPlot = ownedPlots
             .Where(p => IsOwnedMiniFarmDirt(p.Dirt, profile.ChildNpcId)
-                && p.Dirt.crop != null
-                && p.Dirt.readyForHarvest()
+                && IsChildHarvestableCrop(p.Dirt, profile.ChildNpcId)
                 && !IsWorkTileTemporarilySkipped(profile.ChildNpcId, p.Tile.ToPoint(), gameTick))
             .OrderBy(p => Vector2.DistanceSquared(npc.Tile, p.Tile))
             .FirstOrDefault();
@@ -133,6 +302,24 @@ public sealed partial class GrownChildMiniFarmService
             };
         }
 
+        // Priority 2C (v9.2.2): restore empty owned dirt left on retired tiles (outside green crops zones or in the
+        // house-entrance margin) to clean ground with a soft hoe swing. Reuses the ClearDeadCrop walk + arrival path.
+        var retiredPlot = ownedPlots
+            .Where(p => IsRetiredDirtReadyForCleanup(farm, profile, p.Tile, p.Dirt)
+                && !IsWorkTileTemporarilySkipped(profile.ChildNpcId, p.Tile.ToPoint(), gameTick))
+            .OrderBy(p => Vector2.DistanceSquared(npc.Tile, p.Tile))
+            .FirstOrDefault();
+        if (retiredPlot.Dirt != null)
+        {
+            return new ChildPhysicalWorkOrder
+            {
+                Kind = ChildWorkOrderKind.ClearDeadCrop,
+                TargetTile = retiredPlot.Tile,
+                StartedTick = gameTick,
+                LastTile = npc.Tile
+            };
+        }
+
         // Priority 3: 2-step visible mini-farm planting (STRICTLY consumes real SeedInventory — zero free seeds!)
         // v8.9.5 Guard: newly moved-in Farmer waits until parent answers the farm-zone question before tilling random ground!
         bool qaForcedNow = _qaRoutineActiveUntilTick.TryGetValue(profile.ChildNpcId, out ulong qaUntilNow) && gameTick < qaUntilNow;
@@ -142,66 +329,26 @@ public sealed partial class GrownChildMiniFarmService
         if (IsAllSeasonTerritory(farm) || !string.Equals(Game1.currentSeason, "winter", StringComparison.OrdinalIgnoreCase))
         {
             int maxTiles = GetMaxMiniFarmTilesForProfile(profile);
-            bool hasCustomZone = profile.HasCustomMiniFarmZone && profile.GetCustomMiniFarmRect() != Rectangle.Empty;
-            bool hasOwnedSeed = TryPeekOwnedSeasonalSeed(profile, isIndoorPot: false, out string ownedSeedId, farm);
+            bool hasCustomZone = GrownChildTerritoryHelper.HasColoredZones(profile, TerritoryColoredZone.KindCrops)
+                || (profile.HasCustomMiniFarmZone && profile.GetCustomMiniFarmRect() != Rectangle.Empty);
+            bool hasOwnedSeed = TryPeekOwnedSeasonalSeed(profile, isIndoorPot: false, out _, farm);
             List<Vector2>? safeTiles = (hasOwnedSeed || !hasCustomZone) ? GetSafeMiniFarmTiles(farm, profile) : null;
 
             if (hasOwnedSeed && safeTiles != null)
             {
-                string resolvedSeedId = UnqualifySeedId(Crop.ResolveSeedId(ownedSeedId, farm));
-
-                // 3A: Plant on already-tilled owned HoeDirt first so till -> pause 35 ticks -> plant flows naturally!
-                for (int i = 0; i < safeTiles.Count; i++)
+                // 3A / 3B (v9.3.13): nearest empty owned-or-adoptable soil first (till -> pause -> plant flows naturally),
+                // else the nearest bare / grassy ground to hoe; raised trellis seeds only on trellis-layout tiles.
+                if (TryFindNearestPlantTarget(
+                        farm, profile, safeTiles, npc.Tile,
+                        pt => IsWorkTileTemporarilySkipped(profile.ChildNpcId, pt, gameTick),
+                        firstMatch: false, out Vector2 plantTile, out string plantSeedId, out bool needsTill))
                 {
-                    Vector2 tile = safeTiles[i];
-                    if (IsWorkTileTemporarilySkipped(profile.ChildNpcId, tile.ToPoint(), gameTick))
-                        continue;
-                    if (!farm.terrainFeatures.TryGetValue(tile, out var tf) || tf is not HoeDirt hd || !IsOwnedMiniFarmDirt(hd, profile.ChildNpcId))
-                        continue;
-                    if (hd.crop != null && !hd.crop.dead.Value)
-                        continue;
-
-                    if (!Crop.TryGetData(resolvedSeedId, out _)
-                        || !farm.CanPlantSeedsHere(resolvedSeedId, (int)tile.X, (int)tile.Y, isGardenPot: false, out _))
-                    {
-                        continue;
-                    }
-
                     return new ChildPhysicalWorkOrder
                     {
-                        Kind = ChildWorkOrderKind.Plant,
-                        TargetTile = tile,
-                        SeedSlotIndex = i,
-                        StartedTick = gameTick,
-                        LastTile = npc.Tile
-                    };
-                }
-
-                // 3B: Till any untouched Diggable mini-farm tile with the Hoe!
-                for (int i = 0; i < safeTiles.Count; i++)
-                {
-                    Vector2 tile = safeTiles[i];
-                    if (IsWorkTileTemporarilySkipped(profile.ChildNpcId, tile.ToPoint(), gameTick))
-                        continue;
-                    if (farm.terrainFeatures.TryGetValue(tile, out var tf) && tf != null)
-                    {
-                        if (tf is HoeDirt)
-                            continue;
-                        if (tf is not Grass)
-                            continue;
-                    }
-
-                    if (!Crop.TryGetData(resolvedSeedId, out _)
-                        || !farm.CanPlantSeedsHere(resolvedSeedId, (int)tile.X, (int)tile.Y, isGardenPot: false, out _))
-                    {
-                        continue;
-                    }
-
-                    return new ChildPhysicalWorkOrder
-                    {
-                        Kind = ChildWorkOrderKind.Till,
-                        TargetTile = tile,
-                        SeedSlotIndex = i,
+                        Kind = needsTill ? ChildWorkOrderKind.Till : ChildWorkOrderKind.Plant,
+                        TargetTile = plantTile,
+                        SeedSlotIndex = Math.Max(0, safeTiles.IndexOf(plantTile)),
+                        SeedId = plantSeedId,
                         StartedTick = gameTick,
                         LastTile = npc.Tile
                     };
@@ -214,7 +361,16 @@ public sealed partial class GrownChildMiniFarmService
             }
 
             // Priority 4: Proactively clear natural twigs/stones/weeds/grass/wild trees covering candidate mini-farm tiles
-            if ((hasCustomZone || (safeTiles != null && safeTiles.Count < maxTiles))
+            // v9.3.7 / v9.3.9 Defer to the TerritoryWorkDirector's wavefront BFS clearing session when it is actively eligible
+            // on this map right now so MiniFarm never competes with or causes back-and-forth ping-pong during zone clearing.
+            bool deferClearingToWorkDirector = string.Equals(farm.NameOrUniqueName, profile.EffectiveTerritoryLocationName, StringComparison.OrdinalIgnoreCase)
+                && GrownChildTerritoryWorkDirector.IsZonePreparationEligible(profile)
+                && Game1.timeOfDay >= GrownChildTerritoryWorkDirector.ZoneClearingStartTime
+                && Game1.timeOfDay <= GrownChildTerritoryWorkDirector.ZoneClearingEndTime
+                && GrownChildTerritoryWorkDirector.Instance.CanClearMoreZoneObstaclesToday(profile.ChildNpcId);
+
+            if (!deferClearingToWorkDirector
+                && (hasCustomZone || (safeTiles != null && safeTiles.Count < maxTiles))
                 && ModEntry.Config?.AllowGrownChildClearBlockingDebris != false)
             {
                 if (TryPickMiniFarmCandidateDebrisTile(farm, profile, npc.Tile, out Vector2 debrisTile, gameTick))
@@ -244,6 +400,122 @@ public sealed partial class GrownChildMiniFarmService
         return null;
     }
 
+    /// <summary>
+    /// v9.3.13 Shared planting target search (live picker, pending-work check, offscreen batch). Tries the best owned seed;
+    /// when that is a raised trellis seed with no trellis-layout tile left, falls back to the best owned flat seed.
+    /// Empty usable soil wins over ground that still needs the hoe; within each group the nearest tile to
+    /// <paramref name="origin"/> wins (<paramref name="firstMatch"/> returns the first valid one, for yes/no checks).
+    /// </summary>
+    internal static bool TryFindNearestPlantTarget(
+        GameLocation farm,
+        GrownChildProfile profile,
+        List<Vector2> safeTiles,
+        Vector2 origin,
+        Func<Point, bool>? isSkipped,
+        bool firstMatch,
+        out Vector2 tile,
+        out string seedId,
+        out bool needsTill)
+    {
+        tile = Vector2.Zero;
+        seedId = string.Empty;
+        needsTill = false;
+        if (farm == null || profile == null || safeTiles == null || safeTiles.Count == 0)
+            return false;
+        if (!TryPeekOwnedSeasonalSeed(profile, isIndoorPot: false, out string primary, farm))
+            return false;
+
+        if (TryFindNearestPlantTargetForSeed(farm, profile, safeTiles, origin, isSkipped, firstMatch, primary, out tile, out needsTill))
+        {
+            seedId = primary;
+            return true;
+        }
+
+        if (IsRaisedSeed(UnqualifySeedId(Crop.ResolveSeedId(primary, farm)))
+            && TryPeekOwnedSeasonalSeed(profile, isIndoorPot: false, out string flat, farm, excludeRaised: true)
+            && TryFindNearestPlantTargetForSeed(farm, profile, safeTiles, origin, isSkipped, firstMatch, flat, out tile, out needsTill))
+        {
+            seedId = flat;
+            return true;
+        }
+        return false;
+    }
+
+    private static bool TryFindNearestPlantTargetForSeed(
+        GameLocation farm,
+        GrownChildProfile profile,
+        List<Vector2> safeTiles,
+        Vector2 origin,
+        Func<Point, bool>? isSkipped,
+        bool firstMatch,
+        string seedId,
+        out Vector2 tile,
+        out bool needsTill)
+    {
+        tile = Vector2.Zero;
+        needsTill = false;
+        string resolved = UnqualifySeedId(Crop.ResolveSeedId(seedId, farm));
+        if (string.IsNullOrWhiteSpace(resolved) || !Crop.TryGetData(resolved, out _))
+            return false;
+        bool raised = IsRaisedSeed(resolved);
+
+        float bestSoil = float.MaxValue;
+        float bestTill = float.MaxValue;
+        Vector2 soilTile = Vector2.Zero;
+        Vector2 tillTile = Vector2.Zero;
+        for (int i = 0; i < safeTiles.Count; i++)
+        {
+            Vector2 t = safeTiles[i];
+            float d = Vector2.DistanceSquared(origin, t);
+            // Once empty soil is found, ground needing the hoe can no longer win: only nearer soil matters
+            if (bestSoil < float.MaxValue && d >= bestSoil)
+                continue;
+            // Bare / grassy ground can only ever be a hoe target: skip it when a nearer one is already known
+            if (bestSoil == float.MaxValue && d >= bestTill && !firstMatch
+                && (!farm.terrainFeatures.TryGetValue(t, out var tfQuick) || tfQuick is not HoeDirt))
+            {
+                continue;
+            }
+            if (isSkipped != null && isSkipped(t.ToPoint()))
+                continue;
+            if (!IsPlantCandidateTile(farm, profile, t, resolved, raised, out bool till))
+                continue;
+
+            if (firstMatch)
+            {
+                tile = t;
+                needsTill = till;
+                return true;
+            }
+            if (till)
+            {
+                if (d < bestTill)
+                {
+                    bestTill = d;
+                    tillTile = t;
+                }
+            }
+            else if (d < bestSoil)
+            {
+                bestSoil = d;
+                soilTile = t;
+            }
+        }
+
+        if (bestSoil < float.MaxValue)
+        {
+            tile = soilTile;
+            return true;
+        }
+        if (bestTill < float.MaxValue)
+        {
+            tile = tillTile;
+            needsTill = true;
+            return true;
+        }
+        return false;
+    }
+
     public static bool HasUnwateredOwnedCrops(GameLocation? farm, GrownChildProfile? profile)
     {
         if (farm == null || profile == null || !profile.IsIndependent || !GrownChildTerritoryHelper.CanPerformFarming(profile))
@@ -270,13 +542,15 @@ public sealed partial class GrownChildMiniFarmService
         if (!IsAllSeasonTerritory(farm) && string.Equals(Game1.currentSeason, "winter", StringComparison.OrdinalIgnoreCase))
             return false;
 
-        if (profile.HarvestBasketIds != null && profile.HarvestBasketIds.Count > 0)
+        if (profile.HarvestBasketIds != null && profile.HarvestBasketIds.Count > 0 && GrownChildEconomyService.IsEconomyEnabled())
             return true;
 
         var ownedPlots = GetOwnedMiniFarmPlots(farm, profile.ChildNpcId);
-        if (ownedPlots.Any(p => p.Dirt.crop != null && p.Dirt.readyForHarvest()))
+        if (ownedPlots.Any(p => IsChildHarvestableCrop(p.Dirt, profile.ChildNpcId)))
             return true;
         if (ownedPlots.Any(p => p.Dirt.crop != null && p.Dirt.crop.dead.Value))
+            return true;
+        if (ownedPlots.Any(p => IsRetiredDirtReadyForCleanup(farm, profile, p.Tile, p.Dirt)))
             return true;
         if (!farm.IsRainingHere()
             && ownedPlots.Any(p => p.Dirt.crop != null && !p.Dirt.crop.dead.Value && p.Dirt.state.Value == HoeDirt.dry))
@@ -285,13 +559,22 @@ public sealed partial class GrownChildMiniFarmService
         if (!GrownChildTerritoryHelper.IsFarmingWorkUnlocked(profile))
             return false;
 
+        // v9.3.13 Same candidate rule (and same per-tile retry skips) as the live picker, so "pending garden work" never
+        // claims planting the picker would refuse (seed / tile mismatch used to trip the Director's anti-livelock).
         var safeTiles = GetSafeMiniFarmTiles(farm, profile);
-        int planted = ownedPlots.Count(p => p.Dirt.crop != null && !p.Dirt.crop.dead.Value);
-        if (planted < safeTiles.Count && TryPeekOwnedSeasonalSeed(profile, isIndoorPot: false, out _, farm))
+        ulong nowTick = ModEntry.CurrentTick;
+        if (safeTiles.Count > 0
+            && TryFindNearestPlantTarget(
+                farm, profile, safeTiles, Vector2.Zero,
+                pt => Instance.IsWorkTileTemporarilySkipped(profile.ChildNpcId, pt, nowTick),
+                firstMatch: true, out _, out _, out _))
+        {
             return true;
+        }
 
         int maxTiles = GetMaxMiniFarmTilesForProfile(profile);
-        bool hasCustomZone = profile.HasCustomMiniFarmZone && profile.GetCustomMiniFarmRect() != Rectangle.Empty;
+        bool hasCustomZone = GrownChildTerritoryHelper.HasColoredZones(profile, TerritoryColoredZone.KindCrops)
+            || (profile.HasCustomMiniFarmZone && profile.GetCustomMiniFarmRect() != Rectangle.Empty);
         if ((hasCustomZone || safeTiles.Count < maxTiles)
             && ModEntry.Config?.AllowGrownChildClearBlockingDebris != false)
         {
@@ -314,6 +597,88 @@ public sealed partial class GrownChildMiniFarmService
         bool existenceOnly = npcTile == Vector2.Zero;
         float bestDistSq = float.MaxValue;
         bool found = false;
+        var reachable = GrownChildTerritoryHelper.GetReachableTilesForTerritory(farm, profile);
+
+        bool IsReachableDebrisTile(Point pt)
+        {
+            return reachable.Count == 0
+                || reachable.Contains(pt)
+                || GrownChildTerritoryHelper.HasReachableAdjacentTile(reachable, pt);
+        }
+
+        // v9.2.1 Priority 1: Green "crops" colored zones (clear strictly inside painted crop zones, respecting entrance margin, siblings, and BFS)
+        if (GrownChildTerritoryHelper.HasColoredZones(profile, TerritoryColoredZone.KindCrops))
+        {
+            var cropZones = GrownChildTerritoryHelper.GetColoredZones(profile, TerritoryColoredZone.KindCrops);
+            float bestAccessibleDistSq = float.MaxValue;
+            Vector2 bestAccessible = Vector2.Zero;
+            bool foundAccessible = false;
+
+            for (int zi = 0; zi < cropZones.Count; zi++)
+            {
+                Rectangle zr = cropZones[zi].ToRectangle();
+                for (int y = zr.Top; y < zr.Bottom; y++)
+                {
+                    for (int x = zr.Left; x < zr.Right; x++)
+                    {
+                        Point pt = new(x, y);
+                        if (GrownChildTerritoryHelper.IsTileInHouseEntranceSafetyMargin(farm, profile, x, y))
+                            continue;
+                        if (GrownChildTerritoryHelper.DoesRectOverlapAnySiblingTerritory(farm.NameOrUniqueName, new Rectangle(x, y, 1, 1), profile.ChildNpcId, out _))
+                            continue;
+                        if (!IsReachableDebrisTile(pt))
+                            continue;
+                        if (gameTick > 0UL && Instance.IsWorkTileTemporarilySkipped(profile.ChildNpcId, pt, gameTick))
+                            continue;
+                        Vector2 tile = new(x, y);
+                        if (!farm.isTileOnMap(tile) || farm.isWaterTile(x, y) || farm.getBuildingAt(tile) != null)
+                            continue;
+                        if (farm.doesTileHaveProperty(x, y, "Diggable", "Back") == null)
+                            continue;
+
+                        bool isClearableObj = farm.objects.TryGetValue(tile, out var obj) && obj != null
+                            && IsClearableNaturalFarmDebris(farm, tile, obj, out _, out _);
+                        bool isNaturalGrass = !farm.objects.ContainsKey(tile)
+                            && farm.terrainFeatures.TryGetValue(tile, out var tf)
+                            && tf is Grass;
+
+                        if (!isClearableObj && !isNaturalGrass)
+                            continue;
+
+                        if (existenceOnly)
+                        {
+                            debrisTile = tile;
+                            return true;
+                        }
+
+                        float dSq = Vector2.DistanceSquared(npcTile, tile);
+                        bool hasAdj = HasImmediateWalkableNeighbor(farm, pt);
+                        if (hasAdj)
+                        {
+                            if (!foundAccessible || dSq < bestAccessibleDistSq)
+                            {
+                                bestAccessibleDistSq = dSq;
+                                bestAccessible = tile;
+                                foundAccessible = true;
+                            }
+                        }
+                        else if (!found || dSq < bestDistSq)
+                        {
+                            bestDistSq = dSq;
+                            debrisTile = tile;
+                            found = true;
+                        }
+                    }
+                }
+            }
+
+            if (foundAccessible)
+            {
+                debrisTile = bestAccessible;
+                return true;
+            }
+            return found;
+        }
 
         Rectangle customRect = profile.GetCustomMiniFarmRect();
         if (profile.HasCustomMiniFarmZone && customRect != Rectangle.Empty)
@@ -328,10 +693,17 @@ public sealed partial class GrownChildMiniFarmService
             {
                 for (int x = customRect.Left; x < customRect.Right; x++)
                 {
-                    if (!GrownChildTerritoryHelper.IsTileInsideTerritory(profile, new Point(x, y)))
+                    Point pt = new(x, y);
+                    if (!GrownChildTerritoryHelper.IsTileInsideTerritory(profile, pt))
+                        continue;
+                    if (GrownChildTerritoryHelper.IsTileInHouseEntranceSafetyMargin(farm, profile, x, y))
+                        continue;
+                    if (GrownChildTerritoryHelper.DoesRectOverlapAnySiblingTerritory(farm.NameOrUniqueName, new Rectangle(x, y, 1, 1), profile.ChildNpcId, out _))
+                        continue;
+                    if (!IsReachableDebrisTile(pt))
                         continue;
                     Vector2 tile = new(x, y);
-                    if (gameTick > 0UL && Instance.IsWorkTileTemporarilySkipped(profile.ChildNpcId, new Point(x, y), gameTick))
+                    if (gameTick > 0UL && Instance.IsWorkTileTemporarilySkipped(profile.ChildNpcId, pt, gameTick))
                         continue;
                     if (!farm.isTileOnMap(tile) || farm.isWaterTile(x, y) || farm.getBuildingAt(tile) != null)
                         continue;
@@ -354,7 +726,7 @@ public sealed partial class GrownChildMiniFarmService
                     }
 
                     float dSq = Vector2.DistanceSquared(npcTile, tile);
-                    bool hasAdj = HasImmediateWalkableNeighbor(farm, tile.ToPoint());
+                    bool hasAdj = HasImmediateWalkableNeighbor(farm, pt);
                     if (hasAdj)
                     {
                         if (!foundAccessible || dSq < bestAccessibleDistSq)
@@ -380,6 +752,13 @@ public sealed partial class GrownChildMiniFarmService
             return found;
         }
 
+        // v9.2.1 If colored zones exist on this map without any green "crops" zone, do not clear debris around porch/gap
+        if (string.Equals(farm.NameOrUniqueName, profile.EffectiveTerritoryLocationName, StringComparison.OrdinalIgnoreCase)
+            && GrownChildTerritoryHelper.HasColoredZones(profile))
+        {
+            return false;
+        }
+
         Point porch = GrownChildIndependenceService.GetTerritoryWorkAnchorTile(profile);
         if (porch == Point.Zero)
             return false;
@@ -391,7 +770,16 @@ public sealed partial class GrownChildMiniFarmService
             Vector2 tile = new(porch.X + dx, porch.Y + dy);
             int x = (int)tile.X;
             int y = (int)tile.Y;
-            if (gameTick > 0UL && Instance.IsWorkTileTemporarilySkipped(profile.ChildNpcId, new Point(x, y), gameTick))
+            Point pt = new(x, y);
+            if (!GrownChildTerritoryHelper.IsTileInsideTerritory(profile, pt))
+                continue;
+            if (GrownChildTerritoryHelper.IsTileInHouseEntranceSafetyMargin(farm, profile, x, y))
+                continue;
+            if (GrownChildTerritoryHelper.DoesRectOverlapAnySiblingTerritory(farm.NameOrUniqueName, new Rectangle(x, y, 1, 1), profile.ChildNpcId, out _))
+                continue;
+            if (!IsReachableDebrisTile(pt))
+                continue;
+            if (gameTick > 0UL && Instance.IsWorkTileTemporarilySkipped(profile.ChildNpcId, pt, gameTick))
                 continue;
             if (!farm.isTileOnMap(tile) || farm.isWaterTile(x, y))
                 continue;
@@ -492,43 +880,130 @@ public sealed partial class GrownChildMiniFarmService
     // Indoor Garden Pots (Winter & Non-Diggable Farms — v8.5.0)
     // ─────────────────────────────────────────────────────────────────────────
 
+    /// <summary>
+    /// v9.3.6 True when an independent child living on <c>Farm</c> (any career: Farmer, Rancher, or Fisher)
+    /// can perform a brief morning watering round (06:30-09:00, including festival mornings) on dry player crops
+    /// near <c>FarmHouse</c> or their cottage while <c>EnableIndependentChildFarmHelp</c> is enabled and it is not raining.
+    /// Zero LINQ allocations; stops on the first matching dry crop.
+    /// </summary>
+    public static bool HasPendingMorningParentFarmWatering(Farm? farm, GrownChildProfile? profile, Farmer? owner)
+    {
+        if (farm == null || profile == null || !profile.IsIndependent || string.IsNullOrWhiteSpace(profile.ChildNpcId))
+            return false;
+        if (ModEntry.Config?.EnableIndependentChildFarmHelp == false)
+            return false;
+        if (!string.Equals(profile.EffectiveTerritoryLocationName, "Farm", StringComparison.OrdinalIgnoreCase))
+            return false;
+        if (farm.IsRainingHere() || string.Equals(Game1.currentSeason, "winter", StringComparison.OrdinalIgnoreCase))
+            return false;
+        if (Game1.timeOfDay < 630 || Game1.timeOfDay >= 900)
+            return false;
+
+        var inst = Instance;
+        int wateredSoFar = inst._helpWaterCountToday.TryGetValue(profile.ChildNpcId, out int wc) ? wc : 0;
+        if (wateredSoFar >= 6)
+            return false;
+
+        Point parentPorch = GrownChildHouseholdRoutineService.GetSafeFarmHouseFrontGroundTile(farm, owner, null);
+        Point cottagePorch = GrownChildTerritoryHelper.IsHomeExteriorOnLocation(profile, farm)
+            ? GrownChildIndependenceService.GetCottageDoorExteriorTile(profile)
+            : Point.Zero;
+
+        const float maxRadiusSq = 24f * 24f;
+        bool farmProtectionOn = FarmTaskHelper.IsFarmProtectionActive(farm);
+        ulong curTick = ModEntry.CurrentTick;
+
+        foreach (var kv in farm.terrainFeatures.Pairs)
+        {
+            if (kv.Value is not HoeDirt hd
+                || hd.crop == null
+                || hd.crop.dead.Value
+                || hd.state.Value != HoeDirt.dry
+                || hd.modData.ContainsKey(MiniFarmOwnerModDataKey))
+            {
+                continue;
+            }
+            if (inst.IsWorkTileTemporarilySkipped(profile.ChildNpcId, kv.Key.ToPoint(), curTick))
+                continue;
+            if (farm.objects.TryGetValue(kv.Key, out var obj) && (FarmTaskHelper.IsProtectedPlayerObject(obj) || farmProtectionOn))
+                continue;
+
+            bool nearParent = parentPorch != Point.Zero && Vector2.DistanceSquared(kv.Key, parentPorch.ToVector2()) <= maxRadiusSq;
+            bool nearCottage = cottagePorch != Point.Zero && Vector2.DistanceSquared(kv.Key, cottagePorch.ToVector2()) <= maxRadiusSq;
+            if (nearParent || nearCottage)
+                return true;
+        }
+
+        return false;
+    }
+
     private ChildPhysicalWorkOrder? TryPickNextParentFarmHelpOrder(
         Farm farm,
         NPC npc,
         GrownChildProfile profile,
         Farmer? owner,
         Point anchor,
-        ulong gameTick)
+        ulong gameTick,
+        bool waterOnly = false,
+        Point? secondaryAnchor = null,
+        float maxCropRadius = 18f)
     {
         int wateredSoFar = _helpWaterCountToday.TryGetValue(profile.ChildNpcId, out int wc) ? wc : 0;
         int pettedSoFar = _helpPetCountToday.TryGetValue(profile.ChildNpcId, out int pc) ? pc : 0;
 
-        // 1. Up to 6 dry player crops near parent's FarmHouse (strictly skipping owned mini-farm & protected objects)
+        // 1. Up to 6 dry player crops near parent's FarmHouse or child's cottage (strictly skipping owned mini-farm & protected objects)
         if (!farm.IsRainingHere() && wateredSoFar < 6)
         {
             bool farmProtectionOn = FarmTaskHelper.IsFarmProtectionActive(farm);
-            var dryCrop = farm.terrainFeatures.Pairs
-                .Where(kv => kv.Value is HoeDirt hd
-                    && hd.crop != null
-                    && !hd.crop.dead.Value
-                    && hd.state.Value == HoeDirt.dry
-                    && !hd.modData.ContainsKey(MiniFarmOwnerModDataKey)
-                    && Vector2.Distance(kv.Key, anchor.ToVector2()) <= 18f
-                    && !(farm.objects.TryGetValue(kv.Key, out var obj) && (FarmTaskHelper.IsProtectedPlayerObject(obj) || farmProtectionOn)))
-                .OrderBy(kv => Vector2.DistanceSquared(npc.Tile, kv.Key))
-                .FirstOrDefault();
+            float maxRadiusSq = maxCropRadius * maxCropRadius;
+            Point secAnchor = secondaryAnchor ?? Point.Zero;
+            Vector2 bestTile = Vector2.Zero;
+            float bestDistSq = float.MaxValue;
+            bool found = false;
 
-            if (dryCrop.Value != null)
+            foreach (var kv in farm.terrainFeatures.Pairs)
+            {
+                if (kv.Value is not HoeDirt hd
+                    || hd.crop == null
+                    || hd.crop.dead.Value
+                    || hd.state.Value != HoeDirt.dry
+                    || hd.modData.ContainsKey(MiniFarmOwnerModDataKey))
+                {
+                    continue;
+                }
+                if (IsWorkTileTemporarilySkipped(profile.ChildNpcId, kv.Key.ToPoint(), gameTick))
+                    continue;
+                if (farm.objects.TryGetValue(kv.Key, out var obj) && (FarmTaskHelper.IsProtectedPlayerObject(obj) || farmProtectionOn))
+                    continue;
+
+                bool nearPrimary = anchor != Point.Zero && Vector2.DistanceSquared(kv.Key, anchor.ToVector2()) <= maxRadiusSq;
+                bool nearSecondary = secAnchor != Point.Zero && Vector2.DistanceSquared(kv.Key, secAnchor.ToVector2()) <= maxRadiusSq;
+                if (!nearPrimary && !nearSecondary)
+                    continue;
+
+                float dSq = Vector2.DistanceSquared(npc.Tile, kv.Key);
+                if (dSq < bestDistSq)
+                {
+                    bestDistSq = dSq;
+                    bestTile = kv.Key;
+                    found = true;
+                }
+            }
+
+            if (found)
             {
                 return new ChildPhysicalWorkOrder
                 {
                     Kind = ChildWorkOrderKind.HelpWater,
-                    TargetTile = dryCrop.Key,
+                    TargetTile = bestTile,
                     StartedTick = gameTick,
                     LastTile = npc.Tile
                 };
             }
         }
+
+        if (waterOnly)
+            return null;
 
         // 2. Up to 3 unpetted outdoor farm animals near parent's FarmHouse (prioritize parent's animals over child's own)
         if (farm.animals != null && pettedSoFar < 3)
@@ -634,13 +1109,31 @@ public sealed partial class GrownChildMiniFarmService
     private static bool TryPickCustomZoneTreeTile(GameLocation farm, GrownChildProfile profile, Vector2 npcTile, out Vector2 treeTile, ulong gameTick = 0UL)
     {
         treeTile = Vector2.Zero;
-        if (farm == null || profile == null || !profile.IsIndependent || !profile.HasCustomMiniFarmZone)
+        if (farm == null || profile == null || !profile.IsIndependent)
             return false;
 
-        Rectangle customRect = profile.GetCustomMiniFarmRect();
-        if (customRect == Rectangle.Empty)
+        var scanRects = new List<Rectangle>(4);
+        if (GrownChildTerritoryHelper.HasColoredZones(profile, TerritoryColoredZone.KindCrops))
+        {
+            var cropZones = GrownChildTerritoryHelper.GetColoredZones(profile, TerritoryColoredZone.KindCrops);
+            for (int zi = 0; zi < cropZones.Count; zi++)
+            {
+                Rectangle zr = cropZones[zi].ToRectangle();
+                if (zr != Rectangle.Empty)
+                    scanRects.Add(zr);
+            }
+        }
+        else if (profile.HasCustomMiniFarmZone)
+        {
+            Rectangle customRect = profile.GetCustomMiniFarmRect();
+            if (customRect != Rectangle.Empty)
+                scanRects.Add(customRect);
+        }
+
+        if (scanRects.Count == 0)
             return false;
 
+        var reachable = GrownChildTerritoryHelper.GetReachableTilesForTerritory(farm, profile);
         bool existenceOnly = npcTile == Vector2.Zero;
         float bestDistSq = float.MaxValue;
         bool found = false;
@@ -648,42 +1141,53 @@ public sealed partial class GrownChildMiniFarmService
         Vector2 bestAccessible = Vector2.Zero;
         bool foundAccessible = false;
 
-        for (int y = customRect.Top; y < customRect.Bottom; y++)
+        for (int ri = 0; ri < scanRects.Count; ri++)
         {
-            for (int x = customRect.Left; x < customRect.Right; x++)
+            Rectangle rect = scanRects[ri];
+            for (int y = rect.Top; y < rect.Bottom; y++)
             {
-                Vector2 tile = new(x, y);
-                if (gameTick > 0UL && Instance.IsWorkTileTemporarilySkipped(profile.ChildNpcId, new Point(x, y), gameTick))
-                    continue;
-                if (!farm.isTileOnMap(tile) || farm.isWaterTile(x, y) || farm.getBuildingAt(tile) != null)
-                    continue;
-                if (farm.doesTileHaveProperty(x, y, "Diggable", "Back") == null)
-                    continue;
-                if (!IsChoppableWildZoneTree(farm, tile, out _))
-                    continue;
-
-                if (existenceOnly)
+                for (int x = rect.Left; x < rect.Right; x++)
                 {
-                    treeTile = tile;
-                    return true;
-                }
+                    Point pt = new(x, y);
+                    if (GrownChildTerritoryHelper.IsTileInHouseEntranceSafetyMargin(farm, profile, x, y))
+                        continue;
+                    if (GrownChildTerritoryHelper.DoesRectOverlapAnySiblingTerritory(farm.NameOrUniqueName, new Rectangle(x, y, 1, 1), profile.ChildNpcId, out _))
+                        continue;
+                    if (reachable.Count > 0 && !reachable.Contains(pt) && !GrownChildTerritoryHelper.HasReachableAdjacentTile(reachable, pt))
+                        continue;
+                    Vector2 tile = new(x, y);
+                    if (gameTick > 0UL && Instance.IsWorkTileTemporarilySkipped(profile.ChildNpcId, pt, gameTick))
+                        continue;
+                    if (!farm.isTileOnMap(tile) || farm.isWaterTile(x, y) || farm.getBuildingAt(tile) != null)
+                        continue;
+                    if (farm.doesTileHaveProperty(x, y, "Diggable", "Back") == null)
+                        continue;
+                    if (!IsChoppableWildZoneTree(farm, tile, out _))
+                        continue;
 
-                float dSq = Vector2.DistanceSquared(npcTile, tile);
-                bool hasAdj = HasImmediateWalkableNeighbor(farm, tile.ToPoint());
-                if (hasAdj)
-                {
-                    if (!foundAccessible || dSq < bestAccessibleDistSq)
+                    if (existenceOnly)
                     {
-                        bestAccessibleDistSq = dSq;
-                        bestAccessible = tile;
-                        foundAccessible = true;
+                        treeTile = tile;
+                        return true;
                     }
-                }
-                else if (!found || dSq < bestDistSq)
-                {
-                    bestDistSq = dSq;
-                    treeTile = tile;
-                    found = true;
+
+                    float dSq = Vector2.DistanceSquared(npcTile, tile);
+                    bool hasAdj = HasImmediateWalkableNeighbor(farm, pt);
+                    if (hasAdj)
+                    {
+                        if (!foundAccessible || dSq < bestAccessibleDistSq)
+                        {
+                            bestAccessibleDistSq = dSq;
+                            bestAccessible = tile;
+                            foundAccessible = true;
+                        }
+                    }
+                    else if (!found || dSq < bestDistSq)
+                    {
+                        bestDistSq = dSq;
+                        treeTile = tile;
+                        found = true;
+                    }
                 }
             }
         }
@@ -721,7 +1225,7 @@ public sealed partial class GrownChildMiniFarmService
         var plots = GetOwnedMiniFarmPlots(farm, profile.ChildNpcId);
         int planted = plots.Count(p => p.Dirt.crop != null && !p.Dirt.crop.dead.Value);
         int watered = plots.Count(p => p.Dirt.crop != null && !p.Dirt.crop.dead.Value && p.Dirt.state.Value == HoeDirt.watered);
-        int ready = plots.Count(p => p.Dirt.crop != null && p.Dirt.readyForHarvest());
+        int ready = plots.Count(p => IsChildHarvestableCrop(p.Dirt, profile.ChildNpcId));
         return (safe, planted, watered, ready);
     }
 }

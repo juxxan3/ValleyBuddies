@@ -2,16 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;
-using StardewModdingAPI.Events;
 using StardewValley;
-using StardewValley.Characters;
-using StardewValley.GameData.Characters;
-using StardewValley.Locations;
-using StardewValley.Objects;
-using ValleyBuddies.Config;
-using ValleyBuddies.Execution;
 using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Systems.GrownChildren;
@@ -55,6 +47,10 @@ public sealed partial class GrownChildRegistryService
     // Discovery of eligible vanilla Child toddlers (FarmHouse + all Cabins)
     // ─────────────────────────────────────────────────────────────────────────
 
+    // v9.3.5 Quarantine guard: if reading SaveData fails, never silently overwrite the save with an empty state
+    private bool _loadFailed;
+    private bool _loadFailedSaveWarned;
+
     /// <summary>
     /// CRITICAL SAVE-SAFETY HOOK: runs BEFORE Stardew Valley writes the save XML.
     /// Removes all dynamic grown-child NPCs from every GameLocation so zero custom NPCs are serialized
@@ -67,7 +63,7 @@ public sealed partial class GrownChildRegistryService
 
         DeactivateAllProfilesInWorld(restoreVanillaChildren: true);
         RemoveAnyOrphanGrownChildNpcsBeforeSave();
-        PersistStateToSave();
+        PersistStateToSave(explicitMutation: false);
     }
 
     private static void RemoveAnyOrphanGrownChildNpcsBeforeSave()
@@ -108,6 +104,8 @@ public sealed partial class GrownChildRegistryService
     {
         _profilesById.Clear();
         CavePersonalityRegistry.ClearDynamicProfiles();
+        _loadFailed = false;
+        _loadFailedSaveWarned = false;
 
         try
         {
@@ -161,6 +159,8 @@ public sealed partial class GrownChildRegistryService
                 p.ForageBasketIds ??= new List<string>();
                 if (p.LoanOwedToParentGold < 0) p.LoanOwedToParentGold = 0;
                 p.DecorThemeId ??= string.Empty;
+                p.DecorLayoutPlanId ??= string.Empty;
+                p.FamilyPortraitAlbum ??= new List<string>();
                 p.CareerPath = GrownChildCareerRegistry.NormalizeCareerId(p.CareerPath);
                 p.AssignedCoopIndoorsName ??= string.Empty;
                 p.AssignedBarnIndoorsName ??= string.Empty;
@@ -236,6 +236,11 @@ public sealed partial class GrownChildRegistryService
                 }
                 p.Territory ??= new ChildTerritoryData();
                 p.Territory.NormalizeAndSanitize();
+                // v9.3.5 Rebuild BackpackItems with case-insensitive comparer and sanitize duplicate/legacy keys (e.g. "(O)395" vs "395")
+                p.BackpackItems = new Dictionary<string, int>(
+                    p.BackpackItems ?? new Dictionary<string, int>(),
+                    StringComparer.OrdinalIgnoreCase);
+                p.SanitizeBackpack();
 
                 _profilesById[p.ChildNpcId] = p;
                 RegisterDynamicCaveProfile(p);
@@ -248,8 +253,10 @@ public sealed partial class GrownChildRegistryService
         }
         catch (Exception ex)
         {
+            _loadFailed = true;
             _state = new GrownChildrenSaveState();
-            _monitor?.Log($"[GrownChildren] Error reading SaveData: {ex.Message}", LogLevel.Warn);
+            RebuildFastLookupCaches();
+            _monitor?.Log($"[GrownChildren] Error reading SaveData (quarantine enabled to prevent overwriting existing save with empty state): {ex.Message}", LogLevel.Warn);
         }
     }
 
@@ -283,6 +290,8 @@ public sealed partial class GrownChildRegistryService
                 terr.OrphanedLocationName = terr.LocationName.Trim();
                 terr.SetBoundsRect(Rectangle.Empty);
                 terr.LocationName = "Farm";
+                terr.ColoredZones?.Clear();
+                terr.ClearEntireReachableMap = false;
                 // Coordinates picked on the removed map are meaningless on the Farm
                 p.HasCustomMiniFarmZone = false;
                 p.MiniFarmZoneX = -1;
@@ -294,10 +303,10 @@ public sealed partial class GrownChildRegistryService
                     p.NonBuildableRanchStrategy = string.Empty;
                 changed = true;
                 justOrphaned = true;
-                _monitor?.Log($"[GrownChildren][Territory] '{p.DisplayName}': territory map '{terr.OrphanedLocationName}' no longer exists (mod removed?). Recovered to the Farm (bounds, mini-farm zone and workshop strategy cleared); choose a new territory in the Family Hub.", LogLevel.Warn);
+                _monitor?.Log($"[GrownChildren][Territory] '{p.DisplayName}': territory map '{terr.OrphanedLocationName}' no longer exists (mod removed?). Recovered to the Farm (bounds, mini-farm zone, workshop strategy and whole-map clearing mode cleared); choose a new territory in the Family Hub.", LogLevel.Warn);
                 if (Game1.player != null && Context.IsMainPlayer)
                 {
-                    Game1.addHUDMessage(new HUDMessage(I18n.Get("grown_child.territory.orphaned_recovered_hud", new
+                    Game1.addHUDMessage(new HudNotice(I18n.Get("grown_child.territory.orphaned_recovered_hud", new
                     {
                         childName = p.DisplayName,
                         location = terr.OrphanedLocationName
@@ -352,6 +361,28 @@ public sealed partial class GrownChildRegistryService
                 changed = true;
             }
 
+            // v9.2.1 Purge residual ranch/buildings colored zones if a mod map changed to Buildable == false
+            if (!justOrphaned && terr.ColoredZones != null && terr.ColoredZones.Count > 0)
+            {
+                var liveTerrLoc = GrownChildTerritoryHelper.ResolveTerritoryLocation(p);
+                if (liveTerrLoc != null && !liveTerrLoc.IsBuildableLocation())
+                {
+                    int removedCount = terr.ColoredZones.RemoveAll(z =>
+                        z != null && (string.Equals(z.Kind, TerritoryColoredZone.KindRanch, StringComparison.OrdinalIgnoreCase)
+                            || string.Equals(z.Kind, TerritoryColoredZone.KindBuildings, StringComparison.OrdinalIgnoreCase)));
+                    if (removedCount > 0)
+                    {
+                        if (terr.ColoredZones.Count > 0)
+                            terr.SetBoundsRect(GrownChildTerritoryHelper.ComputeBoundingRect(terr.ColoredZones));
+                        else
+                            terr.SetBoundsRect(Rectangle.Empty);
+                        terr.NormalizeAndSanitize();
+                        _monitor?.Log($"[GrownChildren][Territory] '{p.DisplayName}': purged {removedCount} non-buildable colored zone(s) on '{liveTerrLoc.NameOrUniqueName}'.", LogLevel.Info);
+                        changed = true;
+                    }
+                }
+            }
+
             if (changed)
             {
                 terr.NormalizeAndSanitize();
@@ -364,10 +395,26 @@ public sealed partial class GrownChildRegistryService
         return anyChanged;
     }
 
-    private void PersistStateToSave()
+    private void PersistStateToSave(bool explicitMutation = true)
     {
         if (!Context.IsMainPlayer || _helper == null)
             return;
+
+        if (_loadFailed)
+        {
+            if (!explicitMutation || (_profilesById.Count == 0 && (_state.Profiles == null || _state.Profiles.Count == 0)))
+            {
+                if (!_loadFailedSaveWarned)
+                {
+                    _loadFailedSaveWarned = true;
+                    _monitor?.Log("[GrownChildren] Skipping SaveData write because initial load failed (quarantine active to protect player save).", LogLevel.Warn);
+                }
+                return;
+            }
+            // Explicit legitimate mutation with real profiles lifts quarantine
+            _loadFailed = false;
+            _loadFailedSaveWarned = false;
+        }
 
         try
         {

@@ -414,7 +414,7 @@ public sealed class GrownChildCelebrationsService
             }
             else
             {
-                Game1.addHUDMessage(new HUDMessage($"{childName}: {liveLine}", HUDMessage.newQuest_type));
+                Game1.addHUDMessage(new HudNotice($"{childName}: {liveLine}", HUDMessage.newQuest_type));
             }
 
             try { owner.changeFriendship(250, childNpc); } catch (Exception swallowedEx) { GrownChildDiag.Ignored("Celebrations", swallowedEx); }
@@ -426,7 +426,7 @@ public sealed class GrownChildCelebrationsService
         if (gaveCakeInInventory)
         {
             string hud = I18n.Get("grown_child.celebration.birthday_cake_hud", tokens);
-            Game1.addHUDMessage(new HUDMessage(hud, HUDMessage.newQuest_type));
+            Game1.addHUDMessage(new HudNotice(hud, HUDMessage.newQuest_type));
         }
         else if (needsCakeMailOverflow && Context.IsMainPlayer)
         {
@@ -718,7 +718,7 @@ public sealed class GrownChildCelebrationsService
                 ModEntry.ConversationBridge.ShowCompanionBubble(npc, reply, 4800);
             }
             string hud = I18n.Get("grown_child.celebration.dinner_hud_reminder", tokens);
-            Game1.addHUDMessage(new HUDMessage(hud, HUDMessage.newQuest_type));
+            Game1.addHUDMessage(new HudNotice(hud, HUDMessage.newQuest_type));
         }
         else
         {
@@ -840,7 +840,7 @@ public sealed class GrownChildCelebrationsService
 
             if (childNpc.currentLocation != cottageLoc)
             {
-                Point kitchenSpot = ResolveSafeKitchenSpot(cottageLoc, profile.SlotIndex);
+                Point kitchenSpot = ResolveSafeKitchenSpot(cottageLoc, profile);
                 childNpc.controller = null;
                 childNpc.temporaryController = null;
                 childNpc.Halt();
@@ -851,6 +851,7 @@ public sealed class GrownChildCelebrationsService
                 childNpc.controller = null;
                 childNpc.temporaryController = null;
                 childNpc.Halt();
+                GrownChildTerritoryHelper.TryRescueNpcIfOffIndoorReachableArea(cottageLoc, childNpc, profile, "dinner:child");
             }
             childNpc.faceGeneralDirection(owner.Position);
             childNpc.doEmote(20);
@@ -869,6 +870,7 @@ public sealed class GrownChildCelebrationsService
                 partnerNpc.controller = null;
                 partnerNpc.temporaryController = null;
                 partnerNpc.Halt();
+                GrownChildTerritoryHelper.TryRescueNpcIfOffIndoorReachableArea(cottageLoc, partnerNpc, profile, "dinner:partner");
             }
             partnerNpc.faceGeneralDirection(owner.Position);
             partnerNpc.doEmote(20);
@@ -916,7 +918,7 @@ public sealed class GrownChildCelebrationsService
         if (gaveDishInInventory)
         {
             string hud = I18n.Get("grown_child.celebration.dinner_dish_hud", tokens);
-            Game1.addHUDMessage(new HUDMessage(hud, HUDMessage.newQuest_type));
+            Game1.addHUDMessage(new HudNotice(hud, HUDMessage.newQuest_type));
         }
         else if (needsDishMailOverflow && Context.IsMainPlayer)
         {
@@ -980,29 +982,63 @@ public sealed class GrownChildCelebrationsService
         _ = isQa;
     }
 
-    private static Point ResolveSafeKitchenSpot(GameLocation cottageLoc, int slotIndex)
+    private static Point ResolveSafeKitchenSpot(GameLocation cottageLoc, GrownChildProfile profile)
     {
-        // FarmHouse1 kitchen area sits cleanly around (4, 5) / (5, 5) — static, viewport-free check
+        int slotIndex = profile.SlotIndex;
+        var indoorReach = GrownChildTerritoryHelper.GetReachableIndoorTiles(cottageLoc);
         Point preferred = new(4, 5);
         Point alt = new(5, 5);
+
+        if (indoorReach.Count > 0)
+        {
+            // In existing houses (UsesExistingHouse == true), never assume FarmHouse1 coordinates blindly;
+            // only accept tiles strictly inside the door-connected indoor BFS (Back.Tiles != null, passable, furniture-free).
+            if (profile.Territory?.UsesExistingHouse != true)
+            {
+                if (indoorReach.Contains(preferred))
+                    return preferred;
+                if (indoorReach.Contains(alt))
+                    return alt;
+            }
+            else
+            {
+                Point exitTile = GrownChildHouseholdRoutineService.FindIndoorExitTile(cottageLoc);
+                Point nearPreferred = GrownChildTerritoryHelper.FindNearestValidIndoorTile(
+                    cottageLoc,
+                    preferred,
+                    avoidNearTile: exitTile != Point.Zero ? exitTile : null,
+                    minAvoidDist: 1.5f);
+                if (nearPreferred != Point.Zero)
+                    return nearPreferred;
+            }
+
+            Point safeBfs = GrownChildRegistryService.ResolveSafeGrownChildSpawnTile(cottageLoc, slotIndex);
+            if (indoorReach.Contains(safeBfs))
+                return safeBfs;
+            Point fallbackBfs = GrownChildTerritoryHelper.FindNearestValidIndoorTile(cottageLoc, safeBfs);
+            if (fallbackBfs != Point.Zero)
+                return fallbackBfs;
+        }
+
         int mapW = cottageLoc.map?.Layers?.Count > 0 ? cottageLoc.map.Layers[0].LayerWidth : 0;
         int mapH = cottageLoc.map?.Layers?.Count > 0 ? cottageLoc.map.Layers[0].LayerHeight : 0;
+        var backLayer = cottageLoc.map?.GetLayer("Back");
 
-        if (preferred.X < mapW && preferred.Y < mapH
-            && cottageLoc.isTileLocationOpen(new xTile.Dimensions.Location(preferred.X, preferred.Y))
-            && !cottageLoc.objects.ContainsKey(preferred.ToVector2())
-            && !cottageLoc.IsTileOccupiedBy(preferred.ToVector2(), CollisionMask.Furniture))
+        bool IsOpenFloor(Point p)
         {
+            if (p.X < 0 || p.Y < 0 || p.X >= mapW || p.Y >= mapH)
+                return false;
+            if (backLayer == null || p.X >= backLayer.LayerWidth || p.Y >= backLayer.LayerHeight || backLayer.Tiles[p.X, p.Y] == null)
+                return false;
+            return cottageLoc.isTileLocationOpen(new xTile.Dimensions.Location(p.X, p.Y))
+                && !cottageLoc.objects.ContainsKey(p.ToVector2())
+                && !cottageLoc.IsTileOccupiedBy(p.ToVector2(), CollisionMask.Furniture);
+        }
+
+        if (IsOpenFloor(preferred))
             return preferred;
-        }
-
-        if (alt.X < mapW && alt.Y < mapH
-            && cottageLoc.isTileLocationOpen(new xTile.Dimensions.Location(alt.X, alt.Y))
-            && !cottageLoc.objects.ContainsKey(alt.ToVector2())
-            && !cottageLoc.IsTileOccupiedBy(alt.ToVector2(), CollisionMask.Furniture))
-        {
+        if (IsOpenFloor(alt))
             return alt;
-        }
 
         return GrownChildRegistryService.ResolveSafeGrownChildSpawnTile(cottageLoc, slotIndex);
     }
@@ -1260,7 +1296,7 @@ public sealed class GrownChildCelebrationsService
                 return true;
 
             case "dinner":
-                if (!profile.BigCottageUpgraded)
+                if (!HasDinnerReadyHome(profile))
                 {
                     report = $"'{profile.DisplayName}' does not have a Big Cottage (FarmHouse1) yet. Run 'vb_gc_economy upgrade_now' first.";
                     return false;
@@ -1270,7 +1306,7 @@ public sealed class GrownChildCelebrationsService
                 return true;
 
             case "dinner_now":
-                if (!profile.BigCottageUpgraded || string.IsNullOrWhiteSpace(profile.AssignedCottageIndoorsName))
+                if (!HasDinnerReadyHome(profile) || string.IsNullOrWhiteSpace(profile.AssignedCottageIndoorsName))
                 {
                     report = $"'{profile.DisplayName}' does not have a Big Cottage (FarmHouse1) yet. Run 'vb_gc_economy upgrade_now' first.";
                     return false;
@@ -1442,7 +1478,7 @@ public sealed class GrownChildCelebrationsService
                 },
                 new TemporaryAnimatedSprite(
                     "LooseSprites\\Cursors",
-                    new Rectangle(346, 392, 8, 8),
+                    new Rectangle(346, 400, 8, 8),
                     850f,
                     1,
                     0,

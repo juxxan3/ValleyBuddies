@@ -1,0 +1,305 @@
+using System;
+using Microsoft.Xna.Framework;
+using StardewModdingAPI;
+using StardewModdingAPI.Events;
+using StardewValley;
+using ValleyBuddies.Config;
+using ValleyBuddies.Systems.Card;
+using ValleyBuddies.Systems.Clouds;
+using ValleyBuddies.Systems.Crafts.Workshop;
+using ValleyBuddies.Systems.Duo;
+using ValleyBuddies.Systems.Effects;
+using ValleyBuddies.Systems.Games;
+using ValleyBuddies.Systems.Keepsakes;
+using ValleyBuddies.Systems.Sky;
+using ValleyBuddies.Systems.Walking;
+using ValleyBuddies.Systems.Wardrobe;
+
+namespace ValleyBuddies.Systems;
+
+/// <summary>
+/// The front door of version 11: it listens to the game for the clouds and everything that came with them, so the entry of
+/// the mod only has to open it once.
+/// </summary>
+internal static class TogetherModule
+{
+    private static IModHelper _helper = null!;
+
+    internal static void Initialize(IModHelper helper, IMonitor monitor)
+    {
+        _helper = helper;
+        TogetherOptions.Load(helper, monitor);
+        TogetherPost.Initialize(helper, monitor);
+        LittleThings.Register(helper);
+        CloudThought.Initialize();
+        SkyShot.Initialize(monitor);
+        SkyMoments.Initialize();
+        StarBirth.Initialize();
+        SkyFrame.Register(helper);
+        SkyCommands.Register(helper, monitor);
+        DuoModule.Initialize(monitor);
+        DuoCommands.Register(helper, monitor);
+        GameHost.Initialize();
+        GameKeepsakes.Register(helper);
+        GameCommands.Register(helper, monitor);
+        WardrobeModule.Initialize(helper, monitor);
+        OrderPost.Initialize(helper);
+        OrderCommands.Register(helper, monitor);
+
+        helper.Events.GameLoop.GameLaunched += (_, _) => SkyTune.Register(helper, monitor);
+        helper.Events.GameLoop.DayStarted += (_, _) =>
+        {
+            SkyMoments.NewDay();
+            DuoModule.NewDay();
+            GameHost.NewDay();
+            OrderBook.NewDay();
+        };
+        helper.Events.GameLoop.DayEnding += (_, _) =>
+        {
+            // the farm keeps the closets, so only who runs it opens them
+            if (Context.IsMainPlayer && ModEntry.Config.EnableMod)
+                Closets.ChooseForTomorrow();
+        };
+        helper.Events.GameLoop.UpdateTicked += OnUpdateTicked;
+        helper.Events.GameLoop.ReturnedToTitle += (_, _) => Reset();
+        helper.Events.Display.RenderedStep += OnRenderedStep;
+        helper.Events.Display.RenderedWorld += OnRenderedWorld;
+        helper.Events.Display.RenderedHud += OnRenderedHud;
+        helper.Events.Input.ButtonPressed += OnButtonPressed;
+    }
+
+    /// <summary>The options have just been saved: whatever is off now lets go of what it had in its hands.</summary>
+    internal static void OptionsChanged()
+    {
+        TogetherOptions now = TogetherOptions.Current;
+        if (!now.NaturalWalking)
+            WalkTogether.Forget();
+        if (!now.HoldHands)
+            HandInHand.Forget();
+        if (!now.Footprints)
+            Footprints.Forget();
+    }
+
+    private static bool Awake => Context.IsWorldReady && ModEntry.Config.EnableMod;
+
+    /// <summary>Whether a neighbor is in the middle of something of the two, so nothing else has to move them.</summary>
+    internal static bool Holds(string who) => DuoModule.Holds(who) || Puppet.Holds(who);
+
+    /// <summary>Alone, a menu stops the world; with more players it goes on.</summary>
+    private static bool IsTimeRunning => !Game1.paused && (Context.IsMultiplayer || Game1.activeClickableMenu == null);
+
+    private static void OnUpdateTicked(object? sender, UpdateTickedEventArgs e)
+    {
+        CloudWheel.Watch();
+        ShopRoom.Watch();
+        if (e.IsMultipleOf(180))
+            CloudSpeech.Tidy();
+        if (e.IsMultipleOf(30))
+            CloudThought.Tidy();
+        if (!Awake)
+            return;
+        SkyShot.Tick();
+        StarBirth.Tick();
+        DuoModule.Tick(e.Ticks);
+        GameHost.Tick();
+        GameKeepsakes.Tick();
+        WardrobeModule.Tick(e.Ticks);
+        OrderPost.Tick(e.Ticks);
+        if (!Game1.paused)
+            Footprints.Tick();
+        if (e.IsMultipleOf(SkyMoments.Every) && IsTimeRunning && !GameHost.IsOn)
+            SkyMoments.Tick();
+        if (Context.IsPlayerFree && !PhotoStudio.Busy && !GameHost.IsOn)
+            Hover();
+    }
+
+    /// <summary>The cursor tells that something of this mod can be touched.</summary>
+    private static void Hover()
+    {
+        int x = Game1.getMouseX(ui_scale: true), y = Game1.getMouseY(ui_scale: true);
+        if (StarBirth.SignAt(x, y) != null || LivingCard.IsOver(x, y))
+        {
+            Game1.mouseCursor = Game1.cursor_grab;
+            return;
+        }
+        var world = new Vector2(Game1.getMouseX() + Game1.viewport.X, Game1.getMouseY() + Game1.viewport.Y);
+        if (CloudThought.At(world) is { } thinker && SkyMoments.WishOf(thinker.Name) != null)
+            Game1.mouseCursor = Game1.cursor_talk;
+        else if (SkyFrame.SkyAt(Game1.currentLocation, world, Game1.player) != null || GameKeepsakes.IsUnder(Game1.currentLocation, world, Game1.player))
+            Game1.mouseCursor = Game1.cursor_look;
+    }
+
+    /// <summary>What belongs among the people of the map: it is sorted with them, so a tree can stand in front.</summary>
+    private static void OnRenderedStep(object? sender, RenderedStepEventArgs e)
+    {
+        if (e.Step != StardewValley.Mods.RenderSteps.World_Sorted || !Awake || Game1.currentLocation == null)
+            return;
+        Footprints.Draw(e.SpriteBatch);
+        StarBirth.DrawGround(e.SpriteBatch);
+        HandInHand.Draw(e.SpriteBatch, Game1.currentLocation);
+        WardrobeModule.Draw(e.SpriteBatch, Game1.currentLocation);
+        GameKeepsakes.Draw(e.SpriteBatch, Game1.currentLocation);
+        GameHost.DrawWorld(e.SpriteBatch);
+    }
+
+    /// <summary>What floats over the world and the night does not darken.</summary>
+    private static void OnRenderedWorld(object? sender, RenderedWorldEventArgs e)
+    {
+        if (Awake)
+        {
+            SkyShot.TakeIfAsked(e.SpriteBatch);     // first: the photo has only the world in it
+            if (Game1.currentLocation != null)
+            {
+                SkyFrame.Shine(e.SpriteBatch, Game1.currentLocation, Game1.currentGameTime?.TotalGameTime.TotalMilliseconds ?? 0);
+                GameKeepsakes.DrawAbove(e.SpriteBatch, Game1.currentLocation);
+            }
+            CloudThought.Draw(e.SpriteBatch);
+            DuoModule.Draw(e.SpriteBatch);
+            GameHost.DrawAbove(e.SpriteBatch);
+            if (Game1.currentLocation != null && !GameHost.IsOn)
+                OrderPost.DrawAlert(e.SpriteBatch);
+            SkyShot.TakeIfAsked(e.SpriteBatch, playing: true);
+        }
+        CloudSpeech.Flush(e.SpriteBatch);
+        if (!Awake || GameHost.HidesMap)
+            return;
+        StarBirth.DrawWorld(e.SpriteBatch);
+        DuoShow.Draw(e.SpriteBatch);
+        DuoModule.TakeFace(e.SpriteBatch);
+    }
+
+    /// <summary>After the card and the other signs of the mod: the curtain of a game goes over all of them.</summary>
+    [EventPriority(EventPriority.Low)]
+    private static void OnRenderedHud(object? sender, RenderedHudEventArgs e)
+    {
+        CloudWheel.DrawLeaving(e.SpriteBatch);
+        if (Awake && !GameHost.IsOn)
+            StarBirth.DrawSign(e.SpriteBatch);
+        SkyMenu.DrawLeaving(e.SpriteBatch);
+        if (Awake)
+            GameHost.DrawSigns(e.SpriteBatch);
+    }
+
+    private static void OnButtonPressed(object? sender, ButtonPressedEventArgs e)
+    {
+        if (!Awake || !Context.IsPlayerFree || PhotoStudio.Busy)
+            return;
+        if (GameHost.IsOn)
+        {
+            // everything is for the game now; a button it wants to feel held is not taken away
+            if (GameHost.Press(e.Button, e.Cursor.AbsolutePixels, out bool isHeld) && !isHeld)
+                _helper.Input.Suppress(e.Button);
+            return;
+        }
+        if (TogetherOptions.Current.DuoKey.JustPressed() && DuoModule.Press())
+        {
+            _helper.Input.SuppressActiveKeybinds(TogetherOptions.Current.DuoKey);
+            return;
+        }
+        bool action = e.Button.IsActionButton();
+        if ((action || e.Button.IsUseToolButton()) && StarBirth.SignAt(Game1.getMouseX(ui_scale: true), Game1.getMouseY(ui_scale: true)) is { } friend)
+        {
+            _helper.Input.Suppress(e.Button);
+            SkyMenu.Open(friend.Name);
+            return;
+        }
+        if (!action)
+            return;
+        // somebody asked for just what is in your hand
+        if (OrderPost.TryHandOver(e.Cursor.AbsolutePixels, e.Cursor.GrabTile))
+        {
+            _helper.Input.Suppress(e.Button);
+            return;
+        }
+
+        // with a gamepad the pointer is hidden and may have been left anywhere
+        if (Game1.wasMouseVisibleThisFrame
+            && (CloudThought.At(e.Cursor.AbsolutePixels) is { } thinker && SkyMoments.AskAbout(thinker)
+                || CloudSpeech.Enabled && IsFree(e.Cursor.AbsolutePixels) && TryPopCloud(e)))
+        {
+            _helper.Input.Suppress(e.Button);
+            return;
+        }
+        string? sky = SkyFrame.SkyAt(Game1.currentLocation, e.Cursor.AbsolutePixels, Game1.player) ?? SkyFrame.SkyAt(Game1.currentLocation, e.Cursor.GrabTile * 64f + new Vector2(32f), Game1.player);
+        if (sky != null)
+        {
+            _helper.Input.Suppress(e.Button);
+            SkyMenu.Open(sky);
+        }
+        else if (Game1.wasMouseVisibleThisFrame && GameKeepsakes.Touch(Game1.currentLocation, e.Cursor.AbsolutePixels, Game1.player, isTile: false)
+                 || GameKeepsakes.Touch(Game1.currentLocation, e.Cursor.GrabTile * 64f + new Vector2(32f), Game1.player, isTile: true))
+        {
+            _helper.Input.Suppress(e.Button);
+        }
+    }
+
+    /// <summary>Whether a click there means nothing else. A cloud never comes between the farmer and a neighbour, an animal, a chest, a door or a ripe crop.</summary>
+    private static bool IsFree(Vector2 world)
+    {
+        GameLocation? place = Game1.currentLocation;
+        if (place == null || Game1.isActionAtCurrentCursorTile || Game1.isInspectionAtCurrentCursorTile || Game1.isSpeechAtCurrentCursorTile)
+            return false;
+        foreach (NPC somebody in place.characters)
+        {
+            if (!somebody.IsInvisible && IsOn(somebody.Position, world))
+                return false;
+        }
+        foreach (Farmer farmer in place.farmers)
+        {
+            if (!farmer.IsLocalPlayer && IsOn(farmer.Position, world))
+                return false;
+        }
+        foreach (FarmAnimal animal in place.animals.Values)
+        {
+            if (animal.GetCursorPetBoundingBox().Contains(world))
+                return false;
+        }
+        var tile = new Vector2(MathF.Floor(world.X / 64f), MathF.Floor(world.Y / 64f));
+        return !place.objects.ContainsKey(tile)
+            && !(place.terrainFeatures.TryGetValue(tile, out var ground) && ground is StardewValley.TerrainFeatures.HoeDirt soil && soil.readyForHarvest());
+    }
+
+    /// <summary>The body of somebody as it is seen, from the hair to the shoes.</summary>
+    internal static bool IsOn(Vector2 position, Vector2 world) =>
+        world.X >= position.X && world.X < position.X + 64f && world.Y >= position.Y - 64f && world.Y < position.Y + 64f;
+
+    /// <summary>A cloud under the cursor bursts, and a friend who is talking to you finds it funny.</summary>
+    private static bool TryPopCloud(ButtonPressedEventArgs e)
+    {
+        NPC? speaker = CloudSpeech.At(e.Cursor.AbsolutePixels);
+        if (speaker == null)
+            return false;
+
+        CloudSpeech.Pop(speaker);
+        _helper.Reflection.GetField<int>(speaker, "textAboveHeadTimer").SetValue(CloudSpeech.FarewellMs - 1);
+        Game1.playSound("dwop");
+        if (!speaker.IsEmoting && Game1.random.Next(3) == 0 && Vector2.Distance(speaker.Tile, Game1.player.Tile) < 8f)
+            speaker.doEmote(32);
+        return true;
+    }
+
+    private static void Reset()
+    {
+        CloudWheel.Reset();
+        LivingCard.Forget();
+        CloudSpeech.Reset();
+        CloudThought.Reset();
+        WalkTogether.Forget();
+        SmoothSteps.Forget();
+        HandInHand.Forget();
+        Footprints.Forget();
+        DuoModule.Forget();
+        GameHost.Forget();
+        ShopRoom.Forget();
+        OrderBook.Forget();
+        OrderPost.Forget();
+        SkyMoments.Forget();
+        StarBirth.Forget();
+        SkyTune.StopMusic();
+        SkyInk.Forget();
+        CloudMedallion.Forget();
+        CloudVeil.Forget();
+        CloudText.Forget();
+        SkyDisc.Forget();
+    }
+}

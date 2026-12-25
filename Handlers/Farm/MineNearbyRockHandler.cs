@@ -77,8 +77,7 @@ public sealed class MineNearbyRockHandler : INpcJobHandler
 
                 if (rockCandidates.Count == 0 && state.MinedCount == 0 && FarmTaskHelper.IsFarmProtectionActive(loc))
                 {
-                    ctx.Npc.showTextAboveHead(Utilities.I18n.Get("bubble.farm_protected"), duration: 3200);
-                    ctx.Npc.doEmote(32);
+                    FarmTaskHelper.AnnounceFarmProtected(ctx);
                     ctx.Job.Done = true;
                     return;
                 }

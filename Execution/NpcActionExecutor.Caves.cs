@@ -282,6 +282,9 @@ public sealed partial class NpcActionExecutor
     /// <summary>
     /// Displays a localized speech bubble with absolute shielding against raw key strings leaking on screen.
     /// </summary>
+    /// <summary>One of the variants of a cave line: "key.v1" to "key.vN".</summary>
+    private static string CaveLine(string key, int variants = 4) => $"{key}.v{1 + Game1.random.Next(variants)}";
+
     public static void ShowSafeBubble(NPC npc, string key, object? tokens = null, int duration = 3200)
     {
         if (npc == null || string.IsNullOrWhiteSpace(key)) return;
@@ -585,7 +588,7 @@ public sealed partial class NpcActionExecutor
                 compState.IsRecoveringBreath = false;
                 compState.CurrentMorale = compState.MaxMorale;
                 npc.doEmote(32);
-                ShowSafeBubble(npc, "cave.morale.recovered", new { playerName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, player), npcName = npc.displayName }, duration: 3000);
+                ShowSafeBubble(npc, CaveLine("cave.morale.recovered", 3),new { playerName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, player), npcName = npc.displayName }, duration: 3000);
             }
             else
             {
@@ -768,7 +771,7 @@ public sealed partial class NpcActionExecutor
             {
                 compState.LastBombWarningTick = gameTick;
                 npc.doEmote(16); // Exclamation
-                string key = Game1.random.NextDouble() < 0.5 ? "cave.bomb.watch_out.v1" : "cave.bomb.watch_out.v2";
+                string key = CaveLine("cave.bomb.watch_out");
                 ShowSafeBubble(npc, key, new { playerName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, player), npcName = npc.displayName }, duration: 3200);
             }
 
@@ -817,7 +820,7 @@ public sealed partial class NpcActionExecutor
                     compState.CaveWanderTarget = null;
                     compState.LastBreathEmoteTick = gameTick;
                     npc.doEmote(28); // Sweat/tired
-                    ShowSafeBubble(npc, "cave.morale.tired", new { playerName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, player), npcName = npc.displayName }, duration: 4000);
+                    ShowSafeBubble(npc, CaveLine("cave.morale.tired", 3),new { playerName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, player), npcName = npc.displayName }, duration: 4000);
                 }
                 break;
             }
@@ -852,7 +855,7 @@ public sealed partial class NpcActionExecutor
         if (gameTick >= compState.LastCaveHpBubbleTick + 1800)
         {
             compState.LastCaveHpBubbleTick = gameTick;
-            string key = Game1.random.NextDouble() < 0.5 ? "cave.healer.hp_boost.v1" : "cave.healer.hp_boost.v2";
+            string key = CaveLine("cave.healer.hp_boost");
             ShowSafeBubble(npc, key, new { playerName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, player), npcName = npc.displayName }, duration: 3200);
         }
     }
@@ -876,8 +879,53 @@ public sealed partial class NpcActionExecutor
         }
         loc.playSound("healSound");
         if (!npc.IsEmoting) npc.doEmote(20); // Heart
-        string key = Game1.random.NextDouble() < 0.5 ? "cave.support.stamina_boost.v1" : "cave.support.stamina_boost.v2";
+        string key = CaveLine("cave.support.stamina_boost");
         ShowSafeBubble(npc, key, new { playerName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, player), npcName = npc.displayName }, duration: 3200);
+    }
+
+    /// <summary>
+    /// v11.0.0 The monster that is upon the player, when the companion is near enough to come: they run to it with a "!" over
+    /// their head. If seven seconds go by without reaching it, they give it up for a while.
+    /// </summary>
+    private static StardewValley.Monsters.Monster? FindWhoIsUpon(Farmer player, NPC npc, GameLocation loc, ulong gameTick, CompanionState compState)
+    {
+        StardewValley.Monsters.Monster? threat = null;
+        if (gameTick >= compState.HelpRestUntilTick)
+        {
+            float nearest = 3.6f;
+            for (int i = 0; i < loc.characters.Count; i++)
+            {
+                if (loc.characters[i] is not StardewValley.Monsters.Monster monster || monster.Health <= 0 || monster.IsInvisible)
+                    continue;
+                float near = Vector2.Distance(monster.Tile, player.Tile);
+                if (near <= nearest && Vector2.Distance(monster.Tile, npc.Tile) <= 14f)
+                {
+                    nearest = near;
+                    threat = monster;
+                }
+            }
+        }
+        if (threat == null)
+        {
+            compState.HelpSinceTick = 0;
+            return null;
+        }
+        if (compState.HelpSinceTick == 0)
+        {
+            compState.HelpSinceTick = gameTick;
+            if (Vector2.Distance(threat.Tile, npc.Tile) > 3f && gameTick >= compState.LastHelpEmoteTick + 900 && !npc.IsEmoting)
+            {
+                compState.LastHelpEmoteTick = gameTick;
+                npc.doEmote(16); // "!"
+            }
+        }
+        else if (gameTick > compState.HelpSinceTick + 420)
+        {
+            compState.HelpSinceTick = 0;
+            compState.HelpRestUntilTick = gameTick + 600;
+            return null;
+        }
+        return threat;
     }
 
     private bool TickCaveCombatAndDefense(NpcJob? job, NPC npc, GameLocation loc, Farmer player, ulong gameTick, CavePersonalityProfile profile, CompanionState? compState, List<StardewValley.Monsters.Monster> monsters)
@@ -910,7 +958,7 @@ public sealed partial class NpcActionExecutor
                 npc.faceGeneralDirection(closeMonster.Position);
                 ToolAnimationService.PlayWeaponSwing(loc, npc, closeMonster.Position);
                 loc.playSound("clubhit");
-                loc.damageMonster(closeMonster.GetBoundingBox(), 2, 4, false, profile.KnockbackPower, 0, 0f, 1f, true, player);
+                loc.damageMonster(closeMonster.GetBoundingBox(), 2, 4, false, profile.KnockbackPower, 0, 0f, 1f, true, player, isProjectile: true);
                 TriggerCombatFlashLight(npc, loc, closeMonster.Position, gameTick);
             }
             return false;
@@ -942,6 +990,11 @@ public sealed partial class NpcActionExecutor
             return (minDmg, maxDmg, crit, kb);
         }
 
+        // v11.0.0 Whoever fights leaves the stone they were breaking when a monster is upon the player
+        StardewValley.Monsters.Monster? threat = profile.CombatStyle is CaveCombatStyle.ProactiveMelee or CaveCombatStyle.RangedArcane or CaveCombatStyle.ShortSelfDefense
+            ? FindWhoIsUpon(player, npc, loc, gameTick, compState)
+            : null;
+
         switch (profile.CombatStyle)
         {
             case CaveCombatStyle.ProactiveMelee:
@@ -961,19 +1014,21 @@ public sealed partial class NpcActionExecutor
                     }
                 }
 
+                if (threat != null && (target == null || bestDist > 1.8f))
+                    target = threat;
                 if (target == null) return false;
                 float dist = Vector2.Distance(target.Tile, npc.Tile);
 
                 if (dist > 1.8f)
                 {
                     // Vanguard physically moves to melee range
-                    if (compState.CaveStance == CaveTacticStance.GuardCombat || compState.CurrentCaveRockTarget == null)
+                    if (compState.CaveStance == CaveTacticStance.GuardCombat || compState.CurrentCaveRockTarget == null || target == threat)
                     {
                         Point monsterTile = target.TilePoint;
                         Point walkDest = FindAdjacentWalkableCaveTile(loc, monsterTile, npc.TilePoint, npc);
                         if (walkDest != Point.Zero && job != null)
                         {
-                            npc.addedSpeed = 1;
+                            npc.addedSpeed = target == threat ? 3 : 1;
                             MoveNpcTowards(job, npc, loc, walkDest, gameTick);
                             if ((npc.controller == null || npc.controller.pathToEndPoint == null || npc.controller.pathToEndPoint.Count == 0) && dist <= 6.0f)
                             {
@@ -988,9 +1043,9 @@ public sealed partial class NpcActionExecutor
                     npc.addedSpeed = 0;
                     // In melee range (<= 1.8 tiles): apply melee strike
                     int attackCooldown = ComputeScaledCooldown(profile.AttackCooldownTicks);
-                    if (gameTick >= compState.LastCaveAttackTick + (ulong)attackCooldown)
+                    if (gameTick >= compState.LastCaveAttackTick + (ulong)attackCooldown && !target.isInvincible())
                     {
-                        compState.LastCaveAttackTick = gameTick;
+                        compState.LastCaveAttackTick = compState.HelpSinceTick = gameTick;
                         npc.faceGeneralDirection(target.Position);
                         npc.shake(140);
                         ToolAnimationService.PlayWeaponSwing(loc, npc, target.Position, toolItemId: gear.WeaponItemId);
@@ -1005,7 +1060,7 @@ public sealed partial class NpcActionExecutor
                         int depthBonus = (loc is MineShaft ms && ms.mineLevel > 80) || loc is VolcanoDungeon ? 3 : 0;
                         var strike = ComputeScaledStrike(profile.BaseMinDamage, profile.BaseMaxDamage, depthBonus, 1.00f, 0.08f);
 
-                        loc.damageMonster(target.GetBoundingBox(), strike.MinDmg, strike.MaxDmg, false, strike.Knockback, 0, strike.CritChance, 2f, true, player);
+                        loc.damageMonster(target.GetBoundingBox(), strike.MinDmg, strike.MaxDmg, false, strike.Knockback, 0, strike.CritChance, 2f, true, player, isProjectile: true);
                         TriggerCombatFlashLight(npc, loc, target.Position, gameTick);
                         try { TryAwardDailyActivityFriendship(player, npc, "cave_coop", 1, 25); } catch { }
                     }
@@ -1030,8 +1085,57 @@ public sealed partial class NpcActionExecutor
                     }
                 }
 
+                if (threat != null && (target == null || bestDist > 2.0f))
+                    target = threat;
                 if (target == null) return false;
                 float dist = Vector2.Distance(target.Tile, npc.Tile);
+
+                bool coming = false;
+                if (dist > 6.5f || (target == threat && dist > 4.5f))
+                {
+                    // too far from whoever is upon the player: they come nearer, and throw on the way as soon as they reach
+                    Point nearer = FindAdjacentWalkableCaveTile(loc, target.TilePoint, npc.TilePoint, npc);
+                    if (nearer != Point.Zero && job != null)
+                    {
+                        npc.addedSpeed = 3;
+                        MoveNpcTowards(job, npc, loc, nearer, gameTick);
+                        coming = true;
+                    }
+                    if (dist > 6.5f)
+                        return coming;
+                }
+                else if (target == threat && dist >= 2.0f)
+                {
+                    // here they stay until it is over
+                    npc.addedSpeed = 0;
+                    npc.controller = null;
+                    npc.Halt();
+                }
+
+                // v11.0.0 They throw something of theirs, which is seen to fly and hurts when it arrives. Too near they throw it
+                // all the same: against a wall there is nowhere to step back to, and they used to stand there doing nothing.
+                if (gameTick >= compState.LastCaveAttackTick + (ulong)ComputeScaledCooldown(profile.AttackCooldownTicks))
+                {
+                    compState.LastCaveAttackTick = compState.HelpSinceTick = gameTick;
+                    npc.faceGeneralDirection(target.Position);
+                    npc.shake(100);
+
+                    if (gameTick >= compState.LastCaveAttackSoundTick + 90)
+                    {
+                        compState.LastCaveAttackSoundTick = gameTick;
+                        loc.playSound("throw");
+                    }
+
+                    int depthBonus = (loc is MineShaft ms && ms.mineLevel > 80) || loc is VolcanoDungeon ? 2 : 0;
+                    var strike = ComputeScaledStrike(profile.BaseMinDamage, profile.BaseMaxDamage, depthBonus, 0.90f, 0.10f);
+                    StardewValley.Monsters.Monster enemy = target;
+                    Systems.Duo.DuoShots.Throw(loc, npc, enemy, () =>
+                    {
+                        loc.damageMonster(enemy.GetBoundingBox(), strike.MinDmg, strike.MaxDmg, false, strike.Knockback, 0, strike.CritChance, 2f, true, player, isProjectile: true);
+                        TriggerCombatFlashLight(npc, loc, enemy.Position, ModEntry.CurrentTick);
+                    });
+                    try { TryAwardDailyActivityFriendship(player, npc, "cave_coop", 1, 25); } catch { }
+                }
 
                 if (dist < 2.0f)
                 {
@@ -1047,32 +1151,8 @@ public sealed partial class NpcActionExecutor
                         return true;
                     }
                 }
-                else if (dist >= 2.0f && dist <= 6.5f)
-                {
-                    int attackCooldown = ComputeScaledCooldown(profile.AttackCooldownTicks);
-                    if (gameTick >= compState.LastCaveAttackTick + (ulong)attackCooldown)
-                    {
-                        compState.LastCaveAttackTick = gameTick;
-                        npc.faceGeneralDirection(target.Position);
-                        npc.shake(100);
-
-                        if (gameTick >= compState.LastCaveAttackSoundTick + 90)
-                        {
-                            compState.LastCaveAttackSoundTick = gameTick;
-                            loc.playSound("throw");
-                        }
-
-                        // Arcane cyan sparkle sprite
-                        BroadcastTemporarySprite(loc, new TemporaryAnimatedSprite(362, target.Position, Color.Cyan, 6, false, 70f));
-
-                        int depthBonus = (loc is MineShaft ms && ms.mineLevel > 80) || loc is VolcanoDungeon ? 2 : 0;
-                        var strike = ComputeScaledStrike(profile.BaseMinDamage, profile.BaseMaxDamage, depthBonus, 0.90f, 0.10f);
-
-                        loc.damageMonster(target.GetBoundingBox(), strike.MinDmg, strike.MaxDmg, false, strike.Knockback, 0, strike.CritChance, 2f, true, player);
-                        TriggerCombatFlashLight(npc, loc, target.Position, gameTick);
-                        try { TryAwardDailyActivityFriendship(player, npc, "cave_coop", 1, 25); } catch { }
-                    }
-                }
+                if (coming || target == threat)
+                    return true;
                 break;
             }
 
@@ -1097,15 +1177,18 @@ public sealed partial class NpcActionExecutor
                     }
                 }
 
+                if (threat != null && (target == null || bestDist > 2.2f))
+                    target = threat;
                 if (target == null) return false;
                 float dist = Vector2.Distance(target.Tile, npc.Tile);
 
                 if (dist <= 2.2f)
                 {
+                    npc.addedSpeed = 0;
                     int attackCooldown = ComputeScaledCooldown(profile.AttackCooldownTicks);
-                    if (gameTick >= compState.LastCaveAttackTick + (ulong)attackCooldown)
+                    if (gameTick >= compState.LastCaveAttackTick + (ulong)attackCooldown && !target.isInvincible())
                     {
-                        compState.LastCaveAttackTick = gameTick;
+                        compState.LastCaveAttackTick = compState.HelpSinceTick = gameTick;
                         npc.faceGeneralDirection(target.Position);
                         npc.shake(120);
 
@@ -1119,17 +1202,18 @@ public sealed partial class NpcActionExecutor
                         var strike = ComputeScaledStrike(profile.BaseMinDamage, profile.BaseMaxDamage, depthBonus, 0.80f, 0.04f);
 
                         ToolAnimationService.PlayWeaponSwing(loc, npc, target.Position, toolItemId: gear.WeaponItemId);
-                        loc.damageMonster(target.GetBoundingBox(), strike.MinDmg, strike.MaxDmg, false, strike.Knockback, 0, strike.CritChance, 2f, true, player);
+                        loc.damageMonster(target.GetBoundingBox(), strike.MinDmg, strike.MaxDmg, false, strike.Knockback, 0, strike.CritChance, 2f, true, player, isProjectile: true);
                         TriggerCombatFlashLight(npc, loc, target.Position, gameTick);
                         try { TryAwardDailyActivityFriendship(player, npc, "cave_coop", 1, 25); } catch { }
                     }
                 }
-                else if (compState.CaveStance == CaveTacticStance.GuardCombat && dist <= defenseRadius)
+                else if (target == threat || (compState.CaveStance == CaveTacticStance.GuardCombat && dist <= defenseRadius))
                 {
                     Point monsterTile = target.TilePoint;
                     Point walkDest = GetAdjacentWalkableTile(loc, monsterTile, npc.TilePoint, npc);
                     if (walkDest != Point.Zero && job != null)
                     {
+                        npc.addedSpeed = target == threat ? 3 : 1;
                         MoveNpcTowards(job, npc, loc, walkDest, gameTick);
                         return true;
                     }
@@ -1165,7 +1249,7 @@ public sealed partial class NpcActionExecutor
                         compState.LastCaveAttackTick = gameTick;
                         npc.faceGeneralDirection(target.Position);
                         loc.playSound("clubhit");
-                        loc.damageMonster(target.GetBoundingBox(), 2, 4, false, profile.KnockbackPower, 0, 0f, 1f, true, player);
+                        loc.damageMonster(target.GetBoundingBox(), 2, 4, false, profile.KnockbackPower, 0, 0f, 1f, true, player, isProjectile: true);
                         TriggerCombatFlashLight(npc, loc, target.Position, gameTick);
                     }
                 }
@@ -1210,7 +1294,7 @@ public sealed partial class NpcActionExecutor
                         compState.LastCaveAttackTick = gameTick;
                         npc.faceGeneralDirection(target.Position);
                         loc.playSound("clubhit");
-                        loc.damageMonster(target.GetBoundingBox(), 2, 4, false, profile.KnockbackPower, 0, 0f, 1f, true, player);
+                        loc.damageMonster(target.GetBoundingBox(), 2, 4, false, profile.KnockbackPower, 0, 0f, 1f, true, player, isProjectile: true);
                         TriggerCombatFlashLight(npc, loc, target.Position, gameTick);
                     }
                 }
@@ -1715,12 +1799,12 @@ public sealed partial class NpcActionExecutor
                         npc.doEmote(16); // Exclamation
                         if (idx == 173)
                         {
-                            string k = Game1.random.NextDouble() < 0.5 ? "cave.ladder.found.v1" : "cave.ladder.found.v2";
+                            string k = CaveLine("cave.ladder.found");
                             ShowSafeBubble(npc, k, new { playerName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, player), npcName = npc.displayName }, duration: 3200);
                         }
                         else
                         {
-                            string k = Game1.random.NextDouble() < 0.5 ? "cave.shaft.found.v1" : "cave.shaft.found.v2";
+                            string k = CaveLine("cave.shaft.found");
                             ShowSafeBubble(npc, k, new { playerName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, player), npcName = npc.displayName }, duration: 3200);
                         }
                         return;
@@ -1864,7 +1948,7 @@ public sealed partial class NpcActionExecutor
                 && ModEntry.MultiplayerSync != null
                 && Context.IsMultiplayer)
             {
-                ModEntry.MultiplayerSync.SendSpouseGift(player.UniqueMultiplayerID, remaining.QualifiedItemId, remaining.Stack, npc.Name, remaining.Quality);
+                ModEntry.MultiplayerSync.SendGathered(player.UniqueMultiplayerID, remaining, npc.Name);
                 return;
             }
         }
@@ -1907,7 +1991,7 @@ public sealed partial class NpcActionExecutor
                 CollectOrDropCaveItem(npc, loc, player, ItemRegistry.Create(extraId, 1), stoneTile);
                 loc.playSound("coin");
                 if (Game1.random.NextDouble() < 0.25)
-                    ShowSafeBubble(npc, "cave.bonus.ore_found", duration: 1500);
+                    ShowSafeBubble(npc, CaveLine("cave.bonus.ore_found", 3), duration: 1500);
                 break;
             }
 
@@ -1928,7 +2012,7 @@ public sealed partial class NpcActionExecutor
                 CollectOrDropCaveItem(npc, loc, player, ItemRegistry.Create(geodeId, 1), stoneTile);
                 loc.playSound("coin");
                 if (Game1.random.NextDouble() < 0.25)
-                    ShowSafeBubble(npc, "cave.bonus.geode_found", duration: 1500);
+                    ShowSafeBubble(npc, CaveLine("cave.bonus.geode_found", 3), duration: 1500);
                 break;
             }
 
@@ -1946,7 +2030,7 @@ public sealed partial class NpcActionExecutor
                 CollectOrDropCaveItem(npc, loc, player, ItemRegistry.Create(chosen, 1), stoneTile);
                 loc.playSound("coin");
                 if (Game1.random.NextDouble() < 0.25)
-                    ShowSafeBubble(npc, "cave.bonus.gem_found", duration: 1500);
+                    ShowSafeBubble(npc, CaveLine("cave.bonus.gem_found", 3), duration: 1500);
                 break;
             }
         }
@@ -1988,15 +2072,15 @@ public sealed partial class NpcActionExecutor
             }
             else if (ms.mineLevel >= 121)
             {
-                key = Game1.random.NextDouble() < 0.5 ? "cave.biome.skull_cavern.v1" : "cave.biome.skull_cavern.v2";
+                key = CaveLine("cave.biome.skull_cavern");
             }
             else if (ms.mineLevel >= 80 && ms.mineLevel <= 120)
             {
-                key = Game1.random.NextDouble() < 0.5 ? "cave.biome.lava.v1" : "cave.biome.lava.v2";
+                key = CaveLine("cave.biome.lava");
             }
             else if (ms.mineLevel >= 40 && ms.mineLevel < 80)
             {
-                key = Game1.random.NextDouble() < 0.5 ? "cave.biome.frozen.v1" : "cave.biome.frozen.v2";
+                key = CaveLine("cave.biome.frozen");
             }
             else
             {
@@ -2005,7 +2089,7 @@ public sealed partial class NpcActionExecutor
         }
         else if (loc is VolcanoDungeon vd && vd.level.Value >= 1)
         {
-            key = Game1.random.NextDouble() < 0.5 ? "cave.biome.volcano.v1" : "cave.biome.volcano.v2";
+            key = CaveLine("cave.biome.volcano");
         }
 
         if (!string.IsNullOrEmpty(key))
@@ -2142,6 +2226,7 @@ public sealed partial class NpcActionExecutor
             Utilities.I18n.Get("menu.cave.tactics.title", new { npcName = npc.displayName }),
             responses.ToArray(),
             "caveTacticsSubmenu");
+        Systems.Clouds.CloudWheel.TakeOver(npc);
     }
 
     public void ProcessHostCaveStanceSync(string npcName, long requesterId, int stanceInt)

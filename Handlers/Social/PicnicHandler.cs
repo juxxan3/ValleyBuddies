@@ -82,6 +82,7 @@ public sealed class PicnicHandler : INpcJobHandler
 
                 try { ctx.Npc.currentLocation?.playSound("gulp"); } catch { }
                 ctx.Npc.doEmote(20);
+                Systems.Sky.SkyMoments.Tell(player, ctx.Npc.Name, "picnic");
 
                 if (!state.SnackDelivered)
                 {
@@ -103,7 +104,7 @@ public sealed class PicnicHandler : INpcJobHandler
                         }
                     }
 
-                    string initMsg = Utilities.I18n.Get($"bubble.activity.picnic_{Game1.random.Next(1, 4)}");
+                    string initMsg = Utilities.PlaceAwarePhrases.SayOneOf("picnic", loc, "bubble.activity.picnic_", 3, 1);
                     ModEntry.ConversationBridge.ShowCompanionBubble(ctx.Npc, initMsg, 3800);
                 }
             }

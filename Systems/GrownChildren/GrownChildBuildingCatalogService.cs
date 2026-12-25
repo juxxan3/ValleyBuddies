@@ -306,7 +306,26 @@ public sealed class GrownChildBuildingCatalogService
             return false;
         int w = loc.map.Layers[0].LayerWidth;
         int h = loc.map.Layers[0].LayerHeight;
-        return w >= 26 && h <= 14;
+        if (w < 26 || h > 14)
+            return false;
+
+        // v9.4.0 (M3): require positive FarmHouse1 identity (map path or vanilla room zone IDs) so a modded
+        // existing house that merely shares the 26+x14- size is never misclassified as FarmHouse1.
+        string? mapPath = null;
+        try { mapPath = loc.mapPath?.Value; }
+        catch (Exception vbEx) { ModEntry.ModMonitor?.Log($"[BuildingCatalog] mapPath read skipped: {vbEx.Message}", LogLevel.Trace); }
+        if (!string.IsNullOrWhiteSpace(mapPath) && mapPath.Contains("FarmHouse1", StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        if (loc is DecoratableLocation decor && decor.floorIDs != null)
+        {
+            for (int i = 0; i < decor.floorIDs.Count; i++)
+            {
+                if (string.Equals(decor.floorIDs[i], "Hallway_Bedroom", StringComparison.OrdinalIgnoreCase))
+                    return true;
+            }
+        }
+        return false;
     }
 
     /// <summary>
@@ -325,9 +344,9 @@ public sealed class GrownChildBuildingCatalogService
     }
 
     /// <summary>
-    /// v8.4.0 Furnishes a newly completed Starter Child Cottage (Maps/Shed) with 6 cozy vanilla starter pieces
-    /// tagged with StarterDecorModDataKey (Single Bed, 1 single bedside End Table, centered Living Rug, north Window,
-    /// corner Plant, and reading Chair), preserving player-placed furniture and IslandFarmHouse 100%.
+    /// v9.4.0 (Phase 2B): Furnishes a newly completed Starter Child Cottage (Maps/Shed) with 5 cozy zoned vanilla starter
+    /// pieces tagged with StarterDecorModDataKey (Single Bed, 1 single bedside End Table, Living Rug, north Window,
+    /// and a true SW-corner Plant — orphan reading chair removed), preserving player-placed furniture and IslandFarmHouse 100%.
     /// </summary>
     public static bool EnsureCottageStarterFurniture(Building? building)
     {
@@ -353,29 +372,28 @@ public sealed class GrownChildBuildingCatalogService
             TryAddStarterFurniture(decor, "(F)2048", new Vector2(24, 4));                     // Single Bed in Bedroom
             TryAddStarterFurniture(decor, "(F)1391", new Vector2(22, 4));                     // Single Oak End Table beside bed
             TryAddStarterFurniture(decor, "(F)1616", new Vector2(24, 1));                     // Centered bedroom window
-            TryAddStarterFurniture(decor, "(F)1376", new Vector2(7, 10));                     // Entry corner plant
+            TryAddStarterFurniture(decor, "(F)1376", new Vector2(17, 4));                     // Living NE architectural corner plant
         }
         else
         {
-            // Maps/Shed (13x14): passable floor x:1..11, y:4..11; exit corridor x:5..7, y:8..11
+            // Maps/Shed (13x14): passable floor x:1..11, y:4..12; exit opening at (6,13); exit corridor x:5..7, y:9..12
             int maxX = Math.Clamp(mapW - 2, 7, 11);
             int bedX = Math.Clamp(maxX - 1, 8, 10);
+            int cornerY = Math.Clamp(mapH - 2, 10, 12);
 
             // 1. Living-zone rug centered at (2,6) placed first so furniture renders cleanly above it
             TryAddStarterFurniture(decor, "(F)1742", new Vector2(2, 6), insertAtZero: true);
-            // 2. Single Bed (BedType.Single — NEVER Double) in top-right bedroom corner (10,4)
+            // 2. Single Bed (BedType.Single — NEVER Double) in top-right bedroom alcove (10,4)
             TryAddStarterFurniture(decor, "(F)2048", new Vector2(bedX, 4));
-            // 3. Single bedside Oak End Table at (9,4) immediately left of bed (never 2 tables!)
+            // 3. Single bedside Oak End Table at (9,4) immediately left of bed (upgraded to LampEndTable by decor step 3)
             TryAddStarterFurniture(decor, "(F)1391", new Vector2(Math.Max(7, bedX - 1), 4));
-            // 4. North wall window at (7,1), leaving (2,1) and (10,1) open for paintings
+            // 4. North wall window at (7,1), leaving (2,1) and (10,1) open for painting & wall sconce
             if (mapH >= 8)
             {
                 TryAddStarterFurniture(decor, "(F)1616", new Vector2(Math.Clamp(7, 4, maxX - 2), 1));
             }
-            // 5. Cozy corner houseplant at (1,9), clear of living area and exit corridor (x:5..7, y:8..11)
-            TryAddStarterFurniture(decor, "(F)1376", new Vector2(1, Math.Clamp(mapH - 5, 7, 9)));
-            // 6. Small wooden reading chair at (10,8) facing south/center, clear of bed and exit corridor
-            TryAddStarterFurniture(decor, "(F)18", new Vector2(bedX, 8));
+            // 5. True SW architectural corner houseplant at (1,12), aligned with CornerSlots & upgraded in-place by step_06
+            TryAddStarterFurniture(decor, "(F)1376", new Vector2(1, cornerY));
         }
 
         decor.modData[CottageFurnishedModDataKey] = "true";
@@ -397,10 +415,7 @@ public sealed class GrownChildBuildingCatalogService
             furniture.updateDrawPosition();
             furniture.modData[StarterDecorModDataKey] = "true";
 
-            if (insertAtZero)
-                loc.furniture.Insert(0, furniture);
-            else
-                loc.furniture.Add(furniture);
+            loc.furniture.Add(furniture);
 
             return furniture;
         }

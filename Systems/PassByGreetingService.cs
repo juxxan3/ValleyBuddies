@@ -282,6 +282,8 @@ public sealed class PassByGreetingService
                 continue;
             if (loc is MovieTheater or MineShaft or VolcanoDungeon)
                 continue;
+            if (UmbraPreDawnGate.IsSuppressedLocation(loc))
+                continue;
             if (!checkedMaps.Add(loc))
                 continue;
 
@@ -309,6 +311,8 @@ public sealed class PassByGreetingService
                     if (villager == null || !villager.IsVillager || villager.IsInvisible || villager.isSleeping.Value)
                         continue;
                     if (ReferenceEquals(villager, childNpc))
+                        continue;
+                    if (UmbraPreDawnGate.IsSuppressedNpc(villager))
                         continue;
                     if (reg.IsPlayerChildOrNonRomanticDependent(villager))
                         continue;
@@ -435,6 +439,7 @@ public sealed class PassByGreetingService
         if (loc == null) return false;
         if (loc.currentEvent != null) return false;
         if (loc is MovieTheater or MineShaft or VolcanoDungeon) return false;
+        if (UmbraPreDawnGate.IsSuppressedLocation(loc)) return false;
 
         if (farmer == Game1.player)
         {
@@ -456,6 +461,7 @@ public sealed class PassByGreetingService
         foreach (NPC npc in loc.characters)
         {
             if (npc == null || !IsEligibleNpcObject(npc)) continue;
+            if (UmbraPreDawnGate.IsSuppressedNpc(npc)) continue;
             if (HasGreetedToday(farmer.UniqueMultiplayerID, npc.Name)) continue;
 
             float distSq = Vector2.DistanceSquared(farmer.Tile, npc.Tile);
@@ -830,7 +836,7 @@ public sealed class PassByGreetingService
             if (peer.UniqueMultiplayerID == Game1.player?.UniqueMultiplayerID)
             {
                 if (ModEntry.Config?.EchoNpcConversationsToChat != false && !string.Equals(ModEntry.Config?.BubbleDisplayMode, "OverheadOnly", StringComparison.OrdinalIgnoreCase))
-                    Bridge.TextAboveHeadPatches.TryAddDeduplicatedNpcChatMessage(speaker.displayName, localText, GreetingChatColor);
+                    Utilities.NpcChatEcho.Add(speaker, speaker.displayName, localText, GreetingChatColor);
             }
             else if (Context.IsMultiplayer)
             {

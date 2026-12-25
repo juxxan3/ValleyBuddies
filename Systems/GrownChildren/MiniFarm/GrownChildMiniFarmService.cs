@@ -1,18 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewValley;
-using StardewValley.Buildings;
-using StardewValley.Locations;
-using StardewValley.Objects;
-using StardewValley.TerrainFeatures;
-using ValleyBuddies.AgencyCore;
 using ValleyBuddies.Config;
 using ValleyBuddies.Execution;
-using ValleyBuddies.Systems.LivingEvents;
 using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Systems.GrownChildren;
@@ -48,7 +41,6 @@ public sealed partial class GrownChildMiniFarmService
     private static readonly string[] Stage3FallSeedIds   = { "490", "493", "489" }; // Pumpkin, Cranberries, Artichoke
 
     // Indoor Garden Pot seeds (Winter / non-diggable farms: Strawberry, Parsnip, Melon, Pumpkin)
-    private static readonly string[] IndoorPotSeedIds = { "745", "472", "479", "490" };
 
     /// <summary>
     /// Normalizes a seed item ID to the unqualified local ID required by Crop.ResolveSeedId, Crop.TryGetData,
@@ -101,6 +93,8 @@ public sealed partial class GrownChildMiniFarmService
         public Vector2 TargetTile { get; set; }
         public long TargetAnimalId { get; set; }
         public int SeedSlotIndex { get; set; }
+        /// <summary>v9.3.13 Seed chosen by the picker for this tile (trellis layout aware); empty = best owned seed.</summary>
+        public string SeedId { get; set; } = string.Empty;
         public string PendingSellCropId { get; set; } = string.Empty;
         public Queue<Point> Waypoints { get; } = new();
         public Point ActiveWaypoint { get; set; }
@@ -132,9 +126,62 @@ public sealed partial class GrownChildMiniFarmService
 
     private GrownChildMiniFarmService() { }
 
+    // v9.3.13 Garden session: keeps the child on the garden between consecutive till / plant / water / harvest steps
+    // (the 35-45 tick pause between seeds used to leave HasActivePhysicalOrder false, so the TerritoryWorkDirector's
+    // artisan / pond / clearing work grabbed the child mid-row). Runtime-only, never saved.
+    private const ulong GardenSessionKeepAliveTicks = 150UL; // covers the post-step pause + one 10-tick picker pass
+    private const int GardenSessionMaxFailStreak = 6;        // consecutive failed steps -> session closes
+    private const ulong GardenSessionCooldownTicks = 600UL;  // ~10 in-game minutes before a no-progress session reopens
+    private readonly Dictionary<string, ulong> _gardenSessionUntilTick = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, int> _gardenSessionFailStreak = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, ulong> _gardenSessionBlockedUntilTick = new(StringComparer.OrdinalIgnoreCase);
+
     public bool HasActivePhysicalOrder(string? childNpcId)
     {
-        return !string.IsNullOrWhiteSpace(childNpcId) && _activeWorkOrders.ContainsKey(childNpcId);
+        return !string.IsNullOrWhiteSpace(childNpcId)
+            && (_activeWorkOrders.ContainsKey(childNpcId) || IsGardenSessionOpen(childNpcId, ModEntry.CurrentTick));
+    }
+
+    private bool IsGardenSessionOpen(string childNpcId, ulong gameTick)
+    {
+        return _gardenSessionUntilTick.TryGetValue(childNpcId, out ulong until) && gameTick < until;
+    }
+
+    private static bool IsGardenSessionKind(ChildWorkOrderKind kind)
+    {
+        return kind is ChildWorkOrderKind.Till or ChildWorkOrderKind.Plant or ChildWorkOrderKind.Water
+            or ChildWorkOrderKind.Harvest or ChildWorkOrderKind.ClearDeadCrop or ChildWorkOrderKind.SellAtBin;
+    }
+
+    /// <summary>v9.3.13 Opens / extends the garden session after a garden step; repeated failures close it for a while.</summary>
+    private void NoteGardenSessionStep(string childNpcId, bool succeeded, ulong gameTick)
+    {
+        if (_gardenSessionBlockedUntilTick.TryGetValue(childNpcId, out ulong blockedUntil) && gameTick < blockedUntil)
+            return;
+
+        int streak = succeeded ? 0 : (_gardenSessionFailStreak.TryGetValue(childNpcId, out int s) ? s : 0) + 1;
+        if (streak >= GardenSessionMaxFailStreak)
+        {
+            EndGardenSession(childNpcId, "no_progress");
+            _gardenSessionBlockedUntilTick[childNpcId] = gameTick + GardenSessionCooldownTicks;
+            return;
+        }
+        _gardenSessionFailStreak[childNpcId] = streak;
+        _gardenSessionUntilTick[childNpcId] = gameTick + GardenSessionKeepAliveTicks;
+    }
+
+    private void EndGardenSession(string childNpcId, string reason)
+    {
+        _gardenSessionFailStreak.Remove(childNpcId);
+        if (_gardenSessionUntilTick.Remove(childNpcId))
+            ModEntry.ModMonitor?.Log($"[GrownChildren][MiniFarm] Garden session closed for '{childNpcId}' ({reason}).", LogLevel.Trace);
+    }
+
+    private void ClearGardenSessions()
+    {
+        _gardenSessionUntilTick.Clear();
+        _gardenSessionFailStreak.Clear();
+        _gardenSessionBlockedUntilTick.Clear();
     }
 
     public void ArmYear1PostPromotionHelpSession(string? childNpcId)
@@ -194,10 +241,56 @@ public sealed partial class GrownChildMiniFarmService
         }
     }
 
+    /// <summary>
+    /// v9.3.11 Host-only, once per profile: crops already growing in the child's own soil / pots before v9.3.11 were
+    /// planted by the child (the old rules never let it harvest anything else), so they receive the child crop marker.
+    /// From then on only crops planted by the child carry it; a crop a player plants in that soil never does.
+    /// </summary>
+    private static bool MigrateLegacyChildCropMarkers(GrownChildProfile profile, GameLocation? childLoc)
+    {
+        if (profile.CropOwnerMarkersMigrated || string.IsNullOrWhiteSpace(profile.ChildNpcId))
+            return false;
+
+        int stamped = 0;
+        if (childLoc != null)
+        {
+            foreach (var (_, hd) in GetOwnedMiniFarmPlots(childLoc, profile.ChildNpcId))
+            {
+                if (hd.crop != null && !hd.crop.modData.ContainsKey(GrownChildHarvestMath.ChildCropOwnerModDataKey))
+                {
+                    GrownChildHarvestMath.TagChildCrop(hd.crop, profile.ChildNpcId);
+                    stamped++;
+                }
+            }
+        }
+        var cottageLoc = string.IsNullOrWhiteSpace(profile.AssignedCottageIndoorsName)
+            ? null
+            : Game1.getLocationFromName(profile.AssignedCottageIndoorsName);
+        if (cottageLoc != null)
+        {
+            var pots = GetOwnedIndoorPots(cottageLoc, profile.ChildNpcId);
+            for (int i = 0; i < pots.Count; i++)
+            {
+                var potCrop = pots[i].Pot.hoeDirt.Value?.crop;
+                if (potCrop != null && !potCrop.modData.ContainsKey(GrownChildHarvestMath.ChildCropOwnerModDataKey))
+                {
+                    GrownChildHarvestMath.TagChildCrop(potCrop, profile.ChildNpcId);
+                    stamped++;
+                }
+            }
+        }
+
+        profile.CropOwnerMarkersMigrated = true;
+        if (stamped > 0)
+            ModEntry.ModMonitor?.Log($"[GrownChildren][MiniFarm] v9.3.11 crop marker migration for '{profile.DisplayName}': {stamped} legacy crop(s) stamped.", LogLevel.Trace);
+        return true;
+    }
+
     public void OnDayStarted()
     {
         _activeWorkOrders.Clear();
         _pauseUntilTickByChild.Clear();
+        ClearGardenSessions();
         _temporarilySkippedWorkTiles.Clear();
         _qaRoutineActiveUntilTick.Clear();
         _year1HelpSessionUntilTick.Clear();
@@ -264,7 +357,7 @@ public sealed partial class GrownChildMiniFarmService
             var childLoc = GrownChildTerritoryHelper.ResolveTerritoryLocation(profile);
             bool allSeason = IsAllSeasonTerritory(childLoc);
 
-            bool mutated = false;
+            bool mutated = MigrateLegacyChildCropMarkers(profile, childLoc);
             if (profile.HasBoughtSeedsThisSeason && !string.Equals(profile.LastSeedPurchaseSeason, curSeason, StringComparison.OrdinalIgnoreCase))
             {
                 profile.HasBoughtSeedsThisSeason = false;
@@ -374,6 +467,23 @@ public sealed partial class GrownChildMiniFarmService
                         LogLevel.Trace);
                 }
             }
+
+            // v9.2.2 Clean zone migration (host, every career incl. a liquidated Rancher / Act 3): restore the child's
+            // empty plots left on retired tiles, then move the idle Sprinkler / Scarecrow into the green crops zones.
+            // On Day 1 withered plots stay until the child clears them live, so the season-wither scene (also counted
+            // by Co-op farmhands at their own day start) always sees the real loss.
+            if (childLoc != null)
+            {
+                bool includeWithered = allSeason || Game1.dayOfMonth != 1;
+                int restoredPlots = RestoreRetiredMiniFarmTiles(childLoc, profile, int.MaxValue, includeWithered);
+                int movedEquipment = GrownChildEconomyService.MigrateRetiredGardenEquipment(profile, childLoc);
+                if (restoredPlots > 0 || movedEquipment > 0)
+                {
+                    ModEntry.ModMonitor?.Log(
+                        $"[GrownChildren][ZoneMigration] Day start for '{profile.DisplayName}' on '{childLoc.NameOrUniqueName}': restoredRetiredPlots={restoredPlots}, movedGardenEquipment={movedEquipment}.",
+                        LogLevel.Info);
+                }
+            }
         }
     }
 
@@ -381,6 +491,7 @@ public sealed partial class GrownChildMiniFarmService
     {
         _activeWorkOrders.Clear();
         _pauseUntilTickByChild.Clear();
+        ClearGardenSessions();
         _temporarilySkippedWorkTiles.Clear();
         _qaRoutineActiveUntilTick.Clear();
         _year1HelpSessionUntilTick.Clear();
@@ -401,9 +512,22 @@ public sealed partial class GrownChildMiniFarmService
 
     public void CancelIfDisabled(ActionsConfig? cfg)
     {
+        // v9.3.11 (point 4): toggles drop live orders only (pending bin crops go back to the basket); today's help
+        // counters, bubbles and wither summaries are kept until DayStarted / load / title.
+        if (Context.IsWorldReady && Context.IsMainPlayer
+            && (cfg == null || !cfg.EnableGrownChildren || !cfg.EnableIndependentChildMiniFarm))
+        {
+            ReturnPendingSellCropsToBaskets();
+        }
+        if (cfg == null || !cfg.EnableGrownChildren || !cfg.EnableIndependentChildMiniFarm)
+            ClearGardenSessions();
         if (cfg == null || !cfg.EnableGrownChildren)
         {
-            OnReturnedToTitle();
+            _activeWorkOrders.Clear();
+            _pauseUntilTickByChild.Clear();
+            _temporarilySkippedWorkTiles.Clear();
+            _qaRoutineActiveUntilTick.Clear();
+            _year1HelpSessionUntilTick.Clear();
             return;
         }
         if (!cfg.EnableIndependentChildMiniFarm && !cfg.EnableIndependentChildFarmHelp)
@@ -478,6 +602,7 @@ public sealed partial class GrownChildMiniFarmService
                 if (GrownChildControlArbiter.IsYieldedToHigherPriority(profile.ChildNpcId, ChildControlOwner.MiniFarmOrRanchWork))
                     FlushPendingBinSaleIfAny(profile, gameTick);
                 _activeWorkOrders.Remove(profile.ChildNpcId);
+                EndGardenSession(profile.ChildNpcId, "yielded");
                 continue;
             }
 
@@ -486,6 +611,7 @@ public sealed partial class GrownChildMiniFarmService
             {
                 FlushPendingBinSaleIfAny(profile, gameTick);
                 _activeWorkOrders.Remove(profile.ChildNpcId);
+                EndGardenSession(profile.ChildNpcId, "npc_unavailable");
                 continue;
             }
 
@@ -610,6 +736,7 @@ public sealed partial class GrownChildMiniFarmService
             {
                 FlushPendingBinSaleIfAny(profile, gameTick);
                 _activeWorkOrders.Remove(profile.ChildNpcId);
+                EndGardenSession(profile.ChildNpcId, "left_territory");
                 continue;
             }
             var farm = terrLoc;
@@ -621,6 +748,7 @@ public sealed partial class GrownChildMiniFarmService
             {
                 FlushPendingBinSaleIfAny(profile, gameTick);
                 _activeWorkOrders.Remove(profile.ChildNpcId);
+                EndGardenSession(profile.ChildNpcId, "offscreen");
                 continue;
             }
 
@@ -670,10 +798,11 @@ public sealed partial class GrownChildMiniFarmService
             bool inGardenWindow = qaRoutineForced
                 || ((allSeason || !isWinter) && Game1.timeOfDay >= 630 && Game1.timeOfDay <= 1700);
 
-            // Morning primary-vocation priority: secondary Act 3 farming yields to a Rancher's morning animal care (< 10:30)
+            // Morning primary-vocation priority: secondary Act 3 farming yields to a Rancher's morning animal care (07:30-10:30)
             if (!qaRoutineForced
                 && !profile.IsFarmer
                 && profile.IsRancher
+                && Game1.timeOfDay >= GrownChildRanchService.MorningRanchRoutineStartTime
                 && Game1.timeOfDay < 1030
                 && GrownChildTerritoryHelper.CanPerformRanching(profile)
                 && GrownChildRanchService.Instance.HasPendingMorningRanchWork(profile))
@@ -698,12 +827,25 @@ public sealed partial class GrownChildMiniFarmService
                     }
                     else if (qaRoutineForced)
                     {
+                        EndGardenSession(profile.ChildNpcId, "no_work");
                         _qaRoutineActiveUntilTick.Remove(profile.ChildNpcId);
                     }
                     else
                     {
+                        EndGardenSession(profile.ChildNpcId, "no_work");
                         bool startedTrip = false;
-                        if (GrownChildTerritoryHelper.IsFarmingWorkUnlocked(profile) && Game1.timeOfDay >= 700 && Game1.timeOfDay <= 1630)
+                        // v9.3.3 Never pull the child off terrLoc for a seed-shop walk during 06:30-14:30 while
+                        // TerritoryWorkDirector still has pending zone-clearing obstacles (prevents enter/exit ping-pong!).
+                        bool holdForZoneClearing = !profile.IsFisher
+                            && Game1.timeOfDay >= GrownChildTerritoryWorkDirector.ZoneClearingStartTime
+                            && Game1.timeOfDay < 1430
+                            && !Utility.isFestivalDay(Game1.dayOfMonth, Game1.season)
+                            && !Game1.isLightning
+                            && GrownChildTerritoryWorkDirector.Instance.HasPendingZoneClearingWork(farm, profile);
+
+                        if (!holdForZoneClearing
+                            && GrownChildTerritoryHelper.IsFarmingWorkUnlocked(profile)
+                            && Game1.timeOfDay >= 700 && Game1.timeOfDay <= 1630)
                         {
                             // v8.9.1 / v8.3.0 / v8.4.0 Immediate seasonal seed shopping (all-season aware on IslandWest!) or parent loan unlock
                             string curSeasonNow = (Game1.currentSeason ?? "spring").Trim().ToLowerInvariant();
@@ -763,17 +905,47 @@ public sealed partial class GrownChildMiniFarmService
                             continue;
 
                         // Idle cooldown (2s) so large custom zones (200-400+ tiles) are NEVER re-scanned 6x/sec when idle!
-                        bool mightDoParentHelp = farm is Farm
+                        bool inMorningFarmWaterWindow = farm is Farm
                             && ModEntry.Config?.EnableIndependentChildFarmHelp != false
-                            && Game1.timeOfDay >= 1100 && Game1.timeOfDay <= 1430
-                            && IsFarmHelpDayOfWeek();
+                            && !farm.IsRainingHere()
+                            && !isWinter
+                            && Game1.timeOfDay >= 630 && Game1.timeOfDay < 900;
+                        bool mightDoParentHelp = inMorningFarmWaterWindow
+                            || (farm is Farm
+                                && ModEntry.Config?.EnableIndependentChildFarmHelp != false
+                                && Game1.timeOfDay >= 1100 && Game1.timeOfDay <= 1430
+                                && IsFarmHelpDayOfWeek());
                         if (!mightDoParentHelp)
                             _pauseUntilTickByChild[profile.ChildNpcId] = gameTick + 120UL;
                     }
                 }
             }
 
-            // 5. Weekly Parent Farm Help physical routine (Tue/Fri/Sun 11:00-14:30 on main Farm)
+            // 5A. v9.3.6 Daily + Festival Morning Parent Farm Watering Help (06:30-09:00 on main Farm for ANY career: Farmer, Rancher, Fisher!)
+            if (farm is Farm morningHelpFarm
+                && ModEntry.Config?.EnableIndependentChildFarmHelp != false
+                && !morningHelpFarm.IsRainingHere()
+                && !isWinter
+                && Game1.timeOfDay >= 630 && Game1.timeOfDay < 900)
+            {
+                Point parentPorch = GrownChildHouseholdRoutineService.GetSafeFarmHouseFrontGroundTile(morningHelpFarm, owner, npc);
+                Point cottagePorch = GrownChildTerritoryHelper.IsHomeExteriorOnLocation(profile, morningHelpFarm)
+                    ? GrownChildIndependenceService.GetCottageDoorExteriorTile(profile)
+                    : Point.Zero;
+                var morningWaterOrder = TryPickNextParentFarmHelpOrder(
+                    morningHelpFarm, npc, profile, owner, parentPorch, gameTick,
+                    waterOnly: true, secondaryAnchor: cottagePorch, maxCropRadius: 24f);
+                if (morningWaterOrder != null)
+                {
+                    morningWaterOrder.LocationName = terrLocName;
+                    _activeWorkOrders[profile.ChildNpcId] = morningWaterOrder;
+                    TickPhysicalWorkOrder(morningHelpFarm, npc, profile, owner, morningWaterOrder, gameTick);
+                    continue;
+                }
+                _pauseUntilTickByChild[profile.ChildNpcId] = gameTick + 120UL;
+            }
+
+            // 5B. Weekly Parent Farm Help physical routine (Tue/Fri/Sun 11:00-14:30 on main Farm)
             if (farm is Farm parentFarm
                 && ModEntry.Config?.EnableIndependentChildFarmHelp != false
                 && Game1.timeOfDay >= 1100 && Game1.timeOfDay <= 1430
@@ -808,5 +980,6 @@ public sealed partial class GrownChildMiniFarmService
             return;
         _activeWorkOrders.Remove(childNpcId);
         _temporarilySkippedWorkTiles.Remove(childNpcId);
+        EndGardenSession(childNpcId, "cleared");
     }
 }

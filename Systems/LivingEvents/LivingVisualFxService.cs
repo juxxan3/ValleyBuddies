@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewValley;
+using ValleyBuddies.Systems.Effects;
 
 /// <summary>
 /// Ephemeral visual FX and safe audio engine for living micro-events, seasonal actions,
@@ -21,13 +22,8 @@ public static class LivingVisualFxService
     private sealed class FlyingProjectileTask
     {
         public string LocationName { get; set; } = string.Empty;
-        public Vector2 StartPixel { get; set; }
-        public Vector2 EndPixel { get; set; }
         public ulong StartTick { get; set; }
         public ulong DurationTicks { get; set; }
-        public Color Tint { get; set; }
-        public float Scale { get; set; }
-        public float ArcHeight { get; set; }
         public Action<GameLocation>? OnImpact { get; set; }
     }
 
@@ -72,27 +68,6 @@ public static class LivingVisualFxService
                 {
                     try { proj.OnImpact?.Invoke(loc); } catch { }
                 }
-                continue;
-            }
-
-            if (gameTick % 2 == 0)
-            {
-                var loc = Game1.getLocationFromName(proj.LocationName);
-                if (loc == null)
-                {
-                    _projectiles.RemoveAt(i);
-                    continue;
-                }
-
-                float t = Math.Clamp((float)(gameTick - proj.StartTick) / Math.Max(1f, proj.DurationTicks), 0f, 1f);
-                Vector2 pos = Vector2.Lerp(proj.StartPixel, proj.EndPixel, t);
-                pos.Y -= (float)Math.Sin(t * Math.PI) * proj.ArcHeight;
-
-                var orb = new TemporaryAnimatedSprite(
-                    "LooseSprites\\Cursors",
-                    new Rectangle(368, 226, 10, 10),
-                    65f, 1, 1, pos, false, false, 1f, 0.08f, proj.Tint, proj.Scale, 0f, 0f, 0f);
-                EmitSprites(loc, orb);
             }
         }
     }
@@ -136,40 +111,20 @@ public static class LivingVisualFxService
         }
     }
 
-    public static void EmitSprites(GameLocation? loc, params TemporaryAnimatedSprite[] sprites)
-    {
-        if (loc == null || sprites == null || sprites.Length == 0) return;
-        try
-        {
-            if (Game1.IsMultiplayer && Game1.Multiplayer != null)
-                Game1.Multiplayer.broadcastSprites(loc, sprites);
-            else
-            {
-                foreach (var s in sprites)
-                    loc.TemporarySprites.Add(s);
-            }
-        }
-        catch { }
-    }
-
     public static void LaunchParabolicSnowball(GameLocation? loc, Vector2 fromStandingPixel, Vector2 toStandingPixel, Character? impactTarget, bool spawnHeartLaugh = false)
     {
         if (loc == null) return;
-        Vector2 start = fromStandingPixel + new Vector2(-12f, -40f);
-        Vector2 end = toStandingPixel + new Vector2(-12f, -32f);
+        Vector2 start = fromStandingPixel + new Vector2(0f, -44f);
+        Vector2 end = toStandingPixel + new Vector2(0f, -36f);
 
         PlaySafeSound(loc, "throw");
+        LittleThings.Throw(loc, Little.Snowball, start, end, ticks: 28, height: 56f, scale: 3f);
 
         _projectiles.Add(new FlyingProjectileTask
         {
             LocationName = loc.NameOrUniqueName,
-            StartPixel = start,
-            EndPixel = end,
             StartTick = ModEntry.CurrentTick,
             DurationTicks = 28,
-            Tint = Color.White,
-            Scale = 3.2f,
-            ArcHeight = 56f,
             OnImpact = hitLoc =>
             {
                 SpawnSnowballExplosion(hitLoc, end);
@@ -194,24 +149,16 @@ public static class LivingVisualFxService
     {
         if (loc == null) return;
         PlaySafeSound(loc, "throw");
+        LittleThings.Throw(loc, Little.Stone, startPixel + new Vector2(0f, -24f), endPixel, ticks: 22, height: 36f, scale: 2f);
         _projectiles.Add(new FlyingProjectileTask
         {
             LocationName = loc.NameOrUniqueName,
-            StartPixel = startPixel + new Vector2(0f, -24f),
-            EndPixel = endPixel,
             StartTick = ModEntry.CurrentTick,
             DurationTicks = 22,
-            Tint = Color.LightSlateGray,
-            Scale = 2.0f,
-            ArcHeight = 36f,
             OnImpact = hitLoc =>
             {
                 PlaySafeSound(hitLoc, "dropItemInWater");
-                var splash = new TemporaryAnimatedSprite(
-                    "TileSheets\\animations",
-                    new Rectangle(0, 0, 64, 64),
-                    75f, 8, 1, endPixel - new Vector2(32f, 32f), false, false, 1f, 0f, Color.White, 1f, 0f, 0f, 0f);
-                EmitSprites(hitLoc, splash);
+                LittleThings.Splash(hitLoc, endPixel, 3f);
             }
         });
     }
@@ -219,87 +166,42 @@ public static class LivingVisualFxService
     public static void SpawnSnowballExplosion(GameLocation? loc, Vector2 centerPixel)
     {
         if (loc == null) return;
-        var list = new List<TemporaryAnimatedSprite>(6);
-        for (int i = 0; i < 6; i++)
-        {
-            float ang = (float)(i * Math.PI / 3.0);
-            Vector2 mot = new Vector2((float)Math.Cos(ang) * 1.8f, (float)Math.Sin(ang) * 1.6f - 0.8f);
-            list.Add(new TemporaryAnimatedSprite(
-                "LooseSprites\\Cursors",
-                new Rectangle(372, 1956, 10, 10),
-                75f, 4, 1, centerPixel, false, false, 1f, 0.025f, Color.AliceBlue, 2.5f, 0f, 0f, 0f)
-            {
-                motion = mot,
-                acceleration = new Vector2(0f, 0.08f)
-            });
-        }
-        EmitSprites(loc, list.ToArray());
-    }
-
-    public static void SpawnBurnedSmoke(GameLocation? loc, Point stoveTile)
-    {
-        if (loc == null) return;
-        Vector2 p = new Vector2(stoveTile.X * 64f + 24f, stoveTile.Y * 64f - 16f);
-        var s1 = new TemporaryAnimatedSprite(10, p, Color.DimGray * 0.85f, 8, false, 90f) { scale = 2.4f, motion = new Vector2(0f, -0.6f) };
-        var s2 = new TemporaryAnimatedSprite(10, p + new Vector2(10f, -10f), Color.DarkSlateGray * 0.7f, 8, false, 110f) { delayBeforeAnimationStart = 120, scale = 2.0f, motion = new Vector2(0.2f, -0.7f) };
-        EmitSprites(loc, s1, s2);
-        PlaySafeSound(loc, "fireball");
+        LittleThings.SnowBurst(loc, centerPixel);
     }
 
     public static void SpawnFirefliesSwarm(GameLocation? loc, Vector2 centerPixel, int count = 7)
     {
         if (loc == null) return;
-        var list = new List<TemporaryAnimatedSprite>(count);
-        for (int i = 0; i < count; i++)
+        LittleThings.Fireflies(loc, centerPixel + new Vector2(32f, -16f), count * 2);
+    }
+
+    /// <summary>One shooting star that crosses the whole view, and two small ones after it.</summary>
+    public static void SpawnShootingStars(GameLocation? loc, Vector2 near)
+    {
+        if (loc == null) return;
+        var stars = new TemporaryAnimatedSprite[3];
+        for (int i = 0; i < stars.Length; i++)
         {
-            Vector2 offset = new Vector2(Game1.random.Next(-96, 97), Game1.random.Next(-96, 48));
-            list.Add(new TemporaryAnimatedSprite(
-                "LooseSprites\\Cursors",
-                new Rectangle(294, 1432, 16, 16),
-                95f, 4, 3, centerPixel + offset, false, false, 1f, 0.01f, Color.Gold, 2.5f, 0.01f, 0f, 0f)
-            {
-                lightId = $"vb_ff_{i}_{ModEntry.CurrentTick}",
-                lightRadius = 0.8f,
-                motion = new Vector2((Game1.random.Next(-10, 11)) * 0.04f, -0.18f)
-            });
+            stars[i] = LittleThings.Make(Little.Meteor, near + new Vector2(-420f + i * 330f, -330f - i * 40f), scale: i == 0 ? 4f : 2f, loops: 5, delay: i * 520, motion: new Vector2(i == 0 ? 8.6f : 6.6f, i == 0 ? 5.6f : 4.3f), fade: 0.011f, pace: 55f);
+            stars[i].lightId = $"juxxan.valleybuddies_Meteor_{i}_{ModEntry.CurrentTick}";
+            stars[i].lightRadius = i == 0 ? 1.5f : 0.8f;
+            stars[i].lightcolor = new Color(20, 14, 0);
         }
-        EmitSprites(loc, list.ToArray());
+        LittleThings.Let(loc, stars);
     }
 
     public static void SpawnPetalShower(GameLocation? loc, Vector2 centerPixel, bool greenLeaves = false)
     {
         if (loc == null) return;
-        var list = new List<TemporaryAnimatedSprite>(6);
-        Color tint = greenLeaves ? Color.LimeGreen : Color.LightPink;
-        for (int i = 0; i < 6; i++)
-        {
-            Vector2 pos = centerPixel + new Vector2(Game1.random.Next(-72, 73), Game1.random.Next(-88, -24));
-            list.Add(new TemporaryAnimatedSprite(
-                "LooseSprites\\Cursors",
-                new Rectangle(294, 1432, 16, 16),
-                110f, 4, 2, pos, false, false, 1f, 0.01f, tint, 2.2f, 0.01f, 0f, 0f)
-            {
-                delayBeforeAnimationStart = i * 70,
-                motion = new Vector2((Game1.random.Next(-8, 9)) * 0.08f, 0.65f)
-            });
-        }
-        EmitSprites(loc, list.ToArray());
+        LittleThings.Shower(loc, centerPixel + new Vector2(32f, 0f), greenLeaves ? Little.GreenLeaf : Little.Petal, 14);
         PlaySafeSound(loc, "shiny4");
     }
 
     public static void SpawnRainSplashAndSteam(GameLocation? loc, Vector2 centerPixel)
     {
         if (loc == null) return;
-        var splash = new TemporaryAnimatedSprite(
-            "TileSheets\\animations",
-            new Rectangle(0, 0, 64, 64),
-            75f, 8, 1, centerPixel - new Vector2(32f, 16f), false, false, 1f, 0f, Color.LightSkyBlue * 0.85f, 0.9f, 0f, 0f, 0f);
-        var steam = new TemporaryAnimatedSprite(10, centerPixel + new Vector2(-12f, -44f), Color.WhiteSmoke * 0.7f, 8, false, 100f)
-        {
-            scale = 1.4f,
-            motion = new Vector2(0f, -0.45f)
-        };
-        EmitSprites(loc, splash, steam);
+        LittleThings.Splash(loc, centerPixel + new Vector2(32f, 56f), 3f);
+        LittleThings.Puffs(loc, centerPixel + new Vector2(32f, -24f), Color.White * 0.6f, 2, 2f, 0.45f);
     }
 
     public static void SpawnMusicalNote(GameLocation? loc, Vector2 headPixel, int colorVariant = 0)
@@ -307,15 +209,7 @@ public static class LivingVisualFxService
         if (loc == null) return;
         Color[] palette = { Color.Gold, Color.CornflowerBlue, Color.HotPink, Color.MediumSpringGreen };
         Color tint = palette[Math.Abs(colorVariant) % palette.Length];
-        var note = new TemporaryAnimatedSprite(
-            "LooseSprites\\Cursors",
-            new Rectangle(575, 1953, 9, 10),
-            120f, 1, 1, headPixel + new Vector2(Game1.random.Next(-16, 17), -64f),
-            false, false, 1f, 0.015f, tint, 3.0f, 0f, 0f, 0f)
-        {
-            motion = new Vector2((Game1.random.Next(-6, 7)) * 0.05f, -0.7f)
-        };
-        EmitSprites(loc, note);
+        LittleThings.Notes(loc, headPixel + new Vector2(32f + Game1.random.Next(-30, 31), -72f), Game1.random.Next(4), tint);
     }
 
     public static void SpawnMusicalNotesWave(GameLocation? loc, NPC npc, int noteCount = 5)
@@ -337,145 +231,63 @@ public static class LivingVisualFxService
     public static void SpawnDustPuff(GameLocation? loc, Vector2 feetPixel)
     {
         if (loc == null) return;
-        var dust = new TemporaryAnimatedSprite(10, feetPixel + new Vector2(-12f, -8f), Color.SandyBrown * 0.8f, 8, false, 85f)
-        {
-            scale = 1.8f,
-            motion = new Vector2(0.15f, -0.35f)
-        };
-        EmitSprites(loc, dust);
-    }
-
-    public static void SpawnShootingStar(GameLocation? loc, Vector2 centerPixel)
-    {
-        if (loc == null) return;
-        Vector2 starStart = centerPixel + new Vector2(-140f, -240f);
-        var star = new TemporaryAnimatedSprite(
-            "LooseSprites\\Cursors",
-            new Rectangle(354, 401, 7, 7),
-            55f, 3, 2, starStart, false, false, 1f, 0.018f, Color.LightGoldenrodYellow, 4.2f, 0f, 0f, 0f)
-        {
-            motion = new Vector2(4.6f, 2.4f),
-            lightId = $"vb_star_{ModEntry.CurrentTick}",
-            lightRadius = 1.5f
-        };
-        EmitSprites(loc, star);
-        if (!PlaySafeSound(loc, "yoba"))
-            PlaySafeSound(loc, "crystal");
+        LittleThings.Puffs(loc, feetPixel + new Vector2(32f, 40f), new Color(226, 200, 160) * 0.85f, 3, 2f, 0.35f, 0.6f);
     }
 
     public static void SpawnScuttlingBug(GameLocation? loc, Vector2 feetPixel)
     {
         if (loc == null) return;
-        var bug = new TemporaryAnimatedSprite(
-            "LooseSprites\\Cursors",
-            new Rectangle(372, 1956, 10, 10),
-            65f, 4, 3, feetPixel + new Vector2(-24f, 0f), false, false, 1f, 0.02f, Color.SaddleBrown, 2.0f, 0f, 0f, 0f)
-        {
-            motion = new Vector2(3.6f, -0.6f)
-        };
-        EmitSprites(loc, bug);
+        LittleThings.Let(loc, LittleThings.Make(Little.Beetle, feetPixel + new Vector2(-20f, 70f), scale: 2f, loops: 12, motion: new Vector2(1.7f, -0.12f), fade: 0.004f, depth: Math.Clamp((feetPixel.Y + 76f) / 10000f, 0.001f, 0.99f)));
         PlaySafeSound(loc, "dwop");
     }
 
     public static void SpawnWarmSteam(GameLocation? loc, Vector2 originPixel)
     {
         if (loc == null) return;
-        var s1 = new TemporaryAnimatedSprite(10, originPixel + new Vector2(-8f, -40f), Color.White * 0.75f, 8, false, 105f) { scale = 1.4f, motion = new Vector2(0f, -0.45f) };
-        var s2 = new TemporaryAnimatedSprite(10, originPixel + new Vector2(6f, -48f), Color.LightGoldenrodYellow * 0.65f, 8, false, 115f) { delayBeforeAnimationStart = 180, scale = 1.2f, motion = new Vector2(0.05f, -0.5f) };
-        EmitSprites(loc, s1, s2);
+        LittleThings.Puffs(loc, originPixel + new Vector2(32f, -24f), new Color(255, 250, 238) * 0.7f, 4, 2f, 0.55f);
     }
 
     public static void SpawnBirthdayConfetti(GameLocation? loc, Vector2 centerPixel, int count = 12)
     {
         if (loc == null) return;
-        Color[] colors = { Color.HotPink, Color.Gold, Color.DeepSkyBlue, Color.LimeGreen, Color.OrangeRed, Color.Violet };
-        var list = new List<TemporaryAnimatedSprite>(count);
-        for (int i = 0; i < count; i++)
-        {
-            Vector2 pos = centerPixel + new Vector2(Game1.random.Next(-64, 65), Game1.random.Next(-96, -24));
-            list.Add(new TemporaryAnimatedSprite(
-                "LooseSprites\\Cursors",
-                new Rectangle(294, 1432, 16, 16),
-                85f, 4, 3, pos, false, false, 1f, 0.01f, colors[i % colors.Length], 2.4f, 0f, 0f, 0f)
-            {
-                delayBeforeAnimationStart = i * 45,
-                motion = new Vector2(Game1.random.Next(-14, 15) * 0.08f, -0.9f),
-                acceleration = new Vector2(0f, 0.04f)
-            });
-        }
-        EmitSprites(loc, list.ToArray());
+        LittleThings.Confetti(loc, centerPixel + new Vector2(32f, -36f), Math.Min(48, count * 3));
     }
 
     public static void SpawnSoapBubbles(GameLocation? loc, Vector2 headPixel, int count = 5)
     {
         if (loc == null) return;
-        var list = new List<TemporaryAnimatedSprite>(count);
-        for (int i = 0; i < count; i++)
-        {
-            Vector2 pos = headPixel + new Vector2(Game1.random.Next(-28, 29), -48f + Game1.random.Next(-12, 12));
-            list.Add(new TemporaryAnimatedSprite(
-                "LooseSprites\\Cursors",
-                new Rectangle(368, 226, 10, 10),
-                110f, 1, 2, pos, false, false, 1f, 0.01f, Color.LightCyan * 0.85f, 2.2f, 0.015f, 0f, 0f)
-            {
-                delayBeforeAnimationStart = i * 160,
-                motion = new Vector2(Game1.random.Next(-6, 7) * 0.08f, -0.75f)
-            });
-        }
-        EmitSprites(loc, list.ToArray());
+        LittleThings.Bubbles(loc, headPixel + new Vector2(32f, -48f), count * 2);
         PlaySafeSound(loc, "dwop");
     }
 
     public static void SpawnDandelionPuffs(GameLocation? loc, Vector2 headPixel)
     {
         if (loc == null) return;
-        var list = new List<TemporaryAnimatedSprite>(6);
-        for (int i = 0; i < 6; i++)
+        var seeds = new TemporaryAnimatedSprite[11];
+        for (int i = 0; i < seeds.Length; i++)
         {
-            list.Add(new TemporaryAnimatedSprite(
-                "LooseSprites\\Cursors",
-                new Rectangle(372, 1956, 10, 10),
-                95f, 4, 3, headPixel + new Vector2(Game1.random.Next(-12, 13), -40f),
-                false, false, 1f, 0.008f, Color.Ivory, 1.8f, 0f, 0f, 0f)
-            {
-                delayBeforeAnimationStart = i * 70,
-                motion = new Vector2(0.7f + i * 0.1f, -0.35f - (i % 3) * 0.12f)
-            });
+            var drift = new Vector2(0.7f + i % 5 * 0.22f, -0.25f - i % 3 * 0.2f);
+            seeds[i] = LittleThings.Make(Little.Seed, headPixel + new Vector2(32f + Game1.random.Next(-14, 15), -36f + Game1.random.Next(-10, 11)), scale: i % 3 == 0 ? 3f : 2f, loops: 4, delay: i * 90, motion: drift, pull: new Vector2(0.004f, i % 2 == 0 ? 0.004f : -0.002f), fade: 0.005f);
         }
-        EmitSprites(loc, list.ToArray());
+        LittleThings.Let(loc, seeds);
     }
 
     public static void SpawnButterflyFlutter(GameLocation? loc, Vector2 npcPixel)
     {
         if (loc == null) return;
-        var wing = new TemporaryAnimatedSprite(
-            "LooseSprites\\Cursors",
-            new Rectangle(256, 1849, 16, 16),
-            75f, 4, 8, npcPixel + new Vector2(24f, -64f), false, false, 1f, 0.006f, Color.Goldenrod, 3.0f, 0f, 0f, 0f)
+        var wings = new TemporaryAnimatedSprite[3];
+        for (int i = 0; i < wings.Length; i++)
         {
-            motion = new Vector2(0.45f, -0.35f)
-        };
-        EmitSprites(loc, wing);
+            // yellow, blue and pink, each on its own way
+            wings[i] = LittleThings.Sway(LittleThings.Make(Little.Butterfly, npcPixel + new Vector2(32f + i * 26f - 26f, -48f - i * 14f), scale: 4f, loops: 26, delay: i * 260, motion: new Vector2(0f, -0.4f - i * 0.12f), fade: 0.0028f, variant: i == 0 ? 2 : i - 1), 34f + i * 12f, 2600f + i * 500f);
+        }
+        LittleThings.Let(loc, wings);
     }
 
     public static void SpawnAutumnLeafExplosion(GameLocation? loc, Vector2 centerPixel)
     {
         if (loc == null) return;
-        Color[] autumn = { Color.OrangeRed, Color.DarkOrange, Color.Gold, Color.Crimson };
-        var list = new List<TemporaryAnimatedSprite>(8);
-        for (int i = 0; i < 8; i++)
-        {
-            list.Add(new TemporaryAnimatedSprite(
-                "LooseSprites\\Cursors",
-                new Rectangle(294, 1432, 16, 16),
-                95f, 4, 2, centerPixel + new Vector2(Game1.random.Next(-20, 21), -24f),
-                false, false, 1f, 0.012f, autumn[i % autumn.Length], 2.6f, 0f, 0f, 0f)
-            {
-                motion = new Vector2(Game1.random.Next(-18, 19) * 0.09f, -1.6f),
-                acceleration = new Vector2(0f, 0.06f)
-            });
-        }
-        EmitSprites(loc, list.ToArray());
+        LittleThings.LeafBurst(loc, centerPixel + new Vector2(32f, 32f), 22);
         if (!PlaySafeSound(loc, "leafrustle"))
             PlaySafeSound(loc, "cut");
     }
@@ -483,12 +295,7 @@ public static class LivingVisualFxService
     public static void SpawnColdBreathPuff(GameLocation? loc, Vector2 headPixel)
     {
         if (loc == null) return;
-        var puff = new TemporaryAnimatedSprite(10, headPixel + new Vector2(10f, -44f), Color.White * 0.7f, 8, false, 95f)
-        {
-            scale = 1.1f,
-            motion = new Vector2(0.25f, -0.35f)
-        };
-        EmitSprites(loc, puff);
+        LittleThings.Puffs(loc, headPixel + new Vector2(38f, -16f), Color.White * 0.65f, 1, 2f, 0.3f, 0.4f);
     }
 
     public static void SpawnSnowAngelSparks(GameLocation? loc, Vector2 feetPixel)
@@ -502,16 +309,9 @@ public static class LivingVisualFxService
     {
         if (loc == null) return;
         // Efímero (~20s como TemporaryAnimatedSprite puro, CERO modificación del save o loc.objects)
-        Vector2 pos = new Vector2(standTile.X * 64f + 8f, standTile.Y * 64f - 32f);
-        var baseSnow = new TemporaryAnimatedSprite(
-            "LooseSprites\\Cursors",
-            new Rectangle(368, 226, 10, 10),
-            2000f, 1, 10, pos + new Vector2(8f, 24f), false, false, 0.9f, 0f, Color.White, 3.6f, 0f, 0f, 0f);
-        var headSnow = new TemporaryAnimatedSprite(
-            "LooseSprites\\Cursors",
-            new Rectangle(368, 226, 10, 10),
-            2000f, 1, 10, pos + new Vector2(12f, 4f), false, false, 0.91f, 0f, Color.Snow, 2.5f, 0f, 0f, 0f);
-        EmitSprites(loc, baseSnow, headSnow);
+        Vector2 feet = new Vector2(standTile.X * 64f + 32f, standTile.Y * 64f + 58f);
+        LittleThings.Let(loc, LittleThings.Make(Little.Snowman, feet - new Vector2(0f, 64f), scale: 4f, loops: 3, depth: Math.Clamp(feet.Y / 10000f, 0.001f, 0.99f)));
+        LittleThings.SnowBurst(loc, feet - new Vector2(0f, 24f));
         PlaySafeSound(loc, "snowyStep");
     }
 }

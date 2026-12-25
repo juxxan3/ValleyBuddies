@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using StardewModdingAPI;
 using StardewValley;
 using StardewValley.Locations;
@@ -354,7 +353,7 @@ public sealed class GrownChildExpansionService
                 }
                 catch (Exception vbEx) { ModEntry.ModMonitor?.Log($"[GrownChildren][Expansion] Non-critical step skipped: {vbEx.Message}", LogLevel.Trace); }
 
-                Game1.addHUDMessage(new HUDMessage(
+                Game1.addHUDMessage(new HudNotice(
                     I18n.Get("grown_child.expansion.hud_unlocked", tokens),
                     HUDMessage.achievement_type));
 

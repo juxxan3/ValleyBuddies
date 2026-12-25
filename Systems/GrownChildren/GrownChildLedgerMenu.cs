@@ -968,7 +968,7 @@ public sealed class GrownChildLedgerMenu : IClickableMenu
         }
 
         int decorDone = _profile.InstalledDecorStepIds?.Count ?? 0;
-        if (_profile.Territory?.UsesExistingHouse != true && decorDone < GrownChildHomeDecorService.TotalDecorSteps)
+        if (decorDone < GrownChildHomeDecorService.TotalDecorSteps)
         {
             current = decorDone;
             target = GrownChildHomeDecorService.TotalDecorSteps;

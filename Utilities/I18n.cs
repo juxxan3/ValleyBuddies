@@ -29,11 +29,6 @@ public static class I18n
     private static Dictionary<string, string>? _defaultDict;
     private static readonly Dictionary<string, Dictionary<string, string>?> _localeCache = new(StringComparer.OrdinalIgnoreCase);
 
-    public static void Init(ITranslationHelper translations)
-    {
-        _translations = translations;
-    }
-
     public static void Configure(IModHelper helper, Func<string?>? languageOverrideGetter = null)
     {
         _helper = helper;
@@ -195,7 +190,7 @@ public static class I18n
     // N-11: PropertyInfo[] por tipo (los tokens son tipos anonimos estables), evita reflexion por llamada.
     private static readonly ConcurrentDictionary<Type, PropertyInfo[]> TokenPropertyCache = new();
 
-    private static string ApplyTokens(string template, object? tokens)
+    private static string ApplyTokens(string template, object? tokens, string lang)
     {
         if (tokens == null || string.IsNullOrEmpty(template))
             return template;
@@ -211,6 +206,12 @@ public static class I18n
         {
             lookup = new Dictionary<string, string>(strDict, StringComparer.OrdinalIgnoreCase);
         }
+        else if (tokens is System.Collections.IDictionary anyDict)
+        {
+            lookup = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (System.Collections.DictionaryEntry entry in anyDict)
+                lookup[entry.Key.ToString() ?? string.Empty] = entry.Value?.ToString() ?? string.Empty;
+        }
         else
         {
             var props = TokenPropertyCache.GetOrAdd(tokens.GetType(),
@@ -223,14 +224,30 @@ public static class I18n
             }
         }
 
-        return TokenPattern.Replace(template, match =>
+        string text = TokenPattern.Replace(TextAgreement.Articles(template, lang, lookup), match =>
         {
             string propName = match.Groups[1].Value;
             return lookup.TryGetValue(propName, out string? val) ? val : match.Value;
         });
+        return TextAgreement.Finish(text, lang);
     }
 
+    /// <summary>The text of a key. The clouds are told what was asked for: that is how a line knows its own mood in any language.</summary>
     public static string Get(string key)
+    {
+        string text = Find(key);
+        Systems.Clouds.CloudMoods.Heard(key, text);
+        return text;
+    }
+
+    public static string Get(string key, object? tokens)
+    {
+        string text = tokens == null ? Find(key) : Find(key, tokens);
+        Systems.Clouds.CloudMoods.Heard(key, text);
+        return text;
+    }
+
+    private static string Find(string key)
     {
         string activeLang = GetActiveLanguageCode();
         if (TryGetEffectiveOverrideLang(out string overrideLang))
@@ -245,21 +262,19 @@ public static class I18n
         return t.HasValue() ? FontSafeTextSanitizer.Sanitize(t.ToString(), activeLang) : key;
     }
 
-    public static string Get(string key, object? tokens)
+    private static string Find(string key, object tokens)
     {
-        if (tokens == null) return Get(key);
-
         string activeLang = GetActiveLanguageCode();
         if (TryGetEffectiveOverrideLang(out string overrideLang))
         {
             string? overridden = LookupOverrideRaw(overrideLang, key);
             if (!string.IsNullOrEmpty(overridden))
-                return FontSafeTextSanitizer.Sanitize(ApplyTokens(overridden, tokens), activeLang);
+                return FontSafeTextSanitizer.Sanitize(ApplyTokens(overridden, tokens, activeLang), activeLang);
         }
 
         if (_translations == null) return key;
-        var t = _translations.Get(key, tokens);
-        return t.HasValue() ? FontSafeTextSanitizer.Sanitize(t.ToString(), activeLang) : key;
+        var t = _translations.Get(key);
+        return t.HasValue() ? FontSafeTextSanitizer.Sanitize(ApplyTokens(t.ToString(), tokens, activeLang), activeLang) : key;
     }
 
     public static string GetForLanguage(string langCode, string key, object? tokens = null)
@@ -268,7 +283,7 @@ public static class I18n
         string? raw = LookupCachedLocaleRaw(normalized, key);
         if (!string.IsNullOrEmpty(raw))
         {
-            string rendered = tokens != null ? ApplyTokens(raw, tokens) : raw;
+            string rendered = tokens != null ? ApplyTokens(raw, tokens, normalized) : raw;
             return FontSafeTextSanitizer.Sanitize(rendered, normalized);
         }
 

@@ -1,0 +1,236 @@
+{
+  "entries": [
+    {
+      "id": "saloon.solo.gus.v01",
+      "npc": "Gus",
+      "textKey": "saloon.solo.gus.v01",
+      "timeBand": "afternoon",
+      "weight": 12,
+      "emote": 32,
+      "allowOnDuty": true
+    },
+    {
+      "id": "saloon.solo.gus.v02",
+      "npc": "Gus",
+      "textKey": "saloon.solo.gus.v02",
+      "weight": 10,
+      "emote": 32,
+      "allowOnDuty": true
+    },
+    {
+      "id": "saloon.solo.gus.v03",
+      "npc": "Gus",
+      "textKey": "saloon.solo.gus.v03",
+      "timeBand": "evening",
+      "weight": 12,
+      "emote": 56,
+      "allowOnDuty": true
+    },
+    {
+      "id": "saloon.solo.gus.v04",
+      "npc": "Gus",
+      "textKey": "saloon.solo.gus.v04",
+      "weight": 10,
+      "emote": 20,
+      "allowOnDuty": true
+    },
+    {
+      "id": "saloon.solo.gus.v05",
+      "npc": "Gus",
+      "textKey": "saloon.solo.gus.v05",
+      "days": [
+        "Friday"
+      ],
+      "weight": 18,
+      "emote": 32,
+      "allowOnDuty": true
+    },
+    {
+      "id": "saloon.solo.gus.v06",
+      "npc": "Gus",
+      "textKey": "saloon.solo.gus.v06",
+      "days": [
+        "Friday"
+      ],
+      "timeBand": "evening",
+      "weight": 18,
+      "emote": 20,
+      "allowOnDuty": true
+    },
+    {
+      "id": "saloon.solo.gus.v07",
+      "npc": "Gus",
+      "textKey": "saloon.solo.gus.v07",
+      "weather": [
+        "rain",
+        "storm"
+      ],
+      "weight": 16,
+      "emote": 32,
+      "allowOnDuty": true
+    },
+    {
+      "id": "saloon.solo.gus.v08",
+      "npc": "Gus",
+      "textKey": "saloon.solo.gus.v08",
+      "weather": [
+        "snow"
+      ],
+      "weight": 16,
+      "emote": 20,
+      "allowOnDuty": true
+    },
+    {
+      "id": "saloon.solo.gus.v09",
+      "npc": "Gus",
+      "textKey": "saloon.solo.gus.v09",
+      "weight": 10,
+      "allowOnDuty": true
+    },
+    {
+      "id": "saloon.solo.gus.v10",
+      "npc": "Gus",
+      "textKey": "saloon.solo.gus.v10",
+      "timeBand": "evening",
+      "weight": 11,
+      "emote": 32,
+      "allowOnDuty": true
+    },
+    {
+      "id": "saloon.solo.gus.v11",
+      "npc": "Gus",
+      "textKey": "saloon.solo.gus.v11",
+      "timeBand": "late",
+      "weight": 15,
+      "emote": 32,
+      "allowOnDuty": true
+    },
+    {
+      "id": "saloon.solo.gus.v12",
+      "npc": "Gus",
+      "textKey": "saloon.solo.gus.v12",
+      "timeBand": "late",
+      "weight": 15,
+      "emote": 20,
+      "allowOnDuty": true
+    },
+    {
+      "id": "saloon.solo.emily.v01",
+      "npc": "Emily",
+      "textKey": "saloon.solo.emily.v01",
+      "timeBand": "afternoon",
+      "weight": 12,
+      "emote": 32,
+      "allowOnDuty": true
+    },
+    {
+      "id": "saloon.solo.emily.v02",
+      "npc": "Emily",
+      "textKey": "saloon.solo.emily.v02",
+      "weight": 10,
+      "emote": 20,
+      "allowOnDuty": true
+    },
+    {
+      "id": "saloon.solo.emily.v03",
+      "npc": "Emily",
+      "textKey": "saloon.solo.emily.v03",
+      "timeBand": "evening",
+      "weight": 12,
+      "emote": 56,
+      "allowOnDuty": true
+    },
+    {
+      "id": "saloon.solo.emily.v04",
+      "npc": "Emily",
+      "textKey": "saloon.solo.emily.v04",
+      "weight": 10,
+      "emote": 32,
+      "allowOnDuty": true,
+      "timeBand": "evening"
+    },
+    {
+      "id": "saloon.solo.emily.v05",
+      "npc": "Emily",
+      "textKey": "saloon.solo.emily.v05",
+      "days": [
+        "Friday"
+      ],
+      "weight": 18,
+      "emote": 56,
+      "allowOnDuty": true,
+      "timeBand": "evening"
+    },
+    {
+      "id": "saloon.solo.emily.v06",
+      "npc": "Emily",
+      "textKey": "saloon.solo.emily.v06",
+      "days": [
+        "Friday"
+      ],
+      "timeBand": "evening",
+      "weight": 18,
+      "emote": 20,
+      "allowOnDuty": true
+    },
+    {
+      "id": "saloon.solo.emily.v07",
+      "npc": "Emily",
+      "textKey": "saloon.solo.emily.v07",
+      "weather": [
+        "rain",
+        "storm"
+      ],
+      "weight": 16,
+      "emote": 32,
+      "allowOnDuty": true
+    },
+    {
+      "id": "saloon.solo.emily.v08",
+      "npc": "Emily",
+      "textKey": "saloon.solo.emily.v08",
+      "weather": [
+        "snow"
+      ],
+      "weight": 16,
+      "emote": 20,
+      "allowOnDuty": true
+    },
+    {
+      "id": "saloon.solo.emily.v09",
+      "npc": "Emily",
+      "textKey": "saloon.solo.emily.v09",
+      "weight": 10,
+      "emote": 32,
+      "allowOnDuty": true,
+      "timeBand": "evening"
+    },
+    {
+      "id": "saloon.solo.emily.v10",
+      "npc": "Emily",
+      "textKey": "saloon.solo.emily.v10",
+      "timeBand": "evening",
+      "weight": 11,
+      "emote": 32,
+      "allowOnDuty": true
+    },
+    {
+      "id": "saloon.solo.emily.v11",
+      "npc": "Emily",
+      "textKey": "saloon.solo.emily.v11",
+      "timeBand": "late",
+      "weight": 15,
+      "emote": 32,
+      "allowOnDuty": true
+    },
+    {
+      "id": "saloon.solo.emily.v12",
+      "npc": "Emily",
+      "textKey": "saloon.solo.emily.v12",
+      "timeBand": "late",
+      "weight": 15,
+      "emote": 20,
+      "allowOnDuty": true
+    }
+  ]
+}

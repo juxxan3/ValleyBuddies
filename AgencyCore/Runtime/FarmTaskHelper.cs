@@ -7,7 +7,6 @@ using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewValley;
 using StardewValley.GameData.FarmAnimals;
-using StardewValley.Locations;
 using ValleyBuddies.Execution;
 
 public static class FarmTaskHelper
@@ -66,7 +65,7 @@ public static class FarmTaskHelper
 
         if (IsSimpleObjectSafeForGiftSync(item) && ModEntry.MultiplayerSync != null)
         {
-            ModEntry.MultiplayerSync.SendSpouseGift(player.UniqueMultiplayerID, item.QualifiedItemId, item.Stack, ctx.Npc?.Name ?? string.Empty, item.Quality);
+            ModEntry.MultiplayerSync.SendGathered(player.UniqueMultiplayerID, item, ctx.Npc?.Name ?? string.Empty);
             return;
         }
 
@@ -318,6 +317,24 @@ public static class FarmTaskHelper
     public static bool IsFarmProtectionActive(GameLocation? loc)
     {
         return ModEntry.Config?.ProtectFarmFromCompanion != false && IsProtectedFarmLocation(loc);
+    }
+
+    /// <summary>
+    /// The companion turns a task down because the farm is protected, and whoever asked is told which setting decides it
+    /// (and, for a farmhand, who can change it).
+    /// </summary>
+    public static void AnnounceFarmProtected(JobExecutionContext ctx)
+    {
+        ctx.Npc.showTextAboveHead(Utilities.I18n.Get("bubble.farm_protected"), duration: 3200);
+        ctx.Npc.doEmote(32);
+
+        long hostId = Game1.player.UniqueMultiplayerID;
+        long askerId = ctx.Owner?.UniqueMultiplayerID ?? hostId;
+        string option = Utilities.I18n.Get("config.ProtectFarmFromCompanion.label");
+        string how = askerId == hostId
+            ? Utilities.I18n.Get("hud.farm_protected_how", new { option })
+            : Utilities.I18n.Get("hud.farm_protected_how_guest", new { option, hostName = Game1.player.displayName });
+        ModEntry.MultiplayerSync?.SendPrivateNotice(askerId, how, isError: false, hudType: HUDMessage.newQuest_type);
     }
 
     /// <summary>
@@ -595,11 +612,20 @@ public static class FarmTaskHelper
 
         if (state.TrackedTarget != targetObjTile)
         {
+            // The action menu leaves the companion facing the farmer for three seconds. With the first target of a task
+            // chosen, that greeting is over. One millisecond (not zero) lets the game lift its own movement freeze.
+            if (state.TrackedTarget == Vector2.Zero && npc.movementPause > 1)
+                npc.movementPause = 1;
+
             state.TrackedTarget = targetObjTile;
             state.StuckTicks = 0;
             state.LastPixel = npc.Position;
             return false;
         }
+
+        // Standing still on purpose (a greeting, the end of a tool swing) is not being stuck.
+        if (npc.movementPause > 0)
+            return false;
 
         Point currentTile = npc.TilePoint;
         Point lastTile = state.StuckLastTile == Point.Zero ? currentTile : state.StuckLastTile;
@@ -1029,11 +1055,6 @@ public static class FarmTaskHelper
                 return true;
         }
         return false;
-    }
-
-    public static bool HasBeeHouseNearTile(GameLocation loc, Vector2 tile)
-    {
-        return IsNearAnyBeeHouse(tile, CollectBeeHouseTiles(loc));
     }
 
     public static Point GetHarvestStandTile(GameLocation loc, Point cropPt, Point from, NPC? npc = null)

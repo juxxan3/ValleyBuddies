@@ -1,17 +1,9 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewValley;
-using StardewValley.GameData.Characters;
-using StardewValley.Locations;
-using StardewValley.Objects;
-using StardewValley.Pathfinding;
-using StardewValley.TerrainFeatures;
-using ValleyBuddies.Config;
 using ValleyBuddies.Execution;
-using ValleyBuddies.Systems.LivingEvents;
 using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Systems.GrownChildren;
@@ -109,7 +101,7 @@ public sealed partial class GrownChildMarriageService
                 if (!HasMarriageReadyHome(profile))
                 {
                     string warn = I18n.Get("grown_child.marriage.needs_big_cottage", new { childName = profile.DisplayName });
-                    Game1.addHUDMessage(new HUDMessage(warn, HUDMessage.error_type));
+                    Game1.addHUDMessage(new HudNotice(warn, HUDMessage.error_type));
                     report = $"Blocked: '{profile.DisplayName}' must upgrade to the Big Cottage (or live in IslandFarmHouse) before courtship can start.";
                     return false;
                 }
@@ -122,7 +114,7 @@ public sealed partial class GrownChildMarriageService
                 if (partner == null) { report = $"Partner '{profile.PartnerNpcId}' not found."; return false; }
                 if (profile.CourtshipStage < 1) profile.CourtshipStage = 1;
                 _qaVisitKeepUntilTick[profile.ChildNpcId] = ModEntry.CurrentTick + 2400UL;
-                BeginCourtshipVisitNow(terrLoc, childNpc, partner, profile, ModEntry.CurrentTick);
+                BeginCourtshipVisitNow(terrLoc, childNpc, partner, profile, ModEntry.CurrentTick, allowObservedArrival: true);
                 AmbientTownBanterService.Instance.TryTriggerCourtshipOrMarriedBanter(profile, childNpc, partner, isMarried: false, ModEntry.CurrentTick);
                 report = $"Started live courtship visit in '{terrLoc.NameOrUniqueName}': '{partner.displayName}' helping '{profile.DisplayName}'!";
                 return true;
@@ -133,7 +125,7 @@ public sealed partial class GrownChildMarriageService
                 if (!HasMarriageReadyHome(profile))
                 {
                     string warn = I18n.Get("grown_child.marriage.needs_big_cottage", new { childName = profile.DisplayName });
-                    Game1.addHUDMessage(new HUDMessage(warn, HUDMessage.error_type));
+                    Game1.addHUDMessage(new HudNotice(warn, HUDMessage.error_type));
                     report = $"Blocked: '{profile.DisplayName}' must upgrade to the Big Cottage (or live in IslandFarmHouse) before asking for a wedding blessing.";
                     return false;
                 }
@@ -166,7 +158,7 @@ public sealed partial class GrownChildMarriageService
                 if (!HasMarriageReadyHome(profile))
                 {
                     string warn = I18n.Get("grown_child.marriage.needs_big_cottage", new { childName = profile.DisplayName });
-                    Game1.addHUDMessage(new HUDMessage(warn, HUDMessage.error_type));
+                    Game1.addHUDMessage(new HudNotice(warn, HUDMessage.error_type));
                     report = $"Blocked: '{profile.DisplayName}' must upgrade to the Big Cottage (or live in IslandFarmHouse) before marrying.";
                     return false;
                 }
@@ -213,7 +205,7 @@ public sealed partial class GrownChildMarriageService
                 _partnerWateredCountToday[profile.ChildNpcId] = 0;
                 _partnerNextStepTick[profile.ChildNpcId] = 0UL;
                 _qaVisitKeepUntilTick[profile.ChildNpcId] = ModEntry.CurrentTick + 2400UL;
-                BeginCourtshipVisitNow(terrLoc, childNpc, partner, profile, ModEntry.CurrentTick);
+                BeginCourtshipVisitNow(terrLoc, childNpc, partner, profile, ModEntry.CurrentTick, allowObservedArrival: true);
                 TickPartnerFarmHelpStep(terrLoc, partner, profile, isMarried: true, ModEntry.CurrentTick);
                 report = $"Triggered married morning help by '{partner.displayName}' for '{profile.DisplayName}' in '{terrLoc.NameOrUniqueName}'.";
                 return true;

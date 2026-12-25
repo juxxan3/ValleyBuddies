@@ -258,6 +258,7 @@ public sealed class FetchFromChestState : FarmWorkerStateBase
     public string? SourceChestLocationName { get; set; } = null;
     public Vector2? SourceChestTile { get; set; } = null;
     public bool Announced { get; set; } = false;
+    public int MutexWaitTicks { get; set; } = 0;
     public List<Item>? RetrievedItems { get; set; } = null;
 }
 

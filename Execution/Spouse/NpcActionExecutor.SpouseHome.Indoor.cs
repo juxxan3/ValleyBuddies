@@ -4,11 +4,9 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Xna.Framework;
 using StardewValley;
-using StardewValley.Buildings;
 using StardewValley.Characters;
 using StardewValley.Locations;
 using StardewValley.Objects;
-using StardewValley.TerrainFeatures;
 using ValleyBuddies.Systems;
 using ValleyBuddies.Utilities;
 
@@ -552,7 +550,7 @@ public sealed partial class NpcActionExecutor
                     if (farmer.UniqueMultiplayerID == Game1.player.UniqueMultiplayerID)
                         GiveItemToFarmerDirectly(farmer, leftover);
                     else
-                        _multiplayerSync?.SendSpouseGift(farmer.UniqueMultiplayerID, leftover.QualifiedItemId, leftover.Stack, spouse.Name);
+                        _multiplayerSync?.SendGathered(farmer.UniqueMultiplayerID, leftover, spouse.Name);
                 }
                 state.PreparedBreakfastItem = null;
                 state.HasPreparedBreakfastToday = true;
@@ -1092,6 +1090,12 @@ public sealed partial class NpcActionExecutor
             return;
         }
 
+        TickSpouseBreakfastServing(owner, spouse, state, gameTick, house);
+    }
+
+    /// <summary>Second half of <see cref="TickSpouseBreakfast"/>: bring the breakfast over and what follows.</summary>
+    private void TickSpouseBreakfastServing(Farmer owner, NPC spouse, SpouseHomeState state, ulong gameTick, FarmHouse house)
+    {
         // Subfase 1: Entregar desayuno al jugador (DeliveringBreakfast)
         if (state.BreakfastPhase == 1)
         {
@@ -1242,7 +1246,7 @@ public sealed partial class NpcActionExecutor
                 if (owner.UniqueMultiplayerID == Game1.player.UniqueMultiplayerID)
                     GiveItemToFarmerDirectly(owner, fridgeLeftover);
                 else
-                    _multiplayerSync?.SendSpouseGift(owner.UniqueMultiplayerID, fridgeLeftover.QualifiedItemId, fridgeLeftover.Stack, spouse.Name);
+                    _multiplayerSync?.SendGathered(owner.UniqueMultiplayerID, fridgeLeftover, spouse.Name);
                 string givenFallbackMsg = I18n.Get("spouse.breakfast.given", new { playerName = owner.displayName ?? owner.Name, npcName = spouse.displayName, itemName = fridgeLeftover.DisplayName ?? "Breakfast" });
                 ModEntry.ConversationBridge.ShowCompanionBubble(spouse, givenFallbackMsg, 3000);
             }

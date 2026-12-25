@@ -60,9 +60,11 @@ public sealed class SeasonalActivitiesService
         {
             var loc = farmer?.currentLocation;
             if (loc == null || !loc.IsOutdoors || loc.currentEvent != null) continue;
+            // v9.5.0 (S-06): Umbra maps / NPCs stay silent until Eternal Dawn
+            if (UmbraPreDawnGate.IsSuppressedLocation(loc)) continue;
 
             var candidate = FindEligibleOutdoorNpc(loc, farmer!, gameTick);
-            if (candidate == null) continue;
+            if (candidate == null || UmbraPreDawnGate.IsSuppressedNpc(candidate)) continue;
             if (!BubbleBreathingDirector.Instance.CanStartAmbientSpeech(loc, candidate, gameTick))
                 continue;
 
@@ -157,6 +159,10 @@ public sealed class SeasonalActivitiesService
             if (actionIndex is not (2 or 4))
                 actionIndex = Game1.random.Next(2) == 0 ? 2 : 4;
         }
+
+        // v9.3.12 The skipping-pebble line (spring #4) needs water nearby: otherwise re-pick a dry spring action (1-3)
+        if (season == "spring" && actionIndex == 4 && !TryFindNearbyWaterPixel(loc, npc.TilePoint, out _))
+            actionIndex = Game1.random.Next(1, 4);
 
         string pName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, viewer);
         string key = $"seasonal.{season}.action{actionIndex}";

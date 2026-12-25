@@ -4,18 +4,20 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Xna.Framework;
+using StardewModdingAPI;
 using StardewModdingAPI.Utilities;
 using StardewValley;
-using StardewValley.Locations;
 using StardewValley.Menus;
 using StardewValley.Objects;
 using ValleyBuddies.Config;
+using ValleyBuddies.Execution;
 using ValleyBuddies.Utilities;
 
 /// <summary>
-/// Volatile 6-slot companion support backpack (v6.7.0 anti-duplication hardened).
-/// Purely in-memory per NPC name: NEVER placed in loc.objects and NEVER serialized in the save XML.
-/// Guarantees 100% anti-duplication and 100% anti-loss rescue on dismiss, peer disconnect, day end, save, title return, or config disable.
+/// Volatile 6-slot companion support backpack (v9.3.5 Split-Screen & Co-op owner-isolated, anti-duplication hardened).
+/// Purely in-memory keyed by ownerFarmerId + NPC name: NEVER placed in loc.objects and NEVER serialized in the save XML.
+/// Guarantees 100% owner isolation in Split-Screen, 100% anti-duplication, and 100% anti-loss rescue on dismiss,
+/// peer disconnect, day end, save, title return, or config disable (falling back to vanilla Lost & Found).
 /// </summary>
 public sealed class CompanionBackpackService
 {
@@ -23,21 +25,67 @@ public sealed class CompanionBackpackService
 
     public const int MaxSlots = 6;
 
-    private readonly Dictionary<string, Chest> _backpacks = new(StringComparer.OrdinalIgnoreCase);
+    // v9.3.5 Owner-scoped keys ("{ownerFarmerId}:{npcName}") so Split-Screen Player 1 & Player 2 never share/steal backpacks
+    private readonly Dictionary<string, (long OwnerFarmerId, string NpcName, Chest Chest)> _backpacks = new(StringComparer.OrdinalIgnoreCase);
+    private readonly PerScreen<long> _openMenuOwnerId = new();
     private readonly PerScreen<string?> _openMenuNpcName = new();
     private readonly PerScreen<List<Item>?> _openMenuSlots = new();
     private readonly PerScreen<ItemGrabMenu?> _openMenuRef = new();
 
     private CompanionBackpackService() { }
 
+    private static string MakeBackpackKey(long ownerFarmerId, string npcName)
+        => $"{ownerFarmerId}:{npcName.Trim()}";
+
+    private static long ResolveLocalFarmerId()
+        => Game1.player?.UniqueMultiplayerID ?? 0L;
+
+    private static long ResolveOwnerIdForNpc(string npcName, Farmer? preferredOwner = null)
+    {
+        if (preferredOwner != null)
+            return preferredOwner.UniqueMultiplayerID;
+        var liveOwner = NpcActionExecutor.Instance.GetCompanionOwner(npcName);
+        if (liveOwner != null)
+            return liveOwner.UniqueMultiplayerID;
+        return ResolveLocalFarmerId();
+    }
+
+    private bool IsOpenOnCurrentScreen(long ownerFarmerId, string npcName)
+    {
+        return _openMenuRef.Value != null
+            && _openMenuSlots.Value != null
+            && ReferenceEquals(Game1.activeClickableMenu, _openMenuRef.Value)
+            && _openMenuOwnerId.Value == ownerFarmerId
+            && string.Equals(_openMenuNpcName.Value, npcName, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private bool IsOpenOnAnotherSplitScreen(long ownerFarmerId, string npcName)
+    {
+        if (!Context.IsSplitScreen)
+            return false;
+        int myScreen = Context.ScreenId;
+        foreach (var (screenId, menuRef) in _openMenuRef.GetActiveValues())
+        {
+            if (screenId == myScreen || menuRef == null)
+                continue;
+            long otherOwner = _openMenuOwnerId.GetValueForScreen(screenId);
+            string? otherNpc = _openMenuNpcName.GetValueForScreen(screenId);
+            if (otherOwner == ownerFarmerId && string.Equals(otherNpc, npcName, StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+        return false;
+    }
+
     private void FlushStaleOpenMenuIfClosed()
     {
         var openRef = _openMenuRef.Value;
         var openSlots = _openMenuSlots.Value;
         var openName = _openMenuNpcName.Value;
+        long openOwnerId = _openMenuOwnerId.Value;
 
         if (openRef != null && !ReferenceEquals(Game1.activeClickableMenu, openRef))
         {
+            _openMenuOwnerId.Value = 0L;
             _openMenuNpcName.Value = null;
             _openMenuSlots.Value = null;
             _openMenuRef.Value = null;
@@ -46,7 +94,7 @@ public sealed class CompanionBackpackService
             openRef.heldItem = null;
             if (openSlots != null && !string.IsNullOrWhiteSpace(openName))
             {
-                CommitOpenSlotsToChest(openName, openSlots, prevHeld, Game1.player);
+                CommitOpenSlotsToChest(openOwnerId, openName, openSlots, prevHeld, Game1.player);
             }
             else if (prevHeld != null)
             {
@@ -55,37 +103,22 @@ public sealed class CompanionBackpackService
         }
     }
 
-    public int GetStoredItemCount(string npcName)
+    public int GetStoredItemCount(string npcName, long? ownerFarmerId = null)
     {
         if (string.IsNullOrWhiteSpace(npcName)) return 0;
         FlushStaleOpenMenuIfClosed();
-        if (_openMenuRef.Value != null
-            && _openMenuSlots.Value != null
-            && ReferenceEquals(Game1.activeClickableMenu, _openMenuRef.Value)
-            && string.Equals(_openMenuNpcName.Value, npcName, StringComparison.OrdinalIgnoreCase))
-        {
-            return _openMenuSlots.Value.Count(it => it != null);
-        }
-        if (!_backpacks.TryGetValue(npcName, out var chest)) return 0;
-        return chest.Items.Count(it => it != null);
-    }
-
-    public bool HasAnyStoredItems()
-    {
-        FlushStaleOpenMenuIfClosed();
-        foreach (var chest in _backpacks.Values)
-        {
-            if (chest.Items.Any(it => it != null))
-                return true;
-        }
-        return false;
+        long ownerId = ownerFarmerId ?? ResolveLocalFarmerId();
+        if (IsOpenOnCurrentScreen(ownerId, npcName))
+            return _openMenuSlots.Value!.Count(it => it != null);
+        if (!_backpacks.TryGetValue(MakeBackpackKey(ownerId, npcName), out var entry)) return 0;
+        return entry.Chest.Items.Count(it => it != null);
     }
 
     /// <summary>
-    /// v7.1.0 Deposits an item directly into the companion's volatile 6-slot backpack with full anti-duplication guards.
-    /// Returns null if completely stored, or the remaining unstored Item if all 6 slots are full.
+    /// v7.1.0 / v9.3.5 Deposits an item directly into the companion's volatile 6-slot backpack with owner isolation & anti-duplication guards.
+    /// Returns null if completely stored, or the remaining unstored Item if all 6 slots are full or locked on another screen.
     /// </summary>
-    public Item? TryDepositItem(string npcName, Item? item)
+    public Item? TryDepositItem(string npcName, Item? item, long? ownerFarmerId = null)
     {
         if (item == null || string.IsNullOrWhiteSpace(npcName))
             return item;
@@ -94,22 +127,25 @@ public sealed class CompanionBackpackService
 
         FlushStaleOpenMenuIfClosed();
 
-        // If this companion's backpack menu is currently open, insert straight into the live 6-slot buffer and commit immediately
-        if (_openMenuRef.Value != null
-            && _openMenuSlots.Value != null
-            && ReferenceEquals(Game1.activeClickableMenu, _openMenuRef.Value)
-            && string.Equals(_openMenuNpcName.Value, npcName, StringComparison.OrdinalIgnoreCase))
+        long ownerId = ownerFarmerId ?? ResolveOwnerIdForNpc(npcName);
+        if (IsOpenOnAnotherSplitScreen(ownerId, npcName))
+            return item;
+
+        // If this companion's backpack menu is currently open on this screen, insert straight into the live 6-slot buffer and commit immediately
+        if (IsOpenOnCurrentScreen(ownerId, npcName))
         {
-            Item? remOpen = TryAddToSlotList(_openMenuSlots.Value, item);
-            CommitOpenSlotsToChest(npcName, _openMenuSlots.Value, null, Game1.player);
+            Item? remOpen = TryAddToSlotList(_openMenuSlots.Value!, item);
+            CommitOpenSlotsToChest(ownerId, npcName, _openMenuSlots.Value!, null, Game1.player);
             return remOpen;
         }
 
-        if (!_backpacks.TryGetValue(npcName, out var chest))
+        string key = MakeBackpackKey(ownerId, npcName);
+        if (!_backpacks.TryGetValue(key, out var entry))
         {
-            chest = new Chest(playerChest: true);
-            _backpacks[npcName] = chest;
+            entry = (ownerId, npcName.Trim(), new Chest(playerChest: true));
+            _backpacks[key] = entry;
         }
+        var chest = entry.Chest;
 
         var slotList = new List<Item>(MaxSlots);
         foreach (var existing in chest.Items)
@@ -137,7 +173,7 @@ public sealed class CompanionBackpackService
 
         if (chest.Items.Count == 0)
         {
-            _backpacks.Remove(npcName);
+            _backpacks.Remove(key);
             SyncBackpackGearToHostIfFarmhand(npcName, null);
         }
         else
@@ -154,26 +190,33 @@ public sealed class CompanionBackpackService
         if (ModEntry.Config?.EnableMod == false || ModEntry.Config?.EnableCompanionBackpack == false)
             return false;
 
-        // In Co-op, only the local player owning the companion can open the local temporary backpack UI
+        // In Co-op / Split-Screen, only the local player owning the companion can open the local temporary backpack UI
         if (player != Game1.player && player.UniqueMultiplayerID != Game1.player.UniqueMultiplayerID)
             return false;
 
-        // Flush any pre-existing open backpack session whose exitFunction was bypassed (e.g. 2:00 AM pass-out, event, dialogue)
+        long ownerId = player.UniqueMultiplayerID;
+        if (IsOpenOnAnotherSplitScreen(ownerId, npc.Name))
+            return false;
+
+        // Flush any pre-existing open backpack session on this screen whose exitFunction was bypassed (e.g. 2:00 AM pass-out, event, dialogue)
         if (_openMenuRef.Value != null && _openMenuSlots.Value != null && !string.IsNullOrWhiteSpace(_openMenuNpcName.Value))
         {
             Item? prevHeld = _openMenuRef.Value.heldItem;
             _openMenuRef.Value.heldItem = null;
-            CommitOpenSlotsToChest(_openMenuNpcName.Value, _openMenuSlots.Value, prevHeld, player);
+            CommitOpenSlotsToChest(_openMenuOwnerId.Value, _openMenuNpcName.Value, _openMenuSlots.Value, prevHeld, player);
+            _openMenuOwnerId.Value = 0L;
             _openMenuNpcName.Value = null;
             _openMenuSlots.Value = null;
             _openMenuRef.Value = null;
         }
 
-        if (!_backpacks.TryGetValue(npc.Name, out var chest))
+        string key = MakeBackpackKey(ownerId, npc.Name);
+        if (!_backpacks.TryGetValue(key, out var entry))
         {
-            chest = new Chest(playerChest: true);
-            _backpacks[npc.Name] = chest;
+            entry = (ownerId, npc.Name, new Chest(playerChest: true));
+            _backpacks[key] = entry;
         }
+        var chest = entry.Chest;
 
         // Build exact 6-slot working buffer
         var slotList = new List<Item>(MaxSlots);
@@ -226,7 +269,7 @@ public sealed class CompanionBackpackService
             }
 
             // Persist immediately so forced menu closes (2 AM / events / dialogues) can never lose or duplicate items
-            CommitOpenSlotsToChest(npc.Name, slotList, null, who);
+            CommitOpenSlotsToChest(ownerId, npc.Name, slotList, null, who);
         }
 
         void TakeFromBackpack(Item item, Farmer who)
@@ -260,7 +303,7 @@ public sealed class CompanionBackpackService
             }
 
             // Persist immediately so forced menu closes can never duplicate withdrawn items
-            CommitOpenSlotsToChest(npc.Name, slotList, null, who);
+            CommitOpenSlotsToChest(ownerId, npc.Name, slotList, null, who);
         }
 
         menu = new ItemGrabMenu(
@@ -310,6 +353,7 @@ public sealed class CompanionBackpackService
             menu.snapToDefaultClickableComponent();
         }
 
+        _openMenuOwnerId.Value = ownerId;
         _openMenuNpcName.Value = npc.Name;
         _openMenuSlots.Value = slotList;
         _openMenuRef.Value = menu;
@@ -318,16 +362,17 @@ public sealed class CompanionBackpackService
         {
             Item? danglingHeld = menu.heldItem;
             menu.heldItem = null;
-            CommitOpenSlotsToChest(npc.Name, slotList, danglingHeld, player);
+            CommitOpenSlotsToChest(ownerId, npc.Name, slotList, danglingHeld, player);
 
             if (ReferenceEquals(_openMenuRef.Value, menu))
             {
+                _openMenuOwnerId.Value = 0L;
                 _openMenuNpcName.Value = null;
                 _openMenuSlots.Value = null;
                 _openMenuRef.Value = null;
             }
 
-            if (GetStoredItemCount(npc.Name) > 0)
+            if (GetStoredItemCount(npc.Name, ownerId) > 0)
             {
                 npc.doEmote(32);
             }
@@ -342,11 +387,24 @@ public sealed class CompanionBackpackService
     {
         if (string.IsNullOrWhiteSpace(npcName)) return 0;
 
-        // If this NPC's backpack menu is currently open, flush it cleanly before rescuing
-        if (_openMenuRef.Value != null && string.Equals(_openMenuNpcName.Value, npcName, StringComparison.OrdinalIgnoreCase))
+        long ownerId = ResolveOwnerIdForNpc(npcName, preferredOwner);
+        Farmer? resolvedOwner = preferredOwner
+            ?? (ownerId != 0L ? Game1.GetPlayer(ownerId, onlyOnline: false) : null)
+            ?? Game1.player
+            ?? Game1.MasterPlayer;
+
+        // v9.3.5 Split-Screen anti-duplication guard: never rip a backpack out while another local screen has its menu open
+        if (IsOpenOnAnotherSplitScreen(ownerId, npcName))
+            return 0;
+
+        // If this NPC's backpack menu is currently open on this screen, flush it cleanly before rescuing
+        if (_openMenuRef.Value != null
+            && _openMenuOwnerId.Value == ownerId
+            && string.Equals(_openMenuNpcName.Value, npcName, StringComparison.OrdinalIgnoreCase))
         {
             var openSlots = _openMenuSlots.Value;
             var openMenu = _openMenuRef.Value;
+            _openMenuOwnerId.Value = 0L;
             _openMenuNpcName.Value = null;
             _openMenuSlots.Value = null;
             _openMenuRef.Value = null;
@@ -356,11 +414,11 @@ public sealed class CompanionBackpackService
 
             if (openSlots != null)
             {
-                CommitOpenSlotsToChest(npcName, openSlots, danglingHeld, preferredOwner ?? Game1.player);
+                CommitOpenSlotsToChest(ownerId, npcName, openSlots, danglingHeld, resolvedOwner);
             }
             else if (danglingHeld != null)
             {
-                ReturnItemSafely(danglingHeld, preferredOwner ?? Game1.player);
+                ReturnItemSafely(danglingHeld, resolvedOwner);
             }
 
             if (ReferenceEquals(Game1.activeClickableMenu, openMenu))
@@ -370,9 +428,11 @@ public sealed class CompanionBackpackService
             }
         }
 
-        if (!_backpacks.TryGetValue(npcName, out var chest))
+        string key = MakeBackpackKey(ownerId, npcName);
+        if (!_backpacks.TryGetValue(key, out var entry))
             return 0;
 
+        var chest = entry.Chest;
         var itemsToReturn = new List<Item>();
         foreach (var item in chest.Items)
         {
@@ -381,12 +441,12 @@ public sealed class CompanionBackpackService
         }
 
         chest.Items.Clear();
-        _backpacks.Remove(npcName);
+        _backpacks.Remove(key);
 
         if (itemsToReturn.Count == 0)
             return 0;
 
-        Farmer? targetFarmer = preferredOwner ?? Game1.player ?? Game1.MasterPlayer;
+        Farmer? targetFarmer = resolvedOwner;
         int returnedCount = 0;
 
         foreach (var item in itemsToReturn)
@@ -407,7 +467,7 @@ public sealed class CompanionBackpackService
 
             if (targetFarmer.UniqueMultiplayerID == Game1.player?.UniqueMultiplayerID)
             {
-                Game1.addHUDMessage(new HUDMessage(hudMsg, HUDMessage.newQuest_type));
+                Game1.addHUDMessage(new HudNotice(hudMsg, HUDMessage.newQuest_type));
             }
             else
             {
@@ -419,24 +479,29 @@ public sealed class CompanionBackpackService
         return returnedCount;
     }
 
-    public IReadOnlyList<Item?> GetReadOnlyItemsSnapshot(string? npcName)
+    public IReadOnlyList<Item?> GetReadOnlyItemsSnapshot(string? npcName, long? ownerFarmerId = null)
     {
         if (string.IsNullOrWhiteSpace(npcName))
             return Array.Empty<Item?>();
 
         FlushStaleOpenMenuIfClosed();
 
-        if (_openMenuRef.Value != null
-            && _openMenuSlots.Value != null
-            && ReferenceEquals(Game1.activeClickableMenu, _openMenuRef.Value)
-            && string.Equals(_openMenuNpcName.Value, npcName, StringComparison.OrdinalIgnoreCase))
-        {
-            return _openMenuSlots.Value;
-        }
+        long ownerId = ownerFarmerId ?? ResolveLocalFarmerId();
+        if (IsOpenOnCurrentScreen(ownerId, npcName))
+            return _openMenuSlots.Value!;
 
-        if (_backpacks.TryGetValue(npcName, out var chest) && chest?.Items != null)
+        if (_backpacks.TryGetValue(MakeBackpackKey(ownerId, npcName), out var entry) && entry.Chest?.Items != null)
+            return entry.Chest.Items.ToList();
+
+        if (!ownerFarmerId.HasValue)
         {
-            return chest.Items.ToList();
+            long compOwnerId = ResolveOwnerIdForNpc(npcName);
+            if (compOwnerId != ownerId
+                && _backpacks.TryGetValue(MakeBackpackKey(compOwnerId, npcName), out var ownerEntry)
+                && ownerEntry.Chest?.Items != null)
+            {
+                return ownerEntry.Chest.Items.ToList();
+            }
         }
 
         return Array.Empty<Item?>();
@@ -452,22 +517,68 @@ public sealed class CompanionBackpackService
         ModEntry.MultiplayerSync?.SendBackpackGearSync(msg);
     }
 
+    /// <summary>
+    /// v9.3.5 Split-Screen safe: rescues ONLY the active local screen player's backpacks (never handing Player 2's
+    /// items to Player 1 or stealing items while another screen has a backpack menu open).
+    /// </summary>
     public void RescueAllBackpacks()
     {
+        var localFarmer = Game1.player;
+        long localId = localFarmer?.UniqueMultiplayerID ?? 0L;
+
         if (_openMenuRef.Value != null && !string.IsNullOrWhiteSpace(_openMenuNpcName.Value))
         {
-            RescueBackpackForNpc(_openMenuNpcName.Value, Game1.player);
+            RescueBackpackForNpc(_openMenuNpcName.Value, localFarmer);
         }
 
-        foreach (string npcName in _backpacks.Keys.ToList())
+        var ownEntries = _backpacks.Values
+            .Where(e => e.OwnerFarmerId == localId)
+            .Select(e => e.NpcName)
+            .ToList();
+        for (int i = 0; i < ownEntries.Count; i++)
         {
-            RescueBackpackForNpc(npcName, Game1.player);
+            RescueBackpackForNpc(ownEntries[i], localFarmer);
         }
 
-        _backpacks.Clear();
+        _openMenuOwnerId.Value = 0L;
         _openMenuNpcName.Value = null;
         _openMenuSlots.Value = null;
         _openMenuRef.Value = null;
+    }
+
+    /// <summary>
+    /// v9.3.5 Rescues all backpacks belonging strictly to <paramref name="ownerFarmerId"/> (used on PeerDisconnected
+    /// and Host-side disable). Offline/remote farmhand items go straight to vanilla Lost & Found (team.returnedDonations).
+    /// </summary>
+    public void RescueAllBackpacksForFarmer(long ownerFarmerId, Farmer? fallbackFarmer = null)
+    {
+        Farmer? ownerFarmer = fallbackFarmer ?? Game1.GetPlayer(ownerFarmerId, onlyOnline: false);
+        var entries = _backpacks.Values
+            .Where(e => e.OwnerFarmerId == ownerFarmerId)
+            .Select(e => e.NpcName)
+            .ToList();
+        for (int i = 0; i < entries.Count; i++)
+        {
+            RescueBackpackForNpc(entries[i], ownerFarmer);
+        }
+    }
+
+    /// <summary>
+    /// v9.3.5 Called when the Host returns to title: rescues local backpacks, rescues any remaining owner's backpacks
+    /// to their respective owner / Lost & Found, and clears the in-memory dictionary so no state leaks across saves.
+    /// </summary>
+    public void ClearAllOnHostReturnedToTitle()
+    {
+        RescueAllBackpacks();
+        var otherOwnerIds = _backpacks.Values
+            .Select(e => e.OwnerFarmerId)
+            .Distinct()
+            .ToList();
+        for (int i = 0; i < otherOwnerIds.Count; i++)
+        {
+            RescueAllBackpacksForFarmer(otherOwnerIds[i]);
+        }
+        _backpacks.Clear();
     }
 
     public void CancelIfDisabled(ActionsConfig? cfg)
@@ -475,16 +586,29 @@ public sealed class CompanionBackpackService
         if (cfg == null || !cfg.EnableMod || !cfg.EnableCompanionBackpack)
         {
             RescueAllBackpacks();
+            if (Context.IsMainPlayer)
+            {
+                var otherOwnerIds = _backpacks.Values
+                    .Select(e => e.OwnerFarmerId)
+                    .Distinct()
+                    .ToList();
+                for (int i = 0; i < otherOwnerIds.Count; i++)
+                {
+                    RescueAllBackpacksForFarmer(otherOwnerIds[i]);
+                }
+            }
         }
     }
 
-    private void CommitOpenSlotsToChest(string npcName, List<Item> slotList, Item? heldItem, Farmer? fallbackFarmer)
+    private void CommitOpenSlotsToChest(long ownerFarmerId, string npcName, List<Item> slotList, Item? heldItem, Farmer? fallbackFarmer)
     {
-        if (!_backpacks.TryGetValue(npcName, out var chest))
+        string key = MakeBackpackKey(ownerFarmerId, npcName);
+        if (!_backpacks.TryGetValue(key, out var entry))
         {
-            chest = new Chest(playerChest: true);
-            _backpacks[npcName] = chest;
+            entry = (ownerFarmerId, npcName.Trim(), new Chest(playerChest: true));
+            _backpacks[key] = entry;
         }
+        var chest = entry.Chest;
 
         chest.Items.Clear();
         foreach (var item in slotList)
@@ -504,7 +628,7 @@ public sealed class CompanionBackpackService
 
         if (chest.Items.Count == 0)
         {
-            _backpacks.Remove(npcName);
+            _backpacks.Remove(key);
             SyncBackpackGearToHostIfFarmhand(npcName, null);
         }
         else
@@ -555,8 +679,11 @@ public sealed class CompanionBackpackService
         if (item == null) return false;
         Item? leftover = item;
 
-        // 1. Player inventory first (with reference-identity guard)
-        if (targetFarmer != null)
+        // 1. Player inventory first — ONLY when targetFarmer is the active local farmer (remote/offline farmhand inventories are client-authoritative)
+        bool isLocalOnlineFarmer = targetFarmer != null
+            && Game1.player != null
+            && targetFarmer.UniqueMultiplayerID == Game1.player.UniqueMultiplayerID;
+        if (isLocalOnlineFarmer && targetFarmer != null)
         {
             try
             {
@@ -566,14 +693,36 @@ public sealed class CompanionBackpackService
                 leftover = targetFarmer.addItemToInventory(leftover);
                 if (leftover == null) return true;
             }
-            catch { }
+            catch (Exception ex)
+            {
+                ModEntry.ModMonitor?.Log($"[CompanionBackpack] Direct inventory return skipped: {ex.Message}", LogLevel.Trace);
+            }
         }
 
-        // 2. Nearest player chest on Farm
+        // 1B. If rescuing for a disconnected/remote farmhand on Host, go straight to Lost & Found (save-safe vanilla team.returnedDonations)
+        if (!isLocalOnlineFarmer && leftover != null)
+        {
+            try
+            {
+                var team = targetFarmer?.team ?? Game1.player?.team ?? Game1.MasterPlayer?.team;
+                if (team?.returnedDonations != null)
+                {
+                    team.returnedDonations.Add(leftover);
+                    team.newLostAndFoundItems.Value = true;
+                    return true;
+                }
+            }
+            catch (Exception ex)
+            {
+                ModEntry.ModMonitor?.Log($"[CompanionBackpack] Remote Lost & Found return skipped: {ex.Message}", LogLevel.Trace);
+            }
+        }
+
+        // 2. Nearest player chest on Farm (skip chests locked by another player in Co-op)
         try
         {
             var farm = Game1.getFarm();
-            if (farm?.objects != null)
+            if (farm?.objects != null && leftover != null)
             {
                 Vector2 refTile = targetFarmer != null && targetFarmer.currentLocation == farm
                     ? targetFarmer.Tile
@@ -589,24 +738,32 @@ public sealed class CompanionBackpackService
 
                 foreach (var farmChest in chests)
                 {
+                    if (farmChest.GetMutex()?.IsLocked() == true)
+                        continue;
                     leftover = farmChest.addItem(leftover);
                     if (leftover == null) return true;
                 }
             }
         }
-        catch { }
+        catch (Exception ex)
+        {
+            ModEntry.ModMonitor?.Log($"[CompanionBackpack] Farm chest fallback skipped: {ex.Message}", LogLevel.Trace);
+        }
 
         // 3. FarmHouse fridge
         try
         {
             var home = Utility.getHomeOfFarmer(targetFarmer ?? Game1.MasterPlayer);
-            if (home?.fridge?.Value != null && leftover != null)
+            if (home?.fridge?.Value != null && leftover != null && home.fridge.Value.GetMutex()?.IsLocked() != true)
             {
                 leftover = home.fridge.Value.addItem(leftover);
                 if (leftover == null) return true;
             }
         }
-        catch { }
+        catch (Exception ex)
+        {
+            ModEntry.ModMonitor?.Log($"[CompanionBackpack] Fridge fallback skipped: {ex.Message}", LogLevel.Trace);
+        }
 
         // 4. Mayor Lewis's Lost & Found box (serialized in save XML — never wiped overnight during DayEnding/Saving!)
         if (leftover != null)
@@ -617,10 +774,14 @@ public sealed class CompanionBackpackService
                 if (team?.returnedDonations != null)
                 {
                     team.returnedDonations.Add(leftover);
+                    team.newLostAndFoundItems.Value = true;
                     return true;
                 }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                ModEntry.ModMonitor?.Log($"[CompanionBackpack] Lost & Found fallback skipped: {ex.Message}", LogLevel.Trace);
+            }
         }
 
         // 5. Absolute last resort if Lost & Found unavailable: drop as Debris at player's feet
@@ -637,7 +798,10 @@ public sealed class CompanionBackpackService
                     Game1.createItemDebris(leftover, dropPos, facing, dropLoc);
                 }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                ModEntry.ModMonitor?.Log($"[CompanionBackpack] Debris fallback skipped: {ex.Message}", LogLevel.Trace);
+            }
         }
 
         return true;

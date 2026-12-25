@@ -1,18 +1,12 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewValley;
 using StardewValley.Buildings;
-using StardewValley.Locations;
-using StardewValley.Objects;
 using StardewValley.TerrainFeatures;
-using ValleyBuddies.AgencyCore;
-using ValleyBuddies.Config;
 using ValleyBuddies.Execution;
-using ValleyBuddies.Systems.LivingEvents;
 using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Systems.GrownChildren;
@@ -90,9 +84,11 @@ public sealed partial class GrownChildMiniFarmService
                     ? string.Join(", ", profile.SeedInventory.Where(kv => kv.Value > 0).Select(kv => $"{kv.Key}x{kv.Value}"))
                     : "empty";
                 Rectangle zRect = profile.GetCustomMiniFarmRect();
-                string zoneStr = profile.HasCustomMiniFarmZone && zRect != Rectangle.Empty
-                    ? $"Custom({zRect.X},{zRect.Y} {zRect.Width}x{zRect.Height})"
-                    : "Auto(Porch)";
+                string zoneStr = GrownChildTerritoryHelper.HasColoredZones(profile, TerritoryColoredZone.KindCrops)
+                    ? $"ColoredCrops({GrownChildTerritoryHelper.GetColoredZones(profile, TerritoryColoredZone.KindCrops).Count})"
+                    : (profile.HasCustomMiniFarmZone && zRect != Rectangle.Empty
+                        ? $"Custom({zRect.X},{zRect.Y} {zRect.Width}x{zRect.Height})"
+                        : "Auto(Porch)");
                 sb.AppendLine($"Mini-Farm for '{profile.DisplayName}' ({profile.ChildNpcId}) | Stage={profile.GrowthStage}/4 | Zone={zoneStr} | Prompted={profile.FarmZonePrompted} | ActiveOrder={activeOrd} | Porch=({porch.X},{porch.Y}) | Season={Game1.currentSeason} | ShopToday={ResolveSeedShopLocation(owner)} | SafeTiles={safeTiles.Count}/{maxTiles}");
                 sb.AppendLine($"  Economy: Savings={profile.SavingsGold}g | LoanOwed={profile.LoanOwedToParentGold}g | Seeds=[{seedInvStr}] | NeedsSeedShop={NeedsSeedShoppingTrip(farm, profile)}");
                 foreach (var t in safeTiles)
@@ -289,6 +285,16 @@ public sealed partial class GrownChildMiniFarmService
                 return true;
             }
 
+            default:
+                return RunQaMiniFarmLateSubcommand(cmd, args, ref report, profile, farm, npc, owner, porch);
+        }
+    }
+
+    /// <summary>Second half of <see cref="RunQaMiniFarmSubcommand"/>: harvest, letter, help and clear.</summary>
+    private bool RunQaMiniFarmLateSubcommand(string cmd, string[]? args, ref string report, GrownChildProfile profile, GameLocation farm, NPC? npc, Farmer owner, Point porch)
+    {
+        switch (cmd)
+        {
             case "harvest":
             {
                 if (npc != null && porch != Point.Zero && npc.currentLocation != farm)
@@ -365,6 +371,7 @@ public sealed partial class GrownChildMiniFarmService
                             cottageLoc.objects.Remove(ptile);
                             potsRemoved++;
                         }
+                        ReleaseIndoorPotsProvisioned(cottageLoc, profile.ChildNpcId, potsRemoved);
                     }
                 }
                 _activeWorkOrders.Remove(profile.ChildNpcId);

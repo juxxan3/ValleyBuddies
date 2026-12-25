@@ -53,24 +53,4 @@ public static class CoopWalletHelper
 
         return true;
     }
-
-    public static void AddFarmerMoney(Farmer? farmer, int amount)
-    {
-        if (farmer == null || amount <= 0)
-            return;
-
-        if (farmer.UniqueMultiplayerID == Game1.player?.UniqueMultiplayerID)
-        {
-            farmer.Money += amount;
-        }
-        else if (Game1.player?.useSeparateWallets == true)
-        {
-            int current = Game1.player.team.GetIndividualMoney(farmer);
-            Game1.player.team.SetIndividualMoney(farmer, current + amount);
-        }
-        else if (Game1.player != null)
-        {
-            Game1.player.Money += amount;
-        }
-    }
 }

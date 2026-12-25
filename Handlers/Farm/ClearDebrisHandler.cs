@@ -179,8 +179,7 @@ public sealed class ClearDebrisHandler : INpcJobHandler
 
             if (debrisCandidates.Count == 0 && state.ClearedCount == 0 && FarmTaskHelper.IsFarmProtectionActive(loc))
             {
-                ctx.Npc.showTextAboveHead(Utilities.I18n.Get("bubble.farm_protected"), duration: 3200);
-                ctx.Npc.doEmote(32);
+                FarmTaskHelper.AnnounceFarmProtected(ctx);
                 ctx.Job.Done = true;
                 return;
             }

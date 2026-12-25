@@ -1,0 +1,742 @@
+{
+  "entries": [
+    {
+      "id": "saloon.solo.marnie.v01",
+      "npc": "Marnie",
+      "textKey": "saloon.solo.marnie.v01",
+      "timeBand": "afternoon",
+      "weight": 11,
+      "emote": 20
+    },
+    {
+      "id": "saloon.solo.marnie.v02",
+      "npc": "Marnie",
+      "textKey": "saloon.solo.marnie.v02",
+      "weight": 10,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.marnie.v03",
+      "npc": "Marnie",
+      "textKey": "saloon.solo.marnie.v03",
+      "timeBand": "evening",
+      "weight": 12,
+      "emote": 20
+    },
+    {
+      "id": "saloon.solo.marnie.v04",
+      "npc": "Marnie",
+      "textKey": "saloon.solo.marnie.v04",
+      "weight": 10,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.marnie.v05",
+      "npc": "Marnie",
+      "textKey": "saloon.solo.marnie.v05",
+      "days": [
+        "Friday"
+      ],
+      "weight": 18,
+      "emote": 56
+    },
+    {
+      "id": "saloon.solo.marnie.v06",
+      "npc": "Marnie",
+      "textKey": "saloon.solo.marnie.v06",
+      "days": [
+        "Friday"
+      ],
+      "timeBand": "evening",
+      "weight": 18,
+      "emote": 20
+    },
+    {
+      "id": "saloon.solo.marnie.v07",
+      "npc": "Marnie",
+      "textKey": "saloon.solo.marnie.v07",
+      "weather": [
+        "rain",
+        "storm"
+      ],
+      "weight": 16,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.marnie.v08",
+      "npc": "Marnie",
+      "textKey": "saloon.solo.marnie.v08",
+      "weather": [
+        "rain",
+        "storm"
+      ],
+      "weight": 15,
+      "emote": 20
+    },
+    {
+      "id": "saloon.solo.marnie.v09",
+      "npc": "Marnie",
+      "textKey": "saloon.solo.marnie.v09",
+      "seasons": [
+        "winter"
+      ],
+      "weight": 16,
+      "emote": 20
+    },
+    {
+      "id": "saloon.solo.marnie.v10",
+      "npc": "Marnie",
+      "textKey": "saloon.solo.marnie.v10",
+      "weather": [
+        "snow"
+      ],
+      "weight": 16,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.marnie.v11",
+      "npc": "Marnie",
+      "textKey": "saloon.solo.marnie.v11",
+      "weight": 10,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.marnie.v12",
+      "npc": "Marnie",
+      "textKey": "saloon.solo.marnie.v12",
+      "timeBand": "evening",
+      "weight": 11,
+      "emote": 20
+    },
+    {
+      "id": "saloon.solo.marnie.v13",
+      "npc": "Marnie",
+      "textKey": "saloon.solo.marnie.v13",
+      "timeBand": "late",
+      "weight": 15,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.marnie.v14",
+      "npc": "Marnie",
+      "textKey": "saloon.solo.marnie.v14",
+      "timeBand": "late",
+      "weight": 15,
+      "emote": 20
+    },
+    {
+      "id": "saloon.solo.lewis.v01",
+      "npc": "Lewis",
+      "textKey": "saloon.solo.lewis.v01",
+      "timeBand": "afternoon",
+      "weight": 11,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.lewis.v02",
+      "npc": "Lewis",
+      "textKey": "saloon.solo.lewis.v02",
+      "weight": 10,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.lewis.v03",
+      "npc": "Lewis",
+      "textKey": "saloon.solo.lewis.v03",
+      "timeBand": "evening",
+      "weight": 12,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.lewis.v04",
+      "npc": "Lewis",
+      "textKey": "saloon.solo.lewis.v04",
+      "weight": 10,
+      "emote": 20
+    },
+    {
+      "id": "saloon.solo.lewis.v05",
+      "npc": "Lewis",
+      "textKey": "saloon.solo.lewis.v05",
+      "days": [
+        "Friday"
+      ],
+      "weight": 18,
+      "emote": 32,
+      "timeBand": "evening"
+    },
+    {
+      "id": "saloon.solo.lewis.v06",
+      "npc": "Lewis",
+      "textKey": "saloon.solo.lewis.v06",
+      "days": [
+        "Friday"
+      ],
+      "timeBand": "evening",
+      "weight": 18,
+      "emote": 20
+    },
+    {
+      "id": "saloon.solo.lewis.v07",
+      "npc": "Lewis",
+      "textKey": "saloon.solo.lewis.v07",
+      "weather": [
+        "rain",
+        "storm"
+      ],
+      "weight": 16,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.lewis.v08",
+      "npc": "Lewis",
+      "textKey": "saloon.solo.lewis.v08",
+      "weather": [
+        "rain",
+        "storm"
+      ],
+      "weight": 15
+    },
+    {
+      "id": "saloon.solo.lewis.v09",
+      "npc": "Lewis",
+      "textKey": "saloon.solo.lewis.v09",
+      "seasons": [
+        "winter"
+      ],
+      "weight": 16,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.lewis.v10",
+      "npc": "Lewis",
+      "textKey": "saloon.solo.lewis.v10",
+      "weather": [
+        "snow"
+      ],
+      "weight": 16,
+      "emote": 20
+    },
+    {
+      "id": "saloon.solo.lewis.v11",
+      "npc": "Lewis",
+      "textKey": "saloon.solo.lewis.v11",
+      "weight": 10,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.lewis.v12",
+      "npc": "Lewis",
+      "textKey": "saloon.solo.lewis.v12",
+      "timeBand": "evening",
+      "weight": 11,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.lewis.v13",
+      "npc": "Lewis",
+      "textKey": "saloon.solo.lewis.v13",
+      "timeBand": "late",
+      "weight": 15
+    },
+    {
+      "id": "saloon.solo.lewis.v14",
+      "npc": "Lewis",
+      "textKey": "saloon.solo.lewis.v14",
+      "timeBand": "late",
+      "weight": 15,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.robin.v01",
+      "npc": "Robin",
+      "textKey": "saloon.solo.robin.v01",
+      "timeBand": "afternoon",
+      "weight": 11,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.robin.v02",
+      "npc": "Robin",
+      "textKey": "saloon.solo.robin.v02",
+      "weight": 10,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.robin.v03",
+      "npc": "Robin",
+      "textKey": "saloon.solo.robin.v03",
+      "timeBand": "evening",
+      "weight": 12,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.robin.v04",
+      "npc": "Robin",
+      "textKey": "saloon.solo.robin.v04",
+      "weight": 10,
+      "emote": 20
+    },
+    {
+      "id": "saloon.solo.robin.v05",
+      "npc": "Robin",
+      "textKey": "saloon.solo.robin.v05",
+      "days": [
+        "Friday"
+      ],
+      "weight": 18,
+      "emote": 56
+    },
+    {
+      "id": "saloon.solo.robin.v06",
+      "npc": "Robin",
+      "textKey": "saloon.solo.robin.v06",
+      "days": [
+        "Friday"
+      ],
+      "timeBand": "evening",
+      "weight": 18,
+      "emote": 20
+    },
+    {
+      "id": "saloon.solo.robin.v07",
+      "npc": "Robin",
+      "textKey": "saloon.solo.robin.v07",
+      "weather": [
+        "rain",
+        "storm"
+      ],
+      "weight": 16,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.robin.v08",
+      "npc": "Robin",
+      "textKey": "saloon.solo.robin.v08",
+      "weather": [
+        "rain",
+        "storm"
+      ],
+      "weight": 15
+    },
+    {
+      "id": "saloon.solo.robin.v09",
+      "npc": "Robin",
+      "textKey": "saloon.solo.robin.v09",
+      "seasons": [
+        "winter"
+      ],
+      "weight": 16,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.robin.v10",
+      "npc": "Robin",
+      "textKey": "saloon.solo.robin.v10",
+      "weather": [
+        "snow"
+      ],
+      "weight": 16,
+      "emote": 20
+    },
+    {
+      "id": "saloon.solo.robin.v11",
+      "npc": "Robin",
+      "textKey": "saloon.solo.robin.v11",
+      "weight": 10,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.robin.v12",
+      "npc": "Robin",
+      "textKey": "saloon.solo.robin.v12",
+      "timeBand": "evening",
+      "weight": 11,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.robin.v13",
+      "npc": "Robin",
+      "textKey": "saloon.solo.robin.v13",
+      "timeBand": "late",
+      "weight": 15,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.robin.v14",
+      "npc": "Robin",
+      "textKey": "saloon.solo.robin.v14",
+      "timeBand": "late",
+      "weight": 15,
+      "emote": 20
+    },
+    {
+      "id": "saloon.solo.demetrius.v01",
+      "npc": "Demetrius",
+      "textKey": "saloon.solo.demetrius.v01",
+      "timeBand": "afternoon",
+      "weight": 11
+    },
+    {
+      "id": "saloon.solo.demetrius.v02",
+      "npc": "Demetrius",
+      "textKey": "saloon.solo.demetrius.v02",
+      "weight": 10,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.demetrius.v03",
+      "npc": "Demetrius",
+      "textKey": "saloon.solo.demetrius.v03",
+      "timeBand": "evening",
+      "weight": 12,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.demetrius.v04",
+      "npc": "Demetrius",
+      "textKey": "saloon.solo.demetrius.v04",
+      "weight": 10,
+      "timeBand": "evening"
+    },
+    {
+      "id": "saloon.solo.demetrius.v05",
+      "npc": "Demetrius",
+      "textKey": "saloon.solo.demetrius.v05",
+      "days": [
+        "Friday"
+      ],
+      "weight": 18,
+      "emote": 20
+    },
+    {
+      "id": "saloon.solo.demetrius.v06",
+      "npc": "Demetrius",
+      "textKey": "saloon.solo.demetrius.v06",
+      "days": [
+        "Friday"
+      ],
+      "timeBand": "evening",
+      "weight": 18,
+      "emote": 56
+    },
+    {
+      "id": "saloon.solo.demetrius.v07",
+      "npc": "Demetrius",
+      "textKey": "saloon.solo.demetrius.v07",
+      "weather": [
+        "rain",
+        "storm"
+      ],
+      "weight": 16
+    },
+    {
+      "id": "saloon.solo.demetrius.v08",
+      "npc": "Demetrius",
+      "textKey": "saloon.solo.demetrius.v08",
+      "weather": [
+        "rain",
+        "storm"
+      ],
+      "weight": 15,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.demetrius.v09",
+      "npc": "Demetrius",
+      "textKey": "saloon.solo.demetrius.v09",
+      "seasons": [
+        "winter"
+      ],
+      "weight": 16,
+      "timeBand": "evening"
+    },
+    {
+      "id": "saloon.solo.demetrius.v10",
+      "npc": "Demetrius",
+      "textKey": "saloon.solo.demetrius.v10",
+      "weather": [
+        "snow"
+      ],
+      "weight": 16,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.demetrius.v11",
+      "npc": "Demetrius",
+      "textKey": "saloon.solo.demetrius.v11",
+      "weight": 10,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.demetrius.v12",
+      "npc": "Demetrius",
+      "textKey": "saloon.solo.demetrius.v12",
+      "timeBand": "evening",
+      "weight": 11,
+      "emote": 20
+    },
+    {
+      "id": "saloon.solo.demetrius.v13",
+      "npc": "Demetrius",
+      "textKey": "saloon.solo.demetrius.v13",
+      "timeBand": "late",
+      "weight": 15
+    },
+    {
+      "id": "saloon.solo.demetrius.v14",
+      "npc": "Demetrius",
+      "textKey": "saloon.solo.demetrius.v14",
+      "timeBand": "late",
+      "weight": 15,
+      "emote": 20
+    },
+    {
+      "id": "saloon.solo.pierre.v01",
+      "npc": "Pierre",
+      "textKey": "saloon.solo.pierre.v01",
+      "timeBand": "afternoon",
+      "weight": 11,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.pierre.v02",
+      "npc": "Pierre",
+      "textKey": "saloon.solo.pierre.v02",
+      "weight": 10,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.pierre.v03",
+      "npc": "Pierre",
+      "textKey": "saloon.solo.pierre.v03",
+      "timeBand": "evening",
+      "weight": 12,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.pierre.v04",
+      "npc": "Pierre",
+      "textKey": "saloon.solo.pierre.v04",
+      "weight": 10,
+      "emote": 20,
+      "timeBand": "evening"
+    },
+    {
+      "id": "saloon.solo.pierre.v05",
+      "npc": "Pierre",
+      "textKey": "saloon.solo.pierre.v05",
+      "days": [
+        "Friday"
+      ],
+      "weight": 18,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.pierre.v06",
+      "npc": "Pierre",
+      "textKey": "saloon.solo.pierre.v06",
+      "days": [
+        "Friday"
+      ],
+      "timeBand": "evening",
+      "weight": 18,
+      "emote": 20
+    },
+    {
+      "id": "saloon.solo.pierre.v07",
+      "npc": "Pierre",
+      "textKey": "saloon.solo.pierre.v07",
+      "weather": [
+        "rain",
+        "storm"
+      ],
+      "weight": 16,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.pierre.v08",
+      "npc": "Pierre",
+      "textKey": "saloon.solo.pierre.v08",
+      "weather": [
+        "rain",
+        "storm"
+      ],
+      "weight": 15
+    },
+    {
+      "id": "saloon.solo.pierre.v09",
+      "npc": "Pierre",
+      "textKey": "saloon.solo.pierre.v09",
+      "seasons": [
+        "winter"
+      ],
+      "weight": 16,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.pierre.v10",
+      "npc": "Pierre",
+      "textKey": "saloon.solo.pierre.v10",
+      "weather": [
+        "snow"
+      ],
+      "weight": 16,
+      "emote": 20
+    },
+    {
+      "id": "saloon.solo.pierre.v11",
+      "npc": "Pierre",
+      "textKey": "saloon.solo.pierre.v11",
+      "weight": 10,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.pierre.v12",
+      "npc": "Pierre",
+      "textKey": "saloon.solo.pierre.v12",
+      "timeBand": "evening",
+      "weight": 11,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.pierre.v13",
+      "npc": "Pierre",
+      "textKey": "saloon.solo.pierre.v13",
+      "timeBand": "late",
+      "weight": 15
+    },
+    {
+      "id": "saloon.solo.pierre.v14",
+      "npc": "Pierre",
+      "textKey": "saloon.solo.pierre.v14",
+      "timeBand": "late",
+      "weight": 15,
+      "emote": 20
+    },
+    {
+      "id": "saloon.solo.caroline.v01",
+      "npc": "Caroline",
+      "textKey": "saloon.solo.caroline.v01",
+      "timeBand": "afternoon",
+      "weight": 11,
+      "emote": 20
+    },
+    {
+      "id": "saloon.solo.caroline.v02",
+      "npc": "Caroline",
+      "textKey": "saloon.solo.caroline.v02",
+      "weight": 10,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.caroline.v03",
+      "npc": "Caroline",
+      "textKey": "saloon.solo.caroline.v03",
+      "timeBand": "evening",
+      "weight": 12,
+      "emote": 20
+    },
+    {
+      "id": "saloon.solo.caroline.v04",
+      "npc": "Caroline",
+      "textKey": "saloon.solo.caroline.v04",
+      "weight": 10,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.caroline.v05",
+      "npc": "Caroline",
+      "textKey": "saloon.solo.caroline.v05",
+      "days": [
+        "Friday"
+      ],
+      "weight": 18,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.caroline.v06",
+      "npc": "Caroline",
+      "textKey": "saloon.solo.caroline.v06",
+      "days": [
+        "Friday"
+      ],
+      "timeBand": "evening",
+      "weight": 18,
+      "emote": 20
+    },
+    {
+      "id": "saloon.solo.caroline.v07",
+      "npc": "Caroline",
+      "textKey": "saloon.solo.caroline.v07",
+      "weather": [
+        "rain",
+        "storm"
+      ],
+      "weight": 16,
+      "emote": 20
+    },
+    {
+      "id": "saloon.solo.caroline.v08",
+      "npc": "Caroline",
+      "textKey": "saloon.solo.caroline.v08",
+      "weather": [
+        "rain",
+        "storm"
+      ],
+      "weight": 15,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.caroline.v09",
+      "npc": "Caroline",
+      "textKey": "saloon.solo.caroline.v09",
+      "seasons": [
+        "winter"
+      ],
+      "weight": 16,
+      "emote": 20
+    },
+    {
+      "id": "saloon.solo.caroline.v10",
+      "npc": "Caroline",
+      "textKey": "saloon.solo.caroline.v10",
+      "weather": [
+        "snow"
+      ],
+      "weight": 16,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.caroline.v11",
+      "npc": "Caroline",
+      "textKey": "saloon.solo.caroline.v11",
+      "weight": 10,
+      "emote": 20
+    },
+    {
+      "id": "saloon.solo.caroline.v12",
+      "npc": "Caroline",
+      "textKey": "saloon.solo.caroline.v12",
+      "timeBand": "evening",
+      "weight": 11,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.caroline.v13",
+      "npc": "Caroline",
+      "textKey": "saloon.solo.caroline.v13",
+      "timeBand": "late",
+      "weight": 15,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.caroline.v14",
+      "npc": "Caroline",
+      "textKey": "saloon.solo.caroline.v14",
+      "timeBand": "late",
+      "weight": 15,
+      "emote": 20
+    }
+  ]
+}

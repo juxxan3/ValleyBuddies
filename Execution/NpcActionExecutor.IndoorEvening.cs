@@ -245,7 +245,8 @@ public sealed partial class NpcActionExecutor
         try { npc.Sprite?.StopAnimation(); } catch { }
         try { npc.Sprite?.UpdateSourceRect(); } catch { }
         npc.drawOffset = Vector2.Zero;
-        npc.movementPause = 0;
+        // Never straight to zero: the game only lifts its movement freeze when it counts the pause down itself.
+        npc.movementPause = Math.Min(npc.movementPause, 1);
         npc.Halt();
         npc.controller = null;
         npc.temporaryController = null;

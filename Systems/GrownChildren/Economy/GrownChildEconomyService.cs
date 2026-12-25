@@ -1,15 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewValley;
-using StardewValley.Buildings;
 using StardewValley.Locations;
-using StardewValley.Objects;
 using ValleyBuddies.Config;
-using ValleyBuddies.Execution;
-using ValleyBuddies.Systems.LivingEvents;
 using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Systems.GrownChildren;
@@ -108,7 +103,6 @@ public sealed partial class GrownChildEconomyService
 
     private readonly HashSet<string> _didSeedSpendToday = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _didCantAffordBubbleToday = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, int> _smokedFishSoldTodayByChild = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _pendingBigCottageCelebration = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, ulong> _lastSaleToastTickByChild = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, List<string>> _pendingNewsItemsByChild = new(StringComparer.OrdinalIgnoreCase);
@@ -138,6 +132,63 @@ public sealed partial class GrownChildEconomyService
         return Math.Clamp(ModEntry.Config?.ChildBigCottageSavingsGoal ?? 10000, 2000, 25000);
     }
 
+    /// <summary>
+    /// v9.3.11 (D5): gold already promised to an approved construction that has not been paid yet
+    /// (Big Cottage goal while the Robin errand is pending, approved Coop / Barn errands).
+    /// </summary>
+    public static int GetCommittedConstructionGold(GrownChildProfile? profile)
+    {
+        if (profile == null || !profile.IsIndependent)
+            return 0;
+        string kind = profile.PendingRobinErrandKind ?? string.Empty;
+        if (kind.Equals("BigCottage", StringComparison.OrdinalIgnoreCase))
+            return GetConfiguredBigCottageGoal();
+        if (kind.Equals("Coop", StringComparison.OrdinalIgnoreCase))
+            return GrownChildRanchService.CoopCostGold;
+        if (kind.Equals("Barn", StringComparison.OrdinalIgnoreCase))
+            return GrownChildRanchService.BarnCostGold;
+        return 0;
+    }
+
+    /// <summary>
+    /// v9.3.11 (D5): the single "free to spend" figure for optional purchases (autonomous catalog, decor):
+    /// savings minus the operating reserve (career goals, seeds, loan debt) minus approved-but-unpaid constructions.
+    /// Seed purchases pass <paramref name="includeOperatingReserve"/> = false (the reserve exists for them) and only
+    /// keep the approved construction money untouched.
+    /// </summary>
+    public static int GetSpendableGold(GrownChildProfile? profile, bool includeOperatingReserve = true)
+    {
+        if (profile == null)
+            return 0;
+        int locked = GetCommittedConstructionGold(profile);
+        if (includeOperatingReserve)
+            locked += Math.Max(0, GrownChildHomeDecorService.GetOperatingReserveGold(profile));
+        return Math.Max(0, profile.SavingsGold - locked);
+    }
+
+    /// <summary>v9.4.1 Largest share of the savings a child puts into one work tool (scarecrow, sprinkler, presses, smoker...).</summary>
+    public const int WorkToolSavingsPercent = 50;
+    /// <summary>v9.4.1 Largest share of the savings a child puts into the big gift for the parent.</summary>
+    public const int GiftSavingsPercent = 40;
+    /// <summary>
+    /// v9.4.1 Largest share of the savings a child puts into one piece of furniture. There are many and cheap, so a higher
+    /// share let them drain most of a small purse in one week, before the first harvest.
+    /// </summary>
+    public const int FurnitureSavingsPercent = 25;
+
+    /// <summary>
+    /// v9.4.1 Balance between enjoying the money and growing up: an optional purchase must fit in
+    /// <see cref="GetSpendableGold"/> AND be a small part of the savings. Before this rule a child emptied the purse on
+    /// every item of the catalog the very day it became affordable and never got near the Big Cottage goal; now the
+    /// savings keep climbing between one purchase and the next one.
+    /// </summary>
+    public static bool CanAffordOptionalPurchase(GrownChildProfile? profile, int costGold, int maxSavingsPercent)
+    {
+        if (profile == null || costGold <= 0 || GetSpendableGold(profile) < costGold)
+            return false;
+        return (long)costGold * 100L <= (long)profile.SavingsGold * maxSavingsPercent;
+    }
+
     public static bool IsEconomyEnabled()
     {
         return GrownChildRegistryService.Instance.IsSystemActive
@@ -163,7 +214,6 @@ public sealed partial class GrownChildEconomyService
         _unreachableForageTilesToday.Clear();
         _didSeedSpendToday.Clear();
         _didCantAffordBubbleToday.Clear();
-        _smokedFishSoldTodayByChild.Clear();
         _lastSavingNextSeasonBubbleDayByChild.Clear();
         if (includeCelebration)
             _pendingBigCottageCelebration.Clear();
@@ -283,7 +333,18 @@ public sealed partial class GrownChildEconomyService
     {
         if (cfg == null || !cfg.EnableGrownChildren || !cfg.EnableChildAutonomousEconomy)
         {
-            ClearAllRuntimeState(includeCelebration: true, haltActiveForagers: true);
+            // v9.3.11 (point 4): a GMCM toggle only stops live forage walks; once-per-day flags (seed spend, loan
+            // repayment, prompts, bubbles) are kept until DayStarted / load / title so re-enabling never repeats them.
+            foreach (string childId in _activeForagePicks.Keys)
+            {
+                var npc = Game1.getCharacterFromName(childId, mustBeVillager: false);
+                if (npc != null)
+                {
+                    npc.controller = null;
+                    npc.Halt();
+                }
+            }
+            _activeForagePicks.Clear();
         }
     }
 
@@ -563,7 +624,7 @@ public sealed partial class GrownChildEconomyService
             return;
 
         profile.SavingsGold += OddJobsDailyIncomeGold;
-        profile.TotalGoldEarned += OddJobsDailyIncomeGold;
+        // v9.3.11 (N2): subsistence help is not career income (TotalGoldEarned / growth stages ignore it)
         RecordLedgerTransaction(profile, OddJobsDailyIncomeGold, "odd_jobs", I18n.Get("grown_child.ledger.kind.odd_jobs"), notifyParentIfSale: false);
         ModEntry.ModMonitor?.Log($"[GrownChildren][Economy] '{profile.DisplayName}' earned {OddJobsDailyIncomeGold}g from odd jobs (savings {profile.SavingsGold}g, minimum {minimum}g).", LogLevel.Trace);
     }
@@ -643,7 +704,7 @@ public sealed partial class GrownChildEconomyService
             }
             catch (Exception vbEx) { ModEntry.ModMonitor?.Log($"[GrownChildren][Economy] Non-critical step skipped: {vbEx.Message}", LogLevel.Trace); }
         }
-        Game1.addHUDMessage(new HUDMessage(text, HUDMessage.newQuest_type));
+        Game1.addHUDMessage(new HudNotice(text, HUDMessage.newQuest_type));
     }
 
     private static void NotifyOwner(Farmer? owner, string message)
@@ -653,7 +714,7 @@ public sealed partial class GrownChildEconomyService
 
         if (owner == null || owner.UniqueMultiplayerID == (Game1.player?.UniqueMultiplayerID ?? 0L))
         {
-            Game1.addHUDMessage(new HUDMessage(message, HUDMessage.newQuest_type));
+            Game1.addHUDMessage(new HudNotice(message, HUDMessage.newQuest_type));
         }
         else
         {

@@ -159,6 +159,8 @@ public sealed class MissingMuseumGiftService
         foreach (Farmer farmer in Game1.getOnlineFarmers())
         {
             if (farmer?.currentLocation == null) continue;
+            // v9.5.0 (S-06): Umbra maps stay silent until Eternal Dawn
+            if (UmbraPreDawnGate.IsSuppressedLocation(farmer.currentLocation)) continue;
             if (!IsLocationEligible(farmer.currentLocation)) continue;
             if (_giftedFarmerIdsToday.Contains(farmer.UniqueMultiplayerID)) continue;
             if (_activeWalks.Values.Any(w => w.FarmerId == farmer.UniqueMultiplayerID)) continue;
@@ -173,7 +175,7 @@ public sealed class MissingMuseumGiftService
             }
 
             NPC? candidate = FindEligibleVillager(farmer);
-            if (candidate == null) continue;
+            if (candidate == null || UmbraPreDawnGate.IsSuppressedNpc(candidate)) continue;
 
             if (Game1.random.Next(100) >= chancePercent)
             {

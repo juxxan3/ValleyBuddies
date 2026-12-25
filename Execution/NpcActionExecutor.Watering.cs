@@ -219,6 +219,12 @@ public sealed partial class NpcActionExecutor
             return;
         }
 
+        TickWaterCropsAtWork(job, npc, gameTick, player, unreachable, workLoc);
+    }
+
+    /// <summary>Second half of <see cref="TickWaterCrops"/>: get to the work map, pick the next dry tile and water it.</summary>
+    private void TickWaterCropsAtWork(NpcJob job, NPC npc, ulong gameTick, Farmer player, HashSet<Point> unreachable, GameLocation workLoc)
+    {
         // Solo cruzar de mapa si el NPC está realmente en una ubicación diferente (nunca warp en el mismo mapa)
         if (!string.Equals(npc.currentLocation?.NameOrUniqueName, workLoc.NameOrUniqueName, StringComparison.OrdinalIgnoreCase))
         {

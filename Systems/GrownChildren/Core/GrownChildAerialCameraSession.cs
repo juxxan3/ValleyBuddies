@@ -159,6 +159,7 @@ public sealed class GrownChildAerialCameraSession
             catch (Exception vbEx) { ModEntry.ModMonitor?.Log($"[GrownChildren][AerialCamera] Camera enter/restore step failed: {vbEx.Message}", LogLevel.Warn); }
 
             NpcActionExecutor.EnsurePlayerControlReleased(_owner, Game1.currentLocation, forceWhileMenuClosing: true, allowForceCanMove: true);
+            ScheduleDeferredRelease(_owner, 0);
         }
 
         // 5. Clear stale Family HUD cached bounds & child cache so the button draws & responds on the very first post-exit frame.
@@ -168,6 +169,31 @@ public sealed class GrownChildAerialCameraSession
         _outerSavedLocation = null;
         _outerSavedViewingLocation = null;
         _outerSwitchedLocation = false;
+    }
+
+    /// <summary>
+    /// The release in <see cref="Restore"/> is skipped while the screen is fading or warping (for example when the
+    /// camera menu closes on the first frames of a new day). Retry a few times so the farmer never stays without control.
+    /// </summary>
+    private static void ScheduleDeferredRelease(Farmer? owner, int attempt)
+    {
+        Farmer? f = owner ?? Game1.player;
+        if (f == null || f.CanMove || attempt >= 8 || !f.IsLocalPlayer)
+            return;
+
+        DelayedAction.functionAfterDelay(() =>
+        {
+            if (!Context.IsWorldReady || _activeSessions > 0)
+                return;
+            if (Game1.activeClickableMenu != null || Game1.eventUp || Game1.CurrentEvent != null || Game1.currentMinigame != null)
+                return;
+            Farmer? p = owner ?? Game1.player;
+            if (p == null || p.CanMove)
+                return;
+            NpcActionExecutor.EnsurePlayerControlReleased(p, Game1.currentLocation, forceWhileMenuClosing: true, allowForceCanMove: true);
+            if (!p.CanMove)
+                ScheduleDeferredRelease(owner, attempt + 1);
+        }, 250);
     }
 
     public static void ResetOnReturnToTitle()

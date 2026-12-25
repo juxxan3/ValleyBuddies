@@ -212,6 +212,11 @@ public sealed class AmbientCutsceneDirectorService
             _pendingWarpLocation = null;
             return;
         }
+        if (ValleyBuddies.Utilities.UmbraPreDawnGate.IsSuppressedLocation(newLoc))
+        {
+            _pendingWarpLocation = null;
+            return;
+        }
 
         _pendingWarpLocation = newLoc;
         _pendingCheckTick = gameTick + WarpDelayTicks;
@@ -422,6 +427,13 @@ public sealed class AmbientCutsceneDirectorService
             return false;
         }
 
+        // Register cutscene actors with BubbleBreathingDirector so ambient bubbles wait cleanly after the scene
+        ulong nowTick = ModEntry.CurrentTick;
+        for (int aIdx = 0; aIdx < chosen.Actors.Count; aIdx++)
+        {
+            BubbleBreathingDirector.Instance.RecordSpeech(loc, chosen.Actors[aIdx].Actor, nowTick, 5000, isPrioritySpeech: true);
+        }
+
         if (!ignoreGuards)
         {
             _todayCutsceneCount++;
@@ -461,6 +473,7 @@ public sealed class AmbientCutsceneDirectorService
     private bool IsWorldSafeForCutscene(GameLocation loc)
     {
         if (loc == null || _isStartingFade) return false;
+        if (ValleyBuddies.Utilities.UmbraPreDawnGate.IsSuppressedLocation(loc)) return false;
         if (Game1.fadeToBlack || Game1.globalFade || Game1.isWarping || Game1.eventUp || Game1.CurrentEvent != null || loc.currentEvent != null)
             return false;
         if (Game1.activeClickableMenu != null || Game1.dialogueUp)
@@ -643,6 +656,7 @@ public sealed class AmbientCutsceneDirectorService
         if (npc.GetType() != typeof(NPC) || !npc.IsVillager) return false;
         if (npc is Pet or Horse or Junimo or Monster) return false;
         if (npc.isSleeping.Value || npc.IsInvisible) return false;
+        if (ValleyBuddies.Utilities.UmbraPreDawnGate.IsSuppressedNpc(npc)) return false;
         if (string.IsNullOrWhiteSpace(npc.Name)) return false;
 
         if (npc.Name.Contains(' ') || npc.Name.Contains('/') || npc.Name.Contains('"') || npc.Name.Contains('#'))
@@ -789,6 +803,9 @@ public sealed class AmbientCutsceneDirectorService
             }
 
             string music = string.IsNullOrWhiteSpace(script.Music) ? "none" : script.Music.Trim();
+            // A track the game does not have would leave the scene in silence: the place keeps the music it already had.
+            if (music != "none" && music != "continue" && !Game1.soundBank.Exists(music))
+                music = music == "cloudCountry" && Game1.soundBank.Exists("CloudCountry") ? "CloudCountry" : "continue";
             var cmds = new List<string>
             {
                 music,
@@ -911,7 +928,7 @@ public sealed class AmbientCutsceneDirectorService
             _isStartingFade = true;
             try
             {
-                Game1.globalFadeToBlack(() =>
+                ValleyBuddies.Utilities.SceneFadeHelper.FadeOutThen(() =>
                 {
                     _isStartingFade = false;
                     try
@@ -936,21 +953,21 @@ public sealed class AmbientCutsceneDirectorService
                         }
                         else
                         {
-                            Game1.globalFadeToClear(fadeSpeed: 0.02f);
+                            ValleyBuddies.Utilities.SceneFadeHelper.RestoreScreen();
                         }
                     }
                     catch (Exception startEx)
                     {
                         _monitor?.Log($"[AmbientCutscenes] Failed inside fade callback for '{scene.Id}': {startEx.Message}", LogLevel.Warn);
-                        try { Game1.globalFadeToClear(fadeSpeed: 0.02f); } catch { }
+                        ValleyBuddies.Utilities.SceneFadeHelper.RestoreScreen();
                     }
-                }, 0.02f);
+                });
                 return true;
             }
             catch (Exception fadeEx)
             {
                 _isStartingFade = false;
-                try { Game1.globalFadeToClear(fadeSpeed: 0.02f); } catch { }
+                ValleyBuddies.Utilities.SceneFadeHelper.RestoreScreen();
                 error = $"Failed to fade into ambient event '{scene.Id}': {fadeEx.Message}";
                 _monitor?.Log($"[AmbientCutscenes] {error}", LogLevel.Warn);
                 return false;

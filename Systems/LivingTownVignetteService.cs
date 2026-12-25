@@ -10,6 +10,7 @@ using StardewValley.Characters;
 using StardewValley.Locations;
 using StardewValley.Monsters;
 using ValleyBuddies.Execution;
+using ValleyBuddies.Systems.Effects;
 using ValleyBuddies.Systems.LivingEvents;
 using ValleyBuddies.Utilities;
 
@@ -314,6 +315,7 @@ public sealed class LivingTownVignetteService
             return false;
 
         if (loc.currentEvent != null) return false;
+        if (UmbraPreDawnGate.IsSuppressedContext(loc, session.NpcA, session.NpcB)) return false;
         if (!IsNpcGenerallyAvailable(session.NpcA, ignoreVignetteCheck: true))
             return false;
 
@@ -340,6 +342,7 @@ public sealed class LivingTownVignetteService
             if (farmer == null) continue;
             GameLocation? loc = farmer.currentLocation;
             if (loc == null || loc.currentEvent != null) continue;
+            if (UmbraPreDawnGate.IsSuppressedLocation(loc)) continue;
             if (loc is MovieTheater or MineShaft or VolcanoDungeon) continue;
             if (farmer == Game1.player && (Game1.activeClickableMenu != null || Game1.dialogueUp)) continue;
 
@@ -370,6 +373,7 @@ public sealed class LivingTownVignetteService
             foreach (NPC ch in loc.characters)
             {
                 if (ch == null || string.IsNullOrWhiteSpace(ch.Name)) continue;
+                if (UmbraPreDawnGate.IsSuppressedNpc(ch)) continue;
                 if (!IsNpcGenerallyAvailable(ch, ignoreVignetteCheck: false)) continue;
                 if (_npcCooldownUntilTick.TryGetValue(ch.Name, out ulong untilTick) && gameTick < untilTick) continue;
 
@@ -566,6 +570,7 @@ public sealed class LivingTownVignetteService
     {
         string locName = npcA.currentLocation?.NameOrUniqueName ?? string.Empty;
         if (string.IsNullOrEmpty(locName)) return;
+        if (UmbraPreDawnGate.IsSuppressedContext(npcA.currentLocation, npcA, npcB)) return;
 
         // Giro sutil hacia compañero/mascota/granjero solo si están quietos, sin ruta y no en mostrador de tienda
         if (npcB != null)
@@ -627,7 +632,8 @@ public sealed class LivingTownVignetteService
             : session.NpcA;
         NPC? listener = speaker == session.NpcA ? session.NpcB : session.NpcA;
         GameLocation? loc = speaker.currentLocation;
-        if (loc == null) return;
+        if (loc == null || UmbraPreDawnGate.IsSuppressedContext(loc, speaker, listener))
+            return;
 
         // Solo rotar suavemente si están quietos, sin ruta y sin puesto de tienda
         if (listener != null)
@@ -710,41 +716,28 @@ public sealed class LivingTownVignetteService
             else if (pet != null)
                 origin = (speaker.Position + pet.Position) / 2f;
 
-            Color tint = fxKey.ToLowerInvariant() switch
+            Vector2 heads = origin + new Vector2(32f, -56f), feet = origin + new Vector2(32f, 48f);
+            switch (fxKey.ToLowerInvariant())
             {
-                "music" => Color.CornflowerBlue,
-                "hearts" => Color.HotPink,
-                "leaf" => Color.Orange,
-                "splash" => Color.DeepSkyBlue,
-                "dust" => Color.LightGray,
-                _ => Color.Gold
-            };
-
-            int count = fxKey.Equals("dust", StringComparison.OrdinalIgnoreCase) ? 3 : 4;
-            for (int i = 0; i < count; i++)
-            {
-                Vector2 offset = new Vector2(Game1.random.Next(-48, 49), Game1.random.Next(-64, 17));
-                var sprite = new TemporaryAnimatedSprite(
-                    "LooseSprites\\Cursors",
-                    new Rectangle(294, 1432, 16, 16),
-                    90f,
-                    4,
-                    2,
-                    origin + offset,
-                    false,
-                    false,
-                    1f,
-                    0.015f,
-                    tint,
-                    2.2f,
-                    0.01f,
-                    0f,
-                    0f);
-
-                if (Game1.IsMultiplayer && Game1.Multiplayer != null)
-                    Game1.Multiplayer.broadcastSprites(loc, sprite);
-                else
-                    loc.TemporarySprites.Add(sprite);
+                case "music":
+                    for (int i = 0; i < 3; i++)
+                        LittleThings.Notes(loc, heads + new Vector2(i * 30f - 30f, Game1.random.Next(-20, 12)), i, i switch { 0 => Color.CornflowerBlue, 1 => Color.Gold, _ => Color.HotPink });
+                    break;
+                case "hearts":
+                    LittleThings.Hearts(loc, heads, 4);
+                    break;
+                case "leaf":
+                    LittleThings.Shower(loc, heads, Game1.currentSeason == "fall" ? Little.AutumnLeaf : Little.GreenLeaf, 7, 70f);
+                    break;
+                case "splash":
+                    LittleThings.Splash(loc, feet, 3f);
+                    break;
+                case "dust":
+                    LittleThings.Puffs(loc, feet, new Color(226, 200, 160) * 0.85f, 3, 2f, 0.35f, 0.6f);
+                    break;
+                default:
+                    LittleThings.Sparkles(loc, heads, 7, new Color(255, 236, 160));
+                    break;
             }
         }
         catch { }
@@ -774,7 +767,7 @@ public sealed class LivingTownVignetteService
             if (peer.UniqueMultiplayerID == Game1.player?.UniqueMultiplayerID)
             {
                 if (ModEntry.Config?.EchoNpcConversationsToChat != false && !string.Equals(ModEntry.Config?.BubbleDisplayMode, "OverheadOnly", StringComparison.OrdinalIgnoreCase))
-                    Bridge.TextAboveHeadPatches.TryAddDeduplicatedNpcChatMessage(speaker.displayName, localText, VignetteChatColor);
+                    Utilities.NpcChatEcho.Add(speaker, speaker.displayName, localText, VignetteChatColor);
             }
             else if (Context.IsMultiplayer)
             {

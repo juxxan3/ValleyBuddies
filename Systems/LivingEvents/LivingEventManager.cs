@@ -92,12 +92,6 @@ public sealed class LivingEventManager
         }
     }
 
-    public ILivingEvent? GetEvent(string id)
-    {
-        _events.TryGetValue(id, out var ev);
-        return ev;
-    }
-
     public bool IsNpcWalkingInApproach(string npcName)
     {
         return !string.IsNullOrWhiteSpace(npcName) && _pendingWalkApproaches.ContainsKey(npcName);
@@ -215,14 +209,14 @@ public sealed class LivingEventManager
         if (ModEntry.Config?.EnableLivingMicroEvents == false) return false;
         if (Game1.eventUp || Utility.isFestivalDay() || Game1.weddingToday) return false;
 
-        if (owner == null || npc == null || owner.currentLocation == null || owner.currentLocation != npc.currentLocation)
+        if (owner == null || npc == null || owner.currentLocation == null || owner.currentLocation != npc.currentLocation || Games.Puppet.Holds(npc.Name) || Games.Puppet.Rests(npc.Name))
         {
             return false;
         }
 
         if (owner.UniqueMultiplayerID == Game1.player.UniqueMultiplayerID)
         {
-            if (Game1.activeClickableMenu != null || Game1.dialogueUp || !Context.IsPlayerFree)
+            if (Game1.activeClickableMenu != null || Game1.dialogueUp || !Context.IsPlayerFree || Games.GameHost.IsOn)
             {
                 return false;
             }

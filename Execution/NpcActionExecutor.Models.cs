@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Xna.Framework;
@@ -146,6 +145,11 @@ public sealed class CompanionState
     public ulong NextCaveRockSearchTick { get; set; } = 0;
     public ulong LastCaveSwingTick { get; set; } = 0;
     public ulong LastCaveAttackTick { get; set; } = 0;
+
+    // v11.0.0 Coming to help the player: since when, until when it is not tried again, and the last "!" over the head
+    public ulong HelpSinceTick { get; set; } = 0;
+    public ulong HelpRestUntilTick { get; set; } = 0;
+    public ulong LastHelpEmoteTick { get; set; } = 0;
     public ulong LastCaveAttackSoundTick { get; set; } = 0;
     public ulong NextCaveHpHealTick { get; set; } = 0;
     public ulong NextCaveStaminaHealTick { get; set; } = 0;
@@ -284,11 +288,6 @@ public sealed class NpcJob
         }
         state = null;
         return false;
-    }
-
-    public void ClearTypedState()
-    {
-        _typedState = null;
     }
 }
 

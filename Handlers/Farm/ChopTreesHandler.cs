@@ -1,6 +1,5 @@
 namespace ValleyBuddies.Handlers.Farm;
 
-using System;
 using System.Linq;
 using Microsoft.Xna.Framework;
 using StardewModdingAPI;
@@ -90,8 +89,7 @@ public sealed class ChopTreesHandler : INpcJobHandler
 
                 if (treeCandidates.Count == 0 && state.ChoppedCount == 0 && FarmTaskHelper.IsFarmProtectionActive(loc))
                 {
-                    ctx.Npc.showTextAboveHead(Utilities.I18n.Get("bubble.farm_protected"), duration: 3200);
-                    ctx.Npc.doEmote(32);
+                    FarmTaskHelper.AnnounceFarmProtected(ctx);
                     ctx.Job.Done = true;
                     return;
                 }
@@ -228,6 +226,12 @@ public sealed class ChopTreesHandler : INpcJobHandler
             return;
         }
 
+        TickDeliverAndReturn(ctx, state, player, loc);
+    }
+
+    /// <summary>Second half of <see cref="Tick"/>: hand the wood over once, then walk back.</summary>
+    private void TickDeliverAndReturn(JobExecutionContext ctx, ChopTreesState state, Farmer player, GameLocation loc)
+    {
         // FASE 2: Entregar la madera UNA SOLA VEZ y pasar inmediatamente a "returning"
         if (state.Phase == "delivering")
         {

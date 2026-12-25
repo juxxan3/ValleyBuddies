@@ -96,7 +96,9 @@ public sealed class GrownChildParentHelpReactionService
             return;
 
         // Ignore mod/child-placed objects and natural debris/spawns
-        if (obj.modData != null && obj.modData.ContainsKey(GrownChildMiniFarmService.MiniFarmOwnerModDataKey))
+        if (obj.modData != null
+            && (obj.modData.ContainsKey(GrownChildMiniFarmService.MiniFarmOwnerModDataKey)
+                || obj.modData.ContainsKey(GrownChildRanchService.RanchOwnerModDataKey)))
             return;
         if (obj.IsSpawnedObject || obj.IsWeeds() || obj.IsTwig() || obj.IsBreakableStone())
             return;
@@ -278,7 +280,20 @@ public sealed class GrownChildParentHelpReactionService
 
         float best = float.MaxValue;
 
-        // 1. Custom assigned mini-farm zone rectangle
+        // 1. Colored crop zones (v9.2.1) and custom assigned mini-farm zone rectangle
+        if (GrownChildTerritoryHelper.HasColoredZones(profile, TerritoryColoredZone.KindCrops))
+        {
+            var cropZones = GrownChildTerritoryHelper.GetColoredZones(profile, TerritoryColoredZone.KindCrops);
+            for (int i = 0; i < cropZones.Count; i++)
+            {
+                Rectangle zr = cropZones[i].ToRectangle();
+                if (zr.IsEmpty) continue;
+                float clampedX = Math.Clamp(tile.X, zr.Left, zr.Right - 1);
+                float clampedY = Math.Clamp(tile.Y, zr.Top, zr.Bottom - 1);
+                float d = Vector2.Distance(tile, new Vector2(clampedX, clampedY));
+                if (d < best) best = d;
+            }
+        }
         Rectangle zone = profile.GetCustomMiniFarmRect();
         if (!zone.IsEmpty)
         {
@@ -667,7 +682,7 @@ public sealed class GrownChildParentHelpReactionService
                 // Sparkling star accent
                 new TemporaryAnimatedSprite(
                     "LooseSprites\\Cursors",
-                    new Rectangle(346, 392, 8, 8),
+                    new Rectangle(346, 400, 8, 8),
                     850f,
                     1,
                     0,

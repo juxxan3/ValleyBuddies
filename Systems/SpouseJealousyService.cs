@@ -1064,13 +1064,14 @@ public sealed class SpouseJealousyService
         string script = string.Join("/", cmds);
         _isStartingFade = true;
 
-        Game1.globalFadeToBlack(() =>
+        ValleyBuddies.Utilities.SceneFadeHelper.FadeOutThen(() =>
         {
             _isStartingFade = false;
             try
             {
                 bool stillSafe = Context.IsWorldReady
                     && Game1.currentLocation == loc
+                    && !Game1.isWarping
                     && !Game1.eventUp
                     && Game1.CurrentEvent == null
                     && loc.currentEvent == null
@@ -1080,7 +1081,7 @@ public sealed class SpouseJealousyService
 
                 if (!stillSafe)
                 {
-                    Game1.globalFadeToClear(fadeSpeed: 0.02f);
+                    ValleyBuddies.Utilities.SceneFadeHelper.RestoreScreen();
                     return;
                 }
 
@@ -1103,9 +1104,9 @@ public sealed class SpouseJealousyService
             catch (Exception ex)
             {
                 _monitor?.Log($"[SpouseJealousy] Failed launching confrontation cutscene: {ex.Message}", LogLevel.Warn);
-                try { Game1.globalFadeToClear(fadeSpeed: 0.02f); } catch { }
+                ValleyBuddies.Utilities.SceneFadeHelper.RestoreScreen();
             }
-        }, 0.02f);
+        });
 
         return true;
     }
@@ -1231,13 +1232,6 @@ public sealed class SpouseJealousyService
         if (farmer == null || partner == null || !Context.IsWorldReady)
             return false;
         return TryReconcileInternal(farmer, partner, "date");
-    }
-
-    public bool IsPartnerPouting(Farmer? farmer, NPC? partner)
-    {
-        if (farmer == null || partner == null) return false;
-        string pairKey = MakePairKey(farmer, partner);
-        return _dailyByPair.TryGetValue(pairKey, out var daily) && daily.IsPoutingToday;
     }
 
     private bool TryReconcileInternal(Farmer farmer, NPC partner, string method)

@@ -4,8 +4,6 @@ using System.Linq;
 using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewValley;
-using StardewValley.Characters;
-using StardewValley.Locations;
 using ValleyBuddies.Execution;
 
 namespace ValleyBuddies.Systems.GrownChildren;
@@ -17,6 +15,18 @@ namespace ValleyBuddies.Systems.GrownChildren;
 internal static class GrownChildConsoleCommands
 {
     public static void Register(IModHelper helper, IMonitor monitor)
+    {
+        RegisterCoreCommands(helper, monitor);
+        RegisterCreatorCommands(helper, monitor);
+        RegisterMovementCommands(helper, monitor);
+        RegisterIndependenceCommands(helper, monitor);
+        RegisterRanchCommands(helper, monitor);
+        RegisterFamilyCommands(helper, monitor);
+        RegisterTerritoryCommands(helper, monitor);
+        RegisterEstateCommands(helper, monitor);
+    }
+
+    private static void RegisterCoreCommands(IModHelper helper, IMonitor monitor)
     {
         // ── v8.0.0 Fase 1A: Grown Children QA Console Commands ──
         helper.ConsoleCommands.Add("vb_gc_help",
@@ -48,7 +58,7 @@ internal static class GrownChildConsoleCommands
                 monitor.Log("    vb_gc_gold <amount> [childNpcId]        -> Adjusts child SavingsGold directly (e.g. vb_gc_gold 15000).", LogLevel.Info);
                 monitor.Log("    vb_gc_family [childKey]                 -> Opens the interactive Family & Children Hub (babies, toddlers & grown).", LogLevel.Info);
                 monitor.Log("    vb_gc_ledger [childNpcId]               -> Opens the Savings Ledger tab in the Family Hub.", LogLevel.Info);
-                monitor.Log("    vb_gc_decor <status|list|theme <1..10|id>|step|all|clear_auto> [id] -> Tests 10-theme cottage decoration.", LogLevel.Info);
+                monitor.Log("    vb_gc_decor <status|list|preview <1..10|id> [id] [--force-walls]|refresh [id]|theme <1..10|id>|step|all|clear_auto> [id] -> Tests 10-theme cottage decoration, instant theme preview & clean V2 refresh.", LogLevel.Info);
                 monitor.Log("    vb_gc_ranch <status|setcareer <farmer|rancher>|marnie|ask_coop|place_coop|build_coop|ask_barn|place_barn|build_barn|upgrade_coop|upgrade_barn|tend|collect|villager_banter|villager_praise> [id]", LogLevel.Info);
                 monitor.Log("    vb_gc_fisher <status|setcareer|fish_now|willy|sell|upgrade_rod> [childNpcId] -> Tests Fisher vocation, catches, Willy rod upgrades & bin sales.", LogLevel.Info);
                 monitor.Log("    vb_gc_territory <list|setloc <locationName>|bounds|clearbounds|route <from> <to>> [childNpcId] -> Lists/assigns multi-farm territories, opens TerritoryBounds picker & inspects DynamicWarpGraph BFS routes.", LogLevel.Info);
@@ -56,6 +66,7 @@ internal static class GrownChildConsoleCommands
                 monitor.Log("    vb_gc_marriage <status|setpartner [npc]|visit|propose|marry_now|wedding_event|help_now|banter|reset> [id]", LogLevel.Info);
                 monitor.Log("    vb_gc_siblings <status|spawn_second|spawn_extra [Name] [m|f] [farmer|rancher|fisher]|spawn_trio|banter|snowball|play>", LogLevel.Info);
                 monitor.Log("    vb_gc_debug_hud                         -> Prints live Family HUD button eligibility, rect, and UI mouse diagnostics.", LogLevel.Info);
+                monitor.Log("    vb_gc_travel <status|menu|guest|sync> -> Travelling children: trips and local test guest.", LogLevel.Info);
                 monitor.Log("    vb_gc_letter <list|send <id>> [childNpcId] -> Lists or delivers grown-child progress/parent-help mailbox letters.", LogLevel.Info);
                 monitor.Log("    vb_gc_celebrate <status|birthday|dinner|dinner_now|anniversary> [id] -> Tests birthdays, Big Cottage dinners & anniversaries.", LogLevel.Info);
                 monitor.Log("    vb_gc_live <start <Name> <male|female> <farmer|rancher|fisher> | next | finish_build | sibling [Name2] | status | off | revert [all]>", LogLevel.Info);
@@ -251,6 +262,10 @@ internal static class GrownChildConsoleCommands
                 }
             });
 
+    }
+
+    private static void RegisterCreatorCommands(IModHelper helper, IMonitor monitor)
+    {
         helper.ConsoleCommands.Add("vb_gc_open_creator",
             "QA: Opens GrownChildCreatorMenu in Edit mode (existing childNpcId), Create mode (eligible toddler), or Preview mode (if no children exist). Usage: vb_gc_open_creator [slotIndex|childNpcId]",
             (_, args) =>
@@ -499,6 +514,10 @@ internal static class GrownChildConsoleCommands
                     monitor.Log($"[GrownChildren] {report}", LogLevel.Warn);
             });
 
+    }
+
+    private static void RegisterMovementCommands(IModHelper helper, IMonitor monitor)
+    {
         helper.ConsoleCommands.Add("vb_gc_where",
             "QA: Compact radar showing each grown child's live map/tile, current activity, cottage location, and mini-farm status. Usage: vb_gc_where [childNpcId]",
             (_, args) =>
@@ -678,6 +697,10 @@ internal static class GrownChildConsoleCommands
                 }
             });
 
+    }
+
+    private static void RegisterIndependenceCommands(IModHelper helper, IMonitor monitor)
+    {
         helper.ConsoleCommands.Add("vb_gc_ask_independence",
             "QA: Simulates reaching Year 1 (112 days) and immediately triggers the full cottage independence request dialogue (3 choices). Usage: vb_gc_ask_independence [childNpcId]",
             (_, args) =>
@@ -792,6 +815,10 @@ internal static class GrownChildConsoleCommands
                 monitor.Log($"[GrownChildren][Gold] '{profile.DisplayName}' ({profile.ChildNpcId}): {before:N0}g -> {after:N0}g (delta={(appliedDelta >= 0 ? "+" : "")}{appliedDelta:N0}g) | Stage={profile.GrowthStage}/4 | ReadyMilestones=[{readySummary}].", LogLevel.Info);
             });
 
+    }
+
+    private static void RegisterRanchCommands(IModHelper helper, IMonitor monitor)
+    {
         helper.ConsoleCommands.Add("vb_gc_ranch",
             "QA: Tests Rancher vocation, aerial Coop/Barn placement, Big/Deluxe upgrades, Marnie visits, physical animal care, produce sales, and valley villager recognition. Usage: vb_gc_ranch <status|setcareer <farmer|rancher>|marnie|ask_coop|place_coop|build_coop|ask_barn|place_barn|build_barn|upgrade_coop [instant]|upgrade_barn [instant]|tend|collect|villager_banter|villager_praise> [childNpcId]",
             (_, args) =>
@@ -1048,6 +1075,10 @@ internal static class GrownChildConsoleCommands
                 }
             });
 
+    }
+
+    private static void RegisterFamilyCommands(IModHelper helper, IMonitor monitor)
+    {
         helper.ConsoleCommands.Add("vb_gc_marriage",
             "QA: Tests grown child surprise courtship, weekly visits, blessing prompt, live Pelican Town Square wedding ceremony, and married life. Usage: vb_gc_marriage <status|setpartner [npcName]|visit|propose|marry_now|wedding_event|help_now|banter|reset> [childNpcId]",
             (_, args) =>
@@ -1114,7 +1145,7 @@ internal static class GrownChildConsoleCommands
             });
 
         helper.ConsoleCommands.Add("vb_gc_decor",
-            "QA: Inspects or runs autonomous 10-theme cottage decoration (wallpaper, floor & 14 ordered steps for Shed / FarmHouse1). Usage: vb_gc_decor <status|list|theme <1..10|themeId>|step|all|clear_auto> [childNpcId]",
+            "QA: Inspects or runs autonomous 10-theme cottage decoration (wallpaper, floor & 14 ordered steps for Shed / FarmHouse1). Usage: vb_gc_decor <status|list|preview <1..10|themeId> [childNpcId] [--force-walls]|refresh [childNpcId]|theme <1..10|themeId>|step|all|clear_auto> [childNpcId]",
             (_, args) =>
             {
                 if (ValleyBuddies.Systems.GrownChildren.GrownChildHomeDecorService.Instance.HandleQaCommand(args, out string report))
@@ -1131,6 +1162,16 @@ internal static class GrownChildConsoleCommands
                     monitor.Log($"[GrownChildren][Siblings] {report}", LogLevel.Info);
                 else
                     monitor.Log($"[GrownChildren][Siblings] {report}", LogLevel.Warn);
+            });
+
+        helper.ConsoleCommands.Add("vb_gc_portrait",
+            "Season's End Family Portrait: your grown children (and their partners) walk over, line up beside you and pose for a family photo. Usage: vb_gc_portrait [now|album|show|cancel] (now = take one right here, on the map where your child is)",
+            (_, args) =>
+            {
+                if (ValleyBuddies.Systems.GrownChildren.GrownChildFamilyPortraitService.Instance.HandleQaCommand(args, out string report))
+                    monitor.Log($"[GrownChildren][Portrait] {report}", LogLevel.Info);
+                else
+                    monitor.Log($"[GrownChildren][Portrait] {report}", LogLevel.Warn);
             });
 
         helper.ConsoleCommands.Add("vb_gc_debug_hud",
@@ -1150,6 +1191,10 @@ internal static class GrownChildConsoleCommands
                 else
                     monitor.Log($"[GrownChildren][Letters] {report}", LogLevel.Warn);
             });
+
+        helper.ConsoleCommands.Add("vb_gc_travel",
+            "QA: Travelling children. Usage: vb_gc_travel <status|menu [child]|guest|sync>",
+            (_, args) => monitor.Log($"[GrownChildren][Travel] {GrownChildTravelService.Instance.RunQaCommand(args)}", LogLevel.Info));
 
         helper.ConsoleCommands.Add("vb_gc_celebrate",
             "QA: Inspects or triggers grown-child birthdays, Big Cottage (FarmHouse1) dinner invitations/scenes, and annual wedding anniversary letters. Usage: vb_gc_celebrate <status|birthday|dinner|dinner_now|anniversary> [childNpcId]",
@@ -1171,6 +1216,10 @@ internal static class GrownChildConsoleCommands
                     monitor.Log($"[GrownChildren][Fisher] {report}", LogLevel.Warn);
             });
 
+    }
+
+    private static void RegisterTerritoryCommands(IModHelper helper, IMonitor monitor)
+    {
         helper.ConsoleCommands.Add("vb_gc_territory",
             "QA: Lists available multi-farm territories (list all = modpack map diagnostics), assigns a child's territory location, opens/clears TerritoryBounds picker, or prints DynamicWarpGraph BFS route. Usage: vb_gc_territory <list [all]|setloc <locationName>|bounds|clearbounds|route <fromMap> <toMap>> [childNpcId]",
             (_, args) =>
@@ -1259,6 +1308,8 @@ internal static class GrownChildConsoleCommands
                         profile.Territory.LocationName = liveLoc.NameOrUniqueName;
                         profile.Territory.UsesExistingHouse = isIslandExisting;
                         profile.Territory.SetBoundsRect(Rectangle.Empty);
+                        profile.Territory.ColoredZones?.Clear();
+                        profile.HasCustomMiniFarmZone = false;
                         profile.Territory.NormalizeAndSanitize();
                         if (isIslandExisting)
                         {
@@ -1352,6 +1403,10 @@ internal static class GrownChildConsoleCommands
                 }
             });
 
+    }
+
+    private static void RegisterEstateCommands(IModHelper helper, IMonitor monitor)
+    {
         helper.ConsoleCommands.Add("vb_gc_estate",
             "QA: Inspects/triggers Act 3 Expansion, autonomous building construction, aerial relocation, Fish Pond collection, or 60 FPS offscreen sim. Usage: vb_gc_estate <status|prompt_expansion|unlock_expansion|add_materials <wood> <stone> [fiber]|sim_tick|build_next [instant]|move_building|pond_collect> [childNpcId]",
             (_, args) =>
@@ -1598,6 +1653,44 @@ internal static class GrownChildConsoleCommands
                         monitor.Log("[GrownChildren][Estate] Usage: vb_gc_estate <status|prompt_expansion|unlock_expansion|add_materials <wood> <stone> [fiber]|sim_tick|build_next [instant]|move_building|pond_collect> [childNpcId]", LogLevel.Warn);
                         break;
                 }
+            });
+
+        helper.ConsoleCommands.Add(
+            "vb_gc_clear_debug",
+            "Prints live clearing diagnostic info for a grown child (positions, arbiter, 8 nearest obstacles + ACCEPTED/REJECTED reason, wavefront BFS pick). Usage: vb_gc_clear_debug [childNameOrId]",
+            (_, args) =>
+            {
+                if (!Context.IsWorldReady)
+                {
+                    monitor.Log("[GrownChildren][ClearDebug] Load a save first.", LogLevel.Warn);
+                    return;
+                }
+                string? query = args.Length >= 1 ? string.Join(" ", args).Trim() : null;
+                GrownChildProfile? profile = null;
+                if (!string.IsNullOrWhiteSpace(query))
+                {
+                    var all = GrownChildRegistryService.Instance.GetAllProfiles();
+                    for (int i = 0; i < all.Count; i++)
+                    {
+                        var p = all[i];
+                        if (p == null) continue;
+                        if (string.Equals(p.DisplayName, query, StringComparison.OrdinalIgnoreCase)
+                            || string.Equals(p.ChildNpcId, query, StringComparison.OrdinalIgnoreCase))
+                        {
+                            profile = p;
+                            break;
+                        }
+                    }
+                }
+                profile ??= GrownChildIndependenceService.ResolveTargetProfile(query);
+                if (profile == null)
+                {
+                    monitor.Log($"[GrownChildren][ClearDebug] No grown child found matching '{query ?? "(default)"}'.", LogLevel.Warn);
+                    return;
+                }
+
+                string report = GrownChildTerritoryWorkDirector.Instance.BuildClearingDiagnosticReport(profile);
+                monitor.Log(report, LogLevel.Info);
             });
     }
 }

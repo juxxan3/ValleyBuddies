@@ -36,9 +36,9 @@ public sealed class TakePhotoHandler : INpcJobHandler
         }
         catch { }
 
-        string photoPhrase = Utilities.I18n.Get($"bubble.activity.photo_{Game1.random.Next(1, 4)}");
+        string photoPhrase = Utilities.PlaceAwarePhrases.SayOneOf("photo", loc, "bubble.activity.photo_", 3, 3);
         ctx.Npc.showTextAboveHead(photoPhrase, duration: 4000);
-        ctx.RecordMemory(ctx.Npc.Name, "We posed close together and took a commemorative photo on the farm to remember this moment.");
+        ctx.RecordMemory(ctx.Npc.Name, $"We posed close together and took a commemorative photo{Utilities.PlaceAwarePhrases.OnTheFarm(loc)} to remember this moment.");
         ctx.Job.Done = true;
     }
 }

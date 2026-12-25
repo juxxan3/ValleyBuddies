@@ -31,7 +31,7 @@ public sealed class FetchFromChestHandler : INpcJobHandler
 
         if (string.IsNullOrEmpty(state.FetchCategory))
         {
-            state.FetchCategory = ctx.Job.Data.TryGetValue("fetchCategory", out var fc) ? fc.ToString()! : "fetch_last";
+            state.FetchCategory = ctx.Job.Data.TryGetValue("fetchCategory", out var fc) ? (fc?.ToString() ?? "fetch_last") : "fetch_last";
         }
 
         if (string.IsNullOrEmpty(state.Phase))
@@ -133,89 +133,139 @@ public sealed class FetchFromChestHandler : INpcJobHandler
                 ctx.Navigator.StopCleanly(ctx.Npc);
                 ctx.Npc.faceGeneralDirection(targetChestTile * 64f);
 
-                chestLoc.playSound("openChest");
-                targetChest.shakeTimer = 500;
-
-                var retrievedList = new List<Item>();
-                string normalizedCat = (state.FetchCategory ?? string.Empty).Trim().ToLowerInvariant();
-                for (int i = targetChest.Items.Count - 1; i >= 0; i--)
+                // v9.3.5 Co-op chest integrity: never mutate a chest currently locked/opened by another farmer
+                var mutex = targetChest.GetMutex();
+                if (mutex != null && mutex.IsLocked())
                 {
-                    var item = targetChest.Items[i];
-                    if (item == null) continue;
-                    bool match = normalizedCat switch
+                    if (state.MutexWaitTicks < 90)
                     {
-                        "wood" or "fetch_wood" => item.QualifiedItemId is "(O)388" or "(O)709"
-                                        || item.Name.Contains("Wood", StringComparison.OrdinalIgnoreCase)
-                                        || item.DisplayName.Contains("Madera", StringComparison.OrdinalIgnoreCase),
-                        "stone" or "fetch_stone" => item.QualifiedItemId is "(O)390" or "(O)343" or "(O)450" or "(O)378" or "(O)380" or "(O)382" or "(O)384"
-                                        || item.Name.Contains("Stone", StringComparison.OrdinalIgnoreCase)
-                                        || item.Name.Contains("Ore", StringComparison.OrdinalIgnoreCase)
-                                        || item.DisplayName.Contains("Piedra", StringComparison.OrdinalIgnoreCase)
-                                        || item.DisplayName.Contains("Mineral", StringComparison.OrdinalIgnoreCase),
-                        "fiber" or "fetch_fiber" => item.QualifiedItemId == "(O)771"
-                                        || item.Name.Contains("Fiber", StringComparison.OrdinalIgnoreCase)
-                                        || item.DisplayName.Contains("Fibra", StringComparison.OrdinalIgnoreCase),
-                        "crops" or "fetch_crops" => item.Category is StardewValley.Object.VegetableCategory or StardewValley.Object.FruitsCategory,
-                        "anything" or "fetch_last" => false,
-                        _ => false
-                    };
-
-                    if (match)
-                    {
-                        retrievedList.Add(item);
-                        targetChest.Items.RemoveAt(i);
+                        state.MutexWaitTicks += 15;
+                        return;
                     }
-                }
-
-                if (normalizedCat is "anything" or "fetch_last" && retrievedList.Count == 0 && targetChest.Items.Count > 0)
-                {
-                    for (int i = targetChest.Items.Count - 1; i >= 0; i--)
-                    {
-                        if (targetChest.Items[i] != null)
-                        {
-                            var lastItem = targetChest.Items[i];
-                            retrievedList.Add(lastItem);
-                            targetChest.Items.RemoveAt(i);
-                            break;
-                        }
-                    }
-                }
-                targetChest.clearNulls();
-
-                if (retrievedList.Count > 0)
-                {
-                    int totalQty = retrievedList.Sum(it => it.Stack);
-                    string sampleName = retrievedList[0].DisplayName;
-                    state.SourceChestLocationName = chestLoc.NameOrUniqueName;
-                    state.SourceChestTile = targetChestTile;
-                    state.RetrievedItems = retrievedList;
-                    state.Phase = "returningToPlayer";
-                    ctx.Npc.showTextAboveHead(Utilities.I18n.Get("bubble.chest_found_all", new { item = sampleName, qty = totalQty }), duration: 2800);
-                    ctx.Npc.doEmote(20);
-                }
-                else
-                {
+                    state.MutexWaitTicks = 0;
                     state.CheckedChests.Add(targetChestTile);
                     state.TargetChestTile = null;
+                    return;
+                }
+                state.MutexWaitTicks = 0;
 
-                    var remainingChests = allChests.Where(c => !state.CheckedChests.Contains(c.tile)).ToList();
-                    if (remainingChests.Count > 0)
+                void PerformChestWithdrawal()
+                {
+                    chestLoc.playSound("openChest");
+                    targetChest.shakeTimer = 500;
+
+                    var retrievedList = new List<Item>();
+                    string normalizedCat = (state.FetchCategory ?? string.Empty).Trim().ToLowerInvariant();
+                    for (int i = targetChest.Items.Count - 1; i >= 0; i--)
                     {
-                        string itemDescription = FarmTaskHelper.GetFetchCategoryDescription(state.FetchCategory ?? "");
-                        ctx.Npc.showTextAboveHead(Utilities.I18n.Get("bubble.chest_not_here_search_next", new { item = itemDescription }), duration: 2500);
-                        ctx.Npc.doEmote(12);
+                        var item = targetChest.Items[i];
+                        if (item == null) continue;
+                        bool match = normalizedCat switch
+                        {
+                            "wood" or "fetch_wood" => item.QualifiedItemId is "(O)388" or "(O)709"
+                                            || item.Name.Contains("Wood", StringComparison.OrdinalIgnoreCase)
+                                            || item.DisplayName.Contains("Madera", StringComparison.OrdinalIgnoreCase),
+                            "stone" or "fetch_stone" => item.QualifiedItemId is "(O)390" or "(O)343" or "(O)450" or "(O)378" or "(O)380" or "(O)382" or "(O)384"
+                                            || item.Name.Contains("Stone", StringComparison.OrdinalIgnoreCase)
+                                            || item.Name.Contains("Ore", StringComparison.OrdinalIgnoreCase)
+                                            || item.DisplayName.Contains("Piedra", StringComparison.OrdinalIgnoreCase)
+                                            || item.DisplayName.Contains("Mineral", StringComparison.OrdinalIgnoreCase),
+                            "fiber" or "fetch_fiber" => item.QualifiedItemId == "(O)771"
+                                            || item.Name.Contains("Fiber", StringComparison.OrdinalIgnoreCase)
+                                            || item.DisplayName.Contains("Fibra", StringComparison.OrdinalIgnoreCase),
+                            "crops" or "fetch_crops" => item.Category is StardewValley.Object.VegetableCategory or StardewValley.Object.FruitsCategory,
+                            "anything" or "fetch_last" => false,
+                            _ => false
+                        };
+
+                        if (match)
+                        {
+                            retrievedList.Add(item);
+                            targetChest.Items.RemoveAt(i);
+                        }
+                    }
+
+                    if (normalizedCat is "anything" or "fetch_last" && retrievedList.Count == 0 && targetChest.Items.Count > 0)
+                    {
+                        for (int i = targetChest.Items.Count - 1; i >= 0; i--)
+                        {
+                            if (targetChest.Items[i] != null)
+                            {
+                                var lastItem = targetChest.Items[i];
+                                retrievedList.Add(lastItem);
+                                targetChest.Items.RemoveAt(i);
+                                break;
+                            }
+                        }
+                    }
+                    targetChest.clearNulls();
+
+                    if (retrievedList.Count > 0)
+                    {
+                        int totalQty = retrievedList.Sum(it => it.Stack);
+                        string sampleName = retrievedList[0].DisplayName;
+                        state.SourceChestLocationName = chestLoc.NameOrUniqueName;
+                        state.SourceChestTile = targetChestTile;
+                        state.RetrievedItems = retrievedList;
+                        state.Phase = "returningToPlayer";
+                        ctx.Npc.showTextAboveHead(Utilities.I18n.Get("bubble.chest_found_all", new { item = sampleName, qty = totalQty }), duration: 2800);
+                        ctx.Npc.doEmote(20);
                     }
                     else
                     {
-                        string itemDescription = FarmTaskHelper.GetFetchCategoryDescription(state.FetchCategory ?? "");
-                        ctx.Npc.showTextAboveHead(Utilities.I18n.Get("bubble.chest_not_found", new { item = itemDescription }), duration: 3500);
-                        ctx.Npc.doEmote(28);
-                        ctx.Job.Done = true;
+                        state.CheckedChests.Add(targetChestTile);
+                        state.TargetChestTile = null;
+
+                        var remainingChests = allChests.Where(c => !state.CheckedChests.Contains(c.tile)).ToList();
+                        if (remainingChests.Count > 0)
+                        {
+                            string itemDescription = FarmTaskHelper.GetFetchCategoryDescription(state.FetchCategory ?? "");
+                            ctx.Npc.showTextAboveHead(Utilities.I18n.Get("bubble.chest_not_here_search_next", new { item = itemDescription }), duration: 2500);
+                            ctx.Npc.doEmote(12);
+                        }
+                        else
+                        {
+                            string itemDescription = FarmTaskHelper.GetFetchCategoryDescription(state.FetchCategory ?? "");
+                            ctx.Npc.showTextAboveHead(Utilities.I18n.Get("bubble.chest_not_found", new { item = itemDescription }), duration: 3500);
+                            ctx.Npc.doEmote(28);
+                            ctx.Job.Done = true;
+                        }
                     }
+                }
+
+                if (mutex != null)
+                {
+                    mutex.RequestLock(
+                        acquired: () =>
+                        {
+                            try
+                            {
+                                PerformChestWithdrawal();
+                            }
+                            finally
+                            {
+                                mutex.ReleaseLock();
+                            }
+                        },
+                        failed: () =>
+                        {
+                            state.CheckedChests.Add(targetChestTile);
+                            state.TargetChestTile = null;
+                        });
+                }
+                else
+                {
+                    PerformChestWithdrawal();
                 }
             }
         }
 
+        TickReturnToPlayer(ctx, state, player);
+    }
+
+    /// <summary>Last part of <see cref="Tick"/>: carry what was fetched back to the player.</summary>
+    private void TickReturnToPlayer(JobExecutionContext ctx, FetchFromChestState state, Farmer player)
+    {
         if (state.Phase == "returningToPlayer")
         {
             if (player?.currentLocation == null)
@@ -292,7 +342,7 @@ public sealed class FetchFromChestHandler : INpcJobHandler
 
         if (isPlainStandardObject)
         {
-            ModEntry.MultiplayerSync!.SendSpouseGift(player.UniqueMultiplayerID, item.QualifiedItemId, item.Stack, ctx.Npc.Name, item.Quality);
+            ModEntry.MultiplayerSync!.SendGathered(player.UniqueMultiplayerID, item, ctx.Npc.Name);
             return;
         }
 
@@ -314,6 +364,8 @@ public sealed class FetchFromChestHandler : INpcJobHandler
             var srcLoc = Game1.getLocationFromName(state.SourceChestLocationName);
             if (srcLoc != null && srcLoc.objects.TryGetValue(state.SourceChestTile.Value, out var obj) && obj is Chest srcChest)
             {
+                if (srcChest.GetMutex()?.IsLocked() == true)
+                    return false;
                 if (ctx.World.AddItemToChest(srcChest, item))
                     return true;
             }

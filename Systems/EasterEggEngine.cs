@@ -11,7 +11,7 @@ using ValleyBuddies.Execution;
 
 namespace ValleyBuddies.Systems;
 
-public static class EasterEggEngine
+public static partial class EasterEggEngine
 {
     private static readonly ConcurrentDictionary<string, int> _easterEggDailyCooldown = new(StringComparer.OrdinalIgnoreCase);
 
@@ -32,6 +32,7 @@ public static class EasterEggEngine
     public static void ResetDaily()
     {
         _easterEggDailyCooldown.Clear();
+        ResetFourthWallDaily(); // v9.3.0: Fourth-Wall + Life layer (EasterEggEngine.FourthWall.cs)
     }
 
     private static bool TryUseDaily(string secretKey)
@@ -46,10 +47,14 @@ public static class EasterEggEngine
     private static void SpeakEasterEgg(NPC npc, string key, int emote = 32, int durationMs = 3600, object? tokens = null)
     {
         if (npc == null) return;
+        // v9.5.0 (S-06): Umbra maps / NPCs stay silent until Eternal Dawn
+        if (Utilities.UmbraPreDawnGate.IsSuppressedContext(npc.currentLocation, npc)) return;
         if (emote > 0) npc.doEmote(emote);
         string text = Utilities.I18n.Get(key, tokens);
         if (!string.IsNullOrWhiteSpace(text))
             npc.showTextAboveHead(text, duration: durationMs);
+        if (npc.currentLocation != null)
+            LivingEvents.BubbleBreathingDirector.Instance.RecordSpeech(npc.currentLocation, npc, ModEntry.CurrentTick, durationMs, isPrioritySpeech: false);
     }
 
     /// <summary>
@@ -58,7 +63,11 @@ public static class EasterEggEngine
     public static void CheckCompanionEasterEggs(NPC npc, Farmer player, GameLocation? loc)
     {
         if (npc == null || player == null || loc == null) return;
-        if (Game1.eventUp || Game1.isFestival() || npc.isSleeping.Value) return;
+        // v9.5.0 (S-06): Umbra maps / NPCs stay silent until Eternal Dawn
+        if (Utilities.UmbraPreDawnGate.IsSuppressedContext(loc, npc)) return;
+        if (Game1.eventUp || Game1.isFestival() || Game1.weddingToday || Game1.activeClickableMenu != null || npc.isSleeping.Value) return;
+        if (npc.IsEmoting || LivingEvents.BubbleBreathingDirector.HasActiveBubble(npc)) return;
+        if (!LivingEvents.BubbleBreathingDirector.Instance.CanStartAmbientSpeech(loc, npc, ModEntry.CurrentTick)) return;
 
         if (CheckCompanionBirthdayWalk(npc, player, loc)) return;
         if (CheckHoldingLovedGift(npc, player, loc)) return;
@@ -305,19 +314,6 @@ public static class EasterEggEngine
         return true;
     }
 
-    /// <summary>Easter Egg #1: Abigail eats quartz / amethyst</summary>
-    public static bool CheckAbigailCronch(NPC npc, string qualifiedId, GameLocation loc)
-    {
-        if (!npc.Name.Equals("Abigail", StringComparison.OrdinalIgnoreCase)) return false;
-        if (qualifiedId is not ("(O)66" or "(O)80" or "66" or "80")) return false;
-        if (!TryUseDaily("AbigailCronch")) return false;
-
-        loc.playSound("eat");
-        npc.doEmote(20);
-        npc.showTextAboveHead(Utilities.I18n.Get("easter_egg.abigail_cronch"), duration: 3000);
-        return true;
-    }
-
     /// <summary>Easter Egg #2: Lucky Purple Shorts panic</summary>
     public static bool CheckPurpleShorts(NPC npc, Farmer player, GameLocation loc)
     {
@@ -328,7 +324,7 @@ public static class EasterEggEngine
 
         if (npc.Name.Equals("Lewis", StringComparison.OrdinalIgnoreCase))
         {
-            loc.playSound("dustmeep");
+            loc.playSound("dustMeep");
             npc.jump();
             npc.doEmote(16);
             npc.showTextAboveHead(Utilities.I18n.Get("easter_egg.lewis_shorts"), duration: 3500);
@@ -351,42 +347,6 @@ public static class EasterEggEngine
         npc.doEmote(32);
         npc.showTextAboveHead(Utilities.I18n.Get("easter_egg.sebastian_frogs"), duration: 3500);
         return true;
-    }
-
-    /// <summary>Easter Egg #4: Shane & Charlie</summary>
-    public static void CheckShaneCharlie(NPC npc, FarmAnimal animal, GameLocation loc)
-    {
-        if (!npc.Name.Equals("Shane", StringComparison.OrdinalIgnoreCase)) return;
-        if (animal.type.Value.Contains("Chicken", StringComparison.OrdinalIgnoreCase))
-        {
-            if (!TryUseDaily("ShaneCharlie")) return;
-            loc.playSound("cluck");
-            npc.doEmote(20);
-            npc.showTextAboveHead(Utilities.I18n.Get("easter_egg.shane_charlie"), duration: 3000);
-            animal.friendshipTowardFarmer.Value = Math.Min(1000, animal.friendshipTowardFarmer.Value + 20);
-        }
-    }
-
-    /// <summary>Easter Egg #5: Krobus Friday silence</summary>
-    public static bool IsKrobusSilentDay(NPC npc)
-    {
-        if (!npc.Name.Equals("Krobus", StringComparison.OrdinalIgnoreCase)) return false;
-        return (Game1.dayOfMonth % 7) == 5; // Friday
-    }
-
-    /// <summary>Easter Egg #6: Trash can check reaction</summary>
-    public static void OnCheckTrashCan(NPC npc, GameLocation loc)
-    {
-        if (npc.Name.Equals("Linus", StringComparison.OrdinalIgnoreCase))
-        {
-            npc.doEmote(32);
-            npc.showTextAboveHead(Utilities.I18n.Get("easter_egg.linus_trash"), duration: 3000);
-        }
-        else if (npc.Name is "Haley" or "Pierre" or "Alex")
-        {
-            npc.doEmote(36);
-            npc.showTextAboveHead(Utilities.I18n.Get("easter_egg.haley_trash"), duration: 3000);
-        }
     }
 
     /// <summary>Easter Egg #7: Haley Golden Hour photo</summary>
@@ -448,7 +408,7 @@ public static class EasterEggEngine
         }
         else
         {
-            loc.playSound("drink");
+            loc.playSound("gulp");
             npc.doEmote(20);
             npc.showTextAboveHead(Utilities.I18n.Get("easter_egg.harvey_coffee"), duration: 3500);
         }

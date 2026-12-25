@@ -2,17 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;
-using StardewModdingAPI.Events;
 using StardewValley;
 using StardewValley.Characters;
-using StardewValley.GameData.Characters;
 using StardewValley.Locations;
-using StardewValley.Objects;
 using ValleyBuddies.Config;
-using ValleyBuddies.Execution;
-using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Systems.GrownChildren;
 
@@ -50,6 +44,7 @@ public sealed partial class GrownChildRegistryService
     private readonly HashSet<string> _marriedPartnerNames = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _childCottageLocations = new(StringComparer.OrdinalIgnoreCase);
     private bool _hasAnyPendingRobinErrand;
+    private bool _freshlyLoadedInSaveLoaded;
     private readonly Dictionary<string, ulong> _thankYouClosedTickByChild = new(StringComparer.OrdinalIgnoreCase);
 
     public bool HasAnyPendingRobinErrand => _hasAnyPendingRobinErrand;
@@ -375,24 +370,6 @@ public sealed partial class GrownChildRegistryService
         return _childCottageLocations.Contains(loc.NameOrUniqueName);
     }
 
-    public string? GetResidentHomeLocationName(string? npcName)
-    {
-        if (string.IsNullOrWhiteSpace(npcName))
-            return null;
-
-        if (_profilesById.TryGetValue(npcName, out var profile) && !string.IsNullOrWhiteSpace(profile.HomeLocationName))
-            return profile.HomeLocationName;
-
-        if (_externalDependentsById.TryGetValue(npcName, out var ext))
-        {
-            var owner = Game1.GetPlayer(ext.OwnerFarmerId, onlyOnline: false);
-            var home = owner != null ? Utility.getHomeOfFarmer(owner) : null;
-            return home?.NameOrUniqueName ?? "FarmHouse";
-        }
-
-        return null;
-    }
-
     public bool TryGetProfile(string? childNpcId, out GrownChildProfile? profile)
     {
         profile = null;
@@ -514,43 +491,6 @@ public sealed partial class GrownChildRegistryService
     // IValleyAgencyHouseholdApi backing (Untold Stories + sibling mods)
     // ─────────────────────────────────────────────────────────────────────────
 
-    public List<(Child Child, Farmer Owner, int SlotIndex, int DaysAsToddler)> GetEligibleVanillaChildrenForGrowth()
-    {
-        var results = new List<(Child, Farmer, int, int)>();
-        if (!Context.IsWorldReady || !IsSystemActive)
-            return results;
-
-        int minDays = Math.Clamp(ModEntry.Config?.DaysAsToddlerBeforeGrowth ?? 1, 1, 112);
-
-        foreach (var (house, owner) in EnumerateAllFarmerHomes())
-        {
-            var children = house.characters
-                .OfType<Child>()
-                .Where(c => c != null)
-                .OrderByDescending(c => c.daysOld.Value)
-                .ThenBy(c => c.Name, StringComparer.OrdinalIgnoreCase)
-                .ToList();
-
-            for (int slot = 0; slot < children.Count; slot++)
-            {
-                Child ch = children[slot];
-                if (ch.Age < 3)
-                    continue;
-
-                if (IsVanillaChildAlreadyPromoted(owner.UniqueMultiplayerID, ch.Name, slot))
-                    continue;
-
-                int daysAsToddler = Math.Max(0, ch.daysOld.Value - 55);
-                if (daysAsToddler >= minDays)
-                {
-                    results.Add((ch, owner, slot, daysAsToddler));
-                }
-            }
-        }
-
-        return results;
-    }
-
     public List<(Child Child, Farmer Owner, string HouseName, int SlotIndex, bool IsPromoted)> InspectAllVanillaChildren()
     {
         var list = new List<(Child, Farmer, string, int, bool)>();
@@ -647,9 +587,16 @@ public sealed partial class GrownChildRegistryService
                 // Reconcile cottage links/moves/demolitions BEFORE spawning grown NPCs
                 GrownChildIndependenceService.Instance.ReconcileCottagesOnFarm();
                 InvalidateAllGrownChildAssets();
+                _freshlyLoadedInSaveLoaded = true;
                 ActivateAllProfilesInWorld(warpToHome: true);
                 BroadcastAllProfilesToFarmhands();
             }
+        }
+        else if (!Context.IsSplitScreen && Game1.IsMultiplayer)
+        {
+            // v9.3.14 Farmhand pull handshake: request an authoritative profile snapshot from the Host
+            // once the client world is ready so any early pre-SaveLoaded packet or late arrival converges cleanly.
+            ModEntry.MultiplayerSync?.SendRequestChildAppearanceSync();
         }
     }
 
@@ -658,6 +605,9 @@ public sealed partial class GrownChildRegistryService
         _childNpcCache.Clear();
         if (!Context.IsWorldReady || !Context.IsMainPlayer)
             return;
+
+        bool skipRedundantLoadInvalidation = _freshlyLoadedInSaveLoaded;
+        _freshlyLoadedInSaveLoaded = false;
 
         if (!IsSystemActive)
         {
@@ -668,8 +618,9 @@ public sealed partial class GrownChildRegistryService
         if (_profilesById.Count > 0)
         {
             // v9.0 Neutralize territories whose map was removed BEFORE any service resolves them onto the Farm
-            ReconcileOrphanedTerritories();
-            InvalidateAllGrownChildAssets();
+            bool territoriesChanged = ReconcileOrphanedTerritories();
+            if (!skipRedundantLoadInvalidation || territoriesChanged)
+                InvalidateAllGrownChildAssets();
             ActivateAllProfilesInWorld(warpToHome: true);
             BroadcastAllProfilesToFarmhands();
         }
@@ -699,6 +650,12 @@ public sealed partial class GrownChildRegistryService
 
     public void OnReturnedToTitle()
     {
+        if (!Context.IsMainPlayer && Context.IsSplitScreen)
+            return;
+
+        _loadFailed = false;
+        _loadFailedSaveWarned = false;
+        _freshlyLoadedInSaveLoaded = false;
         var childIdsToInvalidate = new List<string>(_profilesById.Count);
         var partnerIdsToInvalidate = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var p in _profilesById.Values)

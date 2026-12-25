@@ -184,6 +184,12 @@ public sealed class HarvestCropsHandler : INpcJobHandler
             }
         }
 
+        TickAtWorkLocation(ctx, state, player, playerInGreenhouse);
+    }
+
+    /// <summary>Second part of <see cref="Tick"/>: settle where the work is and get ready to harvest.</summary>
+    private void TickAtWorkLocation(JobExecutionContext ctx, HarvestCropsState state, Farmer? player, bool playerInGreenhouse)
+    {
         GameLocation? workLoc;
         if (state.InsideGreenhouse || string.Equals(state.TargetWorkLocationName, "Greenhouse", StringComparison.OrdinalIgnoreCase))
         {
@@ -310,6 +316,12 @@ public sealed class HarvestCropsHandler : INpcJobHandler
 
         int maxHarvest = Math.Clamp(ModEntry.Config?.MaxCropsPerWaterJob ?? 200, 10, 500);
 
+        TickHarvesting(ctx, state, player, playerInGreenhouse, workLoc, includeFlowers, protectBeeHouseFlowers, maxHarvest);
+    }
+
+    /// <summary>Third part of <see cref="Tick"/>: harvest crop by crop.</summary>
+    private void TickHarvesting(JobExecutionContext ctx, HarvestCropsState state, Farmer? player, bool playerInGreenhouse, GameLocation workLoc, bool includeFlowers, bool protectBeeHouseFlowers, int maxHarvest)
+    {
         // FASE 1: Cosechar cultivos
         if (state.Phase == "harvesting")
         {
@@ -517,6 +529,12 @@ public sealed class HarvestCropsHandler : INpcJobHandler
             return;
         }
 
+        TickDeliverAndReturn(ctx, state, player, playerInGreenhouse, workLoc);
+    }
+
+    /// <summary>Last part of <see cref="Tick"/>: deliver once, then walk back.</summary>
+    private void TickDeliverAndReturn(JobExecutionContext ctx, HarvestCropsState state, Farmer? player, bool playerInGreenhouse, GameLocation workLoc)
+    {
         // FASE 2: Entregar al cofre o al jugador UNA SOLA VEZ y pasar a "returning"
         if (state.Phase == "delivering")
         {

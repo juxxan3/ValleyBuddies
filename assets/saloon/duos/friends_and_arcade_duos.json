@@ -1,0 +1,551 @@
+{
+  "duos": [
+    {
+      "id": "saloon.duo.sam_sebastian.pool_rivalry",
+      "npcA": "Sam",
+      "npcB": "Sebastian",
+      "weight": 16,
+      "allowOnDuty": true,
+      "turns": [
+        {
+          "speaker": "A",
+          "textKey": "saloon.duo.sam_sebastian.pool_rivalry.t1",
+          "emote": 32,
+          "delayTicks": 185
+        },
+        {
+          "speaker": "B",
+          "textKey": "saloon.duo.sam_sebastian.pool_rivalry.t2",
+          "emote": 32,
+          "delayTicks": 190
+        },
+        {
+          "speaker": "A",
+          "textKey": "saloon.duo.sam_sebastian.pool_rivalry.t3",
+          "emote": 32,
+          "delayTicks": 185
+        },
+        {
+          "speaker": "B",
+          "textKey": "saloon.duo.sam_sebastian.pool_rivalry.t4",
+          "emote": 32,
+          "delayTicks": 180
+        }
+      ]
+    },
+    {
+      "id": "saloon.duo.sam_sebastian.band_riffs",
+      "npcA": "Sam",
+      "npcB": "Sebastian",
+      "weight": 15,
+      "allowOnDuty": true,
+      "turns": [
+        {
+          "speaker": "A",
+          "textKey": "saloon.duo.sam_sebastian.band_riffs.t1",
+          "emote": 56,
+          "delayTicks": 185
+        },
+        {
+          "speaker": "B",
+          "textKey": "saloon.duo.sam_sebastian.band_riffs.t2",
+          "emote": 32,
+          "delayTicks": 190
+        },
+        {
+          "speaker": "A",
+          "textKey": "saloon.duo.sam_sebastian.band_riffs.t3",
+          "emote": 56,
+          "delayTicks": 185
+        },
+        {
+          "speaker": "B",
+          "textKey": "saloon.duo.sam_sebastian.band_riffs.t4",
+          "emote": 32,
+          "delayTicks": 180
+        }
+      ]
+    },
+    {
+      "id": "saloon.duo.sam_sebastian.out_of_basement",
+      "npcA": "Sam",
+      "npcB": "Sebastian",
+      "days": [
+        "Friday"
+      ],
+      "weight": 18,
+      "allowOnDuty": true,
+      "turns": [
+        {
+          "speaker": "A",
+          "textKey": "saloon.duo.sam_sebastian.out_of_basement.t1",
+          "emote": 16,
+          "delayTicks": 185
+        },
+        {
+          "speaker": "B",
+          "textKey": "saloon.duo.sam_sebastian.out_of_basement.t2",
+          "emote": 32,
+          "delayTicks": 190
+        },
+        {
+          "speaker": "A",
+          "textKey": "saloon.duo.sam_sebastian.out_of_basement.t3",
+          "emote": 20,
+          "delayTicks": 185
+        },
+        {
+          "speaker": "B",
+          "textKey": "saloon.duo.sam_sebastian.out_of_basement.t4",
+          "emote": 32,
+          "delayTicks": 180
+        }
+      ]
+    },
+    {
+      "id": "saloon.duo.sam_abigail.drums_vs_prairie",
+      "npcA": "Sam",
+      "npcB": "Abigail",
+      "weight": 16,
+      "allowOnDuty": true,
+      "turns": [
+        {
+          "speaker": "B",
+          "textKey": "saloon.duo.sam_abigail.drums_vs_prairie.t1",
+          "emote": 32,
+          "delayTicks": 190
+        },
+        {
+          "speaker": "A",
+          "textKey": "saloon.duo.sam_abigail.drums_vs_prairie.t2",
+          "emote": 32,
+          "delayTicks": 190
+        },
+        {
+          "speaker": "B",
+          "textKey": "saloon.duo.sam_abigail.drums_vs_prairie.t3",
+          "emote": 56,
+          "delayTicks": 185
+        },
+        {
+          "speaker": "A",
+          "textKey": "saloon.duo.sam_abigail.drums_vs_prairie.t4",
+          "emote": 32,
+          "delayTicks": 180
+        }
+      ]
+    },
+    {
+      "id": "saloon.duo.sam_abigail.gus_pizza",
+      "npcA": "Sam",
+      "npcB": "Abigail",
+      "weight": 15,
+      "allowOnDuty": true,
+      "turns": [
+        {
+          "speaker": "A",
+          "textKey": "saloon.duo.sam_abigail.gus_pizza.t1",
+          "emote": 32,
+          "delayTicks": 185
+        },
+        {
+          "speaker": "B",
+          "textKey": "saloon.duo.sam_abigail.gus_pizza.t2",
+          "emote": 20,
+          "delayTicks": 185
+        },
+        {
+          "speaker": "A",
+          "textKey": "saloon.duo.sam_abigail.gus_pizza.t3",
+          "emote": 8,
+          "delayTicks": 185
+        },
+        {
+          "speaker": "B",
+          "textKey": "saloon.duo.sam_abigail.gus_pizza.t4",
+          "emote": 32,
+          "delayTicks": 180
+        }
+      ]
+    },
+    {
+      "id": "saloon.duo.sebastian_abigail.arcade_records",
+      "npcA": "Sebastian",
+      "npcB": "Abigail",
+      "weight": 16,
+      "allowOnDuty": true,
+      "turns": [
+        {
+          "speaker": "B",
+          "textKey": "saloon.duo.sebastian_abigail.arcade_records.t1",
+          "emote": 16,
+          "delayTicks": 190
+        },
+        {
+          "speaker": "A",
+          "textKey": "saloon.duo.sebastian_abigail.arcade_records.t2",
+          "emote": 32,
+          "delayTicks": 185
+        },
+        {
+          "speaker": "B",
+          "textKey": "saloon.duo.sebastian_abigail.arcade_records.t3",
+          "emote": 32,
+          "delayTicks": 185
+        },
+        {
+          "speaker": "A",
+          "textKey": "saloon.duo.sebastian_abigail.arcade_records.t4",
+          "emote": 32,
+          "delayTicks": 180
+        }
+      ]
+    },
+    {
+      "id": "saloon.duo.sebastian_abigail.rainy_corner",
+      "npcA": "Sebastian",
+      "npcB": "Abigail",
+      "weather": [
+        "rain",
+        "storm"
+      ],
+      "weight": 18,
+      "allowOnDuty": true,
+      "turns": [
+        {
+          "speaker": "B",
+          "textKey": "saloon.duo.sebastian_abigail.rainy_corner.t1",
+          "emote": 20,
+          "delayTicks": 190
+        },
+        {
+          "speaker": "A",
+          "textKey": "saloon.duo.sebastian_abigail.rainy_corner.t2",
+          "emote": 32,
+          "delayTicks": 185
+        },
+        {
+          "speaker": "B",
+          "textKey": "saloon.duo.sebastian_abigail.rainy_corner.t3",
+          "emote": 32,
+          "delayTicks": 185
+        },
+        {
+          "speaker": "A",
+          "textKey": "saloon.duo.sebastian_abigail.rainy_corner.t4",
+          "emote": 20,
+          "delayTicks": 180
+        }
+      ]
+    },
+    {
+      "id": "saloon.duo.sebastian_abigail.sticky_buttons",
+      "npcA": "Sebastian",
+      "npcB": "Abigail",
+      "days": [
+        "Friday"
+      ],
+      "weight": 15,
+      "allowOnDuty": true,
+      "turns": [
+        {
+          "speaker": "B",
+          "textKey": "saloon.duo.sebastian_abigail.sticky_buttons.t1",
+          "emote": 12,
+          "delayTicks": 185
+        },
+        {
+          "speaker": "A",
+          "textKey": "saloon.duo.sebastian_abigail.sticky_buttons.t2",
+          "emote": 32,
+          "delayTicks": 190
+        },
+        {
+          "speaker": "B",
+          "textKey": "saloon.duo.sebastian_abigail.sticky_buttons.t3",
+          "emote": 20,
+          "delayTicks": 185
+        },
+        {
+          "speaker": "A",
+          "textKey": "saloon.duo.sebastian_abigail.sticky_buttons.t4",
+          "emote": 32,
+          "delayTicks": 180
+        }
+      ]
+    },
+    {
+      "id": "saloon.duo.elliott_leah.novel_sculpture",
+      "npcA": "Elliott",
+      "npcB": "Leah",
+      "weight": 15,
+      "allowOnDuty": true,
+      "turns": [
+        {
+          "speaker": "A",
+          "textKey": "saloon.duo.elliott_leah.novel_sculpture.t1",
+          "emote": 8,
+          "delayTicks": 190
+        },
+        {
+          "speaker": "B",
+          "textKey": "saloon.duo.elliott_leah.novel_sculpture.t2",
+          "emote": 32,
+          "delayTicks": 190
+        },
+        {
+          "speaker": "A",
+          "textKey": "saloon.duo.elliott_leah.novel_sculpture.t3",
+          "emote": 28,
+          "delayTicks": 185
+        },
+        {
+          "speaker": "B",
+          "textKey": "saloon.duo.elliott_leah.novel_sculpture.t4",
+          "emote": 20,
+          "delayTicks": 180
+        }
+      ]
+    },
+    {
+      "id": "saloon.duo.elliott_leah.friday_toast",
+      "npcA": "Elliott",
+      "npcB": "Leah",
+      "days": [
+        "Friday"
+      ],
+      "weight": 18,
+      "allowOnDuty": true,
+      "turns": [
+        {
+          "speaker": "A",
+          "textKey": "saloon.duo.elliott_leah.friday_toast.t1",
+          "emote": 20,
+          "delayTicks": 190
+        },
+        {
+          "speaker": "B",
+          "textKey": "saloon.duo.elliott_leah.friday_toast.t2",
+          "emote": 32,
+          "delayTicks": 185
+        },
+        {
+          "speaker": "A",
+          "textKey": "saloon.duo.elliott_leah.friday_toast.t3",
+          "emote": 32,
+          "delayTicks": 190
+        },
+        {
+          "speaker": "B",
+          "textKey": "saloon.duo.elliott_leah.friday_toast.t4",
+          "emote": 20,
+          "delayTicks": 180
+        }
+      ]
+    },
+    {
+      "id": "saloon.duo.elliott_leah.rainy_poetry",
+      "npcA": "Elliott",
+      "npcB": "Leah",
+      "weather": [
+        "rain",
+        "storm"
+      ],
+      "weight": 17,
+      "allowOnDuty": true,
+      "turns": [
+        {
+          "speaker": "B",
+          "textKey": "saloon.duo.elliott_leah.rainy_poetry.t1",
+          "emote": 32,
+          "delayTicks": 185
+        },
+        {
+          "speaker": "A",
+          "textKey": "saloon.duo.elliott_leah.rainy_poetry.t2",
+          "emote": 20,
+          "delayTicks": 190
+        },
+        {
+          "speaker": "B",
+          "textKey": "saloon.duo.elliott_leah.rainy_poetry.t3",
+          "emote": 32,
+          "delayTicks": 185
+        },
+        {
+          "speaker": "A",
+          "textKey": "saloon.duo.elliott_leah.rainy_poetry.t4",
+          "emote": 32,
+          "delayTicks": 180
+        }
+      ]
+    },
+    {
+      "id": "saloon.duo.emily_leah.fabrics_wood",
+      "npcA": "Emily",
+      "npcB": "Leah",
+      "weight": 14,
+      "allowOnDuty": true,
+      "turns": [
+        {
+          "speaker": "A",
+          "textKey": "saloon.duo.emily_leah.fabrics_wood.t1",
+          "emote": 20,
+          "delayTicks": 190
+        },
+        {
+          "speaker": "B",
+          "textKey": "saloon.duo.emily_leah.fabrics_wood.t2",
+          "emote": 32,
+          "delayTicks": 185
+        },
+        {
+          "speaker": "A",
+          "textKey": "saloon.duo.emily_leah.fabrics_wood.t3",
+          "emote": 20,
+          "delayTicks": 185
+        },
+        {
+          "speaker": "B",
+          "textKey": "saloon.duo.emily_leah.fabrics_wood.t4",
+          "emote": 20,
+          "delayTicks": 180
+        }
+      ]
+    },
+    {
+      "id": "saloon.duo.emily_leah.wild_colors",
+      "npcA": "Emily",
+      "npcB": "Leah",
+      "timeBand": "evening",
+      "weight": 14,
+      "allowOnDuty": true,
+      "turns": [
+        {
+          "speaker": "B",
+          "textKey": "saloon.duo.emily_leah.wild_colors.t1",
+          "emote": 20,
+          "delayTicks": 185
+        },
+        {
+          "speaker": "A",
+          "textKey": "saloon.duo.emily_leah.wild_colors.t2",
+          "emote": 32,
+          "delayTicks": 185
+        },
+        {
+          "speaker": "B",
+          "textKey": "saloon.duo.emily_leah.wild_colors.t3",
+          "emote": 32,
+          "delayTicks": 185
+        },
+        {
+          "speaker": "A",
+          "textKey": "saloon.duo.emily_leah.wild_colors.t4",
+          "emote": 20,
+          "delayTicks": 180
+        }
+      ]
+    },
+    {
+      "id": "saloon.duo.harvey_maru.radio_stars",
+      "npcA": "Harvey",
+      "npcB": "Maru",
+      "weight": 15,
+      "allowOnDuty": true,
+      "turns": [
+        {
+          "speaker": "A",
+          "textKey": "saloon.duo.harvey_maru.radio_stars.t1",
+          "emote": 32,
+          "delayTicks": 185
+        },
+        {
+          "speaker": "B",
+          "textKey": "saloon.duo.harvey_maru.radio_stars.t2",
+          "emote": 32,
+          "delayTicks": 190
+        },
+        {
+          "speaker": "A",
+          "textKey": "saloon.duo.harvey_maru.radio_stars.t3",
+          "emote": 56,
+          "delayTicks": 185
+        },
+        {
+          "speaker": "B",
+          "textKey": "saloon.duo.harvey_maru.radio_stars.t4",
+          "emote": 20,
+          "delayTicks": 180
+        }
+      ]
+    },
+    {
+      "id": "saloon.duo.harvey_maru.plane_models",
+      "npcA": "Harvey",
+      "npcB": "Maru",
+      "timeBand": "evening",
+      "weight": 14,
+      "allowOnDuty": true,
+      "turns": [
+        {
+          "speaker": "B",
+          "textKey": "saloon.duo.harvey_maru.plane_models.t1",
+          "emote": 8,
+          "delayTicks": 185
+        },
+        {
+          "speaker": "A",
+          "textKey": "saloon.duo.harvey_maru.plane_models.t2",
+          "emote": 32,
+          "delayTicks": 185
+        },
+        {
+          "speaker": "B",
+          "textKey": "saloon.duo.harvey_maru.plane_models.t3",
+          "emote": 20,
+          "delayTicks": 190
+        },
+        {
+          "speaker": "A",
+          "textKey": "saloon.duo.harvey_maru.plane_models.t4",
+          "emote": 20,
+          "delayTicks": 180
+        }
+      ]
+    },
+    {
+      "id": "saloon.duo.gus_harvey.broth_hydrate",
+      "npcA": "Gus",
+      "npcB": "Harvey",
+      "weight": 15,
+      "allowOnDuty": true,
+      "turns": [
+        {
+          "speaker": "A",
+          "textKey": "saloon.duo.gus_harvey.broth_hydrate.t1",
+          "emote": 32,
+          "delayTicks": 190
+        },
+        {
+          "speaker": "B",
+          "textKey": "saloon.duo.gus_harvey.broth_hydrate.t2",
+          "emote": 32,
+          "delayTicks": 190
+        },
+        {
+          "speaker": "A",
+          "textKey": "saloon.duo.gus_harvey.broth_hydrate.t3",
+          "emote": 32,
+          "delayTicks": 185
+        },
+        {
+          "speaker": "B",
+          "textKey": "saloon.duo.gus_harvey.broth_hydrate.t4",
+          "emote": 20,
+          "delayTicks": 180
+        }
+      ]
+    }
+  ]
+}

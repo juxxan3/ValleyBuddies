@@ -90,6 +90,8 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
         public Rectangle BtnTasks;
         public Rectangle BtnDonate;
         public Rectangle BtnTerritory;
+        public Rectangle BtnClearMode;
+        public bool ClearEntireReachableMap;
         public Rectangle BtnMove;
         /// <summary>v9.1.1 (Q01) Per-card move tooltip (names the remote map when the territory is not buildable).</summary>
         public string TipMove = string.Empty;
@@ -125,6 +127,10 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
     private string _lblEmpTasks = string.Empty;
     private string _lblEmpDonate = string.Empty;
     private string _lblEmpTerritory = string.Empty;
+    private string _lblEmpClearZones = string.Empty;
+    private string _lblEmpClearFullMap = string.Empty;
+    private string _tipEmpClearZones = string.Empty;
+    private string _tipEmpClearFullMap = string.Empty;
     private string _lblEmpMove = string.Empty;
     private string _lblEmpExpand = string.Empty;
     private string _lblEmpManageRanch = string.Empty;
@@ -170,6 +176,7 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
     private string _scheduleDetailActWrapped = string.Empty;
     private string _scheduleDetailHintWrapped = string.Empty;
     private string _scheduleCoordWrapped = string.Empty;
+    private string _scheduleCoordFull = string.Empty;
     private int _scheduleDetailTitleY;
     private int _scheduleDetailTimeY;
     private int _scheduleDetailLocY;
@@ -189,6 +196,11 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
     private Rectangle _btnOldCottage;
     private string _lblOldCottage = string.Empty;
     private string _tipOldCottage = string.Empty;
+    private Rectangle _btnTravel;
+    private string _lblTravel = string.Empty;
+    private string _tipTravel = string.Empty;
+    /// <summary>The travel button is shown but cannot be used yet (the child still lives at home).</summary>
+    private bool _travelLocked;
     private Rectangle _btnSwitchCareer;
     /// <summary>v9.1.1 (Q08) Non-empty i18n key while the career button is shown disabled (reason tooltip).</summary>
     private string _switchCareerLockReasonKey = string.Empty;
@@ -248,6 +260,7 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
     private string _ovMetaSavings = string.Empty;
     private string _ovMetaTerritory = string.Empty;
     private string _ovStagePart = string.Empty;
+    private string _ovHeaderSub = string.Empty;
     private string _ovRadarTitle = string.Empty;
     private string _ovLocLine = string.Empty;
     private string _ovActLine = string.Empty;
@@ -256,6 +269,10 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
     private string _ovExpansionColText = string.Empty;
     private string _ovBagLine = string.Empty;
     private string _ovProdLine = string.Empty;
+    private Rectangle _ovRadarRect;
+    private Rectangle _ovGuideRect;
+    private Rectangle _ovSummaryRect;
+    private bool _ovSummaryTwoColumns;
     private string _lblTabOverview = string.Empty;
     private string _lblTabSavings = string.Empty;
     private string _lblTabSchedule = string.Empty;
@@ -417,6 +434,8 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
 
     private void RecalculateLayout()
     {
+        using var compactLines = CompactLines.Begin();
+
         // Real uiViewport (Android / narrow screens / high uiScale): no hard 640 px minimum. The menu plus its
         // close button (which overhangs 22 px right and 20 px up) always stays inside an 8 px notch-safe margin.
         const int SafeMargin = 8;
@@ -446,8 +465,10 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
         bool compact = height < 560;
 
         // Top Child Selector Strip (positioned cleanly below upperRightCloseButton so zero overlap occurs)
-        // v9.0.0 Child tabs 68-72 px tall: name + career / stage lines both at a crisp 1.0 scale
-        int stripH = compact ? 80 : 84;
+        // Child tabs: name + career / stage lines at a crisp 1.0 scale, both inside the tab's own frame. On low
+        // screens the tab keeps a single line, because the card underneath already tells the career and the stage.
+        int stripLines = compact ? 1 : 2;
+        int stripH = Game1.smallFont.LineSpacing * stripLines + 2 * (stripLines - 1) + FrameThickness * 2 + 12;
         _topStripRect = new Rectangle(xPositionOnScreen + pad, yPositionOnScreen + 24, innerW, stripH);
 
         _childCardRects.Clear();
@@ -501,7 +522,7 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
                 int thumb = Math.Min(48, card.Height - 12);
                 float subMaxW = Math.Max(60f, card.Width - thumb - 30f);
                 if (Game1.smallFont.MeasureString(sub).X > subMaxW)
-                    sub = $"{s.CareerDisplay} ({Math.Clamp(s.Profile.GrowthStage, 1, 4)}/4)";
+                    sub = CompactStageSubtitle(s);
             }
             _childStripSubs.Add(sub);
         }
@@ -517,7 +538,7 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
             int tabH = compact ? 44 : 48;
             int tabGap = 8;
             int tabCount = _hasAnyIndependentBranch ? 4 : 3;
-            int tabW = Math.Min(250, (innerW - tabGap * (tabCount - 1)) / tabCount);
+            int tabW = Math.Min(290, (innerW - tabGap * (tabCount - 1)) / tabCount);
             _tabOverviewBtn = new Rectangle(xPositionOnScreen + pad, curY, tabW, tabH);
             _tabSavingsBtn = new Rectangle(_tabOverviewBtn.Right + tabGap, curY, tabW, tabH);
             _tabScheduleBtn = new Rectangle(_tabSavingsBtn.Right + tabGap, curY, tabW, tabH);
@@ -540,9 +561,9 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
         // Two-column split inside body
         int colGap = 12;
         int leftW = _activeTab == FamilyHubTab.Overview
-            ? Math.Clamp((int)(innerW * 0.33f), 300, 380)
+            ? Math.Clamp((int)(innerW * 0.38f), 300, 450)
             : (_activeTab == FamilyHubTab.Savings
-                ? Math.Clamp((int)(innerW * 0.45f), 260, 440)
+                ? Math.Clamp((int)(innerW * 0.45f), 260, 520)
                 : Math.Clamp((int)(innerW * 0.62f), 320, 640));
         // Narrow viewports: shrink both columns proportionally instead of overflowing the panel
         if (leftW + colGap + 220 > innerW)
@@ -557,6 +578,7 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
         _btnMoveBuilding = Rectangle.Empty;
         _btnOldCottage = Rectangle.Empty;
         _tipOldCottage = string.Empty;
+        _btnTravel = Rectangle.Empty;
         _btnSwitchCareer = Rectangle.Empty;
         _btnEditAppearance = Rectangle.Empty;
         _btnVanillaGrowth = Rectangle.Empty;
@@ -617,24 +639,22 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
             if (canDefineTerritory) activeBtns.Add("territory");
             if (canMoveBuilding) activeBtns.Add("move_building");
             if (canOldCottage) activeBtns.Add("old_cottage");
+            // The travel button is never hidden in silence from the parent: while the child still lives at home it shows
+            // greyed out, and its tooltip says what is missing.
+            bool canTravel = GrownChildTravelService.Instance.CanOpenMenuFor(p);
+            _travelLocked = !canTravel && isOwnerOrSingle && !p.IsIndependent;
+            if (canTravel || _travelLocked)
+            {
+                activeBtns.Add("travel");
+                _tipTravel = I18n.Get(_travelLocked ? "grown_child.travel.btn_tip_home" : "grown_child.travel.btn_tip", new { childName = p.DisplayName });
+            }
             if (canSwitchCareer) activeBtns.Add("career");
             if (isOwnerOrSingle) activeBtns.Add("edit");
         }
 
-        bool twoActionRows = activeBtns.Count >= 5;
-        // v9.0.0 Crisp typography: a single row only while every label fits its button at 1.0; otherwise 2 clean rows
-        if (!twoActionRows && activeBtns.Count >= 3)
-        {
-            int oneRowBw = (innerW - 8 * (activeBtns.Count - 1)) / activeBtns.Count;
-            for (int i = 0; i < activeBtns.Count; i++)
-            {
-                if (Game1.smallFont.MeasureString(GetOverviewActionLabel(activeBtns[i])).X + 24f > oneRowBw)
-                {
-                    twoActionRows = true;
-                    break;
-                }
-            }
-        }
+        // v9.0.0 Crisp typography: a single row only while every label fits at 1.0; otherwise 2 clean rows
+        bool twoActionRows = activeBtns.Count >= 5
+            || (activeBtns.Count >= 3 && ActionRowNeed(activeBtns, 0, activeBtns.Count) > innerW);
         int actionBtnRowH = compact ? 44 : 46;
         int actionRowGap = 6;
         int actionBarH = activeBtns.Count == 0
@@ -648,31 +668,22 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
         if (actionBarH > 0 && activeBtns.Count > 0)
         {
             _actionBarRect = new Rectangle(_bodyRect.X, _leftPanelRect.Bottom + 8, innerW, actionBarH);
-            int gap = 8;
             if (!twoActionRows)
             {
-                int bw = (_actionBarRect.Width - gap * (activeBtns.Count - 1)) / activeBtns.Count;
-                for (int i = 0; i < activeBtns.Count; i++)
-                {
-                    AssignOverviewActionButtonRect(activeBtns[i], new Rectangle(_actionBarRect.X + i * (bw + gap), _actionBarRect.Y, bw, actionBarH));
-                }
+                LayoutActionRow(activeBtns, 0, activeBtns.Count, _actionBarRect.Y, actionBarH);
             }
             else
             {
-                int topCount = Math.Max(1, Math.Min(4, (activeBtns.Count + 1) / 2)); // 3->2+1, 4->2+2, 5->3+2, 6->3+3, 7->4+3
-                int botCount = activeBtns.Count - topCount;
-                int topBw = (_actionBarRect.Width - gap * (topCount - 1)) / topCount;
-                for (int i = 0; i < topCount; i++)
-                {
-                    AssignOverviewActionButtonRect(activeBtns[i], new Rectangle(_actionBarRect.X + i * (topBw + gap), _actionBarRect.Y, topBw, actionBtnRowH));
-                }
-
-                int botY = _actionBarRect.Y + actionBtnRowH + actionRowGap;
-                int botBw = (_actionBarRect.Width - gap * (botCount - 1)) / Math.Max(1, botCount);
-                for (int i = 0; i < botCount; i++)
-                {
-                    AssignOverviewActionButtonRect(activeBtns[topCount + i], new Rectangle(_actionBarRect.X + i * (botBw + gap), botY, botBw, actionBtnRowH));
-                }
+                // 3->2+1, 4->2+2, 5->3+2, 6->3+3, 7->4+3; an odd count may put the extra button below when it fits better there
+                int topCount = Math.Max(1, (activeBtns.Count + 1) / 2);
+                int fewerOnTop = activeBtns.Count - topCount;
+                if (fewerOnTop >= 1 && fewerOnTop < topCount
+                    && Math.Max(ActionRowNeed(activeBtns, 0, fewerOnTop), ActionRowNeed(activeBtns, fewerOnTop, topCount))
+                        < Math.Max(ActionRowNeed(activeBtns, 0, topCount), ActionRowNeed(activeBtns, topCount, fewerOnTop))
+                    && ActionRowNeed(activeBtns, 0, topCount) > innerW)
+                    topCount = fewerOnTop;
+                LayoutActionRow(activeBtns, 0, topCount, _actionBarRect.Y, actionBtnRowH);
+                LayoutActionRow(activeBtns, topCount, activeBtns.Count - topCount, _actionBarRect.Y + actionBtnRowH + actionRowGap, actionBtnRowH);
             }
         }
         else
@@ -681,7 +692,10 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
         }
 
         // Savings tab scroll buttons (leave room for header + summary bar)
-        int listH = Math.Max(140, _rightPanelRect.Height - 78);
+        string ledgerSummary = _activeTab == FamilyHubTab.Savings && Selected?.Profile != null
+            ? BuildLedgerSummary(Selected.Profile)
+            : string.Empty;
+        int listH = Math.Max(140, _rightPanelRect.Bottom - FrameThickness - LedgerListTop(ledgerSummary));
         _visibleLedgerRows = Math.Clamp(listH / 40, 4, 9);
         _scrollUpBtn = new Rectangle(_rightPanelRect.Right - 42, _rightPanelRect.Y + 10, 34, 34);
         _scrollDownBtn = new Rectangle(_rightPanelRect.Right - 42, _rightPanelRect.Bottom - 44, 34, 34);
@@ -691,6 +705,186 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
         LayoutOverviewExtras();
         LayoutQuickGuide();
         BuildGamepadComponents();
+    }
+
+    /// <summary>Thickness of the game's wooden frame at scale 1: text has to stay inside it.</summary>
+    private const int FrameThickness = 12;
+
+    /// <summary>
+    /// The Korean fonts ask for 44 and 58 px per line although their letters only take 35 and 45, and this board would
+    /// lose a third of its rows to that air. The spacing is tightened only while the board measures or draws itself,
+    /// and handed back untouched.
+    /// </summary>
+    private readonly struct CompactLines : IDisposable
+    {
+        private readonly int _small;
+        private readonly int _dialogue;
+
+        private CompactLines(int small, int dialogue)
+        {
+            _small = small;
+            _dialogue = dialogue;
+        }
+
+        public static CompactLines Begin()
+        {
+            var original = new CompactLines(Game1.smallFont.LineSpacing, Game1.dialogueFont.LineSpacing);
+            if (IsKorean)
+            {
+                Game1.smallFont.LineSpacing = Math.Min(original._small, 36);
+                Game1.dialogueFont.LineSpacing = Math.Min(original._dialogue, 48);
+            }
+            return original;
+        }
+
+        public void Dispose()
+        {
+            if (!IsKorean)
+                return;
+            Game1.smallFont.LineSpacing = _small;
+            Game1.dialogueFont.LineSpacing = _dialogue;
+        }
+    }
+
+    private static bool IsKorean => LocalizedContentManager.CurrentLanguageCode == LocalizedContentManager.LanguageCode.ko;
+
+    private const int ActionButtonGap = 8;
+
+    private int ActionButtonNeed(string key)
+    {
+        return (int)Math.Ceiling(Game1.smallFont.MeasureString(GetOverviewActionLabel(key)).X) + 32;
+    }
+
+    /// <summary>Width a row of quick-action buttons needs to show every label at full size.</summary>
+    private int ActionRowNeed(List<string> keys, int from, int count)
+    {
+        int need = ActionButtonGap * Math.Max(0, count - 1);
+        for (int i = from; i < from + count; i++)
+            need += ActionButtonNeed(keys[i]);
+        return need;
+    }
+
+    /// <summary>
+    /// Lays out one row of quick-action buttons across the whole bar: all alike while every label fits, otherwise
+    /// each one as wide as its label asks for, so the short labels lend their spare room to the long ones.
+    /// </summary>
+    private void LayoutActionRow(List<string> keys, int from, int count, int y, int h)
+    {
+        if (count <= 0)
+            return;
+
+        int avail = _actionBarRect.Width - ActionButtonGap * (count - 1);
+        int equal = avail / count;
+        int total = 0;
+        bool allFitAlike = true;
+        for (int i = from; i < from + count; i++)
+        {
+            int need = ActionButtonNeed(keys[i]);
+            total += need;
+            allFitAlike &= need <= equal;
+        }
+
+        int x = _actionBarRect.X;
+        for (int i = 0; i < count; i++)
+        {
+            int need = ActionButtonNeed(keys[from + i]);
+            int w = allFitAlike
+                ? equal
+                : (total <= avail ? need + (avail - total) / count : (int)(need * (avail / (float)total)));
+            if (i == count - 1)
+                w = _actionBarRect.Right - x;
+            AssignOverviewActionButtonRect(keys[from + i], new Rectangle(x, y, w, h));
+            x += w + ActionButtonGap;
+        }
+    }
+
+    /// <summary>"Savings | Earned | Loan" line of the history, folded when the column is too narrow for it.</summary>
+    private string BuildLedgerSummary(GrownChildProfile profile)
+    {
+        string loanText = profile.LoanOwedToParentGold > 0
+            ? $"{profile.LoanOwedToParentGold:N0}g"
+            : I18n.Get("grown_child.qol.savings.loan_none");
+        return FoldAtBars(I18n.Get("grown_child.qol.savings.summary_bar", new
+        {
+            savings = profile.SavingsGold.ToString("N0"),
+            earned = profile.TotalGoldEarned.ToString("N0"),
+            loan = loanText
+        }), Math.Max(160f, _rightPanelRect.Width - 64f));
+    }
+
+    /// <summary>First row of the savings history, under its title, the summary and the separator.</summary>
+    private int LedgerListTop(string foldedSummary)
+    {
+        return _rightPanelRect.Y + FrameThickness + 2 + Game1.smallFont.LineSpacing * (1 + CountLines(foldedSummary)) + 14;
+    }
+
+    private static readonly Dictionary<(string Text, int Width), string> _foldCache = new();
+
+    /// <summary>
+    /// "A: 1 | B: 2 | C: 3" just as it is when it fits; otherwise the same pieces folded at the bars, as many per
+    /// line as fit ("Name (detail)" folds before its parenthesis). Cached: no work per frame.
+    /// </summary>
+    private static string FoldAtBars(string? text, float maxWidth)
+    {
+        if (string.IsNullOrEmpty(text))
+            return string.Empty;
+        if (text.IndexOf('|') < 0)
+        {
+            int paren = text.LastIndexOf(" (", StringComparison.Ordinal);
+            return paren > 0 && text.IndexOf('\n') < 0 && Game1.smallFont.MeasureString(text).X > maxWidth
+                ? string.Concat(text.AsSpan(0, paren), "\n", text.AsSpan(paren + 1))
+                : text;
+        }
+        var key = (text, (int)maxWidth);
+        if (_foldCache.TryGetValue(key, out string? cached))
+            return cached;
+
+        string result = text;
+        if (Game1.smallFont.MeasureString(text).X > maxWidth)
+        {
+            var folded = new System.Text.StringBuilder(text.Length);
+            string line = string.Empty;
+            foreach (string raw in text.Split('|'))
+            {
+                string piece = raw.Trim();
+                if (piece.Length == 0)
+                    continue;
+                string joined = line.Length == 0 ? piece : line + " | " + piece;
+                if (line.Length > 0 && Game1.smallFont.MeasureString(joined).X > maxWidth)
+                {
+                    folded.Append(line).Append('\n');
+                    joined = piece;
+                }
+                line = joined;
+            }
+            result = folded.Append(line).ToString();
+        }
+
+        if (_foldCache.Count >= TextCacheLimit)
+            _foldCache.Clear();
+        _foldCache[key] = result;
+        return result;
+    }
+
+    private static int CountLines(string? text)
+    {
+        if (string.IsNullOrEmpty(text))
+            return 0;
+        int lines = 1;
+        for (int i = 0; i < text.Length; i++)
+        {
+            if (text[i] == '\n')
+                lines++;
+        }
+        return lines;
+    }
+
+    /// <summary>Short "career (n/4)" form for places where the full stage subtitle does not fit.</summary>
+    private static string CompactStageSubtitle(FamilyChildSnapshot snap)
+    {
+        return snap.Profile == null
+            ? snap.StageSubtitle ?? string.Empty
+            : $"{snap.CareerDisplay} ({Math.Clamp(snap.Profile.GrowthStage, 1, 4)}/4)";
     }
 
     /// <summary>v9.0 Tab labels, quick-action labels and tooltips resolved once per layout (never per frame).</summary>
@@ -710,6 +904,7 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
         _lblTerritory = I18n.Get("grown_child.territory.btn_define");
         _lblMoveBuilding = I18n.Get("grown_child.estate.btn_move_building");
         _lblOldCottage = I18n.Get("grown_child.hub.btn_old_cottage");
+        _lblTravel = I18n.Get("grown_child.travel.btn");
         _lblSwitchCareer = I18n.Get("grown_child.family_hub.btn_switch_career");
         _lblEditAppearance = I18n.Get("grown_child.ledger.btn.edit_appearance");
         _tipMilestone = I18n.Get("grown_child.hub.tip.btn_milestone");
@@ -806,6 +1001,11 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
 
         // Overview text lines (previously resolved every frame)
         _ovStagePart = ExtractStagePart(snap.StageSubtitle, p.GrowthStage);
+        // Same rule as the tabs: the full stage subtitle next to the portrait, or its short form when it does not fit
+        string fullSubtitle = snap.StageSubtitle ?? string.Empty;
+        _ovHeaderSub = Game1.smallFont.MeasureString(fullSubtitle).X <= _leftPanelRect.Right - 14 - (pFrame.Right + 12)
+            ? fullSubtitle
+            : CompactStageSubtitle(snap);
         _ovMetaPersonality = I18n.Get("grown_child.family_hub.meta.personality", new { val = snap.PersonalityDisplay });
         _ovMetaCave = I18n.Get("grown_child.family_hub.meta.cave", new { val = snap.CaveStyleDisplay });
         _ovMetaBirthday = I18n.Get("grown_child.family_hub.meta.birthday", new { val = snap.BirthdayText });
@@ -866,7 +1066,73 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
                 cap = GrownChildTerritoryWorkDirector.MaxDailyForestryGathers.ToString()
             });
         }
+
+        LayoutOverviewCards(snap);
     }
+
+    /// <summary>
+    /// Right column of the Overview tab: the radar (3 rows), then the guide with every line it needs, then the home and
+    /// work summary with the room that is left. On low screens the summary is the one that gives way, never the guide:
+    /// the Savings tab shows those same rows.
+    /// </summary>
+    private void LayoutOverviewCards(FamilyChildSnapshot snap)
+    {
+        const int CardGap = 8;
+        int lineH = Game1.smallFont.LineSpacing;
+        int rowStep = lineH + 4;
+        int radarH = lineH * 3 + 22;
+        int rest = _rightPanelRect.Height - radarH - CardGap;
+
+        // Two columns only while both fit at 1.0 with clear space between them (measured here, never per frame)
+        float rowW = Math.Max(140f, _rightPanelRect.Width - 28f);
+        float colW = SummaryColumnWidth(rowW);
+        _ovSummaryTwoColumns = rowW >= 340f
+            && Game1.smallFont.MeasureString(snap.HomeSummaryText).X <= colW
+            && Game1.smallFont.MeasureString(snap.DecorSummaryText).X <= colW
+            && Game1.smallFont.MeasureString(snap.WorkSummaryText).X <= colW
+            && Game1.smallFont.MeasureString(_ovExpansionColText).X <= colW;
+        int rows = _ovSummaryTwoColumns
+            ? 2 + (string.IsNullOrEmpty(_ovBagLine) ? 0 : 1) + (string.IsNullOrEmpty(_ovProdLine) ? 0 : 1)
+            : 3 + (string.IsNullOrEmpty(_ovBagLine) ? 0 : 1) + (string.IsNullOrEmpty(_ovExpansionColText) ? 0 : 1) + (string.IsNullOrEmpty(_ovProdLine) ? 0 : 1);
+
+        int guideNeed = GuideTextTop + lineH * Math.Max(1, CountLines(_ovWrappedGuide)) + FrameThickness;
+        int guideMin = Math.Min(guideNeed, GuideTextTop + lineH * 2 + FrameThickness);
+        int summaryNeed = 16 + rowStep * rows;
+        int summaryMin = 16 + rowStep * 2;
+
+        int guideH = rest;
+        int summaryH = 0;
+        if (rest - CardGap - summaryMin >= guideMin)
+        {
+            int spare = rest - CardGap - guideNeed - summaryNeed;
+            guideH = spare >= 0
+                ? guideNeed + spare / 2
+                : Math.Min(guideNeed, rest - CardGap - summaryMin);
+            summaryH = rest - CardGap - guideH;
+        }
+
+        _ovRadarRect = new Rectangle(_rightPanelRect.X, _rightPanelRect.Y, _rightPanelRect.Width, radarH);
+        _ovGuideRect = new Rectangle(_rightPanelRect.X, _ovRadarRect.Bottom + CardGap, _rightPanelRect.Width, guideH);
+        _ovSummaryRect = summaryH > 0
+            ? new Rectangle(_rightPanelRect.X, _ovGuideRect.Bottom + CardGap, _rightPanelRect.Width, summaryH)
+            : Rectangle.Empty;
+    }
+
+    /// <summary>Where the guide's text starts inside its card, under the title.</summary>
+    private static int GuideTextTop => CardTextTop + 2 + Game1.smallFont.LineSpacing;
+
+    /// <summary>
+    /// First line of a card. The Western fonts leave some air above their letters; the Chinese, Japanese and Korean
+    /// ones do not, and need to start lower to stay clear of the frame.
+    /// </summary>
+    private static int CardTextTop => LocalizedContentManager.CurrentLanguageCode
+        is LocalizedContentManager.LanguageCode.zh or LocalizedContentManager.LanguageCode.ja or LocalizedContentManager.LanguageCode.ko
+            ? FrameThickness
+            : FrameThickness - 4;
+
+    private const int SummaryColumnGap = 24;
+
+    private static float SummaryColumnWidth(float rowWidth) => (rowWidth - SummaryColumnGap) / 2f - 4f;
 
     /// <summary>
     /// v9.0 Quick Family Guide modal: 4 short localized points pre-wrapped (each paragraph separately) and, on very
@@ -961,6 +1227,10 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
         _lblEmpTasks = I18n.Get("grown_child.qol.btn.tasks");
         _lblEmpDonate = I18n.Get("grown_child.qol.btn.donate");
         _lblEmpTerritory = I18n.Get("grown_child.territory.btn_define");
+        _lblEmpClearZones = I18n.Get("grown_child.territory.btn_clear_zones");
+        _lblEmpClearFullMap = I18n.Get("grown_child.territory.btn_clear_full_map");
+        _tipEmpClearZones = I18n.Get("grown_child.territory.tip_clear_zones");
+        _tipEmpClearFullMap = I18n.Get("grown_child.territory.tip_clear_full_map");
         _lblEmpMove = I18n.Get("grown_child.estate.btn_move_building");
         _lblEmpExpand = I18n.Get("grown_child.empire.btn_activate_expansion");
         _lblEmpManageRanch = I18n.Get("grown_child.ranch.non_buildable.btn_manage");
@@ -1001,7 +1271,7 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
                 if (bOwner && bp.IsExpansionActive) bBtnCount += 2; // tasks + donate
                 if (bOwner)
                 {
-                    bBtnCount += 2; // territory + name_branch
+                    bBtnCount += 3; // territory + clear_mode + name_branch
                     if (GrownChildRanchService.CanManageNonBuildableRanch(bp, out _, out _, out _)) bBtnCount++;
                     if (GrownChildEstateBuilderService.HasAnyMovableOwnedBuilding(bp)) bBtnCount++;
                     int bDaysInd = bp.IndependentOnTotalDay > 0 ? Math.Max(0, Game1.Date.TotalDays - bp.IndependentOnTotalDay) : 0;
@@ -1017,6 +1287,12 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
             }
         }
 
+        RebuildEmpireCards(compact, allBranches, maxButtonRows, anyResourceBars);
+    }
+
+    /// <summary>Second half of <see cref="RebuildEmpireTabLayout"/>: lay out one card per family branch.</summary>
+    private void RebuildEmpireCards(bool compact, List<(int SnapIdx, FamilyChildSnapshot Snap, GrownChildProfile Prof)> allBranches, int maxButtonRows, bool anyResourceBars)
+    {
         int cardsTop = _empireHeaderRect.Bottom + 10;
         int cardsAvailH = Math.Max(235, _bodyRect.Bottom - cardsTop);
         int cardGap = 10;
@@ -1024,7 +1300,7 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
         // 2 cards are shown only when both are roomy at 1.0; otherwise 1 wide, comfortable card per view
         // (arrows / mouse wheel / shoulder buttons switch branches).
         int emLineH = Game1.smallFont.LineSpacing;
-        int emBtnH = compact ? 44 : 46;
+        int emBtnH = compact ? (maxButtonRows >= 2 ? 36 : 42) : 46;
         int baseMinCardH = 24 + 7 * (emLineH + 4) + maxButtonRows * emBtnH + (maxButtonRows - 1) * 6 + 18;
         int minCardH = baseMinCardH + (anyResourceBars ? EmpireBarBlockH : 0);
         int cardH;
@@ -1160,8 +1436,8 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
             int badgeW = Math.Clamp((int)Math.Ceiling(Game1.smallFont.MeasureString(modeLabel).X) + 24, 120, 230);
             Rectangle badgeRect = new(cardRect.Right - 16 - badgeW, cardRect.Y + 10, badgeW, 30);
 
-            // Lay out quick action buttons cleanly in 1 row (<=3 buttons) or 2 tidy rows (4-8 buttons)
-            var activeKeys = new List<string>(8) { "view" };
+            // Lay out quick action buttons cleanly in 1 row (<=3 buttons) or 2 tidy rows (4-9 buttons)
+            var activeKeys = new List<string>(9) { "view" };
             if (canTasksAndDonate)
             {
                 activeKeys.Add("tasks");
@@ -1172,6 +1448,7 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
                 activeKeys.Add("name_branch");
                 if (canManageRanch) activeKeys.Add("manage_ranch");
                 activeKeys.Add("territory");
+                activeKeys.Add("clear_mode");
                 if (canMove) activeKeys.Add("move");
                 if (canExpand) activeKeys.Add("expand");
             }
@@ -1248,6 +1525,7 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
                 ModeBadgeLabel = modeLabel,
                 IsRealtimeMode = isRealtime,
                 CanMoveBuilding = canMove,
+                ClearEntireReachableMap = terr.ClearEntireReachableMap,
                 TipMove = canMove ? GrownChildEstateBuilderService.ResolveMoveBuildingTooltip(p) : string.Empty,
                 CanPromptExpansion = canExpand,
                 IsOwnerOrSingle = isOwnerOrSingle,
@@ -1297,6 +1575,7 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
         "territory" => _lblTerritory,
         "move_building" => _lblMoveBuilding,
         "old_cottage" => _lblOldCottage,
+        "travel" => _lblTravel,
         "career" => _lblSwitchCareer,
         "edit" => _lblEditAppearance,
         "vanilla_growth" => _lblVanillaGrowth,
@@ -1313,6 +1592,7 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
             case "territory": _btnTerritory = rect; break;
             case "move_building": _btnMoveBuilding = rect; break;
             case "old_cottage": _btnOldCottage = rect; break;
+            case "travel": _btnTravel = rect; break;
             case "career": _btnSwitchCareer = rect; break;
             case "edit": _btnEditAppearance = rect; break;
             case "vanilla_growth":
@@ -1349,6 +1629,7 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
             case "tasks": card.BtnTasks = rect; break;
             case "donate": card.BtnDonate = rect; break;
             case "territory": card.BtnTerritory = rect; break;
+            case "clear_mode": card.BtnClearMode = rect; break;
             case "move": card.BtnMove = rect; break;
             case "expand": card.BtnExpand = rect; break;
             case "manage_ranch": card.BtnManageRanch = rect; break;
@@ -1476,6 +1757,7 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
         AddComp(_btnTerritory, "btnTerritory");
         AddComp(_btnMoveBuilding, "btnMoveBuilding");
         AddComp(_btnOldCottage, "btnOldCottage");
+        AddComp(_btnTravel, "btnTravel");
         AddComp(_btnSwitchCareer, "btnSwitchCareer");
         AddComp(_btnEditAppearance, "btnEdit");
         AddComp(_btnVanillaGrowth, "btnVanillaGrowth");
@@ -1501,6 +1783,7 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
                 AddComp(_empireCards[i].BtnTasks, $"empTasks_{i}");
                 AddComp(_empireCards[i].BtnDonate, $"empDonate_{i}");
                 AddComp(_empireCards[i].BtnTerritory, $"empTerr_{i}");
+                AddComp(_empireCards[i].BtnClearMode, $"empClearMode_{i}");
                 AddComp(_empireCards[i].BtnMove, $"empMove_{i}");
                 AddComp(_empireCards[i].BtnExpand, $"empExp_{i}");
                 AddComp(_empireCards[i].BtnManageRanch, $"empManageRanch_{i}");
@@ -1574,7 +1857,7 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
             GrownChildRegistryService.Instance.ReactivateChildGrowth(_owner.UniqueMultiplayerID, childName);
             GrownChildFamilyStatusService.Instance.InvalidateChildCache();
             Game1.playSound("coin");
-            Game1.addHUDMessage(new HUDMessage(I18n.Get("grown_child.growth.hud_reactivated", new { childName = snap.DisplayName }), HUDMessage.newQuest_type));
+            Game1.addHUDMessage(new HudNotice(I18n.Get("grown_child.growth.hud_reactivated", new { childName = snap.DisplayName }), HUDMessage.newQuest_type));
             ReloadSnapshots(snap.Key);
             RecalculateLayout();
             return;
@@ -1915,6 +2198,27 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
                     return;
                 }
 
+                if (card.BtnClearMode != Rectangle.Empty && card.BtnClearMode.Contains(x, y))
+                {
+                    bool nextFullMap = !(card.Profile.Territory?.ClearEntireReachableMap == true);
+                    if (GrownChildEstateBuilderService.Instance.ApplySetClearEntireMap(
+                        card.Profile,
+                        nextFullMap,
+                        showLocalFeedback: true,
+                        actingFarmerId: _owner.UniqueMultiplayerID))
+                    {
+                        int savedScroll = _empireScrollOffset;
+                        ReloadSnapshots(Selected?.Key);
+                        _empireScrollOffset = savedScroll;
+                        RecalculateLayout();
+                    }
+                    else
+                    {
+                        Game1.playSound("cancel");
+                    }
+                    return;
+                }
+
                 if (card.BtnMove != Rectangle.Empty && card.BtnMove.Contains(x, y))
                 {
                     _actionDispatched = true;
@@ -2002,6 +2306,12 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
             return;
         }
 
+        ReceiveLeftClickOnSelectedChild(x, y);
+    }
+
+    /// <summary>Second half of <see cref="receiveLeftClick"/>: the buttons that act on the selected grown child.</summary>
+    private void ReceiveLeftClickOnSelectedChild(int x, int y)
+    {
         var snap = Selected;
         if (snap == null || !snap.IsGrown || snap.Profile == null)
             return;
@@ -2116,6 +2426,27 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
                 return;
             }
 
+            if (_btnTravel != Rectangle.Empty && _btnTravel.Contains(x, y) && _travelLocked)
+            {
+                Game1.playSound("cancel");
+                Game1.addHUDMessage(new HudNotice(_tipTravel, HUDMessage.error_type));
+                return;
+            }
+
+            if (_btnTravel != Rectangle.Empty && _btnTravel.Contains(x, y))
+            {
+                _actionDispatched = true;
+                Game1.playSound("smallSelect");
+                string cid = profile.ChildNpcId;
+                var ownerRef = _owner;
+                exitThisMenuNoSound();
+                GrownChildMenuLauncher.Enqueue(
+                    tag: $"HubTravel:{cid}",
+                    owner: ownerRef,
+                    openAction: () => GrownChildTravelService.Instance.OpenMenu(cid));
+                return;
+            }
+
             if (_btnOldCottage != Rectangle.Empty && _btnOldCottage.Contains(x, y))
             {
                 _actionDispatched = true;
@@ -2134,7 +2465,7 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
                 {
                     Game1.playSound("cancel");
                     if (!string.IsNullOrEmpty(_tipSwitchCareerLocked))
-                        Game1.addHUDMessage(new HUDMessage(_tipSwitchCareerLocked, HUDMessage.error_type));
+                        Game1.addHUDMessage(new HudNotice(_tipSwitchCareerLocked, HUDMessage.error_type));
                     return;
                 }
                 string nextCareer = GrownChildCareerRegistry.GetNextCareerId(profile.CareerPath);
@@ -2160,7 +2491,7 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
                 }
                 Game1.playSound("coin");
                 string careerLabel = I18n.Get(nextCareerMod.DisplayNameI18nKey);
-                Game1.addHUDMessage(new HUDMessage(I18n.Get("grown_child.family_hub.career_switched_hud", new
+                Game1.addHUDMessage(new HudNotice(I18n.Get("grown_child.family_hub.career_switched_hud", new
                 {
                     childName = profile.DisplayName,
                     career = careerLabel
@@ -2248,8 +2579,12 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
 
     public override void draw(SpriteBatch b)
     {
+        using var compactLines = CompactLines.Begin();
+
         int mx = Game1.getMouseX(true);
         int my = Game1.getMouseY(true);
+        _cursorThisFrame = new Point(mx, my);
+        _cutTextUnderCursor = null;
 
         b.Draw(Game1.fadeToBlackRect, new Rectangle(0, 0, Game1.uiViewport.Width, Game1.uiViewport.Height), Color.Black * 0.65f);
 
@@ -2300,6 +2635,9 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
             if (guideHover)
                 hoverTooltip = _tipGuide;
         }
+
+        // A button's own tooltip wins; otherwise a shortened text shows its full version
+        hoverTooltip ??= ResolveCutTextTooltip();
 
         if (_showQuickGuide)
         {
@@ -2490,11 +2828,14 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
             }
 
             int tx = thumbRect.Right + 10;
-            float maxW = Math.Max(60f, card.Right - tx - 10f);
-            // v9.0.0 Crisp typography: name + career / stage both at 1.0 (68-72 px tab), truncated cleanly with "..."
+            float maxW = Math.Max(60f, card.Right - tx - FrameThickness - 2f);
+            // v9.0.0 Crisp typography: name + career / stage both at 1.0, truncated cleanly with "..."
             int lineH = Game1.smallFont.LineSpacing;
-            int nameY = card.Y + Math.Max(4, (card.Height - lineH * 2 - 2) / 2);
+            bool oneLine = card.Height < lineH * 2 + FrameThickness * 2;
+            int nameY = card.Y + (card.Height - (oneLine ? lineH : lineH * 2 + 2)) / 2;
             DrawFittedText(b, snap.DisplayName, Game1.smallFont, new Vector2(tx, nameY), maxW, new Color(68, 32, 14));
+            if (oneLine)
+                continue;
             string stripSub = i < _childStripSubs.Count ? _childStripSubs[i] : snap.StageSubtitle;
             DrawFittedText(b, stripSub, Game1.smallFont, new Vector2(tx, nameY + lineH + 2), maxW, new Color(102, 70, 38));
         }
@@ -2699,6 +3040,14 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
                 DrawNativeButton(b, card.BtnTerritory, _lblEmpTerritory, new Color(194, 232, 246), false, mx, my);
                 if (card.BtnTerritory.Contains(mx, my)) hoveredTip = _tipTerritory;
             }
+            if (card.BtnClearMode != Rectangle.Empty)
+            {
+                string clearLbl = card.ClearEntireReachableMap ? _lblEmpClearFullMap : _lblEmpClearZones;
+                Color clearTint = card.ClearEntireReachableMap ? new Color(196, 240, 186) : new Color(224, 236, 244);
+                DrawNativeButton(b, card.BtnClearMode, clearLbl, clearTint, card.ClearEntireReachableMap, mx, my);
+                if (card.BtnClearMode.Contains(mx, my))
+                    hoveredTip = card.ClearEntireReachableMap ? _tipEmpClearFullMap : _tipEmpClearZones;
+            }
             if (card.BtnMove != Rectangle.Empty)
             {
                 DrawNativeButton(b, card.BtnMove, _lblEmpMove, new Color(214, 236, 206), false, mx, my);
@@ -2771,7 +3120,13 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
         float tw = Math.Max(80f, _leftPanelRect.Right - tx - 14f);
         // v9.0.0 Crisp typography: every header line at 1.0 inside the 76 px portrait height (truncated, never shrunk)
         int hdrLineH = Game1.smallFont.LineSpacing;
-        if (tw < 250f && snap.Profile != null)
+        if (tw < 250f && snap.Profile != null && hdrLineH > 28)
+        {
+            // Narrow card with a tall font: name and "career (n/4)", which is all the portrait's height allows
+            DrawFittedText(b, snap.DisplayName, Game1.smallFont, new Vector2(tx, ly + 2), tw, new Color(72, 34, 14));
+            DrawFittedText(b, _ovHeaderSub, Game1.smallFont, new Vector2(tx, ly + 2 + hdrLineH), tw, new Color(96, 64, 34));
+        }
+        else if (tw < 250f && snap.Profile != null)
         {
             // Narrow card: 3 smallFont lines (name / career / stage) stacked inside the portrait height
             DrawFittedText(b, snap.DisplayName, Game1.smallFont, new Vector2(tx, ly + 2), tw, new Color(72, 34, 14));
@@ -2780,8 +3135,9 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
         }
         else
         {
-            DrawFittedText(b, snap.DisplayName, Game1.dialogueFont, new Vector2(tx, ly + 2), tw, new Color(72, 34, 14));
-            DrawFittedText(b, snap.StageSubtitle, Game1.smallFont, new Vector2(tx, ly + 76 - hdrLineH), tw, new Color(96, 64, 34));
+            // The Korean letters fill their whole line: the name goes up a little to leave the second line free
+            DrawFittedText(b, snap.DisplayName, Game1.dialogueFont, new Vector2(tx, ly + (IsKorean ? -6 : 2)), tw, new Color(72, 34, 14));
+            DrawFittedText(b, _ovHeaderSub, Game1.smallFont, new Vector2(tx, ly + 76 - hdrLineH), tw, new Color(96, 64, 34));
         }
 
         // v9.0 Career badge: native mini-sprite on the portrait corner (parsnip / egg / fish / star)
@@ -2825,11 +3181,17 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
         // v9.0.0 Crisp typography: rows at 1.0 with >= 1 line of spacing (30-34 px when the card allows it); a row
         // that would not fully fit is skipped instead of shrinking every row.
         int metaLineH = Game1.smallFont.LineSpacing;
-        int stepY = Math.Clamp(metaAvailH / Math.Max(1, metaRows), metaLineH + 1, 34);
-        int metaBottom = _leftPanelRect.Bottom - 6;
+        int stepMinY = metaLineH + 1;
+        // A long cave style ("Vanguard (Melee)") takes two lines when every other row still fits underneath
+        bool foldCave = metaAvailH >= (metaRows + 1) * stepMinY;
+        int stepY = Math.Clamp(metaAvailH / Math.Max(1, metaRows + (foldCave ? 1 : 0)), stepMinY, Math.Max(34, stepMinY));
+        int metaBottom = _leftPanelRect.Bottom - FrameThickness + 4;
 
         DrawMetaRow(b, _ovMetaPersonality, lx, ref metaY, lw, Game1.textColor, stepY, metaBottom);
-        DrawMetaRow(b, _ovMetaCave, lx, ref metaY, lw, Game1.textColor, stepY, metaBottom);
+        if (foldCave)
+            DrawFoldingRow(b, _ovMetaCave, lx, ref metaY, lw, Game1.textColor, stepY, metaBottom);
+        else
+            DrawMetaRow(b, _ovMetaCave, lx, ref metaY, lw, Game1.textColor, stepY, metaBottom);
         DrawMetaRow(b, _ovMetaBirthday, lx, ref metaY, lw, Game1.textColor, stepY, metaBottom);
         DrawMetaRow(b, _ovMetaRomance, lx, ref metaY, lw, new Color(118, 52, 68), stepY, metaBottom);
         if (snap.Profile != null)
@@ -2837,38 +3199,33 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
         if (snap.Profile != null && snap.Profile.IsIndependent)
             DrawMetaRow(b, _ovMetaTerritory, lx, ref metaY, lw, new Color(46, 86, 118), stepY, metaBottom);
 
-        // Right Panel: 3 stacked cards (Radar / "What's Next?" / Home, Work & Backpack Summary)
-        int gap = 8;
+        // Right Panel: Radar / "What's Next?" / Home, Work & Backpack Summary (see LayoutOverviewCards)
         int ovLineH = Game1.smallFont.LineSpacing;
-        // v9.0.0 Crisp typography: 3 radar rows at 1.0 (title / location / activity) always fit
-        int radarH = Math.Clamp((int)(_rightPanelRect.Height * 0.25f), ovLineH * 3 + 22, 112);
-        int summaryMinH = ovLineH * 3 + 30;
-        int maxGuideH = Math.Max(86, _rightPanelRect.Height - radarH - summaryMinH - gap * 2);
-        int guideH = Math.Clamp((int)(_rightPanelRect.Height * 0.34f), 86, maxGuideH);
-        int summaryH = Math.Max(summaryMinH, _rightPanelRect.Height - radarH - guideH - gap * 2);
-
-        Rectangle radarRect = new(_rightPanelRect.X, _rightPanelRect.Y, _rightPanelRect.Width, radarH);
-        Rectangle guideRect = new(_rightPanelRect.X, radarRect.Bottom + gap, _rightPanelRect.Width, guideH);
-        Rectangle summaryRect = new(_rightPanelRect.X, guideRect.Bottom + gap, _rightPanelRect.Width, summaryH);
+        Rectangle radarRect = _ovRadarRect;
+        Rectangle guideRect = _ovGuideRect;
+        Rectangle summaryRect = _ovSummaryRect;
 
         // Card 1: Live Radar
         drawTextureBox(b, Game1.menuTexture, new Rectangle(0, 256, 60, 60), radarRect.X, radarRect.Y, radarRect.Width, radarRect.Height, new Color(242, 248, 232), 1f, drawShadow: false);
         int rx = radarRect.X + 14;
         float rw = Math.Max(140f, radarRect.Width - 28f);
-        int rStep = Math.Clamp((radarRect.Height - 16) / 3, ovLineH + 1, 32);
-        DrawFittedText(b, _ovRadarTitle, Game1.smallFont, new Vector2(rx, radarRect.Y + 8), rw, new Color(42, 86, 36));
-        DrawFittedText(b, _ovLocLine, Game1.smallFont, new Vector2(rx, radarRect.Y + 8 + rStep), rw, Game1.textColor);
-        DrawFittedText(b, _ovActLine, Game1.smallFont, new Vector2(rx, radarRect.Y + 8 + rStep * 2), rw, new Color(76, 52, 28));
+        int rStepMin = ovLineH + 1;
+        int rStep = Math.Clamp((radarRect.Height - 16) / 3, rStepMin, Math.Max(32, rStepMin));
+        int radarTextY = radarRect.Y + CardTextTop;
+        DrawFittedText(b, _ovRadarTitle, Game1.smallFont, new Vector2(rx, radarTextY), rw, new Color(42, 86, 36));
+        DrawFittedText(b, _ovLocLine, Game1.smallFont, new Vector2(rx, radarTextY + rStep), rw, Game1.textColor);
+        DrawFittedText(b, _ovActLine, Game1.smallFont, new Vector2(rx, radarTextY + rStep * 2), rw, new Color(76, 52, 28));
 
         // Card 2: Smart "What's Next?" Guide (pre-wrapped on layout, 1.0; extra lines end cleanly with "...")
         drawTextureBox(b, Game1.menuTexture, new Rectangle(0, 256, 60, 60), guideRect.X, guideRect.Y, guideRect.Width, guideRect.Height, new Color(255, 244, 206), 1f, drawShadow: false);
-        DrawFittedText(b, _ovWhatsNextTitle, Game1.smallFont, new Vector2(rx, guideRect.Y + 8), rw, new Color(108, 56, 16));
-        int guideTextY = guideRect.Y + 10 + ovLineH;
-        DrawWrappedClipped(b, _ovWrappedGuide, Game1.smallFont, new Vector2(rx, guideTextY), guideRect.Bottom - guideTextY - 6, Game1.textColor);
+        DrawFittedText(b, _ovWhatsNextTitle, Game1.smallFont, new Vector2(rx, guideRect.Y + CardTextTop), rw, new Color(108, 56, 16));
+        int guideTextY = guideRect.Y + GuideTextTop;
+        DrawWrappedClipped(b, _ovWrappedGuide, Game1.smallFont, new Vector2(rx, guideTextY), guideRect.Bottom - guideTextY - 8, Game1.textColor);
 
         // Card 3: Home, Work, Modular Backpack & Live Production Summary (0 overlap, full-width Backpack row!)
-        drawTextureBox(b, Game1.menuTexture, new Rectangle(0, 256, 60, 60), summaryRect.X, summaryRect.Y, summaryRect.Width, summaryRect.Height, new Color(252, 244, 224), 1f, drawShadow: false);
-        int sy = summaryRect.Y + 8;
+        if (summaryRect != Rectangle.Empty)
+            drawTextureBox(b, Game1.menuTexture, new Rectangle(0, 256, 60, 60), summaryRect.X, summaryRect.Y, summaryRect.Width, summaryRect.Height, new Color(252, 244, 224), 1f, drawShadow: false);
+        int sy = summaryRect.Y + CardTextTop;
 
         string expansionColText = _ovExpansionColText;
         string bagLine = _ovBagLine;
@@ -2877,24 +3234,22 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
         // v9.0.0 Crisp typography: every summary row at 1.0 (the old 0.70 row cap is gone). Two columns only while
         // both columns fit at 1.0 with >= 20 px of clear space between them; otherwise the rows stack full-width in
         // priority order and any row that would not fully fit is skipped.
-        const int ColGapInner = 24;
         const float ShadowReserve = 4f;
-        int sumBottom = summaryRect.Bottom - 6;
+        int sumBottom = summaryRect.Bottom - 8;
         int sStep = ovLineH + 4;
-        float colW = (rw - ColGapInner) / 2f;
-        float colTextW = colW - ShadowReserve;
-        bool twoColumns = rw >= 340f
-            && Game1.smallFont.MeasureString(snap.HomeSummaryText).X <= colTextW
-            && Game1.smallFont.MeasureString(snap.DecorSummaryText).X <= colTextW
-            && Game1.smallFont.MeasureString(snap.WorkSummaryText).X <= colTextW
-            && Game1.smallFont.MeasureString(expansionColText).X <= colTextW;
+        float colTextW = SummaryColumnWidth(rw);
+        float colW = colTextW + ShadowReserve;
 
-        if (twoColumns)
+        if (summaryRect == Rectangle.Empty)
         {
-            float col2X = rx + colW + ColGapInner;
+            // Low screen: the guide took this room (the Savings tab shows these same rows)
+        }
+        else if (_ovSummaryTwoColumns)
+        {
+            float col2X = rx + colW + SummaryColumnGap;
 
             // Subtle vertical column divider across the top 2 split rows
-            b.Draw(Game1.staminaRect, new Rectangle((int)(rx + colW + ColGapInner / 2f), sy + 2, 1, sStep * 2 - 4), new Color(188, 158, 114) * 0.45f);
+            b.Draw(Game1.staminaRect, new Rectangle((int)(rx + colW + SummaryColumnGap / 2f), sy + 2, 1, sStep * 2 - 4), new Color(188, 158, 114) * 0.45f);
 
             // Row 1 & 2 (2 columns): Home & Decor on left, Expansion & Work on right
             DrawFittedText(b, snap.HomeSummaryText, Game1.smallFont, new Vector2(rx, sy), colTextW, Game1.textColor);
@@ -2956,6 +3311,11 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
             DrawNativeButton(b, _btnOldCottage, _lblOldCottage, new Color(236, 214, 196), false, mx, my);
             if (_btnOldCottage.Contains(mx, my)) hoveredTip = _tipOldCottage;
         }
+        if (_btnTravel != Rectangle.Empty)
+        {
+            DrawNativeButton(b, _btnTravel, _lblTravel, _travelLocked ? new Color(176, 176, 176) : new Color(222, 226, 250), false, mx, my);
+            if (_btnTravel.Contains(mx, my)) hoveredTip = _tipTravel;
+        }
         if (_btnSwitchCareer != Rectangle.Empty)
         {
             bool careerLocked = !string.IsNullOrEmpty(_switchCareerLockReasonKey);
@@ -2983,34 +3343,45 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
         int pad = 14;
         int lx = _leftPanelRect.X + pad;
         int lw = _leftPanelRect.Width - pad * 2;
-        int savingsH = Math.Clamp((int)(_leftPanelRect.Height * 0.42f), 116, 168);
+
+        // Card, from top to bottom and always inside its frame: label, gold in the middle, totals (and the loan)
+        const int CardInset = FrameThickness + 2;
+        int lineH = Game1.smallFont.LineSpacing;
+        int goldH = Game1.dialogueFont.LineSpacing;
+        float cardW = Math.Max(120f, lw - 28f);
+        string earnedSpent = FoldAtBars(I18n.Get("grown_child.ledger.earned_spent", new
+        {
+            earned = profile.TotalGoldEarned.ToString("N0"),
+            spent = profile.TotalGoldSpent.ToString("N0")
+        }), cardW);
+        int earnedLines = CountLines(earnedSpent);
+        int totalLines = earnedLines + (profile.LoanOwedToParentGold > 0 ? 1 : 0);
+        int minSavingsH = CardInset * 2 + lineH * (1 + totalLines) + goldH;
+        int savingsH = Math.Clamp((int)(_leftPanelRect.Height * 0.42f), minSavingsH, Math.Max(168, minSavingsH));
 
         Rectangle savingsCard = new(lx, _leftPanelRect.Y + 12, lw, savingsH);
         drawTextureBox(b, Game1.menuTexture, new Rectangle(0, 256, 60, 60),
             savingsCard.X, savingsCard.Y, savingsCard.Width, savingsCard.Height,
             new Color(255, 240, 186), 1f, drawShadow: false);
 
-        float cardW = Math.Max(120f, savingsCard.Width - 28f);
-        DrawFittedText(b, I18n.Get("grown_child.ledger.savings_label"), Game1.smallFont, new Vector2(savingsCard.X + 14, savingsCard.Y + 10), cardW, new Color(102, 58, 18), 0.88f);
-        GrownChildUiText.Draw(b, $"{profile.SavingsGold:N0}g", Game1.dialogueFont, new Vector2(savingsCard.X + 14, savingsCard.Y + 38), new Color(68, 92, 24), 1.0f);
+        int labelY = savingsCard.Y + CardInset;
+        int totalsY = savingsCard.Bottom - CardInset - lineH * totalLines;
+        int goldY = labelY + lineH + Math.Max(0, (totalsY - labelY - lineH - goldH) / 2);
+        DrawFittedText(b, I18n.Get("grown_child.ledger.savings_label"), Game1.smallFont, new Vector2(savingsCard.X + 14, labelY), cardW, new Color(102, 58, 18), 0.88f);
+        GrownChildUiText.Draw(b, $"{profile.SavingsGold:N0}g", Game1.dialogueFont, new Vector2(savingsCard.X + 14, goldY), new Color(68, 92, 24), 1.0f);
 
-        string earnedSpent = I18n.Get("grown_child.ledger.earned_spent", new
-        {
-            earned = profile.TotalGoldEarned.ToString("N0"),
-            spent = profile.TotalGoldSpent.ToString("N0")
-        });
-        DrawFittedText(b, earnedSpent, Game1.smallFont, new Vector2(savingsCard.X + 14, savingsCard.Bottom - (profile.LoanOwedToParentGold > 0 ? 58 : 34)), cardW, new Color(88, 56, 28), 0.86f);
+        DrawFittedText(b, earnedSpent, Game1.smallFont, new Vector2(savingsCard.X + 14, totalsY), cardW, new Color(88, 56, 28), 0.86f);
         if (profile.LoanOwedToParentGold > 0)
         {
             string loanLine = I18n.Get("grown_child.ledger.loan_owed_line", new { owed = profile.LoanOwedToParentGold.ToString("N0") });
-            DrawFittedText(b, loanLine, Game1.smallFont, new Vector2(savingsCard.X + 14, savingsCard.Bottom - 32), cardW, new Color(148, 56, 26), 0.86f);
+            DrawFittedText(b, loanLine, Game1.smallFont, new Vector2(savingsCard.X + 14, totalsY + lineH * earnedLines), cardW, new Color(148, 56, 26), 0.86f);
         }
 
         // Next Goal Progress Bar
         ResolveNextGoal(profile, out string goalLabel, out int curVal, out int targetVal, out bool allDone);
         int gy = savingsCard.Bottom + 18;
         DrawFittedText(b, goalLabel, Game1.smallFont, new Vector2(lx + 4, gy), lw - 8f, Game1.textColor, 0.86f);
-        Rectangle goalBar = new(lx + 4, gy + 30, lw - 8, 22);
+        Rectangle goalBar = new(lx + 4, gy + lineH + 4, lw - 8, 22);
         b.Draw(Game1.staminaRect, new Rectangle(goalBar.X - 2, goalBar.Y - 2, goalBar.Width + 4, goalBar.Height + 4), new Color(92, 58, 28));
         b.Draw(Game1.staminaRect, goalBar, new Color(224, 206, 174));
         float pct = targetVal > 0 ? Math.Clamp((float)curVal / targetVal, 0f, 1f) : 1f;
@@ -3025,10 +3396,13 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
         {
             Rectangle infoRect = new(lx, infoTop, lw, infoH);
             drawTextureBox(b, Game1.menuTexture, new Rectangle(0, 256, 60, 60), infoRect.X, infoRect.Y, infoRect.Width, infoRect.Height, new Color(252, 244, 224), 1f, drawShadow: false);
-            int step = Math.Clamp((infoH - 16) / 3, 20, 28);
-            DrawFittedText(b, snap.HomeSummaryText, Game1.smallFont, new Vector2(infoRect.X + 12, infoRect.Y + 10), infoRect.Width - 24f, Game1.textColor, 0.86f);
-            DrawFittedText(b, snap.WorkSummaryText, Game1.smallFont, new Vector2(infoRect.X + 12, infoRect.Y + 10 + step), infoRect.Width - 24f, Game1.textColor, 0.86f);
-            DrawFittedText(b, snap.DecorSummaryText, Game1.smallFont, new Vector2(infoRect.X + 12, infoRect.Y + 10 + step * 2), infoRect.Width - 24f, new Color(86, 56, 28), 0.86f);
+            // Rows at full size; one that would not fully fit is left out instead of stepping on the frame
+            int infoStep = Math.Clamp((infoH - FrameThickness * 2) / 3, lineH, lineH + 6);
+            int infoY = infoRect.Y + FrameThickness;
+            int infoBottom = infoRect.Bottom - FrameThickness + 4;
+            DrawMetaRow(b, snap.HomeSummaryText, infoRect.X + 14, ref infoY, infoRect.Width - 28f, Game1.textColor, infoStep, infoBottom);
+            DrawFoldingRow(b, snap.WorkSummaryText, infoRect.X + 14, ref infoY, infoRect.Width - 28f, Game1.textColor, infoStep, infoBottom);
+            DrawMetaRow(b, snap.DecorSummaryText, infoRect.X + 14, ref infoY, infoRect.Width - 28f, new Color(86, 56, 28), infoStep, infoBottom);
         }
 
         // Right: Scrollable Transaction History
@@ -3037,23 +3411,15 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
             new Color(250, 240, 218), 1f, drawShadow: false);
 
         int rx = _rightPanelRect.X + 16;
-        int ry = _rightPanelRect.Y + 10;
+        int ry = _rightPanelRect.Y + FrameThickness + 2;
         float rw = Math.Max(160f, _rightPanelRect.Width - 64f);
         DrawTruncatedText(b, I18n.Get("grown_child.ledger.history_title"), Game1.smallFont, new Vector2(rx, ry), rw, new Color(76, 38, 16));
 
-        string loanText = profile.LoanOwedToParentGold > 0
-            ? $"{profile.LoanOwedToParentGold:N0}g"
-            : I18n.Get("grown_child.qol.savings.loan_none");
-        string summaryBar = I18n.Get("grown_child.qol.savings.summary_bar", new
-        {
-            savings = profile.SavingsGold.ToString("N0"),
-            earned = profile.TotalGoldEarned.ToString("N0"),
-            loan = loanText
-        });
-        DrawFittedText(b, summaryBar, Game1.smallFont, new Vector2(rx, ry + 26), rw, new Color(86, 58, 30), 0.78f);
+        string summaryBar = BuildLedgerSummary(profile);
+        DrawFittedText(b, summaryBar, Game1.smallFont, new Vector2(rx, ry + lineH + 1), rw, new Color(86, 58, 30), 0.78f);
 
-        int listTop = ry + 56;
-        b.Draw(Game1.staminaRect, new Rectangle(rx, listTop - 6, _rightPanelRect.Width - 32, 2), new Color(176, 140, 96));
+        int listTop = LedgerListTop(summaryBar);
+        b.Draw(Game1.staminaRect, new Rectangle(rx, listTop - 9, _rightPanelRect.Width - 32, 2), new Color(176, 140, 96));
 
         var entries = profile.RecentLedger;
         if (entries == null || entries.Count == 0)
@@ -3067,6 +3433,7 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
         _ledgerScrollOffset = Math.Clamp(_ledgerScrollOffset, 0, maxScroll);
 
         int rowH = 40;
+        int rowTextDy = Math.Max(0, (rowH - 4 - lineH) / 2 + 1);
         int rowW = _rightPanelRect.Width - (maxScroll > 0 ? 58 : 32);
         for (int i = 0; i < _visibleLedgerRows && (_ledgerScrollOffset + i) < entries.Count; i++)
         {
@@ -3088,17 +3455,22 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
                     ? new Color(168, 74, 24)
                     : (e.DeltaGold >= 0 ? new Color(34, 118, 44) : new Color(156, 48, 36)));
 
-            DrawTruncatedText(b, dateStr, Game1.smallFont, new Vector2(rx, y + 6), 88f, new Color(106, 74, 42));
+            DrawTruncatedText(b, dateStr, Game1.smallFont, new Vector2(rx, y + rowTextDy), 88f, new Color(106, 74, 42));
             Vector2 amtSz = Game1.smallFont.MeasureString(amountStr);
             Vector2 balSz = Game1.smallFont.MeasureString(balStr);
+            float detailX = rx + 92f;
             float balX = (float)Math.Round(rx + rowW - balSz.X);
             float amtX = (float)Math.Round(balX - amtSz.X - 10f);
-            float detailX = rx + 92f;
+            // On a narrow page what happened matters more than the balance after it: the balance gives up its place
+            bool showBalance = amtX - detailX - 10f >= 130f;
+            if (!showBalance)
+                amtX = (float)Math.Round(rx + rowW - amtSz.X);
             float detailMaxW = Math.Max(48f, amtX - detailX - 10f);
 
-            DrawTruncatedText(b, detail, Game1.smallFont, new Vector2(detailX, y + 6), detailMaxW, Game1.textColor);
-            GrownChildUiText.Draw(b, amountStr, Game1.smallFont, new Vector2(amtX, y + 6), amtColor);
-            GrownChildUiText.Draw(b, balStr, Game1.smallFont, new Vector2(balX, y + 6), new Color(110, 82, 52), 1.0f);
+            DrawTruncatedText(b, detail, Game1.smallFont, new Vector2(detailX, y + rowTextDy), detailMaxW, Game1.textColor);
+            GrownChildUiText.Draw(b, amountStr, Game1.smallFont, new Vector2(amtX, y + rowTextDy), amtColor);
+            if (showBalance)
+                GrownChildUiText.Draw(b, balStr, Game1.smallFont, new Vector2(balX, y + rowTextDy), new Color(110, 82, 52), 1.0f);
         }
 
         if (maxScroll > 0)
@@ -3197,12 +3569,14 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
         if (snap == null || !snap.IsGrown || _rightPanelRect.Width <= 0)
             return;
 
+        using var compactLines = CompactLines.Begin();
         SpriteFont font = Game1.smallFont;
         SpriteFont timeFont = Game1.dialogueFont;
         int lineH = font.LineSpacing;
         int textW = Math.Max(60, _rightPanelRect.Width - 32);
         const int CardGap = 10;
         const int PadTop = 14;
+        const int PadBottom = 10; // the last line of text already leaves some air of its own under the letters
 
         var blocks = snap.TodaySchedule;
         FamilyScheduleBlock? blk = _selectedScheduleRowIndex >= 0 && _selectedScheduleRowIndex < blocks.Count
@@ -3219,9 +3593,25 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
         int hintH = (int)font.MeasureString(_scheduleDetailHintWrapped).Y;
         int timeH = string.IsNullOrEmpty(_scheduleDetailTime) ? 0 : timeFont.LineSpacing;
 
+        // Coordination tips: this text is the one worth reading in full, so the "click a row" hint makes room for it
+        string tipKey = snap.Profile != null && snap.Profile.IsIndependent
+            ? $"grown_child.family_hub.coord_body_{GrownChildCareerRegistry.Resolve(snap.Profile).CareerI18nSlug}"
+            : "grown_child.family_hub.coord_body_year1";
+        _scheduleCoordFull = Game1.parseText(I18n.Get(tipKey, new { childName = snap.DisplayName }), font, textW);
+        int coordH = (int)font.MeasureString(_scheduleCoordFull).Y;
+        int neededCoordH = PadTop + lineH + 8 + coordH + PadBottom;
+
         int neededDetailH = PadTop + lineH + 8 + timeH + 4 + locH + 8 + actH + 12 + hintH + PadTop;
         int panelH = _rightPanelRect.Height;
+        if (panelH - CardGap - neededDetailH < neededCoordH)
+        {
+            _scheduleDetailHintWrapped = string.Empty;
+            neededDetailH -= 12 + hintH + PadTop - PadBottom;
+            hintH = 0;
+        }
         int minDetailH = Math.Min(panelH - CardGap - 80, (int)(panelH * 0.40f));
+        if (panelH - CardGap - minDetailH < neededCoordH)
+            minDetailH = Math.Min(minDetailH, neededDetailH);
         int maxDetailH = Math.Max(minDetailH, (int)(panelH * 0.64f));
         int detailH = Math.Clamp(neededDetailH, Math.Max(80, minDetailH), Math.Max(80, maxDetailH));
 
@@ -3234,23 +3624,18 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
         _scheduleDetailTimeY = _scheduleDetailTitleY + lineH + 8;
         _scheduleDetailLocY = _scheduleDetailTimeY + timeH + 4;
         _scheduleDetailActY = _scheduleDetailLocY + locH + 8;
-        _scheduleDetailHintY = _scheduleDetailCard.Bottom - PadTop - hintH;
-        int actRoom = _scheduleDetailHintY - 10 - _scheduleDetailActY;
+        _scheduleDetailHintY = _scheduleDetailCard.Bottom - (hintH > 0 ? PadTop : PadBottom) - hintH;
+        int actRoom = _scheduleDetailHintY - (hintH > 0 ? 10 : 0) - _scheduleDetailActY;
         if (actH > actRoom && !string.IsNullOrEmpty(_scheduleDetailActWrapped))
             _scheduleDetailActWrapped = actRoom >= lineH ? ClipToMaxLines(_scheduleDetailActWrapped, Math.Max(1, actRoom / lineH)) : string.Empty;
 
         // Coordination card
-        string tipKey = snap.Profile != null && snap.Profile.IsIndependent
-            ? $"grown_child.family_hub.coord_body_{GrownChildCareerRegistry.Resolve(snap.Profile).CareerI18nSlug}"
-            : "grown_child.family_hub.coord_body_year1";
         _scheduleCoordTitleY = _scheduleCoordCard.Y + PadTop;
         _scheduleCoordBodyY = _scheduleCoordTitleY + lineH + 8;
-        string coordWrapped = Game1.parseText(I18n.Get(tipKey, new { childName = snap.DisplayName }), font, textW);
-        int coordRoom = _scheduleCoordCard.Bottom - PadTop - _scheduleCoordBodyY;
-        int coordH = (int)font.MeasureString(coordWrapped).Y;
+        int coordRoom = _scheduleCoordCard.Bottom - PadBottom - _scheduleCoordBodyY;
         _scheduleCoordWrapped = coordH > coordRoom
-            ? (coordRoom >= lineH ? ClipToMaxLines(coordWrapped, Math.Max(1, coordRoom / lineH)) : string.Empty)
-            : coordWrapped;
+            ? (coordRoom >= lineH ? ClipToMaxLines(_scheduleCoordFull, Math.Max(1, coordRoom / lineH)) : string.Empty)
+            : _scheduleCoordFull;
     }
 
     private void DrawGrownScheduleTab(SpriteBatch b, int mx, int my)
@@ -3308,6 +3693,8 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
             GrownChildUiText.Draw(b, _scheduleRowTimeText[i], font, Px(lx, ty), timeCol, 1.0f);
             GrownChildUiText.Draw(b, _scheduleRowLocText[i], font, Px(_scheduleLocX, ty), new Color(72, 40, 18), 1.0f);
             GrownChildUiText.Draw(b, _scheduleRowActText[i], font, Px(_scheduleActX, ty), Game1.textColor, 1.0f);
+            NoteIfCut(blocks[i].LocationName, _scheduleRowLocText[i], new Vector2(_scheduleLocX, r.Y), _scheduleActX - _scheduleLocX, r.Height);
+            NoteIfCut(blocks[i].ActivityText, _scheduleRowActText[i], new Vector2(_scheduleActX, r.Y), r.Right - _scheduleActX, r.Height);
         }
 
         if (_scheduleDetailCard == Rectangle.Empty)
@@ -3327,8 +3714,11 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
             GrownChildUiText.Draw(b, _scheduleDetailLocWrapped, font, Px(rx, _scheduleDetailLocY), new Color(72, 40, 18), 1.0f);
         if (!string.IsNullOrEmpty(_scheduleDetailActWrapped))
             GrownChildUiText.Draw(b, _scheduleDetailActWrapped, font, Px(rx, _scheduleDetailActY), Game1.textColor, 1.0f);
-        b.Draw(Game1.staminaRect, new Rectangle(rx, _scheduleDetailHintY - 6, rw, 1), new Color(176, 140, 96) * 0.7f);
-        GrownChildUiText.Draw(b, _scheduleDetailHintWrapped, font, Px(rx, _scheduleDetailHintY), new Color(122, 96, 66), 1.0f);
+        if (!string.IsNullOrEmpty(_scheduleDetailHintWrapped))
+        {
+            b.Draw(Game1.staminaRect, new Rectangle(rx, _scheduleDetailHintY - 6, rw, 1), new Color(176, 140, 96) * 0.7f);
+            GrownChildUiText.Draw(b, _scheduleDetailHintWrapped, font, Px(rx, _scheduleDetailHintY), new Color(122, 96, 66), 1.0f);
+        }
 
         // Right bottom: how to coordinate with your child
         drawTextureBox(b, Game1.menuTexture, new Rectangle(0, 256, 60, 60),
@@ -3336,7 +3726,10 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
             new Color(248, 236, 208), 1f, drawShadow: false);
         DrawTruncatedText(b, _lblCoordTitle, font, new Vector2(rx, _scheduleCoordTitleY), rw, headerCol);
         if (!string.IsNullOrEmpty(_scheduleCoordWrapped))
+        {
             GrownChildUiText.Draw(b, _scheduleCoordWrapped, font, Px(rx, _scheduleCoordBodyY), Game1.textColor, 1.0f);
+            NoteIfCut(_scheduleCoordFull, _scheduleCoordWrapped, new Vector2(rx, _scheduleCoordBodyY), rw, _scheduleCoordCard.Bottom - _scheduleCoordBodyY);
+        }
     }
 
     private static void ResolveNextGoal(GrownChildProfile profile, out string label, out int current, out int target, out bool allDone)
@@ -3392,7 +3785,7 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
         }
 
         int decorDone = profile.InstalledDecorStepIds?.Count ?? 0;
-        if (profile.Territory?.UsesExistingHouse != true && decorDone < GrownChildHomeDecorService.TotalDecorSteps)
+        if (decorDone < GrownChildHomeDecorService.TotalDecorSteps)
         {
             current = decorDone;
             target = GrownChildHomeDecorService.TotalDecorSteps;
@@ -3499,6 +3892,35 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
         float scale = Math.Clamp(maxWidth / rawW, minScale, maxScale);
         string fitted = rawW * scale > maxWidth ? TruncateToWidth(text, font, maxWidth / scale) : text;
         GrownChildUiText.Draw(b, fitted, font, at, color, scale);
+        NoteIfCut(text, fitted, at, maxWidth, font.LineSpacing * scale);
+    }
+
+    // Text shortened with "..." that the cursor is resting on in the frame being drawn: its full version is the tooltip
+    private static Point _cursorThisFrame;
+    private static string? _cutTextUnderCursor;
+    private static string _cutTipSource = string.Empty;
+    private static string _cutTipWrapped = string.Empty;
+
+    private static void NoteIfCut(string? full, string? shown, Vector2 at, float w, float h)
+    {
+        if (string.IsNullOrEmpty(full) || ReferenceEquals(full, shown) || string.Equals(full, shown, StringComparison.Ordinal))
+            return;
+        if (_cursorThisFrame.X >= at.X && _cursorThisFrame.X < at.X + w && _cursorThisFrame.Y >= at.Y && _cursorThisFrame.Y < at.Y + h)
+            _cutTextUnderCursor = full;
+    }
+
+    /// <summary>Full version of the shortened text under the cursor, wrapped once and kept while it stays there.</summary>
+    private static string? ResolveCutTextTooltip()
+    {
+        if (string.IsNullOrEmpty(_cutTextUnderCursor))
+            return null;
+        if (!string.Equals(_cutTipSource, _cutTextUnderCursor, StringComparison.Ordinal))
+        {
+            _cutTipSource = _cutTextUnderCursor;
+            int wrapW = Math.Clamp(Game1.uiViewport.Width / 2, 240, 560);
+            _cutTipWrapped = Game1.parseText(_cutTextUnderCursor.Replace("\r", string.Empty).Replace('\n', ' '), Game1.smallFont, wrapW);
+        }
+        return _cutTipWrapped;
     }
 
     private static void DrawCenteredFittedText(SpriteBatch b, string text, SpriteFont font, int centerX, int y, float maxWidth, Color color, float minScale = 1.0f)
@@ -3511,12 +3933,15 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
         string fitted = rawW * scale > maxWidth ? TruncateToWidth(text, font, maxWidth / scale) : text;
         float finalW = font.MeasureString(fitted).X * scale;
         GrownChildUiText.Draw(b, fitted, font, Px(centerX - finalW / 2f, y), color, scale);
+        NoteIfCut(text, fitted, new Vector2(centerX - maxWidth / 2f, y), maxWidth, font.LineSpacing * scale);
     }
 
     private static void DrawTruncatedText(SpriteBatch b, string text, SpriteFont font, Vector2 pos, float maxWidth, Color color)
     {
         if (string.IsNullOrEmpty(text)) return;
-        GrownChildUiText.Draw(b, TruncateToWidth(text, font, maxWidth), font, Px(pos.X, pos.Y), color, 1.0f);
+        string fitted = TruncateToWidth(text, font, maxWidth);
+        GrownChildUiText.Draw(b, fitted, font, Px(pos.X, pos.Y), color, 1.0f);
+        NoteIfCut(text, fitted, pos, maxWidth, font.LineSpacing);
     }
 
     private static void DrawWrappedClipped(SpriteBatch b, string wrappedText, SpriteFont font, Vector2 pos, int maxHeight, Color color, float minScale = 1.0f)
@@ -3534,6 +3959,7 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
             toDraw = ClipToMaxLines(wrappedText, maxLines);
         }
         GrownChildUiText.Draw(b, toDraw, font, Px(pos.X, pos.Y), color, scale);
+        NoteIfCut(wrappedText, toDraw, pos, sz.X, maxHeight);
     }
 
     /// <summary>Keeps the first <paramref name="maxLines"/> pre-wrapped lines and ends the last one with "..." (cached).</summary>
@@ -3568,6 +3994,21 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
         y += step;
     }
 
+    /// <summary>Like <see cref="DrawMetaRow"/>, but an "A | B | C" row folds at its bars when it is too long and there is room below.</summary>
+    private static void DrawFoldingRow(SpriteBatch b, string text, int x, ref int y, float maxW, Color color, int step, int bottom)
+    {
+        string folded = FoldAtBars(text, maxW);
+        int lineH = Game1.smallFont.LineSpacing;
+        int extraH = lineH * (CountLines(folded) - 1);
+        if (extraH <= 0 || y + lineH + extraH > bottom)
+        {
+            DrawMetaRow(b, text, x, ref y, maxW, color, step, bottom);
+            return;
+        }
+        GrownChildUiText.Draw(b, folded, Game1.smallFont, Px(x, y), color, 1.0f);
+        y += step + extraH;
+    }
+
     private static void DrawScrollArrow(SpriteBatch b, Rectangle rect, Rectangle src, int mx, int my)
     {
         float scale = rect.Contains(mx, my) ? 3.2f : 2.9f;
@@ -3593,7 +4034,10 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
     {
         bool hovered = rect.Contains(mx, my);
         Color boxTint = hovered ? Color.Lerp(tint, Color.White, 0.25f) : tint;
-        drawTextureBox(b, Game1.menuTexture, new Rectangle(0, 256, 60, 60), rect.X, rect.Y, rect.Width, rect.Height, boxTint, 1f, drawShadow: false);
+        if (rect.Height >= 42)
+            drawTextureBox(b, Game1.menuTexture, new Rectangle(0, 256, 60, 60), rect.X, rect.Y, rect.Width, rect.Height, boxTint, 1f, drawShadow: false);
+        else // low screens: the game's thin frame, so the letters do not step on it
+            drawTextureBox(b, Game1.mouseCursors, new Rectangle(403, 373, 9, 9), rect.X, rect.Y, rect.Width, rect.Height, boxTint, 2f, drawShadow: false);
         if (string.IsNullOrEmpty(label))
             return;
         // QA Fix B: smallFont at a crisp 1.0f (truncated with "..." when too long); the fitted text and its size are
@@ -3609,6 +4053,7 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
         }
         Vector2 pos = Px(rect.X + (rect.Width - fit.Size.X) / 2f, rect.Y + (rect.Height - fit.Size.Y) / 2f + 1f);
         GrownChildUiText.DrawSmall(b, fit.Text, pos, bold ? new Color(72, 34, 14) : Game1.textColor, 1.0f);
+        NoteIfCut(label, fit.Text, new Vector2(rect.X, rect.Y), rect.Width, rect.Height);
     }
 
     private static readonly Dictionary<(string Label, int MaxW), (string Text, Vector2 Size)> s_nativeButtonFitCache = new();
@@ -3617,6 +4062,10 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
     {
         _truncateCache.Clear();
         _clipLinesCache.Clear();
+        _foldCache.Clear();
         s_nativeButtonFitCache.Clear();
+        _cutTextUnderCursor = null;
+        _cutTipSource = string.Empty;
+        _cutTipWrapped = string.Empty;
     }
 }

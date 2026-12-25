@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
+using StardewModdingAPI;
 using StardewValley;
 
 /// <summary>
@@ -22,6 +23,7 @@ public sealed class BubbleBreathingDirector
 
     private readonly Dictionary<string, ulong> _mapNextAmbientTick = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, ulong> _npcNextAmbientTick = new(StringComparer.OrdinalIgnoreCase);
+    private static bool _loggedBubbleTimerReadFailure;
 
     public static bool HasActiveBubble(NPC? npc)
     {
@@ -30,10 +32,32 @@ public sealed class BubbleBreathingDirector
         {
             return TextAboveHeadTimerField.GetValue(npc) is int timer && timer > 0;
         }
-        catch
+        catch (Exception ex)
         {
+            // S-18: logged once per session (this runs on every ambient check), then the overlap guard assumes no bubble
+            if (!_loggedBubbleTimerReadFailure)
+            {
+                _loggedBubbleTimerReadFailure = true;
+                ModEntry.ModMonitor?.Log(
+                    $"[BubbleBreathing] Could not read NPC.textAboveHeadTimer for '{npc.Name}' ({ex.GetType().Name}: {ex.Message}); the overlap guard treats it as 'no visible bubble'.",
+                    LogLevel.Trace);
+            }
             return false;
         }
+    }
+
+    /// <summary>Read-only probe for `vb_saloon_status`: tick at which this map accepts a new ambient bubble.</summary>
+    public bool TryGetMapReadyTick(string? mapKey, out ulong readyTick)
+    {
+        readyTick = 0;
+        return !string.IsNullOrEmpty(mapKey) && _mapNextAmbientTick.TryGetValue(mapKey, out readyTick);
+    }
+
+    /// <summary>Read-only probe for `vb_saloon_status`: tick at which this NPC may start a new ambient bubble.</summary>
+    public bool TryGetNpcReadyTick(string? npcName, out ulong readyTick)
+    {
+        readyTick = 0;
+        return !string.IsNullOrWhiteSpace(npcName) && _npcNextAmbientTick.TryGetValue(npcName, out readyTick);
     }
 
     public void ResetDaily()
@@ -75,6 +99,10 @@ public sealed class BubbleBreathingDirector
         if (loc == null || npc == null || string.IsNullOrWhiteSpace(npc.Name))
             return false;
 
+        // Whoever is playing (v11.0.0) only talks about the game, also right after it, and nobody interrupts a keepsake
+        if (Games.Puppet.Holds(npc.Name) || Games.Puppet.Rests(npc.Name) || Games.GameKeepsakes.IsTelling)
+            return false;
+
         // Hard anti-overlap check: never stamp over a currently visible overhead bubble
         if (HasActiveBubble(npc))
             return false;
@@ -85,7 +113,8 @@ public sealed class BubbleBreathingDirector
             if (!string.IsNullOrEmpty(mapKey))
             {
                 if (AmbientTownBanterService.Instance.HasActiveSessionInLocation(mapKey)
-                    || LivingTownVignetteService.Instance.HasActiveSessionInLocation(mapKey))
+                    || LivingTownVignetteService.Instance.HasActiveSessionInLocation(mapKey)
+                    || ValleyBuddies.Systems.Saloon.SaloonAtmosphereService.Instance.HasActiveSessionInLocation(mapKey))
                 {
                     return false;
                 }

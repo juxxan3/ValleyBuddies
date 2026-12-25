@@ -193,9 +193,15 @@ public sealed class ChopWoodHandler : INpcJobHandler
                 return;
             }
 
-            string emptyKey = FarmTaskHelper.IsFarmProtectionActive(loc) ? "bubble.farm_protected" : "bubble.twigs_empty";
-            ctx.Npc.showTextAboveHead(Utilities.I18n.Get(emptyKey), duration: 3200);
-            ctx.Npc.doEmote(32);
+            if (FarmTaskHelper.IsFarmProtectionActive(loc))
+            {
+                FarmTaskHelper.AnnounceFarmProtected(ctx);
+            }
+            else
+            {
+                ctx.Npc.showTextAboveHead(Utilities.I18n.Get("bubble.twigs_empty"), duration: 3200);
+                ctx.Npc.doEmote(32);
+            }
             ctx.Job.Done = true;
             return;
         }

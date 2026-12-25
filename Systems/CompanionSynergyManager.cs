@@ -61,16 +61,6 @@ public sealed class CompanionSynergyManager
             player.buffs.Remove(id);
     }
 
-    public void AddWorkUnits(string npcName, int units)
-    {
-        _dailyWorkUnits.AddOrUpdate(npcName, units, (_, current) => current + units);
-    }
-
-    public int GetWorkUnits(string npcName)
-    {
-        return _dailyWorkUnits.TryGetValue(npcName, out int units) ? units : 0;
-    }
-
     public void ResetDaily()
     {
         _dailyWorkUnits.Clear();
@@ -88,20 +78,5 @@ public sealed class CompanionSynergyManager
             }
         }
         catch { }
-    }
-
-    public bool TryRelieveFatigueWithGift(NPC npc, Item item, out string reply)
-    {
-        reply = string.Empty;
-        if (npc == null || item == null) return false;
-        int taste = npc.getGiftTasteForThisItem(item);
-        if (taste is NPC.gift_taste_love or NPC.gift_taste_like)
-        {
-            _dailyWorkUnits.AddOrUpdate(npc.Name, 0, (_, _) => 0);
-            npc.doEmote(20);
-            reply = Utilities.I18n.Get("synergy.fatigue_relieved");
-            return true;
-        }
-        return false;
     }
 }

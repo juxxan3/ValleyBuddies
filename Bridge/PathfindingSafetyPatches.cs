@@ -298,7 +298,8 @@ public static class PathfindingSafetyPatches
                 return;
 
             // Fast exit for ordinary villagers not managed by Valley Buddies (zero extra checks per collision!)
-            if (!__state.isManagedOrSpouse && !__state.hasActiveOuting && !__state.isHomeResident)
+            bool hasTempPassThrough = ValleyBuddies.Systems.GrownChildren.GrownChildNavigationService.Instance.IsTemporaryPassThroughActive(npc.Name);
+            if (!__state.isManagedOrSpouse && !__state.hasActiveOuting && !__state.isHomeResident && !hasTempPassThrough)
                 return;
 
             // BedExitNoClip Hook: si hay colisión reportada pero el NPC está saliendo de la cama
@@ -331,14 +332,26 @@ public static class PathfindingSafetyPatches
             }
 
             // Gate NoClip Hook: si hay colisión reportada pero el NPC está cruzando una puerta de valla abierta
-            if (__result && __state.isManagedOrSpouse)
+            if (__result && (__state.isManagedOrSpouse || __state.isHomeResident))
             {
                 Point centerTile = new Point(position.Center.X / 64, position.Center.Y / 64);
                 Vector2 tileVec = new Vector2(centerTile.X, centerTile.Y);
                 Vector2 npcTileVec = npc.Tile;
-                if (__instance.Objects != null
-                    && ((__instance.Objects.TryGetValue(tileVec, out var obj) && obj is Fence fence && fence.isGate.Value && fence.gatePosition.Value >= Fence.gateOpenedPosition)
-                        || (npcTileVec != tileVec && __instance.Objects.TryGetValue(npcTileVec, out var npcObj) && npcObj is Fence npcFence && npcFence.isGate.Value && npcFence.gatePosition.Value >= Fence.gateOpenedPosition)))
+                bool targetIsOpenGate = __instance.Objects != null
+                    && __instance.Objects.TryGetValue(tileVec, out var obj)
+                    && obj is Fence fence
+                    && fence.isGate.Value
+                    && fence.gatePosition.Value >= Fence.gateOpenedPosition;
+                bool standingOnOpenGate = !targetIsOpenGate
+                    && npcTileVec != tileVec
+                    && __instance.Objects != null
+                    && __instance.Objects.TryGetValue(npcTileVec, out var npcObj)
+                    && npcObj is Fence npcFence
+                    && npcFence.isGate.Value
+                    && npcFence.gatePosition.Value >= Fence.gateOpenedPosition;
+
+                if ((targetIsOpenGate || standingOnOpenGate)
+                    && AreRectCornersViewportFreeStaticWalkable(__instance, position, npc))
                 {
                     __result = false;
                 }
@@ -355,11 +368,26 @@ public static class PathfindingSafetyPatches
                 }
             }
 
-            // Animal & Pet Passthrough: acompañantes, rutinas de cónyuge y salidas activas pueden cruzar junto a animales y mascotas
-            if (__result && (__state.isManagedOrSpouse || __state.hasActiveOuting) && IsAnimalPassthroughLocation(__instance))
+            // Animal & Pet Passthrough: acompañantes, rutinas de cónyuge, salidas activas e hijos/parejas residentes pueden cruzar junto a animales y mascotas
+            if (__result && (__state.isManagedOrSpouse || __state.hasActiveOuting || __state.isHomeResident) && IsAnimalPassthroughLocation(__instance))
             {
+                bool useViewportFreeCheck = __state.isHomeResident && !ReferenceEquals(__instance, Game1.currentLocation);
                 if (IntersectsAnimalOrPet(__instance, position)
-                    && AreRectCornersStaticallyWalkable(__instance, position, npc))
+                    && (useViewportFreeCheck
+                        ? AreRectCornersViewportFreeStaticWalkable(__instance, position, npc)
+                        : AreRectCornersStaticallyWalkable(__instance, position, npc)))
+                {
+                    __result = false;
+                }
+            }
+
+            // v9.4.0 Temporary Entity Pass-Through (Tier 2 watchdog, 3.0s bounded window):
+            // Allows a stalled grown child / cohabiting partner to pass cleanly through blocking living entities
+            // (NPC, Farmer, Pet, FarmAnimal) ONLY when all 4 bounding-box corners are statically walkable (NEVER clips walls/furniture/cliffs).
+            if (__result && hasTempPassThrough)
+            {
+                if (IntersectsDynamicLivingEntity(__instance, position, npc)
+                    && AreRectCornersViewportFreeStaticWalkable(__instance, position, npc))
                 {
                     __result = false;
                 }
@@ -374,22 +402,67 @@ public static class PathfindingSafetyPatches
             || loc is AnimalHouse
             || loc is FarmHouse
             || loc is Cabin
-            || loc.NameOrUniqueName.Contains("Cabin", StringComparison.OrdinalIgnoreCase);
+            || loc.NameOrUniqueName.Contains("Cabin", StringComparison.OrdinalIgnoreCase)
+            || ValleyBuddies.Systems.GrownChildren.GrownChildRegistryService.Instance.IsChildCottageLocation(loc)
+            || (loc.IsOutdoors && loc.animals != null && loc.animals.Length > 0);
+    }
+
+    private static bool IntersectsDynamicLivingEntity(GameLocation loc, Rectangle position, NPC selfNpc)
+    {
+        if (IntersectsAnimalOrPet(loc, position))
+            return true;
+
+        if (loc.characters != null)
+        {
+            for (int i = 0; i < loc.characters.Count; i++)
+            {
+                var other = loc.characters[i];
+                if (other == null || ReferenceEquals(other, selfNpc) || other.IsInvisible)
+                    continue;
+                if (other.GetBoundingBox().Intersects(position))
+                    return true;
+            }
+        }
+
+        if (loc.farmers != null)
+        {
+            foreach (var farmer in loc.farmers)
+            {
+                if (farmer != null && !farmer.hidden.Value && farmer.GetBoundingBox().Intersects(position))
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool AreRectCornersViewportFreeStaticWalkable(GameLocation loc, Rectangle position, NPC npc)
+    {
+        if (position.Left < 0 || position.Top < 0 || position.Width <= 0 || position.Height <= 0)
+            return false;
+
+        int leftTile = position.Left / 64;
+        int rightTile = (position.Right - 1) / 64;
+        int topTile = position.Top / 64;
+        int bottomTile = (position.Bottom - 1) / 64;
+
+        if (!ValleyBuddies.Systems.GrownChildren.GrownChildHouseholdRoutineService.IsTilePhysicallyClearForPassThrough(loc, new Point(leftTile, topTile), position, npc))
+            return false;
+        if (rightTile != leftTile && !ValleyBuddies.Systems.GrownChildren.GrownChildHouseholdRoutineService.IsTilePhysicallyClearForPassThrough(loc, new Point(rightTile, topTile), position, npc))
+            return false;
+        if (bottomTile != topTile && !ValleyBuddies.Systems.GrownChildren.GrownChildHouseholdRoutineService.IsTilePhysicallyClearForPassThrough(loc, new Point(leftTile, bottomTile), position, npc))
+            return false;
+        if (rightTile != leftTile && bottomTile != topTile && !ValleyBuddies.Systems.GrownChildren.GrownChildHouseholdRoutineService.IsTilePhysicallyClearForPassThrough(loc, new Point(rightTile, bottomTile), position, npc))
+            return false;
+
+        return true;
     }
 
     private static bool IntersectsAnimalOrPet(GameLocation loc, Rectangle position)
     {
-        if (loc is Farm farm && farm.animals != null)
+        if (loc.animals != null && loc.animals.Length > 0)
         {
-            foreach (var animal in farm.animals.Values)
-            {
-                if (animal != null && animal.GetBoundingBox().Intersects(position))
-                    return true;
-            }
-        }
-        else if (loc is AnimalHouse ah && ah.animals != null)
-        {
-            foreach (var animal in ah.animals.Values)
+            foreach (var animal in loc.animals.Values)
             {
                 if (animal != null && animal.GetBoundingBox().Intersects(position))
                     return true;
@@ -747,7 +820,8 @@ public static class PathfindingSafetyPatches
             var executor = NpcActionExecutor.Instance;
             bool isManaged = executor != null && (executor.IsManagedCompanion(__instance.Name) || executor.IsSpouseInHomeRoutine(__instance.Name));
             bool hasOuting = ValleyBuddies.Systems.LivingEvents.NpcOutingInvitationService.Instance.HasActiveOutingForNpc(__instance.Name);
-            if (isManaged || hasOuting)
+            bool isHomeResident = ValleyBuddies.Systems.GrownChildren.GrownChildRegistryService.Instance.IsLivingOnPlayerFarm(__instance);
+            if (isManaged || hasOuting || isHomeResident)
             {
                 __result = false;
             }
@@ -815,12 +889,12 @@ public static class PathfindingSafetyPatches
                 return;
 
             bool isGrownChild = ValleyBuddies.Systems.GrownChildren.GrownChildRegistryService.Instance.TryGetProfile(npc.Name, out _);
+            bool isHomeResident = isGrownChild || ValleyBuddies.Systems.GrownChildren.GrownChildRegistryService.Instance.IsLivingOnPlayerFarm(npc);
             var executor = NpcActionExecutor.Instance;
-            if (isGrownChild || (executor != null && (executor.IsManagedCompanion(npc.Name) || executor.IsSpouseInHomeRoutine(npc.Name))))
+            if (isHomeResident || (executor != null && (executor.IsManagedCompanion(npc.Name) || executor.IsSpouseInHomeRoutine(npc.Name))))
             {
-                // v8.9.4 Al forzar __result = true también para hijos crecidos, PathFindController.update salta la rama
-                // if (!NPCSchedule && !isPlayerPresent() ...) evitando el teletransporte instantáneo de 1 frame en mapas
-                // desatendidos (BusStop, Town, Backwoods, Mountain, Forest, ScienceHouse, etc.) y permitiendo caminar tile a tile.
+                // v8.9.4/v9.4.0 Al forzar __result = true también para hijos crecidos y su pareja residente, PathFindController.update salta
+                // la rama if (!NPCSchedule && !isPlayerPresent() ...) evitando el teletransporte instantáneo de 1 frame en mapas desatendidos.
                 __result = true;
             }
         }

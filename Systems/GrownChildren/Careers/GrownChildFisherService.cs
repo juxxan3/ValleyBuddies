@@ -4,7 +4,6 @@ using System.Linq;
 using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewValley;
-using StardewValley.Pathfinding;
 using ValleyBuddies.Config;
 using ValleyBuddies.Systems.LivingEvents;
 using ValleyBuddies.Utilities;
@@ -49,6 +48,7 @@ public sealed class GrownChildFisherService
         public Vector2 LastTile { get; set; }
         public int StuckTicks { get; set; }
         public ulong StartedTick { get; init; }
+        public ulong WalkTimeoutTicks { get; init; } = 900UL;
         public ulong PhaseUntilTick { get; set; }
         public ulong NextRippleTick { get; set; }
         public bool PlayedMidSlosh { get; set; }
@@ -134,28 +134,40 @@ public sealed class GrownChildFisherService
 
         bool worm = false;
         bool smk = false;
+        void ScanObjects(GameLocation? l)
+        {
+            if (l?.objects == null || l.objects.Length == 0)
+                return;
+            foreach (var kv in l.objects.Pairs)
+            {
+                var obj = kv.Value;
+                if (!GrownChildTerritoryHelper.IsChildOwnedMachine(obj, profile.ChildNpcId))
+                    continue;
+                string qid = obj.QualifiedItemId ?? string.Empty;
+                if (qid.Equals("(BC)154", StringComparison.OrdinalIgnoreCase))
+                    worm = true;
+                // v9.3.11 (N6): only a real Fish Smoker counts (a Keg is never a smoker)
+                else if (qid.Equals("(BC)FishSmoker", StringComparison.OrdinalIgnoreCase))
+                    smk = true;
+                if (worm && smk)
+                    return;
+            }
+        }
+
         var locs = Game1.locations;
         if (locs != null)
         {
+            // v9.3.11: building interiors too (the estate workshop keeps its smoker indoors); cached ~10 s per child
             for (int i = 0; i < locs.Count && !(worm && smk); i++)
             {
                 var loc = locs[i];
-                if (loc?.objects == null || !loc.IsOutdoors || loc.objects.Length == 0)
+                if (loc == null)
                     continue;
-                foreach (var kv in loc.objects.Pairs)
-                {
-                    var obj = kv.Value;
-                    if (!GrownChildTerritoryHelper.IsChildOwnedMachine(obj, profile.ChildNpcId))
-                        continue;
-                    string qid = obj.QualifiedItemId ?? string.Empty;
-                    if (qid.Equals("(BC)154", StringComparison.OrdinalIgnoreCase))
-                        worm = true;
-                    else if (qid.Equals("(BC)FishSmoker", StringComparison.OrdinalIgnoreCase)
-                        || (qid.Equals("(BC)12", StringComparison.OrdinalIgnoreCase) && !obj.modData.ContainsKey(GrownChildEstateBuilderService.PatioMachineModDataKey)))
-                        smk = true;
-                    if (worm && smk)
-                        break;
-                }
+                ScanObjects(loc);
+                if (loc.buildings == null)
+                    continue;
+                for (int b = 0; b < loc.buildings.Count && !(worm && smk); b++)
+                    ScanObjects(loc.buildings[b]?.GetIndoors());
             }
         }
 
@@ -210,14 +222,40 @@ public sealed class GrownChildFisherService
                 || mapName.Equals("IslandWest", StringComparison.OrdinalIgnoreCase));
     }
 
+    /// <summary>
+    /// v9.3.11 (D3): the live 11:00-14:30 territory fishing window of an Act 3 Farmer / Rancher (fishing unlocked,
+    /// fishable water in their own territory, daily cap and basket not full, no festival / storm). Shared by the
+    /// schedule (stay home to fish instead of leaving at 11:30) and the Director (zone clearing yields meanwhile).
+    /// </summary>
+    public static bool IsSecondaryTerritoryFishingWindowOpen(GrownChildProfile? profile, GameLocation? terrLoc, int timeOfDay)
+    {
+        if (profile == null || profile.IsFisher || terrLoc == null || !profile.IsIndependent)
+            return false;
+        if (timeOfDay < 1100 || timeOfDay >= 1430 || Game1.isLightning || Utility.isFestivalDay(Game1.dayOfMonth, Game1.season))
+            return false;
+        if (!IsFisherSystemActive() || !GrownChildTerritoryHelper.CanPerformFishing(profile))
+            return false;
+        if (Instance.HasReachedDailyFishCap(profile) || (profile.FishBasketIds?.Count ?? 0) >= MaxFishBasket)
+            return false;
+        return IsFishingMapForProfile(terrLoc, profile) || LocationHasFishableWater(terrLoc);
+    }
+
     public static bool LocationHasFishableWater(GameLocation? loc)
     {
         if (loc == null || !loc.IsOutdoors || string.IsNullOrWhiteSpace(loc.NameOrUniqueName))
             return false;
         if (IsFishingMap(loc.NameOrUniqueName))
             return true;
-        return TryResolveFishingSpotInLocation(loc, 0, null, out _, out _, out _);
+        // v9.3.11 (Fisher perf): the water scan runs at most once per map per day (cleared on DayStarted / load / title)
+        string key = loc.NameOrUniqueName;
+        if (s_fishableWaterCache.TryGetValue(key, out bool cached))
+            return cached;
+        bool has = TryResolveFishingSpotInLocation(loc, 0, null, out _, out _, out _);
+        s_fishableWaterCache[key] = has;
+        return has;
     }
+
+    private static readonly Dictionary<string, bool> s_fishableWaterCache = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>v9.1.1 (Q06) Per-map cache of <see cref="IsIsolatedWithoutFishableWater"/> (cleared with the runtime state).</summary>
     private static readonly Dictionary<string, bool> s_isolatedNoWaterCache = new(StringComparer.OrdinalIgnoreCase);
@@ -317,13 +355,6 @@ public sealed class GrownChildFisherService
         return !string.IsNullOrWhiteSpace(childNpcId) && _activeOrders.ContainsKey(childNpcId);
     }
 
-    public bool IsActivelyFishing(string? childNpcId)
-    {
-        return !string.IsNullOrWhiteSpace(childNpcId)
-            && _activeOrders.TryGetValue(childNpcId, out var ord)
-            && ord.Phase is FisherOrderPhase.FishingWait or FisherOrderPhase.BiteReel;
-    }
-
     public void ClearActiveOrderForChild(string? childNpcId)
     {
         if (string.IsNullOrWhiteSpace(childNpcId))
@@ -338,7 +369,7 @@ public sealed class GrownChildFisherService
         _pauseUntilTickByChild.Remove(childNpcId);
     }
 
-    private void ClearAllRuntimeState(bool haltNpcs = false)
+    private void ClearAllRuntimeState(bool haltNpcs = false, bool keepDailyCounters = false)
     {
         foreach (var kv in _activeOrders)
         {
@@ -356,12 +387,16 @@ public sealed class GrownChildFisherService
         }
         _activeOrders.Clear();
         _pauseUntilTickByChild.Clear();
+        s_catalogMachineScan.Clear();
+        // v9.3.11 (point 4): a GMCM toggle never resets today's catch cap / Willy visit / gift / bubbles
+        if (keepDailyCounters)
+            return;
         _catchBubblesByChildMapToday.Clear();
         _fishCaughtTodayByChild.Clear();
         _didWillyVisitToday.Clear();
         _didFishGiftToday.Clear();
-        s_catalogMachineScan.Clear();
         s_isolatedNoWaterCache.Clear();
+        s_fishableWaterCache.Clear();
     }
 
     public static bool CanAffordNextFishingRodUpgrade(GrownChildProfile? profile)
@@ -407,7 +442,7 @@ public sealed class GrownChildFisherService
     {
         if (cfg == null || !cfg.EnableGrownChildren || !cfg.EnableIndependentChildMiniFarm)
         {
-            ClearAllRuntimeState(haltNpcs: true);
+            ClearAllRuntimeState(haltNpcs: true, keepDailyCounters: true);
         }
     }
 
@@ -480,7 +515,10 @@ public sealed class GrownChildFisherService
 
             // 60 FPS Dual-Engine Guard: when NO online player is in this map, skip A* fishing/delivery
             // and let GrownChildOffscreenSimService handle offscreen fishing every 20 minutes!
-            if (!GrownChildTerritoryHelper.HasAnyOnlineFarmerInLocation(loc))
+            // v9.3.11 (point 11): inside the territory, a player in the child's home/owned buildings also counts (the
+            // offscreen batch is skipped then, so live fishing must cover that window)
+            if (!GrownChildTerritoryHelper.HasAnyOnlineFarmerInLocation(loc)
+                && !(inOwnTerritory && GrownChildTerritoryHelper.HasAnyOnlineFarmerInTerritoryOrHome(profile, terrLoc)))
             {
                 ClearActiveOrderForChild(profile.ChildNpcId);
                 continue;
@@ -527,9 +565,11 @@ public sealed class GrownChildFisherService
 
             int fishingStartTime = isSecondaryMultitaskFishing ? 1100 : 730;
             bool inFishingHours = Game1.timeOfDay >= fishingStartTime && Game1.timeOfDay <= 1430;
-            bool canFishHere = isSecondaryMultitaskFishing
-                ? (inOwnTerritory && (IsFishingMapForProfile(loc, profile) || LocationHasFishableWater(loc)))
-                : IsFishingMapForProfile(loc, profile);
+            // v9.3.11 (Fisher perf): the map/water check only runs inside fishing hours (cached per map per day)
+            bool canFishHere = inFishingHours
+                && (isSecondaryMultitaskFishing
+                    ? (inOwnTerritory && (IsFishingMapForProfile(loc, profile) || LocationHasFishableWater(loc)))
+                    : IsFishingMapForProfile(loc, profile));
 
             // 3. In territory with caught fish in basket before 21:00 -> walk physically to nearest Shipping Bin!
             //    When fishing directly inside a territory (e.g. IslandWest or Act 3 multitask), deliver when daily cap/basket is reached or after 14:30.
@@ -597,7 +637,10 @@ public sealed class GrownChildFisherService
             FacingDir = facingDir,
             LastTile = npc.Tile,
             StuckTicks = 0,
-            StartedTick = gameTick
+            StartedTick = gameTick,
+            // v9.3.11 (Fisher perf): walk timeout scales with the route length (~32 ticks per tile at NPC speed, x1.5 margin)
+            WalkTimeoutTicks = (ulong)Math.Clamp(
+                (Math.Abs(standTile.X - npc.TilePoint.X) + Math.Abs(standTile.Y - npc.TilePoint.Y)) * 48 + 300, 900, 3600)
         };
         _activeOrders[profile.ChildNpcId] = order;
 
@@ -666,18 +709,30 @@ public sealed class GrownChildFisherService
                 order.LastTile = npc.Tile;
             }
 
+            // Always evaluate watchdog while walking to fishing spot (even if controller dropped to null)
+            GrownChildNavigationService.Instance.TickNavigationWatchdog(
+                npc,
+                loc,
+                order.StandTile,
+                gameTick,
+                isIntermediateLeg: false,
+                profile: profile,
+                maxExpansions: 5000);
+
             if (npc.controller == null)
             {
                 if (!TryStartStaticAStarWalk(loc, npc, order.StandTile, maxExpansions: 5000))
                 {
+                    GrownChildNavigationService.Instance.ClearWatch(profile.ChildNpcId, npc);
                     ClearActiveOrderForChild(profile.ChildNpcId);
                     _pauseUntilTickByChild[profile.ChildNpcId] = gameTick + 150UL;
                 }
             }
-            else if (order.StuckTicks >= 90 || gameTick >= order.StartedTick + 900UL)
+            else if (order.StuckTicks >= 240 || gameTick >= order.StartedTick + order.WalkTimeoutTicks)
             {
                 npc.controller = null;
                 npc.Halt();
+                GrownChildNavigationService.Instance.ClearWatch(profile.ChildNpcId, npc);
                 ClearActiveOrderForChild(profile.ChildNpcId);
                 _pauseUntilTickByChild[profile.ChildNpcId] = gameTick + 150UL;
             }
@@ -746,7 +801,7 @@ public sealed class GrownChildFisherService
 
         bool isRaining = Game1.IsRainingHere(loc) || Game1.isRaining;
         int rodTier = Math.Clamp(profile.FishingRodTier <= 0 ? 1 : profile.FishingRodTier, 1, 3);
-        var (qid, quality, fishName) = ResolveRealisticCaughtFish(locName, Game1.currentSeason, isRaining, rodTier, profile.GrowthStage);
+        var (qid, quality, fishName) = ResolveRealisticCaughtFish(loc, isRaining, rodTier, profile.GrowthStage);
 
         bool anyPlayerInLoc = HasAnyOnlineFarmerInLocation(loc);
         if (anyPlayerInLoc)
@@ -875,6 +930,153 @@ public sealed class GrownChildFisherService
     // 2. Authentic Seasonal / Map / Weather / Rod-Tier Fish Table (SDV 1.6)
     // ─────────────────────────────────────────────────────────────────────────
 
+    /// <summary>
+    /// v9.3.11 (D7/N7): real fish of the map from <c>Data/Locations</c> (season, GSQ condition, chance, min level) filtered by
+    /// <c>Data/Fish</c> (time window, weather, season, difficulty vs. the child's rod). Maps without a fish table use the
+    /// freshwater lake table (Mountain) - never ocean fish on a farm/custom map. Falls back to the curated tables only if
+    /// the game data yields nothing.
+    /// </summary>
+    public static (string QualifiedId, int Quality, string DisplayName) ResolveRealisticCaughtFish(
+        GameLocation? loc,
+        bool isRaining,
+        int rodTier,
+        int growthStage)
+    {
+        int tier = Math.Clamp(rodTier <= 0 ? 1 : rodTier, 1, 3);
+        string? picked = null;
+        try
+        {
+            var ownData = loc?.GetData();
+            bool hasOwnTable = ownData?.Fish != null && ownData.Fish.Any(f => f != null && !string.IsNullOrWhiteSpace(f.ItemId));
+            if (hasOwnTable)
+                picked = PickRealFishFromLocationData(ownData!, loc, isRaining, tier, growthStage);
+            if (picked == null)
+            {
+                var all = DataLoader.Locations(Game1.content);
+                if (all != null && all.TryGetValue("Mountain", out var lake) && lake != null)
+                    picked = PickRealFishFromLocationData(lake, loc, isRaining, tier, growthStage);
+            }
+        }
+        catch (Exception vbEx)
+        {
+            ModEntry.ModMonitor?.Log($"[GrownChildren][Fisher] Data/Locations fish lookup failed for '{loc?.NameOrUniqueName}': {vbEx.Message}", LogLevel.Trace);
+            picked = null;
+        }
+
+        if (picked == null)
+        {
+            string? name = loc?.NameOrUniqueName;
+            string legacyMap = IsFishingMap(name) ? name! : "Mountain";
+            return ResolveRealisticCaughtFish(legacyMap, Game1.currentSeason, isRaining, tier, growthStage);
+        }
+
+        int quality = RollChildFishQuality(tier, growthStage);
+        Item? verified = ItemRegistry.Create(picked, 1, quality, allowNull: true);
+        if (verified == null)
+            return ResolveRealisticCaughtFish("Mountain", Game1.currentSeason, isRaining, tier, growthStage);
+        return (verified.QualifiedItemId, quality, string.IsNullOrWhiteSpace(verified.DisplayName) ? picked : verified.DisplayName);
+    }
+
+    private static string? PickRealFishFromLocationData(
+        StardewValley.GameData.Locations.LocationData data,
+        GameLocation? loc,
+        bool isRaining,
+        int tier,
+        int growthStage)
+    {
+        if (data.Fish == null || data.Fish.Count == 0)
+            return null;
+
+        var fishData = DataLoader.Fish(Game1.content);
+        int childLevel = tier >= 3 ? (growthStage >= 4 ? 10 : 8) : (tier == 2 ? 6 : 3);
+        int maxDifficulty = tier >= 3 ? (growthStage >= 3 ? 110 : 85) : (tier == 2 ? 75 : 50);
+        int time = Game1.timeOfDay;
+        Season season = Game1.season;
+        string seasonKey = Game1.currentSeason ?? "spring";
+
+        var candidates = new List<(string Qid, float Weight)>(8);
+        foreach (var f in data.Fish)
+        {
+            if (f == null || string.IsNullOrWhiteSpace(f.ItemId) || f.IsBossFish || f.RequireMagicBait || f.CatchLimit >= 0)
+                continue;
+            if (f.PlayerPosition.HasValue || f.BobberPosition.HasValue)
+                continue;
+            if (f.Season.HasValue && f.Season.Value != season)
+                continue;
+            if (f.MinFishingLevel > childLevel || f.Chance <= 0f)
+                continue;
+
+            string qid = f.ItemId.Trim();
+            if (!qid.StartsWith("(O)", StringComparison.OrdinalIgnoreCase))
+            {
+                if (qid.Contains(' ') || qid.Contains('_'))
+                    continue; // item queries / random entries are skipped
+                qid = "(O)" + qid;
+            }
+            string bareId = qid.Substring(3);
+
+            if (fishData == null || !fishData.TryGetValue(bareId, out string? raw) || string.IsNullOrWhiteSpace(raw))
+                continue; // not a real fish (trash, algae, items)
+            string[] p = raw.Split('/');
+            if (p.Length < 8 || p[1] == "trap")
+                continue;
+            if (int.TryParse(p[1], out int difficulty) && difficulty > maxDifficulty)
+                continue;
+            if (!FishTimeMatches(p[5], time))
+                continue;
+            if (!p[6].Contains(seasonKey, StringComparison.OrdinalIgnoreCase))
+                continue;
+            string weather = p[7];
+            if ((weather == "rainy" && !isRaining) || (weather == "sunny" && isRaining))
+                continue;
+            if (p.Length > 12 && int.TryParse(p[12], out int minLevel) && minLevel > childLevel)
+                continue;
+            if (!string.IsNullOrWhiteSpace(f.Condition) && !GameStateQuery.CheckConditions(f.Condition, loc))
+                continue;
+
+            candidates.Add((qid, Math.Clamp(f.Chance, 0.01f, 1f)));
+        }
+
+        if (candidates.Count == 0)
+            return null;
+        float total = 0f;
+        foreach (var c in candidates)
+            total += c.Weight;
+        double roll = Game1.random.NextDouble() * total;
+        foreach (var c in candidates)
+        {
+            roll -= c.Weight;
+            if (roll <= 0)
+                return c.Qid;
+        }
+        return candidates[candidates.Count - 1].Qid;
+    }
+
+    private static bool FishTimeMatches(string? spans, int time)
+    {
+        if (string.IsNullOrWhiteSpace(spans))
+            return true;
+        string[] t = spans.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        for (int i = 0; i + 1 < t.Length; i += 2)
+        {
+            if (int.TryParse(t[i], out int from) && int.TryParse(t[i + 1], out int to) && time >= from && time < to)
+                return true;
+        }
+        return false;
+    }
+
+    private static int RollChildFishQuality(int tier, int growthStage)
+    {
+        double roll = Game1.random.NextDouble();
+        if (tier >= 3 && growthStage >= 4)
+            return roll < 0.14 ? 4 : (roll < 0.54 ? 2 : (roll < 0.88 ? 1 : 0));
+        if (tier >= 3)
+            return roll < 0.36 ? 2 : (roll < 0.78 ? 1 : 0);
+        if (tier == 2)
+            return roll < 0.20 ? 2 : (roll < 0.62 ? 1 : 0);
+        return roll < 0.20 ? 1 : 0;
+    }
+
     public static (string QualifiedId, int Quality, string DisplayName) ResolveRealisticCaughtFish(
         string? mapName,
         string? season,
@@ -882,7 +1084,8 @@ public sealed class GrownChildFisherService
         int rodTier,
         int growthStage)
     {
-        string map = (mapName ?? "Beach").Trim().ToLowerInvariant();
+        // v9.3.11 (N7): unknown maps use the freshwater (Mountain lake) table, never the ocean
+        string map = (mapName ?? "Mountain").Trim().ToLowerInvariant();
         string s = (season ?? Game1.currentSeason ?? "spring").Trim().ToLowerInvariant();
         int tier = Math.Clamp(rodTier <= 0 ? 1 : rodTier, 1, 3);
 
@@ -895,8 +1098,9 @@ public sealed class GrownChildFisherService
             if (tier >= 2) pool.AddRange(new[] { "(O)130", "(O)836", "(O)837" }); // Tuna, Blue Discus, Lionfish
             if (tier >= 3 && growthStage >= 3) pool.Add("(O)838"); // Stingray (Iridium Tier 3+)
         }
-        else if (map == "mountain")
+        else if (map != "forest" && map != "beach")
         {
+            // Mountain lake + every map without its own curated table (freshwater only)
             switch (s)
             {
                 case "summer":
@@ -948,7 +1152,7 @@ public sealed class GrownChildFisherService
                     break;
             }
         }
-        else // Beach (default)
+        else // Beach (ocean)
         {
             switch (s)
             {
@@ -1214,10 +1418,21 @@ public sealed class GrownChildFisherService
             order.LastTile = npc.Tile;
         }
 
-        if (order.StuckTicks >= 90 || gameTick >= order.StartedTick + 1000UL || npc.controller == null)
+        // Always evaluate watchdog while walking fish basket to Shipping Bin (even if controller dropped to null)
+        GrownChildNavigationService.Instance.TickNavigationWatchdog(
+            npc,
+            farm,
+            order.StandTile,
+            gameTick,
+            isIntermediateLeg: false,
+            profile: profile,
+            maxExpansions: 5500);
+
+        if (order.StuckTicks >= 240 || gameTick >= order.StartedTick + 1000UL || npc.controller == null)
         {
             npc.controller = null;
             npc.Halt();
+            GrownChildNavigationService.Instance.ClearWatch(profile.ChildNpcId, npc);
             _activeOrders.Remove(profile.ChildNpcId);
             GrownChildEconomyService.Instance.RecordFishBasketSale(farm, npc, profile, owner, gameTick, forceBubble: false);
             _pauseUntilTickByChild[profile.ChildNpcId] = gameTick + 90UL;
@@ -1423,22 +1638,10 @@ public sealed class GrownChildFisherService
 
     private static bool TryStartStaticAStarWalk(GameLocation loc, NPC npc, Point destTile, int maxExpansions)
     {
-        var path = GrownChildHouseholdRoutineService.ComputeFullMapAStarPath(loc, npc.TilePoint, destTile, npc, maxExpansions: maxExpansions);
-        if (path == null || path.Count <= 1)
-            return false;
+        if (GrownChildNavigationService.Instance.TryAssignPath(npc, loc, destTile, avoidOccupiedTiles: true, maxExpansions: maxExpansions))
+            return true;
 
-        var st = new Stack<Point>(path.Count - 1);
-        for (int i = path.Count - 1; i >= 1; i--)
-            st.Push(path[i]);
-
-        npc.speed = 2;
-        npc.addedSpeed = 0;
-        npc.Halt();
-        npc.controller = new PathFindController(st, loc, npc, destTile)
-        {
-            nonDestructivePathing = true
-        };
-        return npc.controller != null;
+        return GrownChildNavigationService.Instance.TryAssignPath(npc, loc, destTile, avoidOccupiedTiles: false, maxExpansions: maxExpansions);
     }
 
     private static bool HasAnyOnlineFarmerInLocation(GameLocation loc)
@@ -1465,19 +1668,7 @@ public sealed class GrownChildFisherService
     {
         try
         {
-            Vector2 pos = new(waterTile.X * 64f, waterTile.Y * 64f);
-            var sprite = new TemporaryAnimatedSprite(
-                rowInAnimationTexture: isBigSplash ? 28 : 29,
-                position: pos,
-                color: isBigSplash ? Color.White : Color.LightSkyBlue,
-                animationLength: 4,
-                flipped: false,
-                animationInterval: isBigSplash ? 75f : 100f)
-            {
-                scale = isBigSplash ? 1.35f : 1.1f,
-                layerDepth = Math.Clamp((pos.Y + 32f) / 10000f, 0.001f, 0.999f)
-            };
-            Game1.Multiplayer.broadcastSprites(loc, sprite);
+            Effects.LittleThings.Splash(loc, new Vector2(waterTile.X * 64f + 32f, waterTile.Y * 64f + 40f), isBigSplash ? 4f : 2f);
         }
         catch (Exception vbEx) { ModEntry.ModMonitor?.Log($"[GrownChildren][Fisher] Cosmetic effect skipped: {vbEx.Message}", LogLevel.Trace); }
     }

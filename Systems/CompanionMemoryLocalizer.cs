@@ -12,8 +12,8 @@ using ValleyBuddies.Utilities;
 public static class CompanionMemoryLocalizer
 {
     private static readonly Regex DayPrefixRegex = new(@"^\[Day\s+(\d+)\]\s*(.*)$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
-    private static readonly Regex StargazeQuoteRegex = new(@"^We had a heartfelt conversation together under the starry night sky on the farm:\s*""(.*)""$", RegexOptions.Compiled);
-    private static readonly Regex CampQuoteRegex = new(@"^We shared an intimate starry night campout in the tent on the farm:\s*""(.*)""$", RegexOptions.Compiled);
+    private static readonly Regex StargazeQuoteRegex = new(@"^We had a heartfelt conversation together under the starry night sky(?: on the farm)?:\s*""(.*)""$", RegexOptions.Compiled);
+    private static readonly Regex CampQuoteRegex = new(@"^We shared an intimate starry night campout in the tent(?: on the farm)?:\s*""(.*)""$", RegexOptions.Compiled);
     private static readonly Regex EnteredLocRegex = new(@"^We entered (.+?) together:\s*""(.*)""$", RegexOptions.Compiled);
     private static readonly Regex SurpriseGiftRegex = new(@"^I paid a surprise visit to the farm and gave the farmer a special gift I brought for them:\s*(.+?)\.$", RegexOptions.Compiled);
     private static readonly Regex ChopTreesGiveRegex = new(@"^I helped the farmer chop down (\d+) wild trees \((\d+) wood\) and gave them to the farmer\.$", RegexOptions.Compiled);
@@ -64,13 +64,14 @@ public static class CompanionMemoryLocalizer
         // Fast exact matches
         if (body.StartsWith("I spent the night sleeping over at the farmer's house.", StringComparison.Ordinal))
             return I18n.Get("journal.mem.sleepover_morning");
-        if (body.StartsWith("I spent the night camping out on the farm, woke up early", StringComparison.Ordinal))
+        if (body.StartsWith("I spent the night camping out", StringComparison.Ordinal))
             return I18n.Get("journal.mem.camp_morning");
         if (body.StartsWith("We set up a camping tent and lit a real warm campfire", StringComparison.Ordinal))
             return I18n.Get("journal.mem.camp_setup");
         if (body.StartsWith("I agreed to sleep over at the farmer's house for the night.", StringComparison.Ordinal))
             return I18n.Get("journal.mem.sleepover_agree");
-        if (body.StartsWith("We shared an intimate starry night campout in the tent on the farm, stargazing", StringComparison.Ordinal))
+        if (body.StartsWith("We shared an intimate starry night campout in the tent on the farm, stargazing", StringComparison.Ordinal)
+            || body.StartsWith("We shared an intimate starry night campout in the tent, stargazing", StringComparison.Ordinal))
             return I18n.Get("journal.mem.camp_intimate");
         if (body.Equals("I had a wonderful time hanging out with the farmer today, and then headed back home.", StringComparison.Ordinal))
             return I18n.Get("journal.mem.hangout_home");
@@ -86,12 +87,18 @@ public static class CompanionMemoryLocalizer
             return I18n.Get("journal.mem.spouse_routine");
         if (body.StartsWith("We took a peaceful stroll admiring the beautiful flowers", StringComparison.Ordinal))
             return I18n.Get("journal.mem.admire_farm");
+        if (body.StartsWith("We stopped to take in the view together", StringComparison.Ordinal))
+            return I18n.Get("journal.mem.admire_away");
         if (body.StartsWith("We shared a lovely picnic together sitting on the checkered blanket", StringComparison.Ordinal))
             return I18n.Get("journal.mem.picnic");
         if (body.StartsWith("We shared a late-night cup of warm coffee past midnight", StringComparison.Ordinal))
             return I18n.Get("journal.mem.late_coffee");
+        if (body.StartsWith("We posed close together and took a commemorative photo to remember", StringComparison.Ordinal))
+            return I18n.Get("journal.mem.photo_away");
         if (body.StartsWith("We posed close together and took a commemorative photo", StringComparison.Ordinal))
             return I18n.Get("journal.mem.photo");
+        if (body.StartsWith("We shared a relaxing coffee/tea break together, chatting", StringComparison.Ordinal))
+            return I18n.Get("journal.mem.coffee_away");
         if (body.Equals("We shared a slow, cozy morning over warm coffee together at home.", StringComparison.Ordinal))
             return I18n.Get("journal.mem.spouse_lazy_morning");
         if (body.Equals("We laughed and cooked a homemade meal together in our kitchen.", StringComparison.Ordinal))
@@ -118,7 +125,7 @@ public static class CompanionMemoryLocalizer
         if ((m = CampQuoteRegex.Match(body)).Success)
             return I18n.Get("journal.mem.camp_intimate_quote", new { quote = m.Groups[1].Value });
         if ((m = EnteredLocRegex.Match(body)).Success)
-            return I18n.Get("journal.mem.entered_loc", new { location = LocalizePlaceName(m.Groups[1].Value), quote = m.Groups[2].Value });
+            return I18n.Get("journal.mem.entered_loc", new { location = PlaceNames.Name(m.Groups[1].Value), quote = m.Groups[2].Value });
         if ((m = SurpriseGiftRegex.Match(body)).Success)
             return I18n.Get("journal.mem.surprise_visit_gift", new { item = m.Groups[1].Value });
         if ((m = ChopTreesGiveRegex.Match(body)).Success)
@@ -148,50 +155,10 @@ public static class CompanionMemoryLocalizer
         if ((m = PetAnimalsRegex.Match(body)).Success)
             return I18n.Get("journal.mem.pet_animals", new { count = m.Groups[1].Value });
         if ((m = CinematicOutingRegex.Match(body)).Success)
-            return I18n.Get("journal.mem.cinematic_outing", new { place = LocalizePlaceName(m.Groups[1].Value) });
+            return I18n.Get("journal.mem.cinematic_outing", new { place = PlaceNames.BeingAt(m.Groups[1].Value) });
         if ((m = OutingDestRegex.Match(body)).Success)
-            return I18n.Get("journal.mem.outing_dest", new { place = LocalizePlaceName(m.Groups[1].Value) });
+            return I18n.Get("journal.mem.outing_dest", new { place = PlaceNames.GoingTo(m.Groups[1].Value) });
 
         return body;
-    }
-
-    private static string LocalizePlaceName(string rawPlace)
-    {
-        if (string.IsNullOrWhiteSpace(rawPlace))
-            return rawPlace;
-
-        string key = rawPlace.Trim().ToLowerInvariant() switch
-        {
-            "beach" => "outing.loc.beach",
-            "forest" => "outing.loc.forest",
-            "mountain" => "outing.loc.mountain",
-            "saloon" => "outing.loc.saloon",
-            "archaeologyhouse" or "museum" => "outing.loc.museum",
-            "woods" or "secret_woods" => "outing.loc.secret_woods",
-            "bathhouse_entry" or "bathhouse" or "spa" => "outing.loc.spa",
-            "islandsouth" or "island" => "outing.loc.island",
-            "town" => "outing.loc.town",
-            "desert" => "outing.loc.desert",
-            "railroad" => "outing.loc.railroad",
-            "sewer" => "outing.loc.sewer",
-            "farm" => "outing.loc.farm",
-            "greenhouse" => "outing.loc.greenhouse",
-            "mines" or "mine" => "outing.loc.mines",
-            "sunset_golden" => "outing.loc.sunset_golden",
-            "night_stars" => "outing.loc.night_stars",
-            "rainy_shelter" => "outing.loc.rainy_shelter",
-            "scenic" => "outing.loc.scenic",
-            "home" => "outing.loc.home",
-            _ => string.Empty
-        };
-
-        if (!string.IsNullOrEmpty(key))
-            return I18n.Get(key);
-
-        var loc = Game1.getLocationFromName(rawPlace.Trim());
-        if (loc != null && !string.IsNullOrWhiteSpace(loc.DisplayName))
-            return loc.DisplayName;
-
-        return rawPlace;
     }
 }

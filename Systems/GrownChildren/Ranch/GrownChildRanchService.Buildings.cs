@@ -3,12 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Xna.Framework;
 using StardewModdingAPI;
-using StardewModdingAPI.Events;
 using StardewValley;
 using StardewValley.Buildings;
-using StardewValley.Locations;
-using ValleyBuddies.AgencyCore;
-using ValleyBuddies.Config;
 using ValleyBuddies.Execution;
 using ValleyBuddies.Systems.LivingEvents;
 using ValleyBuddies.Utilities;
@@ -262,12 +258,6 @@ public sealed partial class GrownChildRanchService
             && loc != null && coop != null && coop.daysOfConstructionLeft.Value <= 0;
     }
 
-    public static bool HasCompletedBarn(GrownChildProfile? profile)
-    {
-        return TryResolveOwnedRanchBuilding(profile, "Barn", out var loc, out var barn, currentTerritoryOnly: false)
-            && loc != null && barn != null && barn.daysOfConstructionLeft.Value <= 0;
-    }
-
     /// <summary>
     /// Safely moves any outdoor <see cref="FarmAnimal"/>s belonging to <paramref name="building"/> back inside its
     /// <see cref="AnimalHouse"/> and closes the animal door before relocating the building across maps.
@@ -343,12 +333,23 @@ public sealed partial class GrownChildRanchService
             int footW = Math.Max(1, bldg.tilesWide.Value);
             int footH = Math.Max(1, bldg.tilesHigh.Value);
             Point spot = Point.Zero;
-            bool foundSpot = string.Equals(kind, "Barn", StringComparison.OrdinalIgnoreCase)
-                && TryFindOrderedBarnSpotBesideCoop(destLoc, profile, footW, footH, out spot, ignoreCharactersAndAnimals: true);
+            bool foundSpot = false;
+            // v9.2.1 Prioritize explicit Amber "ranch" colored zones BEFORE BesideCoop when relocating Barn/Coop
+            if (GrownChildTerritoryHelper.HasColoredZones(profile, TerritoryColoredZone.KindRanch))
+            {
+                foundSpot = GrownChildEstateBuilderService.TryFindClearEstateSpot(
+                    destLoc, profile, footW, footH, out spot, ignoreBuilding: bldg,
+                    preferredZoneKind: TerritoryColoredZone.KindRanch);
+            }
+            if (!foundSpot && string.Equals(kind, "Barn", StringComparison.OrdinalIgnoreCase))
+            {
+                foundSpot = TryFindOrderedBarnSpotBesideCoop(destLoc, profile, footW, footH, out spot, ignoreCharactersAndAnimals: true);
+            }
             if (!foundSpot)
             {
                 foundSpot = GrownChildEstateBuilderService.TryFindClearEstateSpot(
-                    destLoc, profile, footW, footH, out spot, ignoreBuilding: bldg);
+                    destLoc, profile, footW, footH, out spot, ignoreBuilding: bldg,
+                    preferredZoneKind: TerritoryColoredZone.KindRanch);
             }
             if (!foundSpot)
             {
@@ -436,8 +437,14 @@ public sealed partial class GrownChildRanchService
             return false;
 
         var indoors = building.GetIndoors();
-        if (indoors != null && indoors.farmers.Any())
+        if (indoors != null && (indoors.farmers.Any() || indoors.characters.Any()))
+        {
+            // v9.3.10 (A3e): say why the building stayed on its old map (retried on the next reconcile)
+            ModEntry.ModMonitor?.Log(
+                $"[GrownChildren][Ranch] '{building.buildingType.Value}' ({indoors.NameOrUniqueName}) not relocated across maps: {indoors.farmers.Count()} farmer(s) and {indoors.characters.Count} character(s) inside; retrying later.",
+                LogLevel.Info);
             return false;
+        }
 
         int footW = Math.Max(1, building.tilesWide.Value);
         int footH = Math.Max(1, building.tilesHigh.Value);
@@ -451,6 +458,7 @@ public sealed partial class GrownChildRanchService
         building.tileX.Value = destTile.X;
         building.tileY.Value = destTile.Y;
         building.parentLocationName.Value = destLoc.NameOrUniqueName;
+        building.modData[GrownChildSitePlanner.SiteCheckedModDataKey] = "true";
         if (indoors != null && !string.IsNullOrWhiteSpace(destLoc.NameOrUniqueName))
             indoors.parentLocationName.Value = destLoc.NameOrUniqueName;
 
@@ -474,6 +482,9 @@ public sealed partial class GrownChildRanchService
         for (int x = destTile.X - 1; x <= destTile.X + footW; x++)
             for (int y = destTile.Y - 1; y <= destTile.Y + footH + 1; y++)
                 NpcActionExecutor.InvalidateWalkabilityTile(destLoc, new Point(x, y));
+        GrownChildTerritoryHelper.InvalidateReachabilityCache(originLoc.NameOrUniqueName);
+        if (!ReferenceEquals(originLoc, destLoc))
+            GrownChildTerritoryHelper.InvalidateReachabilityCache(destLoc.NameOrUniqueName);
 
         string bIndoors = building.GetIndoorsName() ?? string.Empty;
         if (DoesBuildingMatchRanchKind(building, "Barn"))
@@ -578,24 +589,48 @@ public sealed partial class GrownChildRanchService
         return buildingGold;
     }
 
+    /// <summary>
+    /// v9.3.11 (D8): a liquidated Coop / Barn refunds 50 % of everything paid for it (base + upgrades), the same rule as
+    /// the estate Shed / Fish Pond / Shipping Bin. The prompt estimate and the real credit both call this method.
+    /// </summary>
     private static int GetFairBuildingLiquidationGold(bool isBarn, int tier)
     {
+        int paid;
         if (isBarn)
         {
-            return tier switch
+            paid = tier switch
             {
                 >= 3 => BarnCostGold + BigBarnCostGold + DeluxeBarnCostGold,
                 2 => BarnCostGold + BigBarnCostGold,
                 _ => BarnCostGold
             };
         }
-
-        return tier switch
+        else
         {
-            >= 3 => CoopCostGold + BigCoopCostGold + DeluxeCoopCostGold,
-            2 => CoopCostGold + BigCoopCostGold,
-            _ => CoopCostGold
-        };
+            paid = tier switch
+            {
+                >= 3 => CoopCostGold + BigCoopCostGold + DeluxeCoopCostGold,
+                2 => CoopCostGold + BigCoopCostGold,
+                _ => CoopCostGold
+            };
+        }
+        return paid / 2;
+    }
+
+    /// <summary>v9.3.11 (D8): the animal's real vanilla <c>getSellPrice()</c> (no artificial 400g floor). Shared by estimate and credit.</summary>
+    private static int GetAnimalLiquidationGold(FarmAnimal? animal)
+    {
+        if (animal == null)
+            return 0;
+        try
+        {
+            return Math.Max(0, animal.getSellPrice());
+        }
+        catch (Exception ex)
+        {
+            ModEntry.ModMonitor?.Log($"[GrownChildren][Ranch] Animal sell price unavailable for '{animal.displayName}': {ex.Message}", LogLevel.Warn);
+            return 0;
+        }
     }
 
     private static void CollectBuildingAnimalsForValuation(
@@ -612,16 +647,7 @@ public sealed partial class GrownChildRanchService
         {
             if (a == null || !seenAnimals.Add(aid))
                 return;
-            int price = 400;
-            try
-            {
-                price = Math.Max(400, a.getSellPrice());
-            }
-            catch (Exception ex)
-            {
-                ModEntry.ModMonitor?.Log($"[GrownChildren][Ranch] Animal sell-price fallback: {ex.Message}", LogLevel.Trace);
-            }
-            localGold += price;
+            localGold += GetAnimalLiquidationGold(a);
             localCount++;
         }
 
@@ -712,7 +738,7 @@ public sealed partial class GrownChildRanchService
             {
                 Game1.playSound("cancel");
                 if (!string.IsNullOrWhiteSpace(liquidateBlockKey))
-                    Game1.addHUDMessage(new HUDMessage(I18n.Get(liquidateBlockKey, new { childName = profile.DisplayName }), HUDMessage.error_type));
+                    Game1.addHUDMessage(new HudNotice(I18n.Get(liquidateBlockKey, new { childName = profile.DisplayName }), HUDMessage.error_type));
                 return;
             }
 
@@ -829,7 +855,7 @@ public sealed partial class GrownChildRanchService
                     if (showLocalFeedback && !string.IsNullOrWhiteSpace(blockReasonKey))
                     {
                         Game1.playSound("cancel");
-                        Game1.addHUDMessage(new HUDMessage(I18n.Get(blockReasonKey, new { childName = profile.DisplayName }), HUDMessage.error_type));
+                        Game1.addHUDMessage(new HudNotice(I18n.Get(blockReasonKey, new { childName = profile.DisplayName }), HUDMessage.error_type));
                     }
                     return false;
                 }
@@ -839,7 +865,7 @@ public sealed partial class GrownChildRanchService
             if (showLocalFeedback)
             {
                 Game1.playSound("smallSelect");
-                Game1.addHUDMessage(new HUDMessage(
+                Game1.addHUDMessage(new HudNotice(
                     I18n.Get("grown_child.ranch.non_buildable.hud_sent", new { childName = profile.DisplayName }),
                     HUDMessage.newQuest_type));
             }
@@ -892,7 +918,7 @@ public sealed partial class GrownChildRanchService
             {
                 string oldLocLabel = GrownChildFamilyStatusService.LocalizeLocationName(remoteLoc.NameOrUniqueName, profile);
                 Game1.playSound("dwop");
-                Game1.addHUDMessage(new HUDMessage(
+                Game1.addHUDMessage(new HudNotice(
                     I18n.Get("grown_child.ranch.non_buildable.hud_artisan", new
                     {
                         childName = profile.DisplayName,
@@ -919,7 +945,7 @@ public sealed partial class GrownChildRanchService
                 if (showLocalFeedback && !string.IsNullOrWhiteSpace(errorKey))
                 {
                     Game1.playSound("cancel");
-                    Game1.addHUDMessage(new HUDMessage(I18n.Get(errorKey, new { childName = profile.DisplayName }), HUDMessage.error_type));
+                    Game1.addHUDMessage(new HudNotice(I18n.Get(errorKey, new { childName = profile.DisplayName }), HUDMessage.error_type));
                 }
                 NotifyRemote(I18n.Get(string.IsNullOrWhiteSpace(errorKey) ? "grown_child.ranch.non_buildable.request_failed" : errorKey,
                     new { childName = profile.DisplayName }), true, HUDMessage.error_type);
@@ -929,7 +955,7 @@ public sealed partial class GrownChildRanchService
             if (showLocalFeedback)
             {
                 Game1.playSound("purchase");
-                Game1.addHUDMessage(new HUDMessage(
+                Game1.addHUDMessage(new HudNotice(
                     I18n.Get("grown_child.ranch.non_buildable.hud_liquidated", new
                     {
                         childName = profile.DisplayName,
@@ -940,7 +966,7 @@ public sealed partial class GrownChildRanchService
                     HUDMessage.achievement_type));
                 if (evacuatedItems > 0)
                 {
-                    Game1.addHUDMessage(new HUDMessage(
+                    Game1.addHUDMessage(new HudNotice(
                         I18n.Get("grown_child.ranch.non_buildable.hud_items_saved", new { count = evacuatedItems.ToString("N0") }),
                         HUDMessage.newQuest_type));
                 }
@@ -955,7 +981,7 @@ public sealed partial class GrownChildRanchService
                     gold = estateGold.ToString("N0")
                 });
                 if (showLocalFeedback)
-                    Game1.addHUDMessage(new HUDMessage(estateMsg, HUDMessage.newQuest_type));
+                    Game1.addHUDMessage(new HudNotice(estateMsg, HUDMessage.newQuest_type));
                 else if (actingFarmer != null && Game1.player != null && actingFarmer.UniqueMultiplayerID != Game1.player.UniqueMultiplayerID)
                     ModEntry.MultiplayerSync?.SendPrivateNotice(actingFarmer.UniqueMultiplayerID, estateMsg, isError: false, hudType: HUDMessage.newQuest_type);
             }
@@ -968,7 +994,7 @@ public sealed partial class GrownChildRanchService
                     count = skippedEstateBuildings.ToString("N0")
                 });
                 if (showLocalFeedback)
-                    Game1.addHUDMessage(new HUDMessage(skippedMsg, HUDMessage.newQuest_type));
+                    Game1.addHUDMessage(new HudNotice(skippedMsg, HUDMessage.newQuest_type));
                 else if (actingFarmer != null && Game1.player != null && actingFarmer.UniqueMultiplayerID != Game1.player.UniqueMultiplayerID)
                     ModEntry.MultiplayerSync?.SendPrivateNotice(actingFarmer.UniqueMultiplayerID, skippedMsg, isError: false, hudType: HUDMessage.newQuest_type);
             }
@@ -1006,7 +1032,7 @@ public sealed partial class GrownChildRanchService
             if (showLocalFeedback)
             {
                 Game1.playSound("reward");
-                Game1.addHUDMessage(new HUDMessage(
+                Game1.addHUDMessage(new HudNotice(
                     I18n.Get("grown_child.ranch.non_buildable.hud_switched_farmer", new
                     {
                         childName = profile.DisplayName,
@@ -1055,7 +1081,8 @@ public sealed partial class GrownChildRanchService
         if (terrLoc == null || terrLoc.IsBuildableLocation())
             return false;
 
-        static string? BlockReason(Building b, bool isEstate = false)
+        string childNpcId = profile.ChildNpcId;
+        string? BlockReason(Building b, bool isEstate = false)
         {
             if (b.daysOfConstructionLeft.Value > 0 || b.daysUntilUpgrade.Value > 0)
                 return isEstate
@@ -1066,6 +1093,15 @@ public sealed partial class GrownChildRanchService
                 return isEstate
                     ? "grown_child.ranch.non_buildable.estate_occupied_error"
                     : "grown_child.ranch.non_buildable.occupied_error";
+            // v9.3.10 (A3b): the liquidation never sells a player's animal. While any animal that is not the child's
+            // lives in (or belongs to) this building, the whole sale is blocked (reuses the generic request_failed text).
+            if (!isEstate && indoors is AnimalHouse ah && HasNonChildAnimals(ah, b.GetParentLocation(), childNpcId, out int foreignCount))
+            {
+                ModEntry.ModMonitor?.Log(
+                    $"[GrownChildren][Ranch] Liquidation of '{profile.DisplayName}' blocked: {foreignCount} animal(s) in '{ah.NameOrUniqueName}' do not belong to the child.",
+                    LogLevel.Info);
+                return "grown_child.ranch.non_buildable.request_failed";
+            }
             return null;
         }
 
@@ -1099,6 +1135,38 @@ public sealed partial class GrownChildRanchService
         }
 
         return true;
+    }
+
+    /// <summary>v9.3.10 (A3b): counts animals of <paramref name="ah"/> (inside, outside or registered as living there) that are not the child's.</summary>
+    private static bool HasNonChildAnimals(AnimalHouse ah, GameLocation? parentLoc, string childNpcId, out int foreignCount)
+    {
+        foreignCount = 0;
+        var seen = new HashSet<long>();
+        if (ah.animals != null)
+        {
+            foreach (var kv in ah.animals.Pairs)
+            {
+                if (seen.Add(kv.Key) && kv.Value != null && !IsOwnedChildAnimal(kv.Value, childNpcId))
+                    foreignCount++;
+            }
+        }
+        if (ah.animalsThatLiveHere != null)
+        {
+            for (int i = 0; i < ah.animalsThatLiveHere.Count; i++)
+            {
+                long aid = ah.animalsThatLiveHere[i];
+                if (!seen.Add(aid))
+                    continue;
+                FarmAnimal? outside = null;
+                if (parentLoc?.animals != null)
+                    parentLoc.animals.TryGetValue(aid, out outside);
+                outside ??= Utility.getAnimal(aid);
+                // An unresolvable id is not counted: there is no live animal to protect.
+                if (outside != null && !IsOwnedChildAnimal(outside, childNpcId))
+                    foreignCount++;
+            }
+        }
+        return foreignCount > 0;
     }
 
     private bool TryLiquidateRemoteRanchBuildings(
@@ -1185,10 +1253,7 @@ public sealed partial class GrownChildRanchService
 
                         if (animal != null)
                         {
-                            int sellVal = 400;
-                            try { sellVal = Math.Max(400, animal.getSellPrice()); }
-                            catch (Exception ex) { ModEntry.ModMonitor?.Log($"[GrownChildren][Ranch] Sell price fallback during liquidation: {ex.Message}", LogLevel.Trace); }
-                            totalGold += sellVal;
+                            totalGold += GetAnimalLiquidationGold(animal);
                             totalAnimals++;
                         }
                     }
@@ -1196,6 +1261,7 @@ public sealed partial class GrownChildRanchService
             }
 
             // 3. Remove building from origin map and invalidate walkability
+            GrownChildEstateBuilderService.ExpectInternalBuildingRemoval(bldg); // v9.3.10 (A3c)
             originLoc.buildings.Remove(bldg);
             for (int x = oldX - 1; x <= oldX + footW; x++)
                 for (int y = oldY - 1; y <= oldY + footH + 1; y++)
@@ -1237,6 +1303,7 @@ public sealed partial class GrownChildRanchService
                 totalEvacuated += EvacuatePlayerItemsFromRanchInterior(eIndoors, eLoc, new Point(ex0 + eW / 2, ey0 + eH + 1), profile.ChildNpcId, owner);
 
             int refund = GrownChildEstateBuilderService.GetFairEstateLiquidationGold(eBldg, profile.ChildNpcId);
+            GrownChildEstateBuilderService.ExpectInternalBuildingRemoval(eBldg); // v9.3.10 (A3c)
             eLoc.buildings.Remove(eBldg);
             for (int x = ex0 - 1; x <= ex0 + eW; x++)
                 for (int y = ey0 - 1; y <= ey0 + eH + 1; y++)
@@ -1262,7 +1329,7 @@ public sealed partial class GrownChildRanchService
         // v9.1.1 (Q10): animals sold by the mod's own liquidation are never mistaken for player sales
         profile.TrackedOwnedAnimalIds?.Clear();
         profile.SavingsGold += totalGold;
-        profile.TotalGoldEarned += totalGold;
+        // v9.3.11 (N2): a liquidation refund is not career income (TotalGoldEarned untouched)
         GrownChildEconomyService.Instance.RecordLedgerTransaction(
             profile,
             totalGold,
@@ -1307,14 +1374,23 @@ public sealed partial class GrownChildRanchService
                 if (obj == null)
                     continue;
 
-                // Skip decorative trough hay or child-owned machines; preserve every player-placed machine/chest/item
+                // Skip decorative trough hay, native indestructible building IndoorItems (Hay Hopper (BC)99, Incubator (BC)101, Fragility == 2),
+                // or child-owned machines; preserve every player-placed machine/chest/item
                 if (string.Equals(obj.ItemId, "178", StringComparison.OrdinalIgnoreCase) && !obj.bigCraftable.Value)
+                    continue;
+                // Fragility == 2 marks indestructible built-in building fixtures (Hay Hopper, Incubator, etc.)
+                if (obj.Fragility == 2)
+                    continue;
+                if (obj.bigCraftable.Value && (string.Equals(obj.ItemId, "99", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(obj.ItemId, "101", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(obj.QualifiedItemId, "(BC)99", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(obj.QualifiedItemId, "(BC)101", StringComparison.OrdinalIgnoreCase)))
                     continue;
                 if (GrownChildTerritoryHelper.IsChildOwnedMachine(obj, childNpcId))
                     continue;
 
                 indoors.objects.Remove(tile);
-                if (TryFindEvacuationTile(originLoc, anchor, out Vector2 dropTile))
+                if (TryFindEvacuationTile(originLoc, anchor, childNpcId, out Vector2 dropTile))
                 {
                     // Placed whole (chest contents, Auto-Grabber storage and in-progress machine output stay inside)
                     obj.TileLocation = dropTile;
@@ -1413,13 +1489,41 @@ public sealed partial class GrownChildRanchService
         }
         else if (obj.heldObject.Value is StardewValley.Object output)
         {
-            // In-progress or ready machine output (Cheese, Mayonnaise, Cloth...) is handed over instead of vanishing
-            obj.heldObject.Value = null;
-            obj.MinutesUntilReady = 0;
-            obj.readyForHarvest.Value = false;
-            AddToLostAndFound(team, output);
+            if (obj.readyForHarvest.Value || obj.MinutesUntilReady <= 0)
+            {
+                // Finished machine output (Cheese, Mayonnaise, Cloth...) is handed over instead of vanishing
+                obj.heldObject.Value = null;
+                obj.MinutesUntilReady = 0;
+                obj.readyForHarvest.Value = false;
+                AddToLostAndFound(team, output);
+            }
+            else
+            {
+                // v9.3.5 Never instant-finish an in-progress machine (MinutesUntilReady > 0): return its raw input item if tracked
+                // and clear the unfinished held product cleanly so no free early artisan goods are created.
+                Item? rawInput = obj.lastInputItem.Value;
+                obj.lastInputItem.Value = null;
+                obj.heldObject.Value = null;
+                obj.readyForHarvest.Value = false;
+                if (rawInput != null)
+                    AddToLostAndFound(team, rawInput);
+            }
         }
         AddToLostAndFound(team, obj);
+    }
+
+    /// <summary>
+    /// v9.3.10 (C2c / A3d): host-only shared return path for a player item that would otherwise vanish with a removed
+    /// piece of furniture or building (item on a table, storage furniture contents). Uses the shared Lost and Found.
+    /// </summary>
+    internal static void ReturnItemToSharedLostAndFound(Item? item)
+    {
+        if (item == null)
+            return;
+        FarmerTeam? team = Game1.player?.team ?? Game1.MasterPlayer?.team;
+        AddToLostAndFound(team, item);
+        if (team != null)
+            team.newLostAndFoundItems.Value = true;
     }
 
     private static void AddToLostAndFound(FarmerTeam? team, Item? item)
@@ -1434,12 +1538,16 @@ public sealed partial class GrownChildRanchService
         team.returnedDonations.Add(item);
     }
 
-    private static bool TryFindEvacuationTile(GameLocation loc, Point anchor, out Vector2 tile)
+    private static bool TryFindEvacuationTile(GameLocation loc, Point anchor, string? childNpcId, out Vector2 tile)
     {
         tile = Vector2.Zero;
         if (loc == null)
             return false;
 
+        GrownChildProfile? ownerProfile = !string.IsNullOrWhiteSpace(childNpcId)
+            && GrownChildRegistryService.Instance.TryGetProfile(childNpcId, out var resolvedProfile)
+            ? resolvedProfile
+            : null;
         int mapW = loc.map?.Layers?.Count > 0 ? loc.map.Layers[0].LayerWidth : 80;
         int mapH = loc.map?.Layers?.Count > 0 ? loc.map.Layers[0].LayerHeight : 65;
 
@@ -1455,6 +1563,13 @@ public sealed partial class GrownChildRanchService
                     int tx = anchor.X + dx;
                     int ty = anchor.Y + dy;
                     if (tx < 2 || ty < 2 || tx >= mapW - 2 || ty >= mapH - 2)
+                        continue;
+
+                    if (GrownChildTerritoryHelper.IsWarpOrDoorTile(loc, tx, ty))
+                        continue;
+                    if (GrownChildTerritoryHelper.IsTileInHouseEntranceSafetyMargin(loc, ownerProfile, tx, ty))
+                        continue;
+                    if (GrownChildTerritoryHelper.DoesRectOverlapAnySiblingTerritory(loc.NameOrUniqueName, new Rectangle(tx, ty, 1, 1), childNpcId ?? string.Empty, out _))
                         continue;
 
                     Vector2 candidate = new(tx, ty);
@@ -1721,6 +1836,14 @@ public sealed partial class GrownChildRanchService
             }
             else if (!string.IsNullOrWhiteSpace(profile.AssignedBarnIndoorsName) || profile.BarnTier != 0)
             {
+                // v9.3.10 (A3c): same player-intent tombstone as the Coop (Act 3 only, cleared by re-enabling "ranching").
+                // The mod's own liquidation clears AssignedBarnIndoorsName first, so it never reaches this branch.
+                profile.Territory ??= new ChildTerritoryData();
+                if (profile.IsExpansionActive && profile.Territory.AddPlayerRemovedEstateKind("Barn"))
+                {
+                    profile.Territory.NormalizeAndSanitize();
+                    ModEntry.ModMonitor?.Log($"[GrownChildren][Ranch] '{profile.DisplayName}': Barn removed by the player; automatic Barn requests paused until ranching is re-authorized.", LogLevel.Info);
+                }
                 profile.AssignedBarnIndoorsName = string.Empty;
                 profile.AssignedBarnTileX = -1;
                 profile.AssignedBarnTileY = -1;
@@ -1761,6 +1884,7 @@ public sealed partial class GrownChildRanchService
 
             if (changed)
             {
+                GrownChildTerritoryHelper.InvalidateReachabilityCache(profile.EffectiveTerritoryLocationName);
                 reg.SaveAndSyncProfileMutation(profile, refreshAssetsAndNpc: true);
             }
         }
@@ -1770,10 +1894,26 @@ public sealed partial class GrownChildRanchService
     // Step 1 (Coop) & Step 2 (Barn) Permission Requests
     // ─────────────────────────────────────────────────────────────────────────
 
-    /// <summary>Days before re-asking after the parent picks "save more" on a ranch build request.</summary>
-    private const int RanchDeferDefaultDays = 3;
-    /// <summary>v9.0.0 Same, while the child is still bootstrap-foraging for its first Coop gold.</summary>
-    private const int RanchDeferWhileBootstrapDays = 7;
+    /// <summary>
+    /// Days before re-asking after the parent picks "save more" on a ranch build request. v9.4.1: the child answers
+    /// "I will ask you again in two weeks" in the 11 languages, so it now really waits two weeks (it was 3 or 7 days).
+    /// </summary>
+    private const int RanchDeferDays = 14;
+    /// <summary>v9.4.1 The parent agreed to help but lacks the materials today: the child asks again after these days.</summary>
+    private const int HelpLaterDays = 3;
+    internal const string HelpLaterDecision = "help_ranch_later";
+
+    /// <summary>
+    /// v9.4.1 True while a Rancher still has no Coop on land where one can be built. It is the child's whole trade, so wood,
+    /// stone and gold go to it before any optional building of the estate. A Coop the player demolished on purpose does not count.
+    /// </summary>
+    internal static bool IsPreparingFirstCoop(GrownChildProfile? profile)
+    {
+        return profile != null && profile.IsIndependent && profile.IsRancher && !profile.IsLiquidatedRancher
+            && profile.Territory?.IsEstateKindRemovedByPlayer("Coop") != true
+            && GrownChildTerritoryHelper.ResolveTerritoryLocation(profile)?.IsBuildableLocation() == true
+            && FindOwnedCoop(profile) == null;
+    }
 
     public static bool IsEligibleForCoopRequest(GrownChildProfile? profile)
     {
@@ -1816,6 +1956,9 @@ public sealed partial class GrownChildRanchService
             return false;
         var existingBarn = FindOwnedBarn(profile);
         if (!string.IsNullOrWhiteSpace(profile.AssignedBarnIndoorsName) || profile.BarnRequested || existingBarn != null)
+            return false;
+        // v9.3.10 (A3c): player demolished the child's Barn on purpose: never re-arm until "ranching" is re-authorized
+        if (profile.Territory?.IsEstateKindRemovedByPlayer("Barn") == true)
             return false;
         if (Game1.Date.TotalDays < profile.RanchDeferredUntilTotalDay)
             return false;
@@ -2026,9 +2169,11 @@ public sealed partial class GrownChildRanchService
                         {
                             Game1.playSound("cancel");
                             string lackStr = FormatResourceList(parentShortGold, parentShortWood, parentShortStone);
-                            Game1.addHUDMessage(new HUDMessage(
+                            Game1.addHUDMessage(new HudNotice(
                                 I18n.Get("grown_child.ranch.copay.not_enough", new { missing = lackStr, building = buildingLabel }),
                                 HUDMessage.error_type));
+                            // v9.4.1: the parent said yes but has nothing at hand; asking again every single morning was nagging
+                            ApplyRanchDecision(profile.ChildNpcId, HelpLaterDecision, owner.UniqueMultiplayerID, showFeedbackToLocalPlayer: false);
                             return;
                         }
                     }
@@ -2153,6 +2298,21 @@ public sealed partial class GrownChildRanchService
         if (profile == null)
             return false;
 
+        // v9.3.10 (A2a): only a new Coop / Barn can ever be ordered here. Any other kind (e.g. a Shed being moved)
+        // is rejected before anything is charged; a co-pay already paid on a remote client is refunded.
+        if (!string.Equals(buildingKind, "Coop", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(buildingKind, "Barn", StringComparison.OrdinalIgnoreCase))
+        {
+            if (Context.IsMainPlayer && actingFarmer != null
+                && (prePaidCopayGold > 0 || prePaidCopayWood > 0 || prePaidCopayStone > 0))
+            {
+                ModEntry.MultiplayerSync?.SendChildTransferRefund(actingFarmer.UniqueMultiplayerID,
+                    Math.Max(0, prePaidCopayGold), Math.Max(0, prePaidCopayWood), Math.Max(0, prePaidCopayStone));
+            }
+            ModEntry.ModMonitor?.Log($"[GrownChildren][RanchPlace] Rejected placement order with unsupported kind '{buildingKind}' for '{profile.DisplayName}'.", LogLevel.Debug);
+            return false;
+        }
+
         bool isBarn = string.Equals(buildingKind, "Barn", StringComparison.OrdinalIgnoreCase);
         string cleanKind = isBarn ? "Barn" : "Coop";
         string buildingLabel = I18n.Get(isBarn ? "grown_child.ranch_place.building.barn" : "grown_child.ranch_place.building.coop");
@@ -2179,7 +2339,7 @@ public sealed partial class GrownChildRanchService
                     if (showLocalFeedback)
                     {
                         Game1.playSound("cancel");
-                        Game1.addHUDMessage(new HUDMessage(
+                        Game1.addHUDMessage(new HudNotice(
                             I18n.Get("grown_child.ranch.copay.not_enough", new
                             {
                                 missing = FormatResourceList(lackGold, lackWood, lackStone),
@@ -2197,9 +2357,8 @@ public sealed partial class GrownChildRanchService
                 if (cMissStone > 0)
                     localFarmer.Items.ReduceId("(O)390", cMissStone);
 
-                profile.SavingsGold += cMissGold;
-                profile.Territory.WoodCount += cMissWood;
-                profile.Territory.StoneCount += cMissStone;
+                // v9.3.11 (Co-op): the farmhand's copy of the profile is NOT credited here; only the host credits the
+                // accepted part and syncs it back (any excess or a rejection is refunded to this farmhand by the host).
             }
 
             ModEntry.MultiplayerSync?.SendChildRanchPlacementRequest(
@@ -2213,7 +2372,7 @@ public sealed partial class GrownChildRanchService
                 cMissStone);
             if (showLocalFeedback)
             {
-                Game1.addHUDMessage(new HUDMessage(
+                Game1.addHUDMessage(new HudNotice(
                     I18n.Get("grown_child.ranch_place.hud_sent", new { childName = profile.DisplayName }),
                     HUDMessage.newQuest_type));
             }
@@ -2247,11 +2406,13 @@ public sealed partial class GrownChildRanchService
         string spaceReport;
         if (!useAutoSpot)
         {
-            if (chosenOrigin.X < 0 || chosenOrigin.Y < 0 || !IsPatchClearForRanchBuilding(farm, chosenOrigin.X, chosenOrigin.Y, footW, footH, ignoreBuilding: null, ignoreCharactersAndAnimals: true))
+            if (chosenOrigin.X < 0 || chosenOrigin.Y < 0
+                || !GrownChildEstateBuilderService.IsPatchValidForChildEstate(
+                    farm, profile, chosenOrigin.X, chosenOrigin.Y, footW, footH, ignoreBuilding: null, out _, ignoreCharactersAndAnimals: true))
             {
                 string blockedMsg = I18n.Get("grown_child.ranch_place.hud_blocked", new { childName = profile.DisplayName });
                 if (showLocalFeedback)
-                    Game1.showRedMessage(blockedMsg);
+                    HudNotice.ShowError(blockedMsg);
                 else if (actingFarmer != null)
                     ModEntry.MultiplayerSync?.SendPrivateNotice(actingFarmer.UniqueMultiplayerID, blockedMsg, isError: true);
                 return RejectAndRefundCopay();
@@ -2267,7 +2428,7 @@ public sealed partial class GrownChildRanchService
                 string pTitleErr = GrownChildRegistryService.ResolveEffectiveParentTitle(profile, ownerForErr);
                 string noSpaceMsg = I18n.Get("grown_child.ranch.no_space", new { parentTitle = pTitleErr, childName = profile.DisplayName, size = $"{footW}x{footH + 1}" });
                 if (showLocalFeedback)
-                    Game1.showRedMessage(noSpaceMsg);
+                    HudNotice.ShowError(noSpaceMsg);
                 else if (actingFarmer != null)
                     ModEntry.MultiplayerSync?.SendPrivateNotice(actingFarmer.UniqueMultiplayerID, noSpaceMsg, isError: true);
                 return RejectAndRefundCopay();
@@ -2275,8 +2436,28 @@ public sealed partial class GrownChildRanchService
         }
 
         // Spot accepted: tentatively credit the Farmhand's pre-paid co-pay so the shortfall check below counts it.
+        // v9.3.11 (Co-op): only what the child still lacks NOW is accepted; any excess (the child's savings grew since
+        // the farmhand paid) goes straight back to the sender, so the parent never over-pays.
         if (hasPrePaidCopay)
         {
+            GetRanchBuildCostsAndShortfall(
+                profile,
+                cleanKind,
+                out _, out _, out _,
+                out int needGold, out int needWood, out int needStone);
+            int acceptGold = Math.Min(copayGold, Math.Max(0, needGold));
+            int acceptWood = Math.Min(copayWood, Math.Max(0, needWood));
+            int acceptStone = Math.Min(copayStone, Math.Max(0, needStone));
+            int excessGold = copayGold - acceptGold;
+            int excessWood = copayWood - acceptWood;
+            int excessStone = copayStone - acceptStone;
+            if ((excessGold > 0 || excessWood > 0 || excessStone > 0) && actingFarmer != null)
+                ModEntry.MultiplayerSync?.SendChildTransferRefund(actingFarmer.UniqueMultiplayerID, excessGold, excessWood, excessStone);
+            copayGold = acceptGold;
+            copayWood = acceptWood;
+            copayStone = acceptStone;
+            // hasPrePaidCopay stays true: a remote request is never charged a second time on the host
+
             profile.SavingsGold += copayGold;
             profile.Territory.WoodCount += copayWood;
             profile.Territory.StoneCount += copayStone;
@@ -2336,7 +2517,7 @@ public sealed partial class GrownChildRanchService
                 if (showLocalFeedback)
                 {
                     Game1.playSound("cancel");
-                    Game1.addHUDMessage(new HUDMessage(notEnoughMsg, HUDMessage.error_type));
+                    Game1.addHUDMessage(new HudNotice(notEnoughMsg, HUDMessage.error_type));
                 }
                 else if (actingFarmer != null)
                 {
@@ -2369,7 +2550,7 @@ public sealed partial class GrownChildRanchService
 
             if (showLocalFeedback)
             {
-                Game1.addHUDMessage(new HUDMessage(
+                Game1.addHUDMessage(new HudNotice(
                     I18n.Get("grown_child.ranch.copay.hud_contributed", new
                     {
                         childName = profile.DisplayName,
@@ -2391,6 +2572,12 @@ public sealed partial class GrownChildRanchService
             profile.PendingRanchTileY = -1;
         }
 
+        return FinishRanchPlacement(profile, actingFarmer, showLocalFeedback, isBarn, cleanKind, spaceReport);
+    }
+
+    /// <summary>Last part of <see cref="ApplyRanchPlacementAndDispatchToRobin"/>: mark the request, save, sync and say it.</summary>
+    private bool FinishRanchPlacement(GrownChildProfile profile, Farmer? actingFarmer, bool showLocalFeedback, bool isBarn, string cleanKind, string spaceReport)
+    {
         if (isBarn) profile.BarnRequested = true;
         else profile.CoopRequested = true;
         profile.RanchDeferredUntilTotalDay = 0;
@@ -2429,7 +2616,7 @@ public sealed partial class GrownChildRanchService
                 ModEntry.ConversationBridge.ShowCompanionBubble(npc, headingMsg, 4400);
                 BubbleBreathingDirector.Instance.RecordSpeech(npc.currentLocation, npc, ModEntry.CurrentTick, 4400, isPrioritySpeech: true);
             }
-            Game1.addHUDMessage(new HUDMessage(headingMsg, HUDMessage.newQuest_type));
+            Game1.addHUDMessage(new HudNotice(headingMsg, HUDMessage.newQuest_type));
         }
         else if (actingFarmer != null)
         {
@@ -2659,14 +2846,7 @@ public sealed partial class GrownChildRanchService
             }
 
             case "defer_ranch":
-            {
-                // v9.0.0 Bootstrap pacing: "save more" while the child is still foraging for its first Coop gold
-                // re-asks after 7 days instead of 3 (3 days once the full Coop gold is already saved).
-                bool savingForFirstCoop = GrownChildBootstrapGoals.RancherNeedsBootstrap(
-                    profile, GrownChildTerritoryHelper.ResolveTerritoryLocation(profile));
-                profile.RanchDeferredUntilTotalDay = Game1.Date.TotalDays
-                    + (savingForFirstCoop ? RanchDeferWhileBootstrapDays : RanchDeferDefaultDays);
-            }
+                profile.RanchDeferredUntilTotalDay = Game1.Date.TotalDays + RanchDeferDays;
                 reg.SaveAndSyncProfileMutation(profile, refreshAssetsAndNpc: false);
                 if (showFeedbackToLocalPlayer)
                 {
@@ -2681,6 +2861,11 @@ public sealed partial class GrownChildRanchService
                     profile.PendingRanchPlacementReviewKind = string.Empty;
                     reg.SaveAndSyncProfileMutation(profile, refreshAssetsAndNpc: true);
                 }
+                break;
+
+            case HelpLaterDecision:
+                profile.RanchDeferredUntilTotalDay = Game1.Date.TotalDays + HelpLaterDays;
+                reg.SaveAndSyncProfileMutation(profile, refreshAssetsAndNpc: false);
                 break;
 
             case "not_now_ranch":
@@ -2725,13 +2910,31 @@ public sealed partial class GrownChildRanchService
                                 Math.Max(8, (farm.map?.Layers?.Count > 0 ? farm.map.Layers[0].LayerHeight : 40) / 2)));
         }
 
+        if (GrownChildTerritoryHelper.HasColoredZones(profile, TerritoryColoredZone.KindRanch)
+            && GrownChildEstateBuilderService.TryFindClearEstateSpot(farm, profile, footW, footH, out Point coloredRanchSpot, preferredZoneKind: TerritoryColoredZone.KindRanch))
+        {
+            report = $"Colored ranch {footW}x{footH + 1} spot verified @ ({coloredRanchSpot.X},{coloredRanchSpot.Y})";
+            return true;
+        }
+
         if (isBarn && TryFindOrderedBarnSpotBesideCoop(farm, profile, footW, footH, out Point orderedBarnSpot, ignoreCharactersAndAnimals: true))
         {
             report = $"Ordered {footW}x{footH + 1} spot beside Coop verified @ ({orderedBarnSpot.X},{orderedBarnSpot.Y})";
             return true;
         }
 
-        if (TryFindClearRanchSpot(farm, anchor, footW, footH, out Point spot))
+        if (profile.Territory != null && profile.Territory.HasBounds)
+        {
+            if (GrownChildEstateBuilderService.TryFindClearEstateSpot(farm, profile, footW, footH, out Point terrSpot, preferredZoneKind: TerritoryColoredZone.KindRanch))
+            {
+                report = $"Territory {footW}x{footH + 1} spot verified @ ({terrSpot.X},{terrSpot.Y})";
+                return true;
+            }
+            report = $"No clear {footW}x{footH + 1} patch found inside territory on {farm.NameOrUniqueName}.";
+            return false;
+        }
+
+        if (TryFindClearRanchSpot(farm, anchor, footW, footH, out Point spot, ignoreCharactersAndAnimals: false, profile: profile))
         {
             report = $"Clear {footW}x{footH + 1} spot verified @ ({spot.X},{spot.Y})";
             return true;
@@ -2782,7 +2985,7 @@ public sealed partial class GrownChildRanchService
                 building = buildingLabelAbort
             });
             if (ownerAbort == null || ownerAbort.UniqueMultiplayerID == (Game1.player?.UniqueMultiplayerID ?? 0L))
-                Game1.addHUDMessage(new HUDMessage(abortHud, HUDMessage.error_type));
+                Game1.addHUDMessage(new HudNotice(abortHud, HUDMessage.error_type));
             else
                 ModEntry.MultiplayerSync?.SendPrivateNotice(ownerAbort.UniqueMultiplayerID, abortHud, isError: true);
 
@@ -2818,7 +3021,7 @@ public sealed partial class GrownChildRanchService
         string hudKey = isBarn ? "grown_child.ranch.barn.hud_started" : "grown_child.ranch.coop.hud_started";
         string hudText = I18n.Get(hudKey, tokens);
         if (owner == null || owner.UniqueMultiplayerID == (Game1.player?.UniqueMultiplayerID ?? 0L))
-            Game1.addHUDMessage(new HUDMessage(hudText, HUDMessage.newQuest_type));
+            Game1.addHUDMessage(new HudNotice(hudText, HUDMessage.newQuest_type));
         else
             ModEntry.MultiplayerSync?.SendPrivateNotice(owner.UniqueMultiplayerID, hudText, isError: false, hudType: HUDMessage.newQuest_type);
 
@@ -2924,7 +3127,7 @@ public sealed partial class GrownChildRanchService
 
         string hudText = I18n.Get("grown_child.ranch.upgrade.hud_started", tokens);
         if (owner == null || owner.UniqueMultiplayerID == (Game1.player?.UniqueMultiplayerID ?? 0L))
-            Game1.addHUDMessage(new HUDMessage(hudText, HUDMessage.newQuest_type));
+            Game1.addHUDMessage(new HudNotice(hudText, HUDMessage.newQuest_type));
         else
             ModEntry.MultiplayerSync?.SendPrivateNotice(owner.UniqueMultiplayerID, hudText, isError: false, hudType: HUDMessage.newQuest_type);
 
@@ -2998,7 +3201,7 @@ public sealed partial class GrownChildRanchService
         bool usedCustomSpot = false;
         if (profile.PendingRanchTileX >= 0 && profile.PendingRanchTileY >= 0)
         {
-            if (IsPlayerChosenRanchSpotBuildable(farm, profile.PendingRanchTileX, profile.PendingRanchTileY, footW, footH, out string rejectReason))
+            if (IsPlayerChosenRanchSpotBuildable(farm, profile.PendingRanchTileX, profile.PendingRanchTileY, footW, footH, out string rejectReason, profile))
             {
                 buildTile = new Point(profile.PendingRanchTileX, profile.PendingRanchTileY);
                 usedCustomSpot = true;
@@ -3013,9 +3216,23 @@ public sealed partial class GrownChildRanchService
 
         if (!usedCustomSpot)
         {
-            if (isBarn && TryFindOrderedBarnSpotBesideCoop(farm, profile, footW, footH, out buildTile, ignoreCharactersAndAnimals: true))
+            if (GrownChildTerritoryHelper.HasColoredZones(profile, TerritoryColoredZone.KindRanch)
+                && GrownChildEstateBuilderService.TryFindClearEstateSpot(farm, profile, footW, footH, out buildTile, preferredZoneKind: TerritoryColoredZone.KindRanch))
+            {
+                // v9.2.0 Placed cleanly inside the player's Amber Ranch zone
+            }
+            else if (isBarn && TryFindOrderedBarnSpotBesideCoop(farm, profile, footW, footH, out buildTile, ignoreCharactersAndAnimals: true))
             {
                 // Tidy placement right beside the child's Coop (2-tile walkway, honoring all door/facade clearances!)
+            }
+            else if (profile.Territory != null && profile.Territory.HasBounds)
+            {
+                // v9.2.1 Never fall back outside assigned territory bounds or colored zones
+                if (!GrownChildEstateBuilderService.TryFindClearEstateSpot(farm, profile, footW, footH, out buildTile, preferredZoneKind: TerritoryColoredZone.KindRanch))
+                {
+                    report = $"No clear {footW}x{footH + 1} patch found inside territory on {farm.NameOrUniqueName}.";
+                    return false;
+                }
             }
             else
             {
@@ -3030,7 +3247,7 @@ public sealed partial class GrownChildRanchService
                                         Math.Max(8, (farm.map?.Layers?.Count > 0 ? farm.map.Layers[0].LayerHeight : 40) / 2)));
                 }
 
-                if (!TryFindClearRanchSpot(farm, anchor, footW, footH, out buildTile, ignoreCharactersAndAnimals: true))
+                if (!TryFindClearRanchSpot(farm, anchor, footW, footH, out buildTile, ignoreCharactersAndAnimals: true, profile: profile))
                 {
                     report = $"No clear {footW}x{footH + 1} patch found in {farm.NameOrUniqueName} near ({anchor.X},{anchor.Y}).";
                     return false;
@@ -3039,7 +3256,7 @@ public sealed partial class GrownChildRanchService
         }
 
         // Clear natural grass, weeds, twigs, small stones, and empty dirt under the footprint (matching Robin vanilla)
-        ClearNaturalDebrisUnderRanchFootprint(farm, buildTile.X, buildTile.Y, footW, footH);
+        ClearNaturalDebrisUnderRanchFootprint(farm, buildTile.X, buildTile.Y, footW, footH, creditBackpackProfile: null, ownerChildNpcId: profile.ChildNpcId);
 
         Building? b = Building.CreateInstanceFromId(buildingType, new Vector2(buildTile.X, buildTile.Y));
         if (b == null)
@@ -3048,13 +3265,16 @@ public sealed partial class GrownChildRanchService
             return false;
         }
 
-        // CRITICAL: Set parentLocationName BEFORE load() so updateInteriorWarps() and Robin's updateConstructionAnimation()
-        // know the exact parent map and Robin physically appears hammering for the real 2-day vanilla construction!
+        // CRITICAL: Set parentLocationName BEFORE load() so updateInteriorWarps() knows the exact parent map.
+        // v9.3.10 (B1): the child's works are deliberately decoupled from Robin's builder queue (never
+        // NetWorldState.MarkUnderConstruction): they advance through vanilla Building.dayUpdate and never occupy
+        // Robin, so the player's own CarpenterMenu orders are never blocked.
         b.parentLocationName.Value = farm.NameOrUniqueName;
         b.owner.Value = profile.OwnerFarmerId;
         b.daysOfConstructionLeft.Value = instantComplete ? 0 : 2;
         b.modData[RanchOwnerModDataKey] = profile.ChildNpcId;
         b.modData[RanchKindModDataKey] = buildingType;
+        b.modData[GrownChildSitePlanner.SiteCheckedModDataKey] = "true";
         if (instantComplete || GrownChildLiveQaService.Instance.IsActive)
             b.modData[GrownChildLiveQaService.QaTempBuildingModDataKey] = "true";
         farm.buildings.Add(b);
@@ -3071,6 +3291,7 @@ public sealed partial class GrownChildRanchService
         {
             paid = reqGold;
             profile.SavingsGold = Math.Max(0, profile.SavingsGold - reqGold);
+            profile.Territory ??= new ChildTerritoryData();
             profile.Territory.WoodCount = Math.Max(0, profile.Territory.WoodCount - reqWood);
             profile.Territory.StoneCount = Math.Max(0, profile.Territory.StoneCount - reqStone);
             profile.Territory.NormalizeAndSanitize();
@@ -3155,20 +3376,6 @@ public sealed partial class GrownChildRanchService
             ModEntry.MultiplayerSync?.SendChildIndependenceDecisionRequest(profile.ChildNpcId, "clear_ranch_place_review");
     }
 
-    public void ShowRanchPlacementReviewDialogue(GrownChildProfile profile, Farmer owner, string kind, Building targetBuilding)
-    {
-        if (profile == null || owner == null || targetBuilding == null)
-            return;
-
-        string cleanKind = string.Equals(kind, "Barn", StringComparison.OrdinalIgnoreCase) ? "Barn" : "Coop";
-        GrownChildEstateBuilderService.Instance.TryTriggerBuildingPlacementReviewWithApproach(
-            profile,
-            owner,
-            targetBuilding,
-            cleanKind,
-            onMarkReviewed: () => ClearRanchPlacementReviewFlag(profile, cleanKind));
-    }
-
     public static bool TryFindOrderedBarnSpotBesideCoop(
         GameLocation farm,
         GrownChildProfile? profile,
@@ -3204,16 +3411,58 @@ public sealed partial class GrownChildRanchService
             new Point(coop.tileX.Value - footW - 2, alignedBottomY)
         };
 
+        bool hasColoredOnFarm = string.Equals(farm.NameOrUniqueName, profile.EffectiveTerritoryLocationName, StringComparison.OrdinalIgnoreCase)
+            && GrownChildTerritoryHelper.HasColoredZones(profile);
+        var planner = new GrownChildSitePlanner(farm, profile, ignoreBuilding: null, ignoreCharactersAndAnimals);
+
         foreach (var cand in candidates)
         {
-            if (!IsPatchClearForRanchBuilding(farm, cand.X, cand.Y, footW, footH, ignoreBuilding: null, ignoreCharactersAndAnimals, allowClearableNaturalDebris: true))
+            // v9.4.1 Being next to the Coop is not enough: it must also be a place that bothers nobody
+            if (!planner.IsGoodSite(cand, footW, footH))
+                continue;
+
+            if (!IsPatchClearForRanchBuilding(farm, cand.X, cand.Y, footW, footH, ignoreBuilding: null, ignoreCharactersAndAnimals, allowClearableNaturalDebris: true, ownerChildNpcId: profile.ChildNpcId))
                 continue;
 
             Rectangle footRect = new(cand.X, cand.Y, footW, footH + 1);
             if (GrownChildTerritoryHelper.DoesRectOverlapAnySiblingTerritory(farm.NameOrUniqueName, footRect, profile.ChildNpcId, out _))
                 continue;
 
-            if (profile.Territory != null && profile.Territory.HasBounds)
+            bool blockedMargin = false;
+            for (int dy = 0; dy < footH + 1 && !blockedMargin; dy++)
+            {
+                for (int dx = 0; dx < footW; dx++)
+                {
+                    if (GrownChildTerritoryHelper.IsTileInHouseEntranceSafetyMargin(farm, profile, cand.X + dx, cand.Y + dy))
+                    {
+                        blockedMargin = true;
+                        break;
+                    }
+                }
+            }
+            if (blockedMargin)
+                continue;
+
+            if (hasColoredOnFarm)
+            {
+                if (!GrownChildTerritoryHelper.IsRectInsideColoredZones(profile, null, cand.X, cand.Y, footW, footH + 1))
+                    continue;
+                bool touchesCrops = false;
+                for (int dy = 0; dy < footH + 1 && !touchesCrops; dy++)
+                {
+                    for (int dx = 0; dx < footW; dx++)
+                    {
+                        if (GrownChildTerritoryHelper.IsTileInsideColoredZones(profile, TerritoryColoredZone.KindCrops, cand.X + dx, cand.Y + dy))
+                        {
+                            touchesCrops = true;
+                            break;
+                        }
+                    }
+                }
+                if (touchesCrops)
+                    continue;
+            }
+            else if (profile.Territory != null && profile.Territory.HasBounds)
             {
                 bool allInside = true;
                 for (int dy = 0; dy < footH + 1 && allInside; dy++)
@@ -3300,37 +3549,22 @@ public sealed partial class GrownChildRanchService
         return false;
     }
 
-    public static bool TryFindClearRanchSpot(GameLocation farm, Point anchor, int footW, int footH, out Point found, bool ignoreCharactersAndAnimals = false)
+    public static bool TryFindClearRanchSpot(
+        GameLocation farm,
+        Point anchor,
+        int footW,
+        int footH,
+        out Point found,
+        bool ignoreCharactersAndAnimals = false,
+        GrownChildProfile? profile = null)
     {
         found = Point.Zero;
-        int mapW = farm.map?.Layers?.Count > 0 ? farm.map.Layers[0].LayerWidth : 80;
-        int mapH = farm.map?.Layers?.Count > 0 ? farm.map.Layers[0].LayerHeight : 65;
+        if (farm?.map?.Layers == null || farm.map.Layers.Count == 0)
+            return false;
 
-        int maxRadius = Math.Min(64, Math.Max(48, Math.Max(mapW, mapH) / 2));
-        for (int radius = 3; radius <= maxRadius; radius++)
-        {
-            for (int dx = -radius; dx <= radius; dx++)
-            {
-                for (int dy = -radius; dy <= radius; dy++)
-                {
-                    if (Math.Abs(dx) != radius && Math.Abs(dy) != radius)
-                        continue;
-
-                    int tx = anchor.X + dx;
-                    int ty = anchor.Y + dy;
-                    if (tx < 3 || ty < 5 || tx + footW >= mapW - 3 || ty + footH + 1 >= mapH - 3)
-                        continue;
-
-                    if (IsPatchClearForRanchBuilding(farm, tx, ty, footW, footH, ignoreBuilding: null, ignoreCharactersAndAnimals, allowClearableNaturalDebris: true))
-                    {
-                        found = new Point(tx, ty);
-                        return true;
-                    }
-                }
-            }
-        }
-
-        return false;
+        // v9.4.1 Same tile rules as always, but the spot is chosen by the site planner (routes, lanes, roofs, gardens, rows)
+        var planner = new GrownChildSitePlanner(farm, profile, ignoreBuilding: null, ignoreCharactersAndAnimals);
+        return planner.TryPick(GrownChildSitePlanner.Around(anchor), footW, footH, anchor, accept: null, out found);
     }
 
     private static bool IsMapTileBuildableGround(GameLocation farm, int x, int y)
@@ -3374,16 +3608,24 @@ public sealed partial class GrownChildRanchService
         return GrownChildMiniFarmService.IsClearableNaturalFarmDebris(farm, tile, obj, out _, out _);
     }
 
-    private static bool IsClearableRanchTerrainFeature(StardewValley.TerrainFeatures.TerrainFeature tf, bool allowClearableNaturalDebris)
+    private static bool IsClearableRanchTerrainFeature(StardewValley.TerrainFeatures.TerrainFeature tf, bool allowClearableNaturalDebris, string? ownerChildNpcId = null)
     {
         if (tf is StardewValley.TerrainFeatures.Grass)
             return true;
         if (!allowClearableNaturalDebris)
             return false;
         if (tf is StardewValley.TerrainFeatures.HoeDirt hd && hd.crop == null)
-            return true;
-        if (tf is StardewValley.TerrainFeatures.Tree tree && tree.growthStage.Value <= 1 && !tree.tapped.Value)
-            return true;
+        {
+            // v9.3.10 (B3): only the building child's OWN empty tilled soil may be cleared. Untagged soil was tilled (and
+            // maybe fertilized) by the player, and soil tagged by another child belongs to that sibling: both are an
+            // obstacle, so the builder picks another spot instead of destroying them.
+            return !string.IsNullOrWhiteSpace(ownerChildNpcId)
+                && hd.modData != null
+                && hd.modData.TryGetValue(GrownChildMiniFarmService.MiniFarmOwnerModDataKey, out string? dirtOwner)
+                && string.Equals(dirtOwner, ownerChildNpcId, StringComparison.OrdinalIgnoreCase);
+        }
+        // v9.3.10 (B3): tree seeds / saplings are never cleared (SDV 1.6 keeps no "planted by a player" flag on Tree, so a
+        // player's sapling cannot be told apart from a wild seed): they are an obstacle like any grown tree.
         return false;
     }
 
@@ -3395,7 +3637,8 @@ public sealed partial class GrownChildRanchService
         Building? ignoreBuilding,
         bool ignoreCharactersAndAnimals,
         bool allowClearableNaturalDebris,
-        out string blockReason)
+        out string blockReason,
+        string? ownerChildNpcId = null)
     {
         blockReason = string.Empty;
         if (farm?.map?.Layers == null || farm.map.Layers.Count == 0)
@@ -3453,7 +3696,7 @@ public sealed partial class GrownChildRanchService
 
         if (farm.terrainFeatures.TryGetValue(tile, out var tf) && tf != null)
         {
-            if (!IsClearableRanchTerrainFeature(tf, allowClearableNaturalDebris))
+            if (!IsClearableRanchTerrainFeature(tf, allowClearableNaturalDebris, ownerChildNpcId))
             {
                 blockReason = $"terrain:{tf.GetType().Name}({x},{y})";
                 return false;
@@ -3492,12 +3735,28 @@ public sealed partial class GrownChildRanchService
             }
         }
 
+        // v9.3.1 (P1-1): Never place or relocate a building on top of any standing farmer (SP or Co-op).
+        if (isBuildingFootprint && farm.farmers != null && farm.farmers.Any())
+        {
+            foreach (var f in farm.farmers)
+            {
+                if (f != null && f.GetBoundingBox().Intersects(tileRect))
+                {
+                    blockReason = $"farmer:{f.Name}({x},{y})";
+                    return false;
+                }
+            }
+        }
+
         if (isBuildingFootprint && !ignoreCharactersAndAnimals)
         {
             if (farm.animals != null && farm.animals.Count() > 0)
             {
                 foreach (var a in farm.animals.Values)
                 {
+                    // v9.3.1 (P3-18): Ignore animals belonging to the building being relocated (tucked indoors right before moving).
+                    if (a != null && ignoreBuilding != null && ReferenceEquals(a.home, ignoreBuilding))
+                        continue;
                     if (a != null && a.GetBoundingBox().Intersects(tileRect))
                     {
                         blockReason = $"animal:{a.Name}({x},{y})";
@@ -3522,20 +3781,20 @@ public sealed partial class GrownChildRanchService
         return true;
     }
 
-    public static bool IsSingleTileClearForRanchBuilding(GameLocation farm, int x, int y, bool isBuildingFootprint, Building? ignoreBuilding = null, bool ignoreCharactersAndAnimals = false, bool allowClearableNaturalDebris = true)
+    public static bool IsSingleTileClearForRanchBuilding(GameLocation farm, int x, int y, bool isBuildingFootprint, Building? ignoreBuilding = null, bool ignoreCharactersAndAnimals = false, bool allowClearableNaturalDebris = true, string? ownerChildNpcId = null)
     {
         return TryCheckSingleTileForRanchBuilding(
-            farm, x, y, isBuildingFootprint, ignoreBuilding, ignoreCharactersAndAnimals, allowClearableNaturalDebris, out _);
+            farm, x, y, isBuildingFootprint, ignoreBuilding, ignoreCharactersAndAnimals, allowClearableNaturalDebris, out _, ownerChildNpcId);
     }
 
-    public static bool IsPatchClearForRanchBuilding(GameLocation farm, int originX, int originY, int footW, int footH, Building? ignoreBuilding = null, bool ignoreCharactersAndAnimals = false, bool allowClearableNaturalDebris = true)
+    public static bool IsPatchClearForRanchBuilding(GameLocation farm, int originX, int originY, int footW, int footH, Building? ignoreBuilding = null, bool ignoreCharactersAndAnimals = false, bool allowClearableNaturalDebris = true, string? ownerChildNpcId = null)
     {
         for (int x = originX; x < originX + footW; x++)
         {
             for (int y = originY; y < originY + footH + 1; y++)
             {
                 bool isBuildingFootprint = y < originY + footH;
-                if (!TryCheckSingleTileForRanchBuilding(farm, x, y, isBuildingFootprint, ignoreBuilding, ignoreCharactersAndAnimals, allowClearableNaturalDebris, out _))
+                if (!TryCheckSingleTileForRanchBuilding(farm, x, y, isBuildingFootprint, ignoreBuilding, ignoreCharactersAndAnimals, allowClearableNaturalDebris, out _, ownerChildNpcId))
                     return false;
             }
         }
@@ -3545,25 +3804,41 @@ public sealed partial class GrownChildRanchService
 
     /// <summary>
     /// Build-time validator for a spot already chosen by the player in GrownChildRanchPlacementMenu:
-    /// uses the exact same ground &amp; obstacle rules as the aerial camera (1-to-1 parity), ignoring
+    /// uses the exact same ground, safety-margin &amp; sibling rules as the aerial camera (1-to-1 parity), ignoring
     /// transient NPCs/animals and clearable natural debris, and returning the exact blocking reason if rejected.
     /// </summary>
-    private static bool IsPlayerChosenRanchSpotBuildable(GameLocation farm, int originX, int originY, int footW, int footH, out string rejectReason)
+    private static bool IsPlayerChosenRanchSpotBuildable(GameLocation farm, int originX, int originY, int footW, int footH, out string rejectReason, GrownChildProfile? profile = null)
     {
         rejectReason = string.Empty;
+        if (profile != null && GrownChildTerritoryHelper.DoesRectOverlapAnySiblingTerritory(
+            farm.NameOrUniqueName, new Rectangle(originX, originY, footW, footH + 1), profile.ChildNpcId, out _))
+        {
+            rejectReason = $"sibling_territory({originX},{originY})";
+            return false;
+        }
+
         for (int x = originX; x < originX + footW; x++)
         {
-            for (int y = originY; y < originY + footH; y++)
+            for (int y = originY; y < originY + footH + 1; y++)
             {
-                if (!TryCheckSingleTileForRanchBuilding(
-                    farm, x, y,
-                    isBuildingFootprint: true,
-                    ignoreBuilding: null,
-                    ignoreCharactersAndAnimals: true,
-                    allowClearableNaturalDebris: true,
-                    out rejectReason))
+                if (GrownChildTerritoryHelper.IsTileInHouseEntranceSafetyMargin(farm, profile, x, y))
                 {
+                    rejectReason = $"entrance_safety_margin({x},{y})";
                     return false;
+                }
+                if (y < originY + footH)
+                {
+                    if (!TryCheckSingleTileForRanchBuilding(
+                        farm, x, y,
+                        isBuildingFootprint: true,
+                        ignoreBuilding: null,
+                        ignoreCharactersAndAnimals: true,
+                        allowClearableNaturalDebris: true,
+                        out rejectReason,
+                        ownerChildNpcId: profile?.ChildNpcId))
+                    {
+                        return false;
+                    }
                 }
             }
         }
@@ -3571,8 +3846,9 @@ public sealed partial class GrownChildRanchService
         return true;
     }
 
-    internal static void ClearNaturalDebrisUnderRanchFootprint(GameLocation farm, int originX, int originY, int footW, int footH, GrownChildProfile? creditBackpackProfile = null)
+    internal static void ClearNaturalDebrisUnderRanchFootprint(GameLocation farm, int originX, int originY, int footW, int footH, GrownChildProfile? creditBackpackProfile = null, string? ownerChildNpcId = null)
     {
+        string? effectiveOwner = ownerChildNpcId ?? creditBackpackProfile?.ChildNpcId;
         int wood = 0, stone = 0, fiber = 0;
         for (int gx = originX; gx < originX + footW; gx++)
         {
@@ -3583,7 +3859,7 @@ public sealed partial class GrownChildRanchService
 
                 if (farm.terrainFeatures.TryGetValue(gTile, out var tf) && tf != null)
                 {
-                    if (inFootprint && IsClearableRanchTerrainFeature(tf, allowClearableNaturalDebris: true))
+                    if (inFootprint && IsClearableRanchTerrainFeature(tf, allowClearableNaturalDebris: true, effectiveOwner))
                     {
                         farm.terrainFeatures.Remove(gTile);
                     }
@@ -3629,11 +3905,16 @@ public sealed partial class GrownChildRanchService
 
         if (farm.animals != null && farm.animals.Count() > 0)
         {
+            Rectangle footprintTiles = new(originX, originY, footW, footH);
             foreach (var a in farm.animals.Values)
             {
                 if (a == null || !a.GetBoundingBox().Intersects(footRect))
                     continue;
-                a.Position = new Vector2(safeExit.X * 64f, (safeExit.Y + 1) * 64f);
+                // v9.3.1 (P3-18): Validate animal evacuation tile instead of blind (safeExit.X, safeExit.Y + 1).
+                Point dest = NpcActionExecutor.GetAdjacentWalkableTile(farm, safeExit, safeExit, npc: null);
+                if (dest == Point.Zero || footprintTiles.Contains(dest))
+                    dest = safeExit;
+                a.Position = new Vector2(dest.X * 64f, dest.Y * 64f);
             }
         }
     }

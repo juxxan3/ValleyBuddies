@@ -4,12 +4,9 @@ using System.Linq;
 using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewValley;
-using StardewValley.GameData.Characters;
 using StardewValley.Locations;
 using StardewValley.Objects;
-using StardewValley.Pathfinding;
 using StardewValley.TerrainFeatures;
-using ValleyBuddies.Config;
 using ValleyBuddies.Execution;
 using ValleyBuddies.Systems.LivingEvents;
 using ValleyBuddies.Utilities;
@@ -45,7 +42,8 @@ public sealed partial class GrownChildMarriageService
         // 06:00-07:30: Lively morning together inside home — cook breakfast at kitchen (4,5), serve to child with warm reply, then stroll!
         if (Game1.timeOfDay < 730)
         {
-            EnsurePartnerInsideCottage(partner, cottageLoc, profile, playDoorSound: false);
+            if (!EnsurePartnerInsideCottage(partner, cottageLoc, profile, playDoorSound: false))
+                return;
             if (!TickPartnerMorningBreakfast(cottageLoc, childNpc, partner, profile, gameTick))
             {
                 GrownChildHouseholdRoutineService.Instance.TickIndoorLivingWanderForNpc(partner, cottageLoc, $"partner:{partner.Name}", gameTick);
@@ -59,7 +57,8 @@ public sealed partial class GrownChildMarriageService
             if (isRaining || isWinter)
             {
                 // Rain / Winter: both stay warmly inside the home strolling together + physically walk to water indoor pots + daily couple bonus
-                EnsurePartnerInsideCottage(partner, cottageLoc, profile, playDoorSound: false);
+                if (!EnsurePartnerInsideCottage(partner, cottageLoc, profile, playDoorSound: false))
+                    return;
                 bool tendingPot = false;
                 if (GrownChildTerritoryHelper.CanPerformFarming(profile))
                 {
@@ -104,73 +103,28 @@ public sealed partial class GrownChildMarriageService
                     else
                         GrownChildHouseholdRoutineService.Instance.TickIndoorLivingWanderForNpc(partner, cottageLoc, $"partner:{partner.Name}", gameTick);
                 }
-
-                if (!_marriedHelpDoneToday.Contains(profile.ChildNpcId))
-                {
-                    if (profile.IsRancher)
-                    {
-                        foreach (var (a, _) in GrownChildRanchService.GetOwnedAnimals(profile))
-                        {
-                            if (!a.wasPet.Value)
-                            {
-                                a.wasPet.Value = true;
-                                a.happiness.Value = Math.Min(255, a.happiness.Value + 32);
-                                a.doEmote(20);
-                            }
-                        }
-                    }
-                    TryGrantMarriedDailyBonus(terrLoc, partner, profile, profile.IsRancher, gameTick);
-                }
                 return;
             }
 
-            // Sunny non-winter 07:30-11:30: Come out to territory together, help water/pet, and physically follow the child!
+            // Sunny non-winter 07:30-11:30: Come out to territory together, help water/harvest/pet/clear, and physically follow the child!
             if (!ReferenceEquals(partner.currentLocation, terrLoc) && !_partnerReleasedAfternoonToday.Contains(profile.ChildNpcId))
             {
                 if (childNpc.currentLocation == cottageLoc)
                 {
-                    EnsurePartnerInsideCottage(partner, cottageLoc, profile, playDoorSound: false);
+                    if (!EnsurePartnerInsideCottage(partner, cottageLoc, profile, playDoorSound: false))
+                        return;
                     TickPartnerFollowChild(cottageLoc, childNpc, partner, profile, gameTick);
                     return;
                 }
 
-                // QA Fix B (Q13): the porch tile belongs to the HOME's exterior map. When the home is on another map than
-                // the territory (existing house, cottage kept on the old map, non-buildable territory), never warp onto
-                // the territory with those coordinates: join the child beside them on the territory, else stay home.
-                if (!GrownChildTerritoryHelper.IsHomeExteriorOnTerritory(profile))
+                if (!TryBringPartnerOutToTerritory(terrLoc, cottageLoc, childNpc, partner, profile, out bool partnerDoorWalking))
                 {
-                    Point besideChild = ReferenceEquals(childNpc.currentLocation, terrLoc)
-                        ? FindViewportFreeStandTile(terrLoc, new Point(childNpc.TilePoint.X + 1, childNpc.TilePoint.Y), childNpc.TilePoint, partner, maxRadius: 3)
-                        : Point.Zero;
-                    if (besideChild == Point.Zero)
-                    {
-                        EnsurePartnerInsideCottage(partner, cottageLoc, profile, playDoorSound: false);
-                        GrownChildHouseholdRoutineService.Instance.TickIndoorLivingWanderForNpc(partner, cottageLoc, $"partner:{partner.Name}", gameTick);
+                    if (partnerDoorWalking)
                         return;
-                    }
-                    LockPartnerToChildHousehold(partner);
-                    partner.Halt();
-                    Game1.warpCharacter(partner, terrLoc.NameOrUniqueName, besideChild.ToVector2());
-                }
-
-                Point porch = !ReferenceEquals(partner.currentLocation, terrLoc)
-                    ? GrownChildIndependenceService.GetCottageDoorExteriorTile(profile)
-                    : Point.Zero;
-                if (porch != Point.Zero)
-                {
-                    LockPartnerToChildHousehold(partner);
-                    partner.Halt();
-                    Point stand = FindViewportFreeStandTile(terrLoc, new Point(porch.X + 1, porch.Y + 1), porch, partner);
-                    if (stand == Point.Zero) stand = porch;
-                    if (Game1.currentLocation == cottageLoc)
-                    {
-                        PlayPartnerHouseholdSound(cottageLoc, "doorClose");
-                    }
-                    Game1.warpCharacter(partner, terrLoc.NameOrUniqueName, stand.ToVector2());
-                    if (ReferenceEquals(Game1.currentLocation, terrLoc))
-                    {
-                        PlayPartnerHouseholdSound(terrLoc, "doorClose");
-                    }
+                    if (!EnsurePartnerInsideCottage(partner, cottageLoc, profile, playDoorSound: false))
+                        return;
+                    GrownChildHouseholdRoutineService.Instance.TickIndoorLivingWanderForNpc(partner, cottageLoc, $"partner:{partner.Name}", gameTick);
+                    return;
                 }
             }
 
@@ -194,26 +148,34 @@ public sealed partial class GrownChildMarriageService
         // on weekends, rain/winter, or for non-shopkeeper partners, they stay living with the child at home/territory!
         if (Game1.timeOfDay < 1530)
         {
-            bool hasTownDutyToday = !isRaining && !isWinter && !isWeekend && ShopDutyDetector.HasValleyShopOrWorkDuty(partner);
+            // v9.3.11 (point 12): only when the partner's shop really opens today (no shift at a closed counter)
+            bool hasTownDutyToday = !isRaining && !isWinter && !isWeekend && ShopDutyDetector.IsValleyShopOpenToday(partner);
             if (hasTownDutyToday)
             {
-                if (!_partnerReleasedAfternoonToday.Contains(profile.ChildNpcId))
+                if (_partnerReleasedAfternoonToday.Contains(profile.ChildNpcId))
+                    return;
+                // v9.5.0 (M-07): the hop to the valley shift waits until no online farmer watches; meanwhile life goes on at home
+                if (ReleasePartnerBackToValleySchedule(partner, requireUnobserved: true))
                 {
                     _partnerReleasedAfternoonToday.Add(profile.ChildNpcId);
-                    ReleasePartnerBackToValleySchedule(partner);
+                    return;
                 }
-                return;
             }
 
             // Stay with the child in their territory or inside their home
             if (ReferenceEquals(childNpc.currentLocation, terrLoc) && !isRaining && !isWinter)
             {
-                // v9.0.0 Keeps clearing the zone beside the child before simply strolling with them
-                TickPartnerTerritoryHelp(terrLoc, childNpc, partner, profile, gameTick, includeFarmHelp: false);
+                // v9.3.3 Ensure partner actually steps out onto terrLoc if still indoors before ticking zone clearing!
+                if (!ReferenceEquals(partner.currentLocation, terrLoc))
+                    TryBringPartnerOutToTerritory(terrLoc, cottageLoc, childNpc, partner, profile, out _);
+
+                if (ReferenceEquals(partner.currentLocation, terrLoc))
+                    TickPartnerTerritoryHelp(terrLoc, childNpc, partner, profile, gameTick, includeFarmHelp: false);
             }
             else
             {
-                EnsurePartnerInsideCottage(partner, cottageLoc, profile, playDoorSound: false);
+                if (!EnsurePartnerInsideCottage(partner, cottageLoc, profile, playDoorSound: false))
+                    return;
                 if (childNpc.currentLocation == cottageLoc && Vector2.Distance(partner.Tile, childNpc.Tile) > 3.2f)
                     TickPartnerFollowChild(cottageLoc, childNpc, partner, profile, gameTick);
                 else
@@ -226,11 +188,13 @@ public sealed partial class GrownChildMarriageService
         if (!_partnerReturnedEveningToday.Contains(profile.ChildNpcId))
         {
             _partnerReturnedEveningToday.Add(profile.ChildNpcId);
-            EnsurePartnerInsideCottage(partner, cottageLoc, profile, playDoorSound: Game1.currentLocation == cottageLoc);
+            if (!EnsurePartnerInsideCottage(partner, cottageLoc, profile, playDoorSound: Game1.currentLocation == cottageLoc))
+                return;
         }
         else
         {
-            EnsurePartnerInsideCottage(partner, cottageLoc, profile, playDoorSound: false);
+            if (!EnsurePartnerInsideCottage(partner, cottageLoc, profile, playDoorSound: false))
+                return;
         }
 
         // 15:30-21:20: Lively evening inside Big Cottage — warm dinner cooking (17:30-19:30), affectionate couple gesture, & full cross-room stroll!
@@ -253,52 +217,109 @@ public sealed partial class GrownChildMarriageService
             return;
         }
 
+        TickMarriedPartnerEvening(partner, profile, gameTick, cottageLoc);
+    }
+
+    /// <summary>Second half of <see cref="TickMarriedPartnerDailyLife"/>: from 21:30, bed time and the rest of the night.</summary>
+    private void TickMarriedPartnerEvening(NPC partner, GrownChildProfile profile, ulong gameTick, GameLocation cottageLoc)
+    {
         // 21:30+: Walk physically to the right side of the Big Cottage Double Bed (safely evacuated before XML save!)
         if (!_partnerSentToBedTonight.Contains(profile.ChildNpcId) && partner.currentLocation == cottageLoc)
         {
             if (cottageLoc is DecoratableLocation decor)
             {
+                var indoorReach = GrownChildTerritoryHelper.GetReachableIndoorTiles(cottageLoc);
+                var reachFilter = indoorReach.Count > 0 ? indoorReach : null;
+                var backLayer = cottageLoc.map?.GetLayer("Back");
+
+                bool IsValidBedTile(Point p)
+                {
+                    if (!cottageLoc.isTileOnMap(p.ToVector2()))
+                        return false;
+                    if (backLayer == null || p.X < 0 || p.Y < 0 || p.X >= backLayer.LayerWidth || p.Y >= backLayer.LayerHeight || backLayer.Tiles[p.X, p.Y] == null)
+                        return false;
+                    return reachFilter == null || reachFilter.Contains(p) || GrownChildTerritoryHelper.HasReachableAdjacentTile(reachFilter, p);
+                }
+
                 var doubleBed = decor.furniture.OfType<BedFurniture>()
                     .FirstOrDefault(b => b != null && b.bedType == BedFurniture.BedType.Double);
                 var anyBed = doubleBed ?? decor.furniture.OfType<BedFurniture>().FirstOrDefault(b => b != null);
+                // v9.5.0 (M-05): walked entry onto the RIGHT column of the double bed (the child takes the LEFT one).
+                if (doubleBed != null && TickPartnerBedEntry(cottageLoc, doubleBed, partner, profile, reachFilter, gameTick))
+                    return;
+
                 if (anyBed != null)
                 {
                     Point spot = anyBed.GetBedSpot();
                     Point partnerBedSpot;
-                    if (doubleBed != null && cottageLoc.isTileOnMap(new Vector2(spot.X + 1, spot.Y)))
+                    if (doubleBed != null && IsValidBedTile(new Point(spot.X + 1, spot.Y)))
                     {
                         partnerBedSpot = new Point(spot.X + 1, spot.Y);
                     }
                     else
                     {
-                        partnerBedSpot = FindViewportFreeStandTile(cottageLoc, spot, partner.TilePoint, partner);
+                        partnerBedSpot = FindViewportFreeStandTile(cottageLoc, spot, partner.TilePoint, partner, maxRadius: 2, reachable: reachFilter);
+                        if (partnerBedSpot == Point.Zero && reachFilter != null)
+                            partnerBedSpot = GrownChildTerritoryHelper.FindNearestValidIndoorTile(cottageLoc, spot);
                         if (partnerBedSpot == Point.Zero || !cottageLoc.isTileOnMap(partnerBedSpot.ToVector2()))
                             partnerBedSpot = partner.TilePoint;
                     }
 
+                    Point approach = FindViewportFreeStandTile(cottageLoc, partnerBedSpot, partnerBedSpot, partner, maxRadius: 2, reachable: reachFilter);
+                    if (approach == Point.Zero && reachFilter != null)
+                        approach = GrownChildTerritoryHelper.FindNearestValidIndoorTile(cottageLoc, partnerBedSpot);
+                    Point walkTarget = approach != Point.Zero ? approach : partnerBedSpot;
+
                     string bedKey = $"bed:{profile.ChildNpcId}";
-                    if (Vector2.Distance(partner.Tile, partnerBedSpot.ToVector2()) <= 2.4f
+                    bool arrivedAtBed = Vector2.Distance(partner.Tile, walkTarget.ToVector2()) <= 1.25f
+                        || Vector2.Distance(partner.Tile, partnerBedSpot.ToVector2()) <= 1.5f;
+                    if (arrivedAtBed
                         || TrackIndoorPartnerStuckOrTimeout(bedKey, partner, gameTick, maxStuckTicks: 120, maxTotalTicks: 420UL))
                     {
                         ResetIndoorPartnerTaskTimer(bedKey);
+                        GrownChildNavigationService.Instance.ClearWatch(partner.Name, partner);
                         _partnerSentToBedTonight.Add(profile.ChildNpcId);
                         partner.controller = null;
                         partner.Halt();
-                        partner.setTileLocation(partnerBedSpot.ToVector2());
                         partner.faceDirection(2);
                         partner.doEmote(24);
                     }
-                    else if (partner.controller == null)
+                    else
                     {
-                        Point approach = FindViewportFreeStandTile(cottageLoc, partnerBedSpot, partner.TilePoint, partner);
-                        if (approach == Point.Zero || !TryStartAStarWalk(cottageLoc, partner, approach))
+                        var bedNav = GrownChildNavigationService.Instance.TickNavigationWatchdog(
+                            partner,
+                            cottageLoc,
+                            walkTarget,
+                            gameTick,
+                            isIntermediateLeg: false,
+                            profile: profile,
+                            maxExpansions: 2500);
+
+                        if (bedNav == NavigationWatchdogAction.AbortOrAdvanceLeg)
                         {
                             ResetIndoorPartnerTaskTimer(bedKey);
+                            GrownChildNavigationService.Instance.ClearWatch(partner.Name, partner);
                             _partnerSentToBedTonight.Add(profile.ChildNpcId);
+                            partner.controller = null;
                             partner.Halt();
-                            partner.setTileLocation(partnerBedSpot.ToVector2());
                             partner.faceDirection(2);
                             partner.doEmote(24);
+                        }
+                        else if (partner.controller == null)
+                        {
+                            bool startedBedWalk = walkTarget != Point.Zero
+                                && (GrownChildNavigationService.Instance.TryAssignPath(partner, cottageLoc, walkTarget, avoidOccupiedTiles: true, maxExpansions: 2500, preserveWatchProgress: true)
+                                    || GrownChildNavigationService.Instance.TryAssignPath(partner, cottageLoc, walkTarget, avoidOccupiedTiles: false, maxExpansions: 2500, preserveWatchProgress: true));
+                            if (!startedBedWalk)
+                            {
+                                ResetIndoorPartnerTaskTimer(bedKey);
+                                GrownChildNavigationService.Instance.ClearWatch(partner.Name, partner);
+                                _partnerSentToBedTonight.Add(profile.ChildNpcId);
+                                partner.controller = null;
+                                partner.Halt();
+                                partner.faceDirection(2);
+                                partner.doEmote(24);
+                            }
                         }
                     }
                 }
@@ -310,6 +331,41 @@ public sealed partial class GrownChildMarriageService
         }
     }
 
+    private bool TryBringPartnerOutToTerritory(GameLocation terrLoc, GameLocation cottageLoc, NPC childNpc, NPC partner, GrownChildProfile profile, out bool walking)
+    {
+        walking = false;
+        var terrReachable = GrownChildTerritoryHelper.GetReachableTilesForTerritory(terrLoc, profile);
+        var reachFilter = terrReachable.Count > 0 ? terrReachable : null;
+
+        if (!GrownChildTerritoryHelper.IsHomeExteriorOnLocation(profile, terrLoc))
+        {
+            Point besideChild = ReferenceEquals(childNpc.currentLocation, terrLoc)
+                ? FindViewportFreeStandTile(terrLoc, new Point(childNpc.TilePoint.X + 1, childNpc.TilePoint.Y), childNpc.TilePoint, partner, maxRadius: 3, reachable: reachFilter)
+                : Point.Zero;
+            if (besideChild == Point.Zero)
+                return false;
+            // v9.5.0 (M-07): walk out through the cottage door; the hop to a territory on another map waits until unobserved
+            return TickPartnerCottageDoorExit(cottageLoc, terrLoc, besideChild, partner, profile, out walking);
+        }
+
+        Point porch = GrownChildIndependenceService.GetCottageDoorExteriorTile(profile);
+        if (porch == Point.Zero)
+            porch = GrownChildTerritoryHelper.ResolveReachabilitySeedTile(terrLoc, profile);
+        if (porch == Point.Zero)
+            return false;
+
+        Point stand = FindViewportFreeStandTile(terrLoc, new Point(porch.X + 1, porch.Y + 1), porch, partner, maxRadius: 3, reachable: reachFilter);
+        if (stand == Point.Zero && (reachFilter == null || reachFilter.Contains(porch)))
+            stand = porch;
+        if (stand == Point.Zero)
+            stand = GrownChildTerritoryHelper.ResolveReachabilitySeedTile(terrLoc, profile);
+        if (stand == Point.Zero)
+            return false;
+
+        // v9.5.0 (M-07): real walk to the cottage exit door, then a normal door crossing onto the porch side
+        return TickPartnerCottageDoorExit(cottageLoc, terrLoc, stand, partner, profile, out walking);
+    }
+
     /// <summary>
     /// v9.0.0 Married partner's territory priorities, one step per partner tick: watering / animal care first
     /// (<see cref="TickPartnerFarmHelpStep"/>), then helping clear the zone through the Work Director (same safety rules,
@@ -319,6 +375,14 @@ public sealed partial class GrownChildMarriageService
     private void TickPartnerTerritoryHelp(GameLocation terrLoc, NPC childNpc, NPC partner, GrownChildProfile profile, ulong gameTick, bool includeFarmHelp)
     {
         var director = GrownChildTerritoryWorkDirector.Instance;
+        // v9.2.0 Gentle auto-rescue if partner is stranded off the BFS walkable area (e.g. cliff edge)
+        if (GrownChildTerritoryHelper.TryRescueNpcIfOffReachableArea(terrLoc, partner, profile, "partner:help"))
+        {
+            if (director.HasActivePartnerZoneOrder(profile.ChildNpcId))
+                director.ClearPartnerZoneStateForChild(profile.ChildNpcId, resetDailyCount: false);
+            return;
+        }
+
         if (includeFarmHelp && TickPartnerFarmHelpStep(terrLoc, partner, profile, isMarried: true, gameTick))
         {
             // Crops / animals outrank the zone: drop any zone order so its reservation does not block the child
@@ -359,21 +423,83 @@ public sealed partial class GrownChildMarriageService
         if (loc.IsOutdoors)
             NpcActionExecutor.AutoOpenNearbyGate(loc, npc);
 
-        var path = GrownChildHouseholdRoutineService.ComputeFullMapAStarPath(loc, npc.TilePoint, goalTile, npc, maxExpansions: 6500);
-        if (path != null && path.Count > 1)
+        if (GrownChildNavigationService.Instance.TryAssignPath(npc, loc, goalTile, avoidOccupiedTiles: true, maxExpansions: 6500))
+            return true;
+
+        return GrownChildNavigationService.Instance.TryAssignPath(npc, loc, goalTile, avoidOccupiedTiles: false, maxExpansions: 6500);
+    }
+
+    /// <summary>
+    /// v9.5.0 (M-05): walks the partner to the free tile beside the RIGHT column of the double bed and then 1-2 tiles onto
+    /// the mattress (public <c>EnableBedExitNoClip</c>, ZERO teleport). Returns false when the caller must use the old
+    /// "rest beside the bed" logic (entry blocked, unreachable or timed out).
+    /// </summary>
+    private bool TickPartnerBedEntry(GameLocation cottageLoc, BedFurniture doubleBed, NPC partner, GrownChildProfile profile, IReadOnlySet<Point>? reachFilter, ulong gameTick)
+    {
+        if (_partnerBedEntryFallbackTonight.Contains(profile.ChildNpcId))
+            return false;
+
+        string entryKey = $"bedentry:{profile.ChildNpcId}";
+        void FinishResting()
         {
-            var stack = new Stack<Point>(path.Count - 1);
-            for (int i = path.Count - 1; i >= 1; i--)
-                stack.Push(path[i]);
-            npc.Halt();
-            npc.controller = new PathFindController(stack, loc, npc, goalTile)
-            {
-                nonDestructivePathing = true
-            };
+            ResetIndoorPartnerTaskTimer(entryKey);
+            GrownChildBedEntryHelper.Clear(partner.Name);
+            GrownChildNavigationService.Instance.ClearWatch(partner.Name, partner);
+            _partnerSentToBedTonight.Add(profile.ChildNpcId);
+            partner.controller = null;
+            partner.Halt();
+            partner.faceDirection(2);
+            partner.doEmote(24);
+        }
+        bool FallBack()
+        {
+            ResetIndoorPartnerTaskTimer(entryKey);
+            GrownChildNavigationService.Instance.ClearWatch(partner.Name, partner);
+            _partnerBedEntryFallbackTonight.Add(profile.ChildNpcId);
+            partner.controller = null;
+            return false;
+        }
+
+        var status = GrownChildBedEntryHelper.Tick(partner, gameTick);
+        if (status == GrownChildBedEntryHelper.BedEntryStatus.InProgress)
+            return true;
+        if (status != GrownChildBedEntryHelper.BedEntryStatus.None)
+        {
+            FinishResting();
             return true;
         }
 
-        return NpcActionExecutor.TryStartPathTo(npc, loc, goalTile, allowWarpExit: false);
+        if (!GrownChildBedEntryHelper.TryResolveBedEntry(cottageLoc, doubleBed, GrownChildBedEntryHelper.SideRight, reachFilter, partner, out Point entryTile, out Point inBedTile))
+            return FallBack();
+
+        if (partner.TilePoint == entryTile)
+        {
+            ResetIndoorPartnerTaskTimer(entryKey);
+            if (!GrownChildBedEntryHelper.TryBeginWalkIntoBed(partner, cottageLoc, entryTile, inBedTile, gameTick))
+                FinishResting();
+            return true;
+        }
+
+        if (TrackIndoorPartnerStuckOrTimeout(entryKey, partner, gameTick, maxStuckTicks: 120, maxTotalTicks: 420UL))
+            return FallBack();
+
+        var nav = GrownChildNavigationService.Instance.TickNavigationWatchdog(
+            partner,
+            cottageLoc,
+            entryTile,
+            gameTick,
+            isIntermediateLeg: false,
+            profile: profile,
+            maxExpansions: 2500);
+        if (nav == NavigationWatchdogAction.AbortOrAdvanceLeg)
+            return FallBack();
+
+        if (partner.controller == null
+            && !GrownChildNavigationService.Instance.TryAssignPath(partner, cottageLoc, entryTile, avoidOccupiedTiles: true, maxExpansions: 2500, preserveWatchProgress: true)
+            && !GrownChildNavigationService.Instance.TryAssignPath(partner, cottageLoc, entryTile, avoidOccupiedTiles: false, maxExpansions: 2500, preserveWatchProgress: true))
+            return FallBack();
+
+        return true;
     }
 
     private bool TrackIndoorPartnerStuckOrTimeout(string taskKey, NPC partner, ulong gameTick, int maxStuckTicks = 150, ulong maxTotalTicks = 600UL)
@@ -411,10 +537,14 @@ public sealed partial class GrownChildMarriageService
             return false;
 
         string taskKey = $"breakfast:{profile.ChildNpcId}:{phase}";
-        Point kitchenSpot = GrownChildBuildingCatalogService.IsFarmHouse1Layout(cottageLoc)
+        var indoorReach = GrownChildTerritoryHelper.GetReachableIndoorTiles(cottageLoc);
+        var reachFilter = indoorReach.Count > 0 ? indoorReach : null;
+        Point rawKitchen = GrownChildBuildingCatalogService.IsFarmHouse1Layout(cottageLoc)
             ? new Point(4, 5)
             : new Point(3, 5);
-        kitchenSpot = FindViewportFreeStandTile(cottageLoc, kitchenSpot, partner.TilePoint, partner);
+        Point kitchenSpot = FindViewportFreeStandTile(cottageLoc, rawKitchen, partner.TilePoint, partner, maxRadius: 2, reachable: reachFilter);
+        if (kitchenSpot == Point.Zero && reachFilter != null)
+            kitchenSpot = GrownChildTerritoryHelper.FindNearestValidIndoorTile(cottageLoc, rawKitchen);
 
         if (phase == 0)
         {
@@ -519,7 +649,7 @@ public sealed partial class GrownChildMarriageService
             }
             else if (partner.controller == null)
             {
-                Point adj = FindViewportFreeStandTile(cottageLoc, childNpc.TilePoint, partner.TilePoint, partner);
+                Point adj = FindViewportFreeStandTile(cottageLoc, childNpc.TilePoint, partner.TilePoint, partner, maxRadius: 2, reachable: reachFilter);
                 if (adj == Point.Zero || !TryStartAStarWalk(cottageLoc, partner, adj))
                 {
                     ResetIndoorPartnerTaskTimer(taskKey);
@@ -539,10 +669,14 @@ public sealed partial class GrownChildMarriageService
         if (Game1.timeOfDay >= 1730 && Game1.timeOfDay < 1930 && !_partnerDinnerDoneToday.Contains(profile.ChildNpcId))
         {
             string dinnerKey = $"dinner:{profile.ChildNpcId}";
-            Point kitchenSpot = GrownChildBuildingCatalogService.IsFarmHouse1Layout(cottageLoc)
+            var indoorReach = GrownChildTerritoryHelper.GetReachableIndoorTiles(cottageLoc);
+            var reachFilter = indoorReach.Count > 0 ? indoorReach : null;
+            Point rawKitchen = GrownChildBuildingCatalogService.IsFarmHouse1Layout(cottageLoc)
                 ? new Point(4, 5)
                 : new Point(3, 5);
-            kitchenSpot = FindViewportFreeStandTile(cottageLoc, kitchenSpot, partner.TilePoint, partner);
+            Point kitchenSpot = FindViewportFreeStandTile(cottageLoc, rawKitchen, partner.TilePoint, partner, maxRadius: 2, reachable: reachFilter);
+            if (kitchenSpot == Point.Zero && reachFilter != null)
+                kitchenSpot = GrownChildTerritoryHelper.FindNearestValidIndoorTile(cottageLoc, rawKitchen);
 
             if (kitchenSpot != Point.Zero && Vector2.Distance(partner.Tile, kitchenSpot.ToVector2()) <= 1.6f)
             {
@@ -607,10 +741,136 @@ public sealed partial class GrownChildMarriageService
         return false;
     }
 
-    private static void EnsurePartnerInsideCottage(NPC partner, GameLocation cottageLoc, GrownChildProfile profile, bool playDoorSound)
+    /// <summary>
+    /// v9.5.0 (M-07): true when the partner may cross into the cottage now. On the cottage's exterior map the partner first
+    /// walks to the porch (the crossing is then a normal door transition). From any other map, or when the porch walk is
+    /// impossible, the hop only happens when no online farmer is on the source or the cottage map.
+    /// </summary>
+    private bool IsPartnerReadyToEnterCottage(NPC partner, GameLocation cottageLoc, GrownChildProfile profile)
+    {
+        var fromLoc = partner.currentLocation;
+        if (fromLoc == null)
+            return true;
+
+        ulong gameTick = ModEntry.CurrentTick;
+        string key = $"doorin:{profile.ChildNpcId}";
+        bool onExterior = string.Equals(
+            fromLoc.NameOrUniqueName,
+            GrownChildTerritoryHelper.ResolveHomeExteriorLocationName(profile),
+            StringComparison.OrdinalIgnoreCase);
+        if (onExterior)
+        {
+            Point porch = GrownChildIndependenceService.GetCottageDoorExteriorTile(profile);
+            if (porch != Point.Zero)
+            {
+                if (Vector2.Distance(partner.Tile, porch.ToVector2()) <= 1.25f)
+                {
+                    ResetIndoorPartnerTaskTimer(key);
+                    return true;
+                }
+
+                bool firstTick = !_partnerIndoorTaskStartedTick.ContainsKey(key);
+                if (!TrackIndoorPartnerStuckOrTimeout(key, partner, gameTick, maxStuckTicks: 150, maxTotalTicks: 900UL))
+                {
+                    LockPartnerToChildHousehold(partner);
+                    if (firstTick)
+                        partner.controller = null;
+                    if (partner.controller != null || TryStartAStarWalk(fromLoc, partner, porch))
+                        return false;
+                }
+            }
+        }
+
+        if (GrownChildTerritoryHelper.IsWarpUnobserved(fromLoc, cottageLoc))
+        {
+            ResetIndoorPartnerTaskTimer(key);
+            return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// v9.5.0 (M-07): walks the partner from inside the cottage to its exit door, then crosses it onto
+    /// <paramref name="destTile"/>. When <paramref name="destLoc"/> is not the cottage's exterior map the crossing also waits
+    /// until no online farmer is on <paramref name="destLoc"/>. Returns true once the partner is on <paramref name="destLoc"/>;
+    /// <paramref name="walking"/> tells the caller to leave the partner alone this tick.
+    /// </summary>
+    private bool TickPartnerCottageDoorExit(GameLocation cottageLoc, GameLocation destLoc, Point destTile, NPC partner, GrownChildProfile profile, out bool walking)
+    {
+        walking = false;
+        if (destTile == Point.Zero || destLoc == null)
+            return false;
+        if (ReferenceEquals(partner.currentLocation, destLoc))
+            return true;
+
+        ulong gameTick = ModEntry.CurrentTick;
+        string key = $"doorout:{profile.ChildNpcId}";
+        bool destIsHomeExterior = string.Equals(
+            destLoc.NameOrUniqueName,
+            GrownChildTerritoryHelper.ResolveHomeExteriorLocationName(profile),
+            StringComparison.OrdinalIgnoreCase);
+
+        if (!ReferenceEquals(partner.currentLocation, cottageLoc))
+        {
+            // Not inside the cottage (another map): a remote hop, only when nobody is watching either map
+            if (!GrownChildTerritoryHelper.IsWarpUnobserved(partner.currentLocation, destLoc))
+                return false;
+        }
+        else
+        {
+            Point exit = GrownChildHouseholdRoutineService.FindIndoorExitTile(cottageLoc);
+            Point doorStand = exit != Point.Zero ? new Point(exit.X, Math.Max(1, exit.Y - 1)) : Point.Zero;
+            bool atDoor = doorStand == Point.Zero || Vector2.Distance(partner.Tile, doorStand.ToVector2()) <= 1.25f;
+            if (!atDoor)
+            {
+                bool firstTick = !_partnerIndoorTaskStartedTick.ContainsKey(key);
+                if (!TrackIndoorPartnerStuckOrTimeout(key, partner, gameTick, maxStuckTicks: 150, maxTotalTicks: 600UL))
+                {
+                    LockPartnerToChildHousehold(partner);
+                    if (firstTick)
+                        partner.controller = null;
+                    if (partner.controller != null || TryStartAStarWalk(cottageLoc, partner, doorStand))
+                    {
+                        walking = true;
+                        return false;
+                    }
+                }
+
+                // Door unreachable: only hop when nobody watches either map
+                if (!GrownChildTerritoryHelper.IsWarpUnobserved(cottageLoc, destLoc))
+                    return false;
+            }
+            else if (!destIsHomeExterior && GrownChildTerritoryHelper.HasAnyOnlineFarmerInLocation(destLoc))
+            {
+                // The cottage door does not open onto destLoc: wait calmly at the door until nobody watches it
+                partner.controller = null;
+                partner.Halt();
+                walking = true;
+                return false;
+            }
+        }
+
+        ResetIndoorPartnerTaskTimer(key);
+        LockPartnerToChildHousehold(partner);
+        partner.controller = null;
+        partner.Halt();
+        bool fromCottage = ReferenceEquals(partner.currentLocation, cottageLoc);
+        if (fromCottage && Game1.currentLocation == cottageLoc)
+            PlayPartnerHouseholdSound(cottageLoc, "doorClose");
+        Game1.warpCharacter(partner, destLoc.NameOrUniqueName, destTile.ToVector2());
+        if (fromCottage && ReferenceEquals(Game1.currentLocation, destLoc))
+            PlayPartnerHouseholdSound(destLoc, "doorClose");
+        return true;
+    }
+
+    private bool EnsurePartnerInsideCottage(NPC partner, GameLocation cottageLoc, GrownChildProfile profile, bool playDoorSound)
     {
         if (partner == null || cottageLoc == null)
-            return;
+            return false;
+
+        // v9.5.0 (M-07): walk to the porch first (or wait for an unobserved hop) without touching the partner's schedule
+        if (partner.currentLocation != cottageLoc && !IsPartnerReadyToEnterCottage(partner, cottageLoc, profile))
+            return false;
 
         // Always keep schedule flags locked while living in the cottage
         if (partner.followSchedule || !partner.ignoreScheduleToday || (partner.Schedule != null && partner.Schedule.Count > 0))
@@ -628,9 +888,47 @@ public sealed partial class GrownChildMarriageService
             partner.Halt();
 
             Point exitTile = GrownChildHouseholdRoutineService.FindIndoorExitTile(cottageLoc);
-            Point homeTile = exitTile != Point.Zero
-                ? NpcActionExecutor.GetAdjacentWalkableTile(cottageLoc, new Point(exitTile.X, Math.Max(2, exitTile.Y - 1)), exitTile, partner)
-                : GrownChildRegistryService.ResolveSafeGrownChildSpawnTile(cottageLoc, profile.SlotIndex + 1);
+            Point homeTile = Point.Zero;
+            var indoorReach = GrownChildTerritoryHelper.GetReachableIndoorTiles(cottageLoc);
+            if (indoorReach.Count > 0)
+            {
+                // v9.4.0 Offset partner spawn 1–2 tiles laterally away from the 1-tile door axis (exit.X, exit.Y - 1)
+                // so the partner NEVER blocks the grown child entering or leaving the cottage doorway!
+                if (exitTile != Point.Zero)
+                {
+                    Point[] lateralOffsets =
+                    {
+                        new(exitTile.X + 1, Math.Max(2, exitTile.Y - 2)),
+                        new(exitTile.X - 1, Math.Max(2, exitTile.Y - 2)),
+                        new(exitTile.X + 2, Math.Max(2, exitTile.Y - 1)),
+                        new(exitTile.X - 2, Math.Max(2, exitTile.Y - 1)),
+                        new(exitTile.X + 1, Math.Max(2, exitTile.Y - 1)),
+                        new(exitTile.X - 1, Math.Max(2, exitTile.Y - 1))
+                    };
+                    for (int i = 0; i < lateralOffsets.Length; i++)
+                    {
+                        Point cand = lateralOffsets[i];
+                        if (indoorReach.Contains(cand) && GrownChildHouseholdRoutineService.IsStaticPassable(cottageLoc, cand, partner))
+                        {
+                            homeTile = cand;
+                            break;
+                        }
+                    }
+                }
+                if (homeTile == Point.Zero)
+                {
+                    Point desired = exitTile != Point.Zero
+                        ? new Point(exitTile.X + 1, Math.Max(2, exitTile.Y - 2))
+                        : GrownChildRegistryService.ResolveSafeGrownChildSpawnTile(cottageLoc, profile.SlotIndex + 1);
+                    homeTile = GrownChildTerritoryHelper.FindNearestValidIndoorTile(cottageLoc, desired);
+                }
+            }
+            if (homeTile == Point.Zero)
+            {
+                homeTile = exitTile != Point.Zero
+                    ? NpcActionExecutor.GetAdjacentWalkableTile(cottageLoc, new Point(exitTile.X + 1, Math.Max(2, exitTile.Y - 2)), exitTile, partner)
+                    : GrownChildRegistryService.ResolveSafeGrownChildSpawnTile(cottageLoc, profile.SlotIndex + 1);
+            }
             if (homeTile == Point.Zero)
                 homeTile = GrownChildRegistryService.ResolveSafeGrownChildSpawnTile(cottageLoc, profile.SlotIndex + 1);
 
@@ -640,6 +938,12 @@ public sealed partial class GrownChildMarriageService
                 PlayPartnerHouseholdSound(cottageLoc, "doorClose");
             }
         }
+        else
+        {
+            // v9.3.3 Auto-rescue partner back onto valid indoor BFS floor if stranded in black void (e.g. UsesExistingHouse)
+            GrownChildTerritoryHelper.TryRescueNpcIfOffIndoorReachableArea(cottageLoc, partner, profile, "partner:indoor");
+        }
+        return ReferenceEquals(partner.currentLocation, cottageLoc);
     }
 
     /// <summary>
@@ -660,36 +964,63 @@ public sealed partial class GrownChildMarriageService
         {
             if (terrLoc != null && ReferenceEquals(childNpc.currentLocation, terrLoc) && partner.currentLocation == cottageLoc)
             {
-                // QA Fix B (Q13): home on another map than the territory -> step out beside the child, never at the
-                // home-map porch coordinates reinterpreted on the territory.
-                bool homeOnTerritory = GrownChildTerritoryHelper.IsHomeExteriorOnTerritory(profile);
+                // QA Fix B (Q13) & v9.2.1 BFS filter: home on another map than the territory -> step out onto a BFS-reachable
+                // tile beside the child, never onto an unreachable cliff or reinterpreted porch coordinates.
+                var terrReachable = GrownChildTerritoryHelper.GetReachableTilesForTerritory(terrLoc, profile);
+                var reachFilter = terrReachable.Count > 0 ? terrReachable : null;
+                bool homeOnTerritory = GrownChildTerritoryHelper.IsHomeExteriorOnLocation(profile, terrLoc);
                 Point porch = homeOnTerritory
                     ? GrownChildIndependenceService.GetCottageDoorExteriorTile(profile)
                     : childNpc.TilePoint;
                 if (porch != Point.Zero)
                 {
-                    LockPartnerToChildHousehold(partner);
-                    partner.Halt();
-                    Point stand = NpcActionExecutor.GetAdjacentWalkableTile(terrLoc, porch, porch, partner);
-                    if (stand == Point.Zero) stand = porch;
-                    if (Game1.currentLocation == cottageLoc)
+                    // v9.4.0 Offset partner exterior spawn 1–2 tiles laterally south of the porch stair lane
+                    // so the partner NEVER stands dead-center on the porch threshold or left flowerpot corner blocking the child!
+                    Point stand = Point.Zero;
+                    Point[] exteriorLateralOffsets =
                     {
-                        PlayPartnerHouseholdSound(cottageLoc, "doorClose");
+                        new(porch.X + 1, porch.Y + 1),
+                        new(porch.X - 1, porch.Y + 1),
+                        new(porch.X + 2, porch.Y + 1),
+                        new(porch.X - 2, porch.Y + 1),
+                        new(porch.X + 1, porch.Y + 2),
+                        new(porch.X - 1, porch.Y + 2)
+                    };
+                    for (int i = 0; i < exteriorLateralOffsets.Length; i++)
+                    {
+                        Point cand = exteriorLateralOffsets[i];
+                        if (cand == childNpc.TilePoint)
+                            continue;
+                        if (reachFilter != null && !reachFilter.Contains(cand))
+                            continue;
+                        if (terrLoc.getBuildingAt(cand.ToVector2()) != null)
+                            continue;
+                        if (GrownChildHouseholdRoutineService.IsStaticPassable(terrLoc, cand, partner))
+                        {
+                            stand = cand;
+                            break;
+                        }
                     }
-                    Game1.warpCharacter(partner, terrLoc.NameOrUniqueName, stand.ToVector2());
-                    if (ReferenceEquals(Game1.currentLocation, terrLoc))
+                    if (stand == Point.Zero)
+                        stand = FindViewportFreeStandTile(terrLoc, new Point(porch.X + 1, porch.Y + 1), porch, partner, maxRadius: 3, reachable: reachFilter);
+                    if (stand == Point.Zero && (reachFilter == null || reachFilter.Contains(porch)))
+                        stand = porch;
+                    if (stand != Point.Zero && cottageLoc != null)
                     {
-                        PlayPartnerHouseholdSound(terrLoc, "doorClose");
+                        // v9.5.0 (M-07): real walk to the cottage exit door, then the door crossing (ZERO pop-in)
+                        if (!TickPartnerCottageDoorExit(cottageLoc, terrLoc, stand, partner, profile, out _))
+                            return;
                     }
                 }
             }
             else if (childNpc.currentLocation == cottageLoc && terrLoc != null && ReferenceEquals(partner.currentLocation, terrLoc) && cottageLoc != null)
             {
-                if (ReferenceEquals(Game1.currentLocation, terrLoc))
+                // v9.5.0 (M-07): the partner first walks to the porch; the door cue plays only on the real crossing
+                if (EnsurePartnerInsideCottage(partner, cottageLoc, profile, playDoorSound: true)
+                    && ReferenceEquals(Game1.currentLocation, terrLoc))
                 {
                     PlayPartnerHouseholdSound(terrLoc, "doorClose");
                 }
-                EnsurePartnerInsideCottage(partner, cottageLoc, profile, playDoorSound: true);
             }
             else
             {
@@ -707,12 +1038,38 @@ public sealed partial class GrownChildMarriageService
         float dist = Vector2.Distance(partner.Tile, childNpc.Tile);
         if (dist > 2.6f)
         {
-            if (partner.controller == null || dist > 5.0f)
+            GrownChildNavigationService.Instance.TickNavigationWatchdog(
+                partner,
+                loc,
+                childNpc.TilePoint,
+                gameTick,
+                isIntermediateLeg: false,
+                profile: profile);
+
+            // v9.3.13 Re-plan only without a live walk or once the child moved > 2 tiles from the planned anchor
+            // (re-planning + Halt every 15 ticks used to leave the partner stuttering in place in narrow passes).
+            bool childMovedAway = !_partnerFollowChildAnchor.TryGetValue(profile.ChildNpcId, out Point plannedAnchor)
+                || Vector2.Distance(plannedAnchor.ToVector2(), childNpc.Tile) > 2f;
+            if (partner.controller == null || childMovedAway)
             {
                 Point adjToChild = NpcActionExecutor.GetAdjacentWalkableTile(loc, childNpc.TilePoint, partner.TilePoint, partner);
-                if (adjToChild != Point.Zero && adjToChild != partner.TilePoint)
+                if (!loc.IsOutdoors)
+                {
+                    var indoorReach = GrownChildTerritoryHelper.GetReachableIndoorTiles(loc);
+                    if (indoorReach.Count > 0 && (adjToChild == Point.Zero || !indoorReach.Contains(adjToChild)))
+                        adjToChild = GrownChildTerritoryHelper.FindNearestValidIndoorTile(loc, childNpc.TilePoint);
+                }
+                bool goalSafe = adjToChild != Point.Zero && adjToChild != partner.TilePoint;
+                if (goalSafe && terrLoc != null && ReferenceEquals(loc, terrLoc)
+                    && !GrownChildTerritoryHelper.IsTileReachableFromTerritoryAnchor(terrLoc, profile, adjToChild))
+                {
+                    goalSafe = false;
+                }
+                if (goalSafe)
                 {
                     TryStartAStarWalk(loc, partner, adjToChild);
+                    if (partner.controller != null)
+                        _partnerFollowChildAnchor[profile.ChildNpcId] = childNpc.TilePoint;
                 }
             }
         }
@@ -733,6 +1090,10 @@ public sealed partial class GrownChildMarriageService
 
     private bool TickPartnerFarmHelpStep(GameLocation terrLoc, NPC partner, GrownChildProfile profile, bool isMarried, ulong gameTick)
     {
+        // v9.3.3 Partner ONLY performs real physical farm/ranch help while actually standing in terrLoc (never remotely from indoors!)
+        if (terrLoc == null || partner == null || !ReferenceEquals(partner.currentLocation, terrLoc))
+            return false;
+
         if (_partnerNextStepTick.TryGetValue(profile.ChildNpcId, out ulong waitUntil) && gameTick < waitUntil)
             return false;
 
@@ -749,9 +1110,15 @@ public sealed partial class GrownChildMarriageService
         _partnerLastTile[profile.ChildNpcId] = partner.Tile;
         _partnerStuckTicks[profile.ChildNpcId] = stuck;
 
+        return TickPartnerFarmHelpByCareer(terrLoc, partner, profile, isMarried, gameTick, doneCount, stuck);
+    }
+
+    /// <summary>Second half of <see cref="TickPartnerFarmHelpStep"/>: the help itself, ranch or crops.</summary>
+    private bool TickPartnerFarmHelpByCareer(GameLocation terrLoc, NPC partner, GrownChildProfile profile, bool isMarried, ulong gameTick, int doneCount, int stuck)
+    {
         if (profile.IsRancher)
         {
-            // Pet own child animals ONLY (strictly tagged with ChildAnimalOwner!) in child's real territory
+            // Pet own child animals ONLY (strictly tagged with ChildAnimalOwner!) physically present in child's real territory
             var unpet = GrownChildRanchService.GetOwnedAnimals(profile)
                 .FirstOrDefault(x => x.Animal != null && !x.Animal.wasPet.Value && ReferenceEquals(x.Location, terrLoc));
             if (unpet.Animal != null)
@@ -762,16 +1129,12 @@ public sealed partial class GrownChildMarriageService
                     partner.controller = null;
                     partner.Halt();
                     partner.faceGeneralDirection(unpet.Animal.Position);
-                    unpet.Animal.wasPet.Value = true;
-                    unpet.Animal.happiness.Value = Math.Min(255, unpet.Animal.happiness.Value + 32);
-                    unpet.Animal.doEmote(20);
+                    // v9.3.11: the partner's petting is a real vanilla pet (friendship +15 too), same rule as the child's
+                    GrownChildRanchService.PetOwnedChildAnimalShared(unpet.Animal, terrLoc, showEmote: true);
                     partner.doEmote(20);
                     _partnerWateredCountToday[profile.ChildNpcId] = doneCount + 1;
                     _partnerNextStepTick[profile.ChildNpcId] = gameTick + 55UL;
                     _partnerStuckTicks[profile.ChildNpcId] = 0;
-
-                    if (isMarried)
-                        TryGrantMarriedDailyBonus(terrLoc, partner, profile, isRancher: true, gameTick);
                 }
                 else if (stuck >= 90)
                 {
@@ -784,24 +1147,14 @@ public sealed partial class GrownChildMarriageService
                 }
                 else if (partner.controller == null)
                 {
+                    var reach = GrownChildTerritoryHelper.GetReachableTilesForTerritory(terrLoc, profile);
                     Point walk = NpcActionExecutor.GetAdjacentWalkableTile(terrLoc, unpet.Animal.TilePoint, partner.TilePoint, partner);
-                    TryStartAStarWalk(terrLoc, partner, walk);
+                    if (walk == Point.Zero || (reach.Count > 0 && !reach.Contains(walk)))
+                        walk = FindViewportFreeStandTile(terrLoc, unpet.Animal.TilePoint, partner.TilePoint, partner, maxRadius: 2, reachable: reach.Count > 0 ? reach : null);
+                    if (walk != Point.Zero && GrownChildTerritoryHelper.IsTileReachableFromTerritoryAnchor(terrLoc, profile, walk))
+                        TryStartAStarWalk(terrLoc, partner, walk);
                 }
                 return true;
-            }
-            else if (isMarried && !_marriedHelpDoneToday.Contains(profile.ChildNpcId))
-            {
-                // Pet inside child's Coop/Barn if animals stayed indoors & grant married couple bonus
-                foreach (var (a, _) in GrownChildRanchService.GetOwnedAnimals(profile))
-                {
-                    if (!a.wasPet.Value)
-                    {
-                        a.wasPet.Value = true;
-                        a.happiness.Value = Math.Min(255, a.happiness.Value + 32);
-                        a.doEmote(20);
-                    }
-                }
-                TryGrantMarriedDailyBonus(terrLoc, partner, profile, isRancher: true, gameTick);
             }
             return false;
         }
@@ -809,24 +1162,27 @@ public sealed partial class GrownChildMarriageService
         {
             if (GrownChildTerritoryHelper.CanPerformFarming(profile))
             {
-                // Water ONLY dry HoeDirt explicitly tagged with child's MiniFarmOwnerModDataKey!
+                // 1. Water ONLY real dry HoeDirt explicitly tagged with child's MiniFarmOwnerModDataKey (when not raining!)
                 Vector2 dryTile = Vector2.Zero;
                 HoeDirt? dryDirt = null;
                 float bestDist = float.MaxValue;
-                foreach (var kv in terrLoc.terrainFeatures.Pairs)
+                if (!terrLoc.IsRainingHere())
                 {
-                    if (kv.Value is HoeDirt hd
-                        && GrownChildMiniFarmService.IsOwnedMiniFarmDirt(hd, profile.ChildNpcId)
-                        && hd.crop != null
-                        && !hd.crop.dead.Value
-                        && hd.state.Value == HoeDirt.dry)
+                    foreach (var kv in terrLoc.terrainFeatures.Pairs)
                     {
-                        float d = Vector2.Distance(partner.Tile, kv.Key);
-                        if (d < bestDist)
+                        if (kv.Value is HoeDirt hd
+                            && GrownChildMiniFarmService.IsOwnedMiniFarmDirt(hd, profile.ChildNpcId)
+                            && hd.crop != null
+                            && !hd.crop.dead.Value
+                            && hd.state.Value == HoeDirt.dry)
                         {
-                            bestDist = d;
-                            dryTile = kv.Key;
-                            dryDirt = hd;
+                            float d = Vector2.Distance(partner.Tile, kv.Key);
+                            if (d < bestDist)
+                            {
+                                bestDist = d;
+                                dryTile = kv.Key;
+                                dryDirt = hd;
+                            }
                         }
                     }
                 }
@@ -841,12 +1197,10 @@ public sealed partial class GrownChildMarriageService
                         dryDirt.state.Value = HoeDirt.watered;
                         ToolAnimationService.PlayWateringCanPour(terrLoc, partner, dryTile.ToPoint());
                         partner.doEmote(20);
+                        _partnerWateredRealCropToday.Add(profile.ChildNpcId);
                         _partnerWateredCountToday[profile.ChildNpcId] = doneCount + 1;
                         _partnerNextStepTick[profile.ChildNpcId] = gameTick + 55UL;
                         _partnerStuckTicks[profile.ChildNpcId] = 0;
-
-                        if (isMarried)
-                            TryGrantMarriedDailyBonus(terrLoc, partner, profile, isRancher: false, gameTick);
                     }
                     else if (stuck >= 90)
                     {
@@ -858,15 +1212,119 @@ public sealed partial class GrownChildMarriageService
                     }
                     else if (partner.controller == null)
                     {
+                        var reach = GrownChildTerritoryHelper.GetReachableTilesForTerritory(terrLoc, profile);
                         Point walk = NpcActionExecutor.GetAdjacentWalkableTile(terrLoc, dryTile.ToPoint(), partner.TilePoint, partner);
-                        TryStartAStarWalk(terrLoc, partner, walk);
+                        if (walk == Point.Zero || (reach.Count > 0 && !reach.Contains(walk)))
+                            walk = FindViewportFreeStandTile(terrLoc, dryTile.ToPoint(), partner.TilePoint, partner, maxRadius: 2, reachable: reach.Count > 0 ? reach : null);
+                        if (walk != Point.Zero && GrownChildTerritoryHelper.IsTileReachableFromTerritoryAnchor(terrLoc, profile, walk))
+                            TryStartAStarWalk(terrLoc, partner, walk);
                     }
                     return true;
                 }
-                else if (profile.HasCustomMiniFarmZone && ModEntry.Config?.AllowGrownChildClearBlockingDebris != false)
+
+                // 2. Harvest ONLY real mature owned crops on terrLoc (crediting exact real vanilla sellToStorePrice(), 0 phantom gold!)
+                Vector2 readyTile = Vector2.Zero;
+                HoeDirt? readyDirt = null;
+                float bestReadyDist = float.MaxValue;
+                foreach (var kv in terrLoc.terrainFeatures.Pairs)
                 {
-                    // v8.9.6 Partner also helps clear a natural weed/grass inside the child's custom mini-farm zone!
+                    if (kv.Value is HoeDirt hd
+                        && GrownChildMiniFarmService.IsOwnedMiniFarmDirt(hd, profile.ChildNpcId)
+                        && GrownChildMiniFarmService.IsChildHarvestableCrop(hd, profile.ChildNpcId))
+                    {
+                        float d = Vector2.Distance(partner.Tile, kv.Key);
+                        if (d < bestReadyDist)
+                        {
+                            bestReadyDist = d;
+                            readyTile = kv.Key;
+                            readyDirt = hd;
+                        }
+                    }
+                }
+
+                if (readyDirt != null)
+                {
+                    if (bestReadyDist <= 2.1f || (stuck >= 90 && bestReadyDist <= 3.2f))
+                    {
+                        partner.controller = null;
+                        partner.Halt();
+                        partner.faceGeneralDirection(readyTile * 64f);
+
+                        bool retiredTile = GrownChildMiniFarmService.IsRetiredMiniFarmTile(terrLoc, profile, (int)readyTile.X, (int)readyTile.Y);
+                        // v9.3.11 (D7): vanilla quality / stack / extra harvest, every real unit credited at its neutral price
+                        var harvestEntries = GrownChildMiniFarmService.HarvestChildCropVanilla(readyDirt, readyTile, profile, forceRemove: retiredTile, showAnimation: false);
+
+                        if (retiredTile)
+                            GrownChildMiniFarmService.TryRestoreRetiredMiniFarmTile(terrLoc, profile, readyTile, npc: partner, playVisualAndAudio: true);
+
+                        PlayPartnerHouseholdSound(terrLoc, "harvest", readyTile);
+                        partner.doEmote(20);
+
+                        var owner = Game1.GetPlayer(profile.OwnerFarmerId, onlyOnline: false) ?? Game1.MasterPlayer ?? Game1.player;
+                        int realGold = 0;
+                        var toSell = new List<string>(harvestEntries.Count);
+                        for (int hi = 0; hi < harvestEntries.Count; hi++)
+                        {
+                            if (GrownChildEstateBuilderService.TryDivertRealCropToBackpackForWorkshop(profile, harvestEntries[hi]))
+                                profile.TotalCropsHarvested++;
+                            else
+                                toSell.Add(harvestEntries[hi]);
+                        }
+                        if (toSell.Count > 0)
+                        {
+                            realGold = GrownChildEconomyService.Instance.RecordBatchHarvestSale(
+                                terrLoc, null, profile, owner, toSell, gameTick, forceBubble: false);
+                        }
+                        GrownChildRegistryService.Instance.SaveAndSyncProfileMutation(profile, refreshAssetsAndNpc: false);
+
+                        if (isMarried && realGold > 0 && !_marriedHelpDoneToday.Contains(profile.ChildNpcId)
+                            && terrLoc.IsOutdoors
+                            && ReferenceEquals(partner.currentLocation, terrLoc)
+                            && ReferenceEquals(Game1.currentLocation, terrLoc)
+                            && BubbleBreathingDirector.Instance.CanStartAmbientSpeech(terrLoc, partner, gameTick))
+                        {
+                            _marriedHelpDoneToday.Add(profile.ChildNpcId);
+                            string key = _partnerWateredRealCropToday.Contains(profile.ChildNpcId)
+                                ? "grown_child.married.help_farmer.v1"
+                                : "grown_child.married.help_farmer.v2";
+                            string line = I18n.Get(key, new
+                            {
+                                childName = profile.DisplayName,
+                                gold = realGold.ToString()
+                            });
+                            ModEntry.ConversationBridge.ShowCompanionBubble(partner, line, 4400);
+                            BubbleBreathingDirector.Instance.RecordSpeech(terrLoc, partner, gameTick, 4400, isPrioritySpeech: false);
+                        }
+
+                        _partnerWateredCountToday[profile.ChildNpcId] = doneCount + 1;
+                        _partnerNextStepTick[profile.ChildNpcId] = gameTick + 55UL;
+                        _partnerStuckTicks[profile.ChildNpcId] = 0;
+                    }
+                    else if (stuck >= 90)
+                    {
+                        partner.controller = null;
+                        partner.Halt();
+                        _partnerWateredCountToday[profile.ChildNpcId] = doneCount + 1;
+                        _partnerStuckTicks[profile.ChildNpcId] = 0;
+                        _partnerNextStepTick[profile.ChildNpcId] = gameTick + 30UL;
+                    }
+                    else if (partner.controller == null)
+                    {
+                        var reach = GrownChildTerritoryHelper.GetReachableTilesForTerritory(terrLoc, profile);
+                        Point walk = NpcActionExecutor.GetAdjacentWalkableTile(terrLoc, readyTile.ToPoint(), partner.TilePoint, partner);
+                        if (walk == Point.Zero || (reach.Count > 0 && !reach.Contains(walk)))
+                            walk = FindViewportFreeStandTile(terrLoc, readyTile.ToPoint(), partner.TilePoint, partner, maxRadius: 2, reachable: reach.Count > 0 ? reach : null);
+                        if (walk != Point.Zero && GrownChildTerritoryHelper.IsTileReachableFromTerritoryAnchor(terrLoc, profile, walk))
+                            TryStartAStarWalk(terrLoc, partner, walk);
+                    }
+                    return true;
+                }
+
+                // 3. Clear real natural weeds/grass inside the child's custom mini-farm zone (BFS-filtered, 0 phantom gold)
+                if (profile.HasCustomMiniFarmZone && ModEntry.Config?.AllowGrownChildClearBlockingDebris != false)
+                {
                     Rectangle customZone = profile.GetCustomMiniFarmRect();
+                    var reach = GrownChildTerritoryHelper.GetReachableTilesForTerritory(terrLoc, profile);
                     Vector2 weedTile = Vector2.Zero;
                     bool weedIsObj = false;
                     float bestWeedDist = float.MaxValue;
@@ -878,6 +1336,13 @@ public sealed partial class GrownChildMarriageService
                             {
                                 Vector2 cand = new(x, y);
                                 if (!terrLoc.isTileOnMap(cand)) continue;
+                                Point candPt = new(x, y);
+                                if (reach.Count > 0
+                                    && !reach.Contains(candPt)
+                                    && !GrownChildTerritoryHelper.HasReachableAdjacentTile(reach, candPt))
+                                {
+                                    continue;
+                                }
                                 bool isObjWeed = terrLoc.objects.TryGetValue(cand, out var wObj)
                                     && wObj != null
                                     && GrownChildMiniFarmService.IsClearableNaturalFarmDebris(terrLoc, cand, wObj, out bool isTw, out bool isSt)
@@ -885,7 +1350,7 @@ public sealed partial class GrownChildMarriageService
                                 bool isGrass = !isObjWeed && !terrLoc.objects.ContainsKey(cand)
                                     && terrLoc.terrainFeatures.TryGetValue(cand, out var tfg) && tfg is Grass;
                                 if (!isObjWeed && !isGrass) continue;
-                                if (!GrownChildMiniFarmService.HasImmediateWalkableNeighbor(terrLoc, cand.ToPoint())) continue;
+                                if (!GrownChildMiniFarmService.HasImmediateWalkableNeighbor(terrLoc, candPt)) continue;
                                 float d = Vector2.Distance(partner.Tile, cand);
                                 if (d < bestWeedDist)
                                 {
@@ -912,8 +1377,6 @@ public sealed partial class GrownChildMarriageService
                             _partnerWateredCountToday[profile.ChildNpcId] = doneCount + 1;
                             _partnerNextStepTick[profile.ChildNpcId] = gameTick + 55UL;
                             _partnerStuckTicks[profile.ChildNpcId] = 0;
-                            if (isMarried)
-                                TryGrantMarriedDailyBonus(terrLoc, partner, profile, isRancher: false, gameTick);
                         }
                         else if (stuck >= 140)
                         {
@@ -925,51 +1388,17 @@ public sealed partial class GrownChildMarriageService
                         else if (partner.controller == null)
                         {
                             Point walk = NpcActionExecutor.GetAdjacentWalkableTile(terrLoc, weedTile.ToPoint(), partner.TilePoint, partner);
-                            TryStartAStarWalk(terrLoc, partner, walk);
+                            if (walk == Point.Zero || (reach.Count > 0 && !reach.Contains(walk)))
+                                walk = FindViewportFreeStandTile(terrLoc, weedTile.ToPoint(), partner.TilePoint, partner, maxRadius: 2, reachable: reach.Count > 0 ? reach : null);
+                            if (walk != Point.Zero && GrownChildTerritoryHelper.IsTileReachableFromTerritoryAnchor(terrLoc, profile, walk))
+                                TryStartAStarWalk(terrLoc, partner, walk);
                         }
                         return true;
                     }
                 }
             }
 
-            if (isMarried && !_marriedHelpDoneToday.Contains(profile.ChildNpcId))
-            {
-                TryGrantMarriedDailyBonus(terrLoc, partner, profile, isRancher: false, gameTick);
-            }
             return false;
-        }
-    }
-
-    private void TryGrantMarriedDailyBonus(GameLocation terrLoc, NPC partner, GrownChildProfile profile, bool isRancher, ulong gameTick)
-    {
-        if (_marriedHelpDoneToday.Contains(profile.ChildNpcId))
-            return;
-        _marriedHelpDoneToday.Add(profile.ChildNpcId);
-
-        int bonus = Game1.random.Next(75, 151);
-        profile.SavingsGold += bonus;
-        profile.TotalGoldEarned += bonus;
-        GrownChildEconomyService.Instance.EvaluateGrowthStageProgression(profile, announce: false);
-        GrownChildEconomyService.Instance.RecordLedgerTransaction(
-            profile,
-            bonus,
-            "partner_bonus",
-            I18n.Get("grown_child.ledger.kind.partner_bonus", new { partnerName = partner.displayName ?? profile.PartnerNpcId }),
-            notifyParentIfSale: true);
-
-        if (ReferenceEquals(Game1.currentLocation, terrLoc) && BubbleBreathingDirector.Instance.CanStartAmbientSpeech(terrLoc, partner, gameTick))
-        {
-            int v = 1 + (Math.Abs(Game1.Date.TotalDays + profile.SlotIndex) % 2);
-            bool useRancherHelpLine = isRancher && GrownChildRanchService.HasCompletedCoop(profile);
-            string key = useRancherHelpLine ? $"grown_child.married.help_rancher.v{v}" : $"grown_child.married.help_farmer.v{v}";
-            string line = I18n.Get(key, new
-            {
-                childName = profile.DisplayName,
-                gold = bonus.ToString()
-            });
-            partner.doEmote(20);
-            ModEntry.ConversationBridge.ShowCompanionBubble(partner, line, 4400);
-            BubbleBreathingDirector.Instance.RecordSpeech(terrLoc, partner, gameTick, 4400, isPrioritySpeech: false);
         }
     }
 
@@ -995,7 +1424,7 @@ public sealed partial class GrownChildMarriageService
         // QA Fix B (Q13): a partner working their valley shop / clinic shift is not pulled out mid-shift by a home move;
         // the 15:30 evening return of the cohabitation routine brings them to the NEW home (AssignedCottageIndoorsName).
         if (_partnerReleasedAfternoonToday.Contains(profile.ChildNpcId)
-            || (Game1.timeOfDay >= 1130 && Game1.timeOfDay < 1530 && ShopDutyDetector.HasValleyShopOrWorkDuty(partner)))
+            || (Game1.timeOfDay >= 1130 && Game1.timeOfDay < 1530 && ShopDutyDetector.IsValleyShopOpenToday(partner)))
         {
             ModEntry.ModMonitor?.Log($"[GrownChildren][Home] Partner '{partner.Name}' is on shop / work duty; moves into '{profile.AssignedCottageIndoorsName}' at the evening return.", LogLevel.Trace);
             return;

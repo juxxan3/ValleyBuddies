@@ -68,28 +68,4 @@ public sealed class ActionRequest
         }
         return fallback;
     }
-
-    public double GetDouble(string key, double fallback = 0)
-    {
-        if (!TryGetPropertyIgnoreCase(key, out var v)) return fallback;
-        if (v.ValueKind == JsonValueKind.Number && v.TryGetDouble(out double d)) return d;
-        if (v.ValueKind == JsonValueKind.String &&
-            double.TryParse(v.GetString()?.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double parsed))
-            return parsed;
-        return fallback;
-    }
-
-    public bool GetBool(string key, bool fallback = false)
-    {
-        if (!TryGetPropertyIgnoreCase(key, out var v)) return fallback;
-        if (v.ValueKind == JsonValueKind.True) return true;
-        if (v.ValueKind == JsonValueKind.False) return false;
-        if (v.ValueKind == JsonValueKind.String)
-        {
-            string s = (v.GetString() ?? "").Trim().ToLowerInvariant();
-            if (s is "true" or "1" or "yes" or "si" or "sí") return true;
-            if (s is "false" or "0" or "no") return false;
-        }
-        return fallback;
-    }
 }

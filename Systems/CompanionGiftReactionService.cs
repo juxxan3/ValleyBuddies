@@ -108,8 +108,11 @@ public sealed class CompanionGiftReactionService
             return false;
 
         GameLocation loc = recipient.currentLocation;
+        // v9.5.0 (S-06): no witness reactions on Umbra maps / to Umbra recipients until Eternal Dawn
+        if (UmbraPreDawnGate.IsSuppressedContext(loc, recipient))
+            return false;
         NPC? companion = FindEligibleWitnessCompanion(giver, recipient, loc, isTestOverride);
-        if (companion == null)
+        if (companion == null || UmbraPreDawnGate.IsSuppressedNpc(companion))
             return false;
 
         return DispatchReaction(giver, companion, recipient, itemDisplayName, isTestOverride);

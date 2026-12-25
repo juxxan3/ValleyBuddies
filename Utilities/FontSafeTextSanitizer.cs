@@ -28,6 +28,26 @@ public static class FontSafeTextSanitizer
         return false;
     }
 
+    /// <summary>
+    /// Writes a dash the game's fonts can draw, without doubled spaces: "a — b" and "a—b" both read "a - b".
+    /// Chinese and Japanese use their own comma instead, and nothing at all after a mark that already closes the phrase.
+    /// </summary>
+    private static void AppendPause(StringBuilder sb, bool isZhOrJa)
+    {
+        if (!isZhOrJa)
+        {
+            if (sb.Length > 0 && sb[^1] is not (' ' or '\n' or '^' or '#'))
+                sb.Append(' ');
+            sb.Append("- ");
+            return;
+        }
+
+        while (sb.Length > 0 && sb[^1] == ' ')
+            sb.Length--;
+        if (sb.Length > 0 && sb[^1] is not ('、' or '。' or '！' or '？' or '，' or '：' or '；' or '\n' or '^' or '#'))
+            sb.Append('、');
+    }
+
     public static string Sanitize(string? text, string? langCode = null)
     {
         if (string.IsNullOrEmpty(text))
@@ -73,14 +93,15 @@ public static class FontSafeTextSanitizer
             {
                 case '\u2014': // em dash —
                 case '\u2013': // en dash –
-                    sb.Append(isZhOrJa ? "、" : " - ");
+                case (char)0x2015: // horizontal bar
+                case (char)0x00B7: // middle dot
+                    AppendPause(sb, isZhOrJa);
+                    // The spaces (or the second dash) that follow already belong to this pause
+                    while (i + 1 < text.Length && text[i + 1] is ' ' or '\u2014' or '\u2013' or '\u2015')
+                        i++;
                     break;
                 case '\u2026': // ellipsis …
                     sb.Append("...");
-                    break;
-                case (char)0x2015: // horizontal bar
-                case (char)0x00B7: // middle dot
-                    sb.Append(isZhOrJa ? "、" : " - ");
                     break;
                 case '\u201C': // “
                 case '\u201D': // ”

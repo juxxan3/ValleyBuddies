@@ -63,6 +63,7 @@ public sealed class ValleyPacingDirector
     private IModHelper? _helper;
     private ValleyPacingSaveData _saveData = new();
     private readonly Dictionary<long, DailyFarmerState> _dailyByFarmer = new();
+    private bool _loadFailed;
 
     private static readonly HashSet<string> DomesticEventIds = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -105,10 +106,23 @@ public sealed class ValleyPacingDirector
 
     public void OnSaveLoaded()
     {
+        if (!Context.IsMainPlayer && Context.IsSplitScreen)
+            return;
+
         _dailyByFarmer.Clear();
+        _loadFailed = false;
         if (_helper != null && Context.IsMainPlayer)
         {
-            _saveData = _helper.Data.ReadSaveData<ValleyPacingSaveData>(SaveDataKey) ?? new ValleyPacingSaveData();
+            try
+            {
+                _saveData = _helper.Data.ReadSaveData<ValleyPacingSaveData>(SaveDataKey) ?? new ValleyPacingSaveData();
+            }
+            catch (Exception ex)
+            {
+                _loadFailed = true;
+                _saveData = new ValleyPacingSaveData();
+                ModEntry.ModMonitor?.Log($"[ValleyPacing] Failed to read SaveData (quarantine enabled): {ex.Message}", LogLevel.Warn);
+            }
             _saveData.ByFarmer ??= new Dictionary<long, PlayerPacingRecord>();
             foreach (var rec in _saveData.ByFarmer.Values)
             {
@@ -131,6 +145,8 @@ public sealed class ValleyPacingDirector
     {
         if (_helper != null && Context.IsMainPlayer && Context.IsWorldReady)
         {
+            if (_loadFailed && (_saveData.ByFarmer == null || _saveData.ByFarmer.Count == 0))
+                return;
             try
             {
                 _helper.Data.WriteSaveData(SaveDataKey, _saveData);
@@ -144,13 +160,18 @@ public sealed class ValleyPacingDirector
 
     public void ResetDaily()
     {
+        if (!Context.IsMainPlayer && Context.IsSplitScreen)
+            return;
         _dailyByFarmer.Clear();
     }
 
     public void ResetAll()
     {
+        if (!Context.IsMainPlayer && Context.IsSplitScreen)
+            return;
         _dailyByFarmer.Clear();
         _saveData = new ValleyPacingSaveData();
+        _loadFailed = false;
     }
 
     public void ImportLegacyOutingHistory(long hostFarmerId, int lastGlobalDay, Dictionary<string, int>? byNpc)

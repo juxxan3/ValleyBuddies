@@ -60,13 +60,6 @@ public sealed class PicnicSceneService
         return !string.IsNullOrWhiteSpace(npcName) && _activeSessions.ContainsKey(npcName);
     }
 
-    public ActivePicnicSession? GetSession(string npcName)
-    {
-        if (string.IsNullOrWhiteSpace(npcName)) return null;
-        _activeSessions.TryGetValue(npcName, out var s);
-        return s;
-    }
-
     /// <summary>
     /// Intenta iniciar una sesión de picnic buscando un área 3x2 despejada cerca del NPC y jugador.
     /// </summary>

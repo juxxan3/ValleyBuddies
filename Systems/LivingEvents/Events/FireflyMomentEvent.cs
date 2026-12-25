@@ -23,19 +23,7 @@ public sealed class FireflyMomentEvent : ILivingEvent
             if (loc != null)
             {
                 loc.playSound("wand");
-                for (int i = 0; i < 6; i++)
-                {
-                    Vector2 offset = new Vector2(Game1.random.Next(-96, 97), Game1.random.Next(-96, 65));
-                    Vector2 pos = ((npc.Position + owner.Position) / 2f) + offset;
-                    var sprite = new TemporaryAnimatedSprite(
-                        "LooseSprites\\Cursors",
-                        new Rectangle(294, 1432, 16, 16),
-                        90f, 4, 2, pos, false, false, 1f, 0.01f, Color.Gold, 2.5f, 0.01f, 0f, 0f);
-                    if (Game1.IsMultiplayer && Game1.Multiplayer != null)
-                        Game1.Multiplayer.broadcastSprites(loc, sprite);
-                    else
-                        loc.TemporarySprites.Add(sprite);
-                }
+                LivingVisualFxService.SpawnFirefliesSwarm(loc, (npc.Position + owner.Position) / 2f, 9);
             }
         }
         catch { }

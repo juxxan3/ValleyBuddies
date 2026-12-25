@@ -4,10 +4,10 @@ using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;
+using StardewModdingAPI.Utilities;
 using StardewValley;
 using StardewValley.Buildings;
 using StardewValley.Characters;
-using StardewValley.Locations;
 using StardewValley.Menus;
 using ValleyBuddies.Config;
 using ValleyBuddies.Utilities;
@@ -105,28 +105,68 @@ public sealed class GrownChildFamilyStatusService
     private const ulong ChildCacheIntervalTicks = 60UL;
     private const ulong DigestDelayTicks = 110UL;
 
-    private bool _cachedHasAnyChild;
-    private ulong _cachedHasAnyChildTick;
-    private long _cachedOwnerId;
+    // v9.3.5 Per-screen mutable UI, morning-digest, layout cache, and gamepad snap state (Split-Screen safe)
+    private sealed class ScreenHudState
+    {
+        public bool CachedHasAnyChild;
+        public ulong CachedHasAnyChildTick;
+        public long CachedOwnerId;
+
+        public Rectangle HudBtnRect = Rectangle.Empty;
+        public bool HudBtnDrawnThisFrame;
+        public string CachedHudLang = string.Empty;
+        public string? CachedHudLabel;
+        public Vector2 CachedHudTextSize;
+
+        public IClickableMenu? LayoutMenu;
+        public Rectangle LayoutMenuBounds;
+        public int LayoutTab = -1;
+        public int LayoutVw;
+        public int LayoutVh;
+        public string LayoutLang = string.Empty;
+        public Rectangle LayoutRect = Rectangle.Empty;
+        public bool LayoutCompact;
+        public string LayoutReason = "NotComputed";
+        public readonly List<Rectangle> LayoutBlockers = new(64);
+
+        public bool MorningDigestPending;
+        public ulong MorningDigestEarliestTick;
+        public bool MorningDigestShownToday;
+
+        public readonly ClickableComponent FamilySnapComponent = new(Rectangle.Empty, FamilyHubSnapComponentName)
+        {
+            myID = FamilyHubSnapComponentId,
+            leftNeighborID = ClickableComponent.SNAP_AUTOMATIC,
+            rightNeighborID = ClickableComponent.SNAP_AUTOMATIC,
+            upNeighborID = ClickableComponent.SNAP_AUTOMATIC,
+            downNeighborID = ClickableComponent.SNAP_AUTOMATIC
+        };
+        public InventoryPage? SnapHostPage;
+    }
+
+    private readonly PerScreen<ScreenHudState> _screen = new(() => new ScreenHudState());
+
+    private bool _cachedHasAnyChild { get => _screen.Value.CachedHasAnyChild; set => _screen.Value.CachedHasAnyChild = value; }
+    private ulong _cachedHasAnyChildTick { get => _screen.Value.CachedHasAnyChildTick; set => _screen.Value.CachedHasAnyChildTick = value; }
+    private long _cachedOwnerId { get => _screen.Value.CachedOwnerId; set => _screen.Value.CachedOwnerId = value; }
 
     // v8.4.0 Family button lives in the GameMenu inventory tab (no HUD clutter under the clock)
-    private Rectangle _hudBtnRect = Rectangle.Empty;
-    private bool _hudBtnDrawnThisFrame;
-    private string _cachedHudLang = string.Empty;
-    private string? _cachedHudLabel;
-    private Vector2 _cachedHudTextSize;
+    private bool _hudBtnDrawnThisFrame { get => _screen.Value.HudBtnDrawnThisFrame; set => _screen.Value.HudBtnDrawnThisFrame = value; }
+    private string _cachedHudLang { get => _screen.Value.CachedHudLang; set => _screen.Value.CachedHudLang = value; }
+    private string? _cachedHudLabel { get => _screen.Value.CachedHudLabel; set => _screen.Value.CachedHudLabel = value; }
+    private Vector2 _cachedHudTextSize { get => _screen.Value.CachedHudTextSize; set => _screen.Value.CachedHudTextSize = value; }
 
     // Layout cache: recomputed only when the GameMenu instance / bounds / tab / uiViewport / language change
-    private IClickableMenu? _layoutMenu;
-    private Rectangle _layoutMenuBounds;
-    private int _layoutTab = -1;
-    private int _layoutVw;
-    private int _layoutVh;
-    private string _layoutLang = string.Empty;
-    private Rectangle _layoutRect = Rectangle.Empty;
-    private bool _layoutCompact;
-    private string _layoutReason = "NotComputed";
-    private readonly List<Rectangle> _layoutBlockers = new(64);
+    private IClickableMenu? _layoutMenu { get => _screen.Value.LayoutMenu; set => _screen.Value.LayoutMenu = value; }
+    private Rectangle _layoutMenuBounds { get => _screen.Value.LayoutMenuBounds; set => _screen.Value.LayoutMenuBounds = value; }
+    private int _layoutTab { get => _screen.Value.LayoutTab; set => _screen.Value.LayoutTab = value; }
+    private int _layoutVw { get => _screen.Value.LayoutVw; set => _screen.Value.LayoutVw = value; }
+    private int _layoutVh { get => _screen.Value.LayoutVh; set => _screen.Value.LayoutVh = value; }
+    private string _layoutLang { get => _screen.Value.LayoutLang; set => _screen.Value.LayoutLang = value; }
+    private Rectangle _layoutRect { get => _screen.Value.LayoutRect; set => _screen.Value.LayoutRect = value; }
+    private bool _layoutCompact { get => _screen.Value.LayoutCompact; set => _screen.Value.LayoutCompact = value; }
+    private string _layoutReason { get => _screen.Value.LayoutReason; set => _screen.Value.LayoutReason = value; }
+    private List<Rectangle> _layoutBlockers => _screen.Value.LayoutBlockers;
 
     // Sister project (Valley Buddies: Untold Stories) draws its own icon right under the organize button:
     // detected once at startup so the Family button lands below it and above the trash can.
@@ -155,9 +195,9 @@ public sealed class GrownChildFamilyStatusService
         InvalidateHudLayoutCache();
     }
 
-    private bool _morningDigestPending;
-    private ulong _morningDigestEarliestTick;
-    private bool _morningDigestShownToday;
+    private bool _morningDigestPending { get => _screen.Value.MorningDigestPending; set => _screen.Value.MorningDigestPending = value; }
+    private ulong _morningDigestEarliestTick { get => _screen.Value.MorningDigestEarliestTick; set => _screen.Value.MorningDigestEarliestTick = value; }
+    private bool _morningDigestShownToday { get => _screen.Value.MorningDigestShownToday; set => _screen.Value.MorningDigestShownToday = value; }
 
     private GrownChildFamilyStatusService() { }
 
@@ -168,12 +208,26 @@ public sealed class GrownChildFamilyStatusService
 
     public void InvalidateHudLayoutCache()
     {
-        _hudBtnRect = Rectangle.Empty;
         _hudBtnDrawnThisFrame = false;
         _layoutMenu = null;
         _layoutRect = Rectangle.Empty;
         _layoutReason = "NotComputed";
         DetachFamilySnapComponent();
+    }
+
+    /// <summary>v9.3.5 Releases cached menu and gamepad snap references immediately when the inventory closes on this screen.</summary>
+    public void OnInventoryMenuChanged(IClickableMenu? oldMenu, IClickableMenu? newMenu)
+    {
+        if (oldMenu is GameMenu && !ReferenceEquals(oldMenu, newMenu))
+        {
+            InvalidateHudLayoutCache();
+        }
+        else if (_layoutMenu != null && !ReferenceEquals(newMenu, _layoutMenu))
+        {
+            _layoutMenu = null;
+            if (_snapHostPage != null)
+                DetachFamilySnapComponent();
+        }
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -184,15 +238,8 @@ public sealed class GrownChildFamilyStatusService
     public const int FamilyHubSnapComponentId = 7900001;
     private const string FamilyHubSnapComponentName = "VB_FamilyHubButton";
 
-    private readonly ClickableComponent _familySnapComponent = new(Rectangle.Empty, FamilyHubSnapComponentName)
-    {
-        myID = FamilyHubSnapComponentId,
-        leftNeighborID = ClickableComponent.SNAP_AUTOMATIC,
-        rightNeighborID = ClickableComponent.SNAP_AUTOMATIC,
-        upNeighborID = ClickableComponent.SNAP_AUTOMATIC,
-        downNeighborID = ClickableComponent.SNAP_AUTOMATIC
-    };
-    private InventoryPage? _snapHostPage;
+    private ClickableComponent _familySnapComponent => _screen.Value.FamilySnapComponent;
+    private InventoryPage? _snapHostPage { get => _screen.Value.SnapHostPage; set => _screen.Value.SnapHostPage = value; }
 
     /// <summary>Inserts (once) or refreshes the snap component bounds inside the inventory page. Linear check, no allocation.</summary>
     private void AttachFamilySnapComponent(InventoryPage page, Rectangle rect)
@@ -274,7 +321,6 @@ public sealed class GrownChildFamilyStatusService
         {
             _morningDigestPending = false;
             _hudBtnDrawnThisFrame = false;
-            _hudBtnRect = Rectangle.Empty;
             return;
         }
         if (!cfg.EnableChildMorningDigest)
@@ -284,7 +330,6 @@ public sealed class GrownChildFamilyStatusService
         if (!cfg.ShowFamilyHudButton)
         {
             _hudBtnDrawnThisFrame = false;
-            _hudBtnRect = Rectangle.Empty;
         }
     }
 
@@ -306,7 +351,7 @@ public sealed class GrownChildFamilyStatusService
         if (!string.IsNullOrWhiteSpace(digestMsg))
         {
             _morningDigestShownToday = true;
-            Game1.addHUDMessage(new HUDMessage(digestMsg, HUDMessage.newQuest_type));
+            Game1.addHUDMessage(new HudNotice(digestMsg, HUDMessage.newQuest_type));
         }
     }
 
@@ -491,9 +536,9 @@ public sealed class GrownChildFamilyStatusService
         int leftXCompact = gmBounds.X - MenuBtnCompactSize - MenuBtnGap;
 
         // 1. Right of the GameMenu, full label, scanning between organize / Junimo note / trash
-        if (TryScanColumn(rightX, fullW, MenuBtnHeight, rightScanStartY, gmBounds, vw, vh, out _layoutRect)) { _layoutReason = rightScanStartY > gmBounds.Y + 96 ? "RightFullUnderSisterIcon" : "RightFull"; return; }
+        if (TryScanColumn(rightX, fullW, MenuBtnHeight, rightScanStartY, gmBounds, vw, vh, out _screen.Value.LayoutRect)) { _layoutReason = rightScanStartY > gmBounds.Y + 96 ? "RightFullUnderSisterIcon" : "RightFull"; return; }
         // 2. Right of the GameMenu, compact heart (narrow screens / Android)
-        if (TryScanColumn(rightX, MenuBtnCompactSize, MenuBtnCompactSize, rightScanStartY, gmBounds, vw, vh, out _layoutRect)) { _layoutCompact = true; _layoutReason = "RightCompact"; return; }
+        if (TryScanColumn(rightX, MenuBtnCompactSize, MenuBtnCompactSize, rightScanStartY, gmBounds, vw, vh, out _screen.Value.LayoutRect)) { _layoutCompact = true; _layoutReason = "RightCompact"; return; }
         // 3. Above the GameMenu top-right edge, left of the close button and right of the tabs
         int aboveY = gmBounds.Y - MenuBtnCompactSize - MenuBtnGap;
         for (int x = gmBounds.Right - MenuBtnCompactSize - 64; x >= gmBounds.X + gmBounds.Width / 2; x -= 8)
@@ -502,8 +547,8 @@ public sealed class GrownChildFamilyStatusService
             if (IsMenuButtonSlotFree(cand, vw, vh)) { _layoutRect = cand; _layoutCompact = true; _layoutReason = "AboveCompact"; return; }
         }
         // 4. Left of the GameMenu (full, then compact)
-        if (TryScanColumn(leftXFull, fullW, MenuBtnHeight, gmBounds.Y + 96, gmBounds, vw, vh, out _layoutRect)) { _layoutReason = "LeftFull"; return; }
-        if (TryScanColumn(leftXCompact, MenuBtnCompactSize, MenuBtnCompactSize, gmBounds.Y + 96, gmBounds, vw, vh, out _layoutRect)) { _layoutCompact = true; _layoutReason = "LeftCompact"; return; }
+        if (TryScanColumn(leftXFull, fullW, MenuBtnHeight, gmBounds.Y + 96, gmBounds, vw, vh, out _screen.Value.LayoutRect)) { _layoutReason = "LeftFull"; return; }
+        if (TryScanColumn(leftXCompact, MenuBtnCompactSize, MenuBtnCompactSize, gmBounds.Y + 96, gmBounds, vw, vh, out _screen.Value.LayoutRect)) { _layoutCompact = true; _layoutReason = "LeftCompact"; return; }
 
         _layoutRect = Rectangle.Empty;
     }
@@ -555,7 +600,6 @@ public sealed class GrownChildFamilyStatusService
     public void DrawFamilyMenuButton(SpriteBatch b)
     {
         _hudBtnDrawnThisFrame = false;
-        _hudBtnRect = Rectangle.Empty;
 
         if (!IsFamilyMenuButtonEligible(out GameMenu? gm, out _) || gm == null)
         {
@@ -570,7 +614,6 @@ public sealed class GrownChildFamilyStatusService
         if (!TryGetFamilyMenuButtonRect(gm, out Rectangle rect, out bool compact) || _cachedHudLabel == null)
             return;
 
-        _hudBtnRect = rect;
         _hudBtnDrawnThisFrame = true;
 
         int mx = Game1.getMouseX(ui_scale: true);
@@ -894,7 +937,9 @@ public sealed class GrownChildFamilyStatusService
         }
         else
         {
-            int tiles = terrLoc != null && profile.HasCustomMiniFarmZone && profile.GetCustomMiniFarmRect() != Rectangle.Empty
+            int tiles = terrLoc != null
+                && (GrownChildTerritoryHelper.HasColoredZones(profile, TerritoryColoredZone.KindCrops)
+                    || (profile.HasCustomMiniFarmZone && profile.GetCustomMiniFarmRect() != Rectangle.Empty))
                 ? GrownChildMiniFarmService.GetSafeMiniFarmTiles(terrLoc, profile).Count
                 : GrownChildMiniFarmService.GetMaxMiniFarmTilesForProfile(profile);
             workSummary = I18n.Get("grown_child.ledger.work_farmer", new
@@ -1488,6 +1533,12 @@ public sealed class GrownChildFamilyStatusService
             }
         }
 
+        return ResolveNextStepGuidanceLate(profile, owner, terrLoc);
+    }
+
+    /// <summary>Second half of <see cref="ResolveNextStepGuidance"/>: priorities 6A2 onwards.</summary>
+    private string ResolveNextStepGuidanceLate(GrownChildProfile profile, Farmer? owner, GameLocation? terrLoc)
+    {
         // Priority 6A2: Rancher moved to a buildable territory whose existing Coop/Barn are still on another map (e.g. Farm)
         if (profile.IsRancher && terrLoc != null && terrLoc.IsBuildableLocation()
             && !GrownChildRanchService.TryResolveOwnedRanchBuilding(profile, "Coop", out _, out _, currentTerritoryOnly: true)
@@ -1851,7 +1902,7 @@ public sealed class GrownChildFamilyStatusService
     {
         return (tag ?? string.Empty).ToLowerInvariant() switch
         {
-            "robin_errand" => I18n.Get("grown_child.family_hub.act.visiting_robin"),
+            "robin_errand" or GrownChildRobinMaterialsService.ActivityTag => I18n.Get("grown_child.family_hub.act.visiting_robin"),
             "shopping_seeds" => I18n.Get("grown_child.family_hub.act.buying_seeds"),
             "shopping_marnie" => I18n.Get("grown_child.family_hub.act.visiting_marnie"),
             "visiting_willy" => I18n.Get("grown_child.family_hub.act.visiting_willy"),

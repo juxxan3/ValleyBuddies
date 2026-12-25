@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewValley;
-using StardewValley.Locations;
 using StardewValley.Pathfinding;
 using StardewValley.TerrainFeatures;
 using ValleyBuddies.AgencyCore;
@@ -49,9 +48,7 @@ public sealed class GrownChildResourceGatheringService
     {
         ForestTwig,
         ForestWildTree,
-        ForestFallbackChop,
-        StoneNode,
-        StoneFallbackChip
+        StoneNode
     }
 
     private sealed class ActiveGatherOrder
@@ -98,12 +95,20 @@ public sealed class GrownChildResourceGatheringService
 
     public void CancelIfDisabled(ActionsConfig? cfg)
     {
+        // v9.3.11 (point 4): a GMCM toggle only cancels live orders; daily caps / once-per-day bubbles are kept,
+        // so toggling off and on can never re-grant today's quota (they reset only on DayStarted / load / title)
         if (cfg == null || !cfg.EnableGrownChildren)
-            ClearRuntimeState();
+        {
+            ClearForecastCache();
+            _activeOrders.Clear();
+            _pauseUntilTickByChild.Clear();
+            _skippedTilesByChild.Clear();
+        }
     }
 
     private void ClearRuntimeState()
     {
+        ClearForecastCache();
         _activeOrders.Clear();
         _pauseUntilTickByChild.Clear();
         _woodGatheredTodayByChild.Clear();
@@ -111,6 +116,8 @@ public sealed class GrownChildResourceGatheringService
         _skippedTilesByChild.Clear();
         _didWoodBubbleToday.Clear();
         _didStoneBubbleToday.Clear();
+        _sourceScanKey = (-1, -1);
+        GrownChildRobinMaterialsService.ClearDailyState();
     }
 
     public bool HasActivePhysicalOrder(string? childNpcId)
@@ -159,7 +166,99 @@ public sealed class GrownChildResourceGatheringService
     {
         return string.Equals(tag, ActivityTagForestWood, StringComparison.OrdinalIgnoreCase)
             || string.Equals(tag, ActivityTagQuarryStone, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(tag, ActivityTagMountainStone, StringComparison.OrdinalIgnoreCase);
+            || string.Equals(tag, ActivityTagMountainStone, StringComparison.OrdinalIgnoreCase)
+            || string.Equals(tag, GrownChildRobinMaterialsService.ActivityTag, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // v9.4.1 What the valley really offers right now, scanned at most once per 10-minute game step for all children.
+    // Without it a child "gathered" for hours on a map with nothing to gather and never finished its first building.
+    private static (int Day, int Time) _sourceScanKey = (-1, -1);
+    private static bool _forestHasWood;
+    private static bool _quarryHasStone;
+    private static bool _mountainHasStone;
+    private static bool _backwoodsHasStone;
+
+    private static void RefreshRealSources()
+    {
+        var key = (Game1.Date.TotalDays, Game1.timeOfDay);
+        if (_sourceScanKey == key)
+            return;
+        _sourceScanKey = key;
+        _forestHasWood = HasRealWood(Game1.getLocationFromName("Forest"));
+        var mountain = Game1.getLocationFromName("Mountain");
+        bool quarryOpen = IsQuarryBridgeUnlocked();
+        _quarryHasStone = quarryOpen && HasRealStone(mountain, quarryOnly: true);
+        _mountainHasStone = !quarryOpen && HasRealStone(mountain, quarryOnly: false);
+        _backwoodsHasStone = !quarryOpen && HasRealStone(Game1.getLocationFromName("Backwoods"), quarryOnly: false);
+    }
+
+    private static bool HasRealWood(GameLocation? loc)
+    {
+        if (loc == null)
+            return false;
+        foreach (var kv in loc.objects.Pairs)
+        {
+            if (IsSafeForestTwig(loc, kv.Key, kv.Value))
+                return true;
+        }
+        foreach (var kv in loc.terrainFeatures.Pairs)
+        {
+            if (kv.Value is Tree && IsSafeForestWildTree(loc, kv.Key, out Tree? tree)
+                && GrownChildHarvestMath.ResolveVanillaTreeWood(tree, includeStumpOfMature: true) > 0)
+                return true;
+        }
+        return false;
+    }
+
+    private static bool HasRealStone(GameLocation? loc, bool quarryOnly)
+    {
+        if (loc == null)
+            return false;
+        bool isMountain = string.Equals(loc.NameOrUniqueName, "Mountain", StringComparison.OrdinalIgnoreCase);
+        foreach (var kv in loc.objects.Pairs)
+        {
+            Point pt = kv.Key.ToPoint();
+            if (quarryOnly
+                ? (pt.X < QuarryMinX || pt.X > QuarryMaxX || pt.Y < QuarryMinY || pt.Y > QuarryMaxY)
+                : (isMountain && pt.X > LockedMountainMaxX))
+                continue;
+            if (IsSafeCommonStoneNode(loc, kv.Key, kv.Value))
+                return true;
+        }
+        return false;
+    }
+
+    /// <summary>Wood / Stone still missing that no valley map can provide today (what Robin's shop is for).</summary>
+    internal static void GetAmountsWithoutRealSource(int missingWood, int missingStone, out int woodToBuy, out int stoneToBuy)
+    {
+        RefreshRealSources();
+        woodToBuy = _forestHasWood ? 0 : missingWood;
+        stoneToBuy = _quarryHasStone || _mountainHasStone || _backwoodsHasStone ? 0 : missingStone;
+    }
+
+    /// <summary>What this child takes to Robin's counter: what the valley cannot give, or the last pieces of a first Coop.</summary>
+    private static void GetAmountsToBuy(GrownChildProfile profile, int missingWood, int missingStone, out int woodToBuy, out int stoneToBuy)
+    {
+        if (GrownChildRobinMaterialsService.ShouldFinishFirstCoopAtRobin(profile, missingWood, missingStone))
+        {
+            woodToBuy = missingWood;
+            stoneToBuy = missingStone;
+            return;
+        }
+        GetAmountsWithoutRealSource(missingWood, missingStone, out woodToBuy, out stoneToBuy);
+    }
+
+    /// <summary>
+    /// v9.4.1 True while stone cannot be had for a reasonable effort: none lies in the valley (the quarry is still closed)
+    /// and Robin asks more than this child can justify. Building plans that need stone step aside instead of blocking the others.
+    /// </summary>
+    internal static bool IsStoneOutOfReach(GrownChildProfile profile, int missingStone)
+    {
+        if (!Context.IsWorldReady)
+            return false;
+        RefreshRealSources();
+        return !_quarryHasStone && !_mountainHasStone && !_backwoodsHasStone
+            && !GrownChildRobinMaterialsService.IsStoneWorthBuying(profile, missingStone);
     }
 
     public static bool IsQuarryBridgeUnlocked()
@@ -183,6 +282,31 @@ public sealed class GrownChildResourceGatheringService
     // ─────────────────────────────────────────────────────────────────────────
     // 1. Modular Material Need Detection (All Professions)
     // ─────────────────────────────────────────────────────────────────────────
+
+    // v9.3.10 (B4b): the build forecast runs a full estate spot search; it is polled every 10 ticks, so it is cached per
+    // child for one 10-minute game step and recomputed at once when gold, wood or stone change.
+    private readonly record struct ForecastCacheKey(int TotalDays, int TimeOfDay, int Gold, int Wood, int Stone);
+    private static readonly Dictionary<string, (ForecastCacheKey Key, EstateNextBuildForecast Forecast)> _forecastCache =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    private static EstateNextBuildForecast GetCachedBuildForecast(GrownChildProfile profile)
+    {
+        var key = new ForecastCacheKey(
+            Game1.Date.TotalDays,
+            Game1.timeOfDay,
+            profile.SavingsGold,
+            profile.Territory?.WoodCount ?? 0,
+            profile.Territory?.StoneCount ?? 0);
+        if (_forecastCache.TryGetValue(profile.ChildNpcId, out var entry) && entry.Key == key)
+            return entry.Forecast;
+
+        var forecast = GrownChildEstateBuilderService.EvaluateNextBuildForecast(profile);
+        _forecastCache[profile.ChildNpcId] = (key, forecast);
+        return forecast;
+    }
+
+    /// <summary>v9.3.10 (B4b): drops every cached forecast (save loaded / day start / return to title).</summary>
+    internal static void ClearForecastCache() => _forecastCache.Clear();
 
     public static bool TryGetMaterialNeedForChild(
         GrownChildProfile? profile,
@@ -236,7 +360,7 @@ public sealed class GrownChildResourceGatheringService
         // 2. Act 3 Expansion material needs for ANY profession (Farmer, Rancher, Fisher, future careers)
         if (profile.IsExpansionActive)
         {
-            var forecast = GrownChildEstateBuilderService.EvaluateNextBuildForecast(profile);
+            var forecast = GetCachedBuildForecast(profile);
             if (forecast != null
                 && (string.Equals(forecast.StatusKind, "needs_resources", StringComparison.OrdinalIgnoreCase)
                     || string.Equals(forecast.StatusKind, "cooldown", StringComparison.OrdinalIgnoreCase)
@@ -296,8 +420,22 @@ public sealed class GrownChildResourceGatheringService
         if (!TryGetMaterialNeedForChild(profile, out bool needsWood, out bool needsStone, out int missingWood, out int missingStone))
             return false;
 
-        bool canGatherWood = needsWood && !HasReachedDailyWoodCap(profile.ChildNpcId);
-        bool canGatherStone = needsStone && !HasReachedDailyStoneCap(profile.ChildNpcId);
+        GetAmountsToBuy(profile, missingWood, missingStone, out int woodToBuy, out int stoneToBuy);
+        if ((woodToBuy > 0 || stoneToBuy > 0)
+            && GrownChildRobinMaterialsService.ShouldVisitRobin(profile, timeOfDay, woodToBuy, stoneToBuy))
+        {
+            mapName = "ScienceHouse";
+            standTile = GrownChildRobinMaterialsService.CounterStand;
+            facing = 0;
+            activityTag = GrownChildRobinMaterialsService.ActivityTag;
+            blockStartTime = minStart;
+            return true;
+        }
+
+        // Robin closed, out of hours or already visited today: whatever the valley still has is gathered by hand as always
+        GetAmountsWithoutRealSource(missingWood, missingStone, out woodToBuy, out stoneToBuy);
+        bool canGatherWood = needsWood && woodToBuy <= 0 && !HasReachedDailyWoodCap(profile.ChildNpcId);
+        bool canGatherStone = needsStone && stoneToBuy <= 0 && !HasReachedDailyStoneCap(profile.ChildNpcId);
         if (!canGatherWood && !canGatherStone)
             return false;
 
@@ -339,7 +477,7 @@ public sealed class GrownChildResourceGatheringService
         }
 
         // Quarry bridge still locked: collect loose common stones strictly west of the broken bridge on Mountain or Backwoods
-        bool useBackwoods = (Game1.dayOfMonth + profile.SlotIndex) % 2 == 1;
+        bool useBackwoods = _backwoodsHasStone && (!_mountainHasStone || (Game1.dayOfMonth + profile.SlotIndex) % 2 == 1);
         if (useBackwoods)
         {
             mapName = "Backwoods";
@@ -463,6 +601,18 @@ public sealed class GrownChildResourceGatheringService
             bool inMountainStone = string.Equals(scheduled.ActivityTag, ActivityTagMountainStone, StringComparison.OrdinalIgnoreCase)
                 && (string.Equals(locName, "Mountain", StringComparison.OrdinalIgnoreCase)
                     || string.Equals(locName, "Backwoods", StringComparison.OrdinalIgnoreCase));
+
+            if (string.Equals(scheduled.ActivityTag, GrownChildRobinMaterialsService.ActivityTag, StringComparison.OrdinalIgnoreCase))
+            {
+                _activeOrders.Remove(profile.ChildNpcId);
+                if (TryGetMaterialNeedForChild(profile, out _, out _, out int shopMissW, out int shopMissS))
+                {
+                    GetAmountsToBuy(profile, shopMissW, shopMissS, out int shopW, out int shopS);
+                    if (GrownChildRobinMaterialsService.TryBuyAtCounter(profile, npc, watched: true, shopW, shopS, gameTick))
+                        GrownChildRegistryService.Instance.FlushDirtyProfilesIfNeeded(force: true);
+                }
+                continue;
+            }
 
             if (!inForestWood && !inQuarryStone && !inMountainStone)
             {
@@ -601,39 +751,29 @@ public sealed class GrownChildResourceGatheringService
     {
         var owner = Game1.GetPlayer(profile.OwnerFarmerId, onlyOnline: false) ?? Game1.MasterPlayer ?? Game1.player;
 
-        if (order.Kind is GatherOrderKind.ForestTwig or GatherOrderKind.ForestWildTree or GatherOrderKind.ForestFallbackChop)
+        if (order.Kind is GatherOrderKind.ForestTwig or GatherOrderKind.ForestWildTree)
         {
             int remainingCap = Math.Max(0, MaxDailyWoodGathered - GetDailyWoodGathered(profile.ChildNpcId));
             if (remainingCap <= 0)
                 return false;
 
-            int rawWood = 0;
-            bool fellMature = false;
+            // v9.3.11 (D2): exact vanilla yields from REAL objects only (twig 1, mature tree 12 + stump 5, Pine +1,
+            // bush-stage sapling 4). A target whose yield exceeds the remaining daily cap is left intact: nothing wasted.
+            if (!TryResolveWoodTargetYield(loc, order, out int rawWood, out bool fellMature)
+                || rawWood > remainingCap
+                || rawWood > BackpackRoom(profile, GrownChildProfile.MaterialWood))
+            {
+                MarkTileTemporarilySkipped(profile.ChildNpcId, order.TargetTile.ToPoint(), gameTick + 3600UL);
+                return false;
+            }
 
             if (order.Kind == GatherOrderKind.ForestTwig)
-            {
-                if (!loc.objects.TryGetValue(order.TargetTile, out var twigObj) || !IsSafeForestTwig(loc, order.TargetTile, twigObj))
-                    return false;
                 loc.objects.Remove(order.TargetTile);
-                NpcActionExecutor.InvalidateWalkabilityTile(loc, order.TargetTile.ToPoint());
-                rawWood = 2;
-            }
-            else if (order.Kind == GatherOrderKind.ForestWildTree)
-            {
-                if (!IsSafeForestWildTree(loc, order.TargetTile, out Tree? tree) || tree == null)
-                    return false;
-                fellMature = !tree.stump.Value && tree.growthStage.Value >= Tree.treeStage;
-                loc.terrainFeatures.Remove(order.TargetTile);
-                NpcActionExecutor.InvalidateWalkabilityTile(loc, order.TargetTile.ToPoint());
-                rawWood = fellMature ? 8 : 3;
-            }
             else
-            {
-                rawWood = 3;
-            }
+                loc.terrainFeatures.Remove(order.TargetTile);
+            NpcActionExecutor.InvalidateWalkabilityTile(loc, order.TargetTile.ToPoint());
 
-            int woodToAdd = Math.Min(remainingCap, rawWood);
-            int actuallyAdded = profile.AddMaterialToBackpack(GrownChildProfile.MaterialWood, woodToAdd);
+            int actuallyAdded = profile.AddMaterialToBackpack(GrownChildProfile.MaterialWood, rawWood);
             if (actuallyAdded <= 0)
                 return false;
 
@@ -665,24 +805,29 @@ public sealed class GrownChildResourceGatheringService
             if (remainingCap <= 0)
                 return false;
 
-            int rawStone;
-            if (order.Kind == GatherOrderKind.StoneNode)
+            // v9.3.11 (D2/N1): only real stone nodes, exact vanilla yield (+ vanilla Coal roll kept by the child)
+            if (order.Kind != GatherOrderKind.StoneNode
+                || !loc.objects.TryGetValue(order.TargetTile, out var rockObj)
+                || !IsSafeCommonStoneNode(loc, order.TargetTile, rockObj))
             {
-                if (!loc.objects.TryGetValue(order.TargetTile, out var rockObj) || !IsSafeCommonStoneNode(loc, order.TargetTile, rockObj))
-                    return false;
-                loc.objects.Remove(order.TargetTile);
-                NpcActionExecutor.InvalidateWalkabilityTile(loc, order.TargetTile.ToPoint());
-                rawStone = 3;
-            }
-            else
-            {
-                rawStone = 2;
+                return false;
             }
 
-            int stoneToAdd = Math.Min(remainingCap, rawStone);
-            int actuallyAdded = profile.AddMaterialToBackpack(GrownChildProfile.MaterialStone, stoneToAdd);
+            int rawStone = GrownChildHarvestMath.ResolveVanillaStoneYield(rockObj.ItemId, (int)order.TargetTile.X, (int)order.TargetTile.Y, out int coal);
+            if (rawStone > remainingCap || rawStone > BackpackRoom(profile, GrownChildProfile.MaterialStone))
+            {
+                MarkTileTemporarilySkipped(profile.ChildNpcId, order.TargetTile.ToPoint(), gameTick + 3600UL);
+                return false;
+            }
+
+            loc.objects.Remove(order.TargetTile);
+            NpcActionExecutor.InvalidateWalkabilityTile(loc, order.TargetTile.ToPoint());
+
+            int actuallyAdded = profile.AddMaterialToBackpack(GrownChildProfile.MaterialStone, rawStone);
             if (actuallyAdded <= 0)
                 return false;
+            if (coal > 0)
+                profile.AddMaterialToBackpack(GrownChildHarvestMath.CoalQid, coal);
 
             _stoneGatheredTodayByChild[profile.ChildNpcId] = GetDailyStoneGathered(profile.ChildNpcId) + actuallyAdded;
 
@@ -697,6 +842,34 @@ public sealed class GrownChildResourceGatheringService
             TryShowGatherBubble(loc, npc, profile, owner, isWood: false, gameTick);
             return true;
         }
+    }
+
+    private static int BackpackRoom(GrownChildProfile profile, string material)
+    {
+        return Math.Max(0, GrownChildProfile.MaxBackpackStackPerItem - profile.GetMaterialCountInBackpack(material));
+    }
+
+    /// <summary>v9.3.11 (D2): vanilla wood of a still-valid real target (twig 1; wild tree via <see cref="GrownChildHarvestMath.ResolveVanillaTreeWood"/>).</summary>
+    private static bool TryResolveWoodTargetYield(GameLocation loc, ActiveGatherOrder order, out int wood, out bool fellMature)
+    {
+        wood = 0;
+        fellMature = false;
+        if (order.Kind == GatherOrderKind.ForestTwig)
+        {
+            if (!loc.objects.TryGetValue(order.TargetTile, out var twigObj) || !IsSafeForestTwig(loc, order.TargetTile, twigObj))
+                return false;
+            wood = 1;
+            return true;
+        }
+        if (order.Kind == GatherOrderKind.ForestWildTree)
+        {
+            if (!IsSafeForestWildTree(loc, order.TargetTile, out Tree? tree) || tree == null)
+                return false;
+            fellMature = !tree.stump.Value && tree.growthStage.Value >= Tree.treeStage;
+            wood = GrownChildHarvestMath.ResolveVanillaTreeWood(tree, includeStumpOfMature: true);
+            return wood > 0;
+        }
+        return false;
     }
 
     private void TryShowGatherBubble(
@@ -735,7 +908,7 @@ public sealed class GrownChildResourceGatheringService
         float bestDistSq = float.MaxValue;
         Vector2 bestTile = Vector2.Zero;
         Point bestStand = Point.Zero;
-        GatherOrderKind bestKind = GatherOrderKind.ForestFallbackChop;
+        GatherOrderKind bestKind = GatherOrderKind.ForestTwig;
         bool found = false;
 
         // 1. Prefer natural twigs in Forest (0 visual disruption, always safe)
@@ -764,6 +937,9 @@ public sealed class GrownChildResourceGatheringService
         }
 
         // 2. Wild common untapped trees in Forest (NEVER tapped, NEVER fertilized, NEVER fruit/specialty trees, NEVER near player chests/machines)
+        int woodRoom = Math.Min(
+            Math.Max(0, MaxDailyWoodGathered - GetDailyWoodGathered(profile.ChildNpcId)),
+            BackpackRoom(profile, GrownChildProfile.MaterialWood));
         if (!found && loc.terrainFeatures != null)
         {
             foreach (var kv in loc.terrainFeatures.Pairs)
@@ -771,7 +947,11 @@ public sealed class GrownChildResourceGatheringService
                 Point pt = kv.Key.ToPoint();
                 if (IsTileTemporarilySkipped(profile.ChildNpcId, pt, gameTick))
                     continue;
-                if (!IsSafeForestWildTree(loc, kv.Key, out _))
+                if (!IsSafeForestWildTree(loc, kv.Key, out Tree? wildTree))
+                    continue;
+                // v9.3.11 (D2): never pick a tree whose real vanilla wood would overflow today's cap (no waste)
+                int treeWood = GrownChildHarvestMath.ResolveVanillaTreeWood(wildTree, includeStumpOfMature: true);
+                if (treeWood <= 0 || treeWood > woodRoom)
                     continue;
 
                 float dSq = Vector2.DistanceSquared(fromTile.ToVector2(), kv.Key);
@@ -788,14 +968,9 @@ public sealed class GrownChildResourceGatheringService
             }
         }
 
-        // 3. Safe fallback clearing spot if player already cleared all twigs & trees in Forest
+        // v9.3.11 (D2): no real twig or tree left -> nothing to gather (0 invented wood)
         if (!found)
-        {
-            Point fallbackStand = ResolveValidatedPublicStandTile("Forest", new Point(54 + (profile.SlotIndex % 3) * 4, 42), 0, false, false);
-            bestTile = new Vector2(fallbackStand.X, fallbackStand.Y + 1);
-            bestStand = fallbackStand;
-            bestKind = GatherOrderKind.ForestFallbackChop;
-        }
+            return null;
 
         return new ActiveGatherOrder
         {
@@ -821,7 +996,7 @@ public sealed class GrownChildResourceGatheringService
         float bestDistSq = float.MaxValue;
         Vector2 bestTile = Vector2.Zero;
         Point bestStand = Point.Zero;
-        GatherOrderKind bestKind = GatherOrderKind.StoneFallbackChip;
+        GatherOrderKind bestKind = GatherOrderKind.StoneNode;
         bool found = false;
 
         bool isMountain = string.Equals(loc.NameOrUniqueName, "Mountain", StringComparison.OrdinalIgnoreCase);
@@ -865,22 +1040,9 @@ public sealed class GrownChildResourceGatheringService
             }
         }
 
-        // Safe fallback rock-chipping inside Quarry (if unlocked) or safe rocky edge (if locked)
+        // v9.3.11 (D2): no real stone node left -> nothing to gather (0 invented stone)
         if (!found)
-        {
-            Point desired = quarryMode
-                ? new Point(112 + (profile.SlotIndex % 3) * 3, 26)
-                : (isMountain ? new Point(52 + (profile.SlotIndex % 2) * 3, 24) : new Point(26, 16));
-            Point fallbackStand = ResolveValidatedPublicStandTile(
-                loc.NameOrUniqueName ?? "Mountain",
-                desired,
-                0,
-                quarryOnly: quarryMode,
-                lockedMountainOnly: !quarryMode && isMountain);
-            bestTile = new Vector2(fallbackStand.X, Math.Max(1, fallbackStand.Y - 1));
-            bestStand = fallbackStand;
-            bestKind = GatherOrderKind.StoneFallbackChip;
-        }
+            return null;
 
         return new ActiveGatherOrder
         {
@@ -967,7 +1129,6 @@ public sealed class GrownChildResourceGatheringService
             GatherOrderKind.ForestTwig => loc.objects.TryGetValue(order.TargetTile, out var o) && IsSafeForestTwig(loc, order.TargetTile, o),
             GatherOrderKind.ForestWildTree => IsSafeForestWildTree(loc, order.TargetTile, out _),
             GatherOrderKind.StoneNode => loc.objects.TryGetValue(order.TargetTile, out var s) && IsSafeCommonStoneNode(loc, order.TargetTile, s),
-            GatherOrderKind.ForestFallbackChop or GatherOrderKind.StoneFallbackChip => true,
             _ => false
         };
     }
@@ -1016,21 +1177,36 @@ public sealed class GrownChildResourceGatheringService
         if (targetLoc != null && GrownChildTerritoryHelper.HasAnyOnlineFarmerInLocation(targetLoc))
             return false;
 
-        if (!TryGetMaterialNeedForChild(profile, out bool needsWood, out bool needsStone, out _, out _))
+        if (!TryGetMaterialNeedForChild(profile, out bool needsWood, out bool needsStone, out int missW, out int missS))
             return false;
 
         ClearActiveOrderForChild(profile.ChildNpcId);
+
+        // v9.4.1 Nothing real left in the valley: the child pays Robin for it with its own savings (saved by the caller)
+        if (string.Equals(scheduled.ActivityTag, GrownChildRobinMaterialsService.ActivityTag, StringComparison.OrdinalIgnoreCase))
+        {
+            GetAmountsToBuy(profile, missW, missS, out int shopW, out int shopS);
+            int woodBefore = profile.GetMaterialCountInBackpack(GrownChildProfile.MaterialWood);
+            int stoneBefore = profile.GetMaterialCountInBackpack(GrownChildProfile.MaterialStone);
+            if (!GrownChildRobinMaterialsService.TryBuyAtCounter(profile, npc, watched: false, shopW, shopS, ModEntry.CurrentTick))
+                return false;
+            woodAdded = profile.GetMaterialCountInBackpack(GrownChildProfile.MaterialWood) - woodBefore;
+            stoneAdded = profile.GetMaterialCountInBackpack(GrownChildProfile.MaterialStone) - stoneBefore;
+            return true;
+        }
 
         if (string.Equals(scheduled.ActivityTag, ActivityTagForestWood, StringComparison.OrdinalIgnoreCase))
         {
             if (!needsWood)
                 return false;
-            int rem = Math.Max(0, MaxDailyWoodGathered - GetDailyWoodGathered(profile.ChildNpcId));
-            if (rem <= 0)
+            int rem = Math.Min(
+                Math.Max(0, MaxDailyWoodGathered - GetDailyWoodGathered(profile.ChildNpcId)),
+                BackpackRoom(profile, GrownChildProfile.MaterialWood));
+            if (rem <= 0 || targetLoc == null)
                 return false;
 
-            int chunk = Math.Min(rem, 4);
-            int added = profile.AddMaterialToBackpack(GrownChildProfile.MaterialWood, chunk);
+            // v9.3.11 (D2): consume up to 2 REAL twigs / wild trees on the map with exact vanilla yields (0 invented wood)
+            int added = ConsumeRealWoodTargetsOffscreen(targetLoc, profile, rem, maxTargets: 2);
             if (added <= 0)
                 return false;
 
@@ -1047,12 +1223,15 @@ public sealed class GrownChildResourceGatheringService
             if (!needsStone)
                 return false;
             int cap = GetDailyStoneCap();
-            int rem = Math.Max(0, cap - GetDailyStoneGathered(profile.ChildNpcId));
-            if (rem <= 0)
+            int rem = Math.Min(
+                Math.Max(0, cap - GetDailyStoneGathered(profile.ChildNpcId)),
+                BackpackRoom(profile, GrownChildProfile.MaterialStone));
+            if (rem <= 0 || targetLoc == null)
                 return false;
 
-            int chunk = Math.Min(rem, IsQuarryBridgeUnlocked() ? 3 : 2);
-            int added = profile.AddMaterialToBackpack(GrownChildProfile.MaterialStone, chunk);
+            // v9.3.11 (D2/N1): break up to 2 REAL stone nodes with vanilla yield + vanilla Coal roll (0 invented stone)
+            bool quarryMode = string.Equals(scheduled.ActivityTag, ActivityTagQuarryStone, StringComparison.OrdinalIgnoreCase);
+            int added = ConsumeRealStoneNodesOffscreen(targetLoc, profile, rem, quarryMode, maxTargets: 2);
             if (added <= 0)
                 return false;
 
@@ -1064,6 +1243,116 @@ public sealed class GrownChildResourceGatheringService
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// v9.3.11 (D2): offscreen batch on real map targets only (no A*, no animation: nobody is watching this map).
+    /// A target is consumed only if its whole vanilla yield fits in <paramref name="room"/>.
+    /// </summary>
+    private int ConsumeRealWoodTargetsOffscreen(GameLocation loc, GrownChildProfile profile, int room, int maxTargets)
+    {
+        int gathered = 0;
+        int consumed = 0;
+
+        if (loc.objects != null && loc.objects.Length > 0)
+        {
+            List<Vector2>? twigs = null;
+            foreach (var kv in loc.objects.Pairs)
+            {
+                if (consumed + (twigs?.Count ?? 0) >= maxTargets || gathered + (twigs?.Count ?? 0) >= room)
+                    break;
+                if (IsSafeForestTwig(loc, kv.Key, kv.Value))
+                    (twigs ??= new List<Vector2>(maxTargets)).Add(kv.Key);
+            }
+            if (twigs != null)
+            {
+                foreach (var tile in twigs)
+                {
+                    loc.objects.Remove(tile);
+                    NpcActionExecutor.InvalidateWalkabilityTile(loc, tile.ToPoint());
+                    gathered += profile.AddMaterialToBackpack(GrownChildProfile.MaterialWood, 1);
+                    consumed++;
+                }
+            }
+        }
+
+        if (consumed < maxTargets && gathered < room && loc.terrainFeatures != null)
+        {
+            List<(Vector2 Tile, int Wood)>? trees = null;
+            int planned = gathered;
+            foreach (var kv in loc.terrainFeatures.Pairs)
+            {
+                if (consumed + (trees?.Count ?? 0) >= maxTargets)
+                    break;
+                if (!IsSafeForestWildTree(loc, kv.Key, out Tree? tree))
+                    continue;
+                int wood = GrownChildHarvestMath.ResolveVanillaTreeWood(tree, includeStumpOfMature: true);
+                if (wood <= 0 || planned + wood > room)
+                    continue;
+                planned += wood;
+                (trees ??= new List<(Vector2, int)>(maxTargets)).Add((kv.Key, wood));
+            }
+            if (trees != null)
+            {
+                foreach (var (tile, wood) in trees)
+                {
+                    loc.terrainFeatures.Remove(tile);
+                    NpcActionExecutor.InvalidateWalkabilityTile(loc, tile.ToPoint());
+                    gathered += profile.AddMaterialToBackpack(GrownChildProfile.MaterialWood, wood);
+                    consumed++;
+                }
+            }
+        }
+
+        if (gathered > 0)
+            ModEntry.ModMonitor?.Log($"[GrownChildren][Gathering] Offscreen: {profile.DisplayName} gathered {gathered} real wood from {consumed} target(s) in {loc.NameOrUniqueName}.", LogLevel.Trace);
+        return gathered;
+    }
+
+    private int ConsumeRealStoneNodesOffscreen(GameLocation loc, GrownChildProfile profile, int room, bool quarryMode, int maxTargets)
+    {
+        if (loc.objects == null || loc.objects.Length == 0)
+            return 0;
+
+        bool isMountain = string.Equals(loc.NameOrUniqueName, "Mountain", StringComparison.OrdinalIgnoreCase);
+        var picks = new List<(Vector2 Tile, int Stone, int Coal)>(maxTargets);
+        int planned = 0;
+        foreach (var kv in loc.objects.Pairs)
+        {
+            if (picks.Count >= maxTargets)
+                break;
+            Point pt = kv.Key.ToPoint();
+            if (quarryMode)
+            {
+                if (pt.X < QuarryMinX || pt.X > QuarryMaxX || pt.Y < QuarryMinY || pt.Y > QuarryMaxY)
+                    continue;
+            }
+            else if (isMountain && pt.X > LockedMountainMaxX)
+            {
+                continue;
+            }
+            if (!IsSafeCommonStoneNode(loc, kv.Key, kv.Value))
+                continue;
+            int stone = GrownChildHarvestMath.ResolveVanillaStoneYield(kv.Value.ItemId, pt.X, pt.Y, out int coal);
+            if (planned + stone > room)
+                continue;
+            planned += stone;
+            picks.Add((kv.Key, stone, coal));
+        }
+
+        int gathered = 0;
+        foreach (var (tile, stone, coal) in picks)
+        {
+            loc.objects.Remove(tile);
+            NpcActionExecutor.InvalidateWalkabilityTile(loc, tile.ToPoint());
+            gathered += profile.AddMaterialToBackpack(GrownChildProfile.MaterialStone, stone);
+            if (coal > 0)
+                profile.AddMaterialToBackpack(GrownChildHarvestMath.CoalQid, coal);
+        }
+
+        if (gathered > 0)
+            ModEntry.ModMonitor?.Log($"[GrownChildren][Gathering] Offscreen: {profile.DisplayName} broke {picks.Count} real stone node(s) in {loc.NameOrUniqueName} (+{gathered} stone).", LogLevel.Trace);
+        return gathered;
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -1100,9 +1389,8 @@ public sealed class GrownChildResourceGatheringService
         if (path == null || path.Count <= 1)
             return false;
 
-        var st = new Stack<Point>(path.Count - 1);
-        for (int i = path.Count - 1; i >= 1; i--)
-            st.Push(path[i]);
+        // v9.3.12 Keeps the start tile when misaligned so moveRight never latches into a +X escape
+        var st = GrownChildHouseholdRoutineService.BuildAlignedPathStack(loc, npc, path);
 
         npc.speed = 2;
         npc.addedSpeed = 0;

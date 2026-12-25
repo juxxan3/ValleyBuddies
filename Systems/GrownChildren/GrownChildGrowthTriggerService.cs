@@ -24,8 +24,6 @@ public sealed class GrownChildGrowthTriggerService
 
     private bool _pendingPromptArmed;
     private ulong _promptEarliestTick;
-    private string? _pendingChildName;
-    private int _pendingSlotIndex;
     private bool _promptShownToday;
 
     // v9.0.1 Player-confirmed growth for today: survives any competing dialogue/menu until the cutscene really opens
@@ -41,8 +39,6 @@ public sealed class GrownChildGrowthTriggerService
     public void OnDayStarted()
     {
         _pendingPromptArmed = false;
-        _pendingChildName = null;
-        _pendingSlotIndex = 0;
         _promptShownToday = false;
         ClearConfirmedGrowth();
         GrownChildMenuLauncher.CancelByTagPrefix(GrowthLaunchTagPrefix);
@@ -71,8 +67,6 @@ public sealed class GrownChildGrowthTriggerService
     public void OnReturnedToTitle()
     {
         _pendingPromptArmed = false;
-        _pendingChildName = null;
-        _pendingSlotIndex = 0;
         _promptShownToday = false;
         ClearConfirmedGrowth();
     }
@@ -82,7 +76,6 @@ public sealed class GrownChildGrowthTriggerService
         if (cfg == null || !cfg.EnableGrownChildren)
         {
             _pendingPromptArmed = false;
-            _pendingChildName = null;
             ClearConfirmedGrowth();
             GrownChildMenuLauncher.CancelByTagPrefix(GrowthLaunchTagPrefix);
         }
@@ -138,8 +131,6 @@ public sealed class GrownChildGrowthTriggerService
         if (!TryFindLocalEligibleToddler(ignoreDaysThreshold: false, out Child? child, out int slotIndex) || child == null)
             return;
 
-        _pendingChildName = child.Name;
-        _pendingSlotIndex = slotIndex;
         _promptShownToday = true;
         ShowMorningGrowthDialogue(localFarmer, child, slotIndex);
     }
@@ -444,12 +435,12 @@ public sealed class GrownChildGrowthTriggerService
 
                 case "defer_week":
                     GrownChildRegistryService.Instance.DeferChildGrowth(owner.UniqueMultiplayerID, child.Name, permanentKeepToddler: false, deferDays: 7);
-                    Game1.addHUDMessage(new HUDMessage(I18n.Get("grown_child.growth.hud_deferred_week", new { childName = childDisplay }), HUDMessage.newQuest_type));
+                    Game1.addHUDMessage(new HudNotice(I18n.Get("grown_child.growth.hud_deferred_week", new { childName = childDisplay }), HUDMessage.newQuest_type));
                     break;
 
                 case "keep_toddler":
                     GrownChildRegistryService.Instance.DeferChildGrowth(owner.UniqueMultiplayerID, child.Name, permanentKeepToddler: true);
-                    Game1.addHUDMessage(new HUDMessage(I18n.Get("grown_child.growth.hud_kept_toddler", new { childName = childDisplay }), HUDMessage.newQuest_type));
+                    Game1.addHUDMessage(new HudNotice(I18n.Get("grown_child.growth.hud_kept_toddler", new { childName = childDisplay }), HUDMessage.newQuest_type));
                     break;
             }
         });

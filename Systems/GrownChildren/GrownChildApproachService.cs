@@ -162,6 +162,10 @@ public sealed class GrownChildApproachService
             }
 
             Point doorEntry = ResolveDoorEntryTile(farmerLoc, profile, targetFarmer, childNpc, preferCottageDoor);
+            // v9.5.0 (M-06): the door pop-in is a cross-map warp; with any online farmer on the child's map or on the
+            // destination map it would be seen, so the approach resolves remotely (same path as a non-door map).
+            if (doorEntry != Point.Zero && !GrownChildTerritoryHelper.IsWarpUnobserved(childNpc.currentLocation, farmerLoc))
+                doorEntry = Point.Zero;
             if (doorEntry == Point.Zero)
             {
                 try { onArrived(); }
@@ -269,7 +273,7 @@ public sealed class GrownChildApproachService
             return;
         }
 
-        // Stuck tracking + debris clearance on Farm
+        // Stuck tracking + unified NavigationService watchdog (DriftGuard + 1.5s dynamic detour + 2.5s entity pass-through)
         if (Vector2.Distance(childNpc.Tile, a.LastNpcTile) < 0.1f)
             a.StuckTicks += (int)ApproachTickInterval;
         else
@@ -278,18 +282,32 @@ public sealed class GrownChildApproachService
             a.LastNpcTile = childNpc.Tile;
         }
 
+        // Always evaluate NavigationService watchdog while approach is active (even if controller dropped to null)
+        GrownChildNavigationService.Instance.TickNavigationWatchdog(
+            childNpc,
+            a.TargetLocation,
+            farmer.TilePoint,
+            gameTick,
+            isIntermediateLeg: false,
+            profile: a.Profile,
+            speed: 3);
+
         bool farmerMoved = Vector2.Distance(farmer.Tile, a.LastFarmerTile) >= 2.2f
             && (childNpc.controller == null || gameTick >= a.LastReplanTick + 25UL);
-        if (farmerMoved || childNpc.controller == null || a.StuckTicks >= 45)
+        if (a.StuckTicks >= 90 && a.TargetLocation.IsOutdoors)
+        {
+            if (GrownChildMiniFarmService.TryClearBlockingNaturalDebrisForChild(a.TargetLocation, childNpc, a.Profile, farmer.Tile, gameTick))
+            {
+                a.StuckTicks = 0;
+                StartWalkTowardFarmer(childNpc, a.TargetLocation, farmer, a.Profile, gameTick, preserveWatchProgress: true);
+                return;
+            }
+        }
+        if (farmerMoved || childNpc.controller == null)
         {
             a.LastFarmerTile = farmer.Tile;
             a.LastReplanTick = gameTick;
-            if (a.StuckTicks >= 45 && a.TargetLocation.IsOutdoors)
-            {
-                GrownChildMiniFarmService.TryClearBlockingNaturalDebrisForChild(a.TargetLocation, childNpc, a.Profile, farmer.Tile, gameTick);
-                a.StuckTicks = 0;
-            }
-            StartWalkTowardFarmer(childNpc, a.TargetLocation, farmer, a.Profile, gameTick);
+            StartWalkTowardFarmer(childNpc, a.TargetLocation, farmer, a.Profile, gameTick, preserveWatchProgress: !farmerMoved);
         }
     }
 
@@ -306,6 +324,7 @@ public sealed class GrownChildApproachService
             try
             {
                 var childNpc = Game1.getCharacterFromName(a.Profile.ChildNpcId, mustBeVillager: false);
+                GrownChildNavigationService.Instance.ClearWatch(a.Profile.ChildNpcId, childNpc);
                 if (childNpc != null)
                 {
                     childNpc.speed = a.OriginalSpeed;
@@ -315,6 +334,10 @@ public sealed class GrownChildApproachService
                 }
             }
             catch (Exception swallowedEx) { GrownChildDiag.Ignored("Approach", swallowedEx); }
+        }
+        else
+        {
+            GrownChildNavigationService.Instance.ClearWatch(a.Profile.ChildNpcId);
         }
 
         if (invokeCancelled)
@@ -326,6 +349,7 @@ public sealed class GrownChildApproachService
 
     private static void RestoreNpcSpeedAndHalt(NPC npc, int originalSpeed, Vector2 facePixelPos)
     {
+        GrownChildNavigationService.Instance.ClearWatch(npc.Name, npc);
         npc.speed = originalSpeed > 0 ? originalSpeed : 2;
         npc.controller = null;
         npc.temporaryController = null;
@@ -333,28 +357,16 @@ public sealed class GrownChildApproachService
         npc.faceGeneralDirection(facePixelPos);
     }
 
-    private static void StartWalkTowardFarmer(NPC childNpc, GameLocation loc, Farmer farmer, GrownChildProfile profile, ulong gameTick)
+    private static void StartWalkTowardFarmer(NPC childNpc, GameLocation loc, Farmer farmer, GrownChildProfile profile, ulong gameTick, bool preserveWatchProgress = false)
     {
         Point adj = NpcActionExecutor.GetAdjacentWalkableTile(loc, farmer.TilePoint, childNpc.TilePoint, childNpc);
         if (adj == Point.Zero)
             adj = farmer.TilePoint;
 
-        // Use full-map viewport-free A* first so long Farm approaches from the Cottage door walk smoothly without failing or timing out!
-        bool started = false;
-        var fullPath = GrownChildHouseholdRoutineService.ComputeFullMapAStarPath(loc, childNpc.TilePoint, adj, childNpc);
-        if (fullPath != null && fullPath.Count > 1)
-        {
-            var stack = new System.Collections.Generic.Stack<Point>(fullPath.Count - 1);
-            for (int i = fullPath.Count - 1; i >= 1; i--)
-                stack.Push(fullPath[i]);
-            childNpc.Halt();
-            childNpc.controller = new StardewValley.Pathfinding.PathFindController(stack, loc, childNpc, adj)
-            {
-                nonDestructivePathing = true
-            };
-            started = true;
-        }
-
+        // v9.4.0 Use unified GrownChildNavigationService (aligned stack + dynamic entity detour + watchdog)
+        bool started = GrownChildNavigationService.Instance.TryAssignPath(childNpc, loc, adj, avoidOccupiedTiles: true, speed: 3, preserveWatchProgress: preserveWatchProgress);
+        if (!started)
+            started = GrownChildNavigationService.Instance.TryAssignPath(childNpc, loc, adj, avoidOccupiedTiles: false, speed: 3, preserveWatchProgress: preserveWatchProgress);
         if (!started)
             started = NpcActionExecutor.TryStartPathTo(childNpc, loc, adj, allowWarpExit: false);
 
@@ -362,19 +374,7 @@ public sealed class GrownChildApproachService
         {
             if (GrownChildMiniFarmService.TryClearBlockingNaturalDebrisForChild(loc, childNpc, profile, farmer.Tile, gameTick))
             {
-                var retryPath = GrownChildHouseholdRoutineService.ComputeFullMapAStarPath(loc, childNpc.TilePoint, adj, childNpc);
-                if (retryPath != null && retryPath.Count > 1)
-                {
-                    var stack = new System.Collections.Generic.Stack<Point>(retryPath.Count - 1);
-                    for (int i = retryPath.Count - 1; i >= 1; i--)
-                        stack.Push(retryPath[i]);
-                    childNpc.Halt();
-                    childNpc.controller = new StardewValley.Pathfinding.PathFindController(stack, loc, childNpc, adj)
-                    {
-                        nonDestructivePathing = true
-                    };
-                }
-                else
+                if (!GrownChildNavigationService.Instance.TryAssignPath(childNpc, loc, adj, avoidOccupiedTiles: false, speed: 3, preserveWatchProgress: preserveWatchProgress))
                 {
                     NpcActionExecutor.TryStartPathTo(childNpc, loc, adj, allowWarpExit: false);
                 }
@@ -395,7 +395,7 @@ public sealed class GrownChildApproachService
 
         if (loc.IsOutdoors)
         {
-            Point porch = profile.IsIndependent
+            Point porch = profile.IsIndependent && GrownChildTerritoryHelper.IsHomeExteriorOnLocation(profile, loc)
                 ? GrownChildIndependenceService.GetCottageDoorExteriorTile(profile)
                 : Point.Zero;
             Point housePorch = loc is Farm farmLoc

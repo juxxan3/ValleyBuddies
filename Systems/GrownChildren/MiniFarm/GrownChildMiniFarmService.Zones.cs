@@ -1,17 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewValley;
 using StardewValley.Buildings;
-using StardewValley.Locations;
 using StardewValley.Objects;
 using StardewValley.TerrainFeatures;
 using ValleyBuddies.AgencyCore;
-using ValleyBuddies.Config;
-using ValleyBuddies.Execution;
 using ValleyBuddies.Systems.LivingEvents;
 using ValleyBuddies.Utilities;
 
@@ -22,6 +18,16 @@ public sealed partial class GrownChildMiniFarmService
     public static int GetMaxMiniFarmTilesForProfile(GrownChildProfile? profile)
     {
         if (profile == null || !profile.IsIndependent || !GrownChildTerritoryHelper.CanPerformFarming(profile)) return 0;
+        // v9.2.0 Colored "crops" zones: allow planting across all painted green crop plots
+        if (GrownChildTerritoryHelper.HasColoredZones(profile, TerritoryColoredZone.KindCrops))
+        {
+            var cropZones = GrownChildTerritoryHelper.GetColoredZones(profile, TerritoryColoredZone.KindCrops);
+            int totalArea = 0;
+            for (int i = 0; i < cropZones.Count; i++)
+                totalArea += Math.Max(0, cropZones[i].Width * cropZones[i].Height);
+            if (totalArea > 0)
+                return Math.Max(24, totalArea);
+        }
         if (profile.HasCustomMiniFarmZone)
         {
             Rectangle rect = profile.GetCustomMiniFarmRect();
@@ -200,37 +206,66 @@ public sealed partial class GrownChildMiniFarmService
             ? GrownChildIndependenceService.GetTerritoryWorkAnchorTile(profile)
             : Point.Zero;
 
-        if (farm == null || profile == null || !profile.HasCustomMiniFarmZone)
+        if (farm == null || profile == null)
             return porch;
 
-        Rectangle rect = profile.GetCustomMiniFarmRect();
-        if (rect == Rectangle.Empty)
+        var reachable = GrownChildTerritoryHelper.GetReachableTilesForTerritory(farm, profile);
+
+        List<Rectangle> zoneRects;
+        if (GrownChildTerritoryHelper.HasColoredZones(profile, TerritoryColoredZone.KindCrops))
+        {
+            var cropZones = GrownChildTerritoryHelper.GetColoredZones(profile, TerritoryColoredZone.KindCrops);
+            zoneRects = new List<Rectangle>(cropZones.Count);
+            for (int zi = 0; zi < cropZones.Count; zi++)
+            {
+                Rectangle zr = cropZones[zi].ToRectangle();
+                if (zr != Rectangle.Empty)
+                    zoneRects.Add(zr);
+            }
+        }
+        else if (profile.HasCustomMiniFarmZone)
+        {
+            Rectangle customRect = profile.GetCustomMiniFarmRect();
+            zoneRects = customRect != Rectangle.Empty ? new List<Rectangle>(1) { customRect } : new List<Rectangle>(0);
+        }
+        else
+        {
+            zoneRects = new List<Rectangle>(0);
+        }
+
+        if (zoneRects.Count == 0)
             return porch;
 
         Vector2 refPoint = porch != Point.Zero
             ? porch.ToVector2()
-            : new Vector2(rect.Center.X, rect.Bottom);
+            : new Vector2(zoneRects[0].Center.X, zoneRects[0].Bottom);
 
         Point bestBorder = Point.Zero;
         float bestBorderDist = float.MaxValue;
 
-        for (int y = rect.Top - 1; y <= rect.Bottom; y++)
+        for (int zi = 0; zi < zoneRects.Count; zi++)
         {
-            for (int x = rect.Left - 1; x <= rect.Right; x++)
+            Rectangle rect = zoneRects[zi];
+            for (int y = rect.Top - 1; y <= rect.Bottom; y++)
             {
-                bool onPerimeter = x == rect.Left - 1 || x == rect.Right || y == rect.Top - 1 || y == rect.Bottom;
-                if (!onPerimeter)
-                    continue;
-                Point cand = new(x, y);
-                if (!farm.isTileOnMap(cand.ToVector2()))
-                    continue;
-                if (!IsLocationTileStaticPassable(farm, cand.X, cand.Y, null, allowFarmGrassAndFlatDirt: true))
-                    continue;
-                float dSq = Vector2.DistanceSquared(cand.ToVector2(), refPoint);
-                if (dSq < bestBorderDist)
+                for (int x = rect.Left - 1; x <= rect.Right; x++)
                 {
-                    bestBorderDist = dSq;
-                    bestBorder = cand;
+                    bool onPerimeter = x == rect.Left - 1 || x == rect.Right || y == rect.Top - 1 || y == rect.Bottom;
+                    if (!onPerimeter)
+                        continue;
+                    Point cand = new(x, y);
+                    if (!farm.isTileOnMap(cand.ToVector2()))
+                        continue;
+                    if (reachable.Count > 0 && !reachable.Contains(cand))
+                        continue;
+                    if (!IsLocationTileStaticPassable(farm, cand.X, cand.Y, null, allowFarmGrassAndFlatDirt: true))
+                        continue;
+                    float dSq = Vector2.DistanceSquared(cand.ToVector2(), refPoint);
+                    if (dSq < bestBorderDist)
+                    {
+                        bestBorderDist = dSq;
+                        bestBorder = cand;
+                    }
                 }
             }
         }
@@ -238,16 +273,33 @@ public sealed partial class GrownChildMiniFarmService
         if (bestBorder != Point.Zero)
             return bestBorder;
 
-        // Fallback to any walkable tile inside the rectangle itself
-        for (int y = rect.Top; y < rect.Bottom; y++)
+        // Fallback to any reachable walkable tile inside the individual crop rectangles
+        Point bestInside = Point.Zero;
+        float bestInsideDist = float.MaxValue;
+        for (int zi = 0; zi < zoneRects.Count; zi++)
         {
-            for (int x = rect.Left; x < rect.Right; x++)
+            Rectangle rect = zoneRects[zi];
+            for (int y = rect.Top; y < rect.Bottom; y++)
             {
-                Point cand = new(x, y);
-                if (IsLocationTileStaticPassable(farm, cand.X, cand.Y, null, allowFarmGrassAndFlatDirt: true))
-                    return cand;
+                for (int x = rect.Left; x < rect.Right; x++)
+                {
+                    Point cand = new(x, y);
+                    if (reachable.Count > 0 && !reachable.Contains(cand))
+                        continue;
+                    if (!IsLocationTileStaticPassable(farm, cand.X, cand.Y, null, allowFarmGrassAndFlatDirt: true))
+                        continue;
+                    float dSq = Vector2.DistanceSquared(cand.ToVector2(), refPoint);
+                    if (dSq < bestInsideDist)
+                    {
+                        bestInsideDist = dSq;
+                        bestInside = cand;
+                    }
+                }
             }
         }
+
+        if (bestInside != Point.Zero)
+            return bestInside;
 
         return porch;
     }
@@ -305,7 +357,7 @@ public sealed partial class GrownChildMiniFarmService
                 if (requesterIsLocal)
                 {
                     if (showLocalFeedback)
-                        Game1.showRedMessage(overlapMsg);
+                        HudNotice.ShowError(overlapMsg);
                 }
                 else
                 {
@@ -360,7 +412,7 @@ public sealed partial class GrownChildMiniFarmService
         if (isClearing)
         {
             string hudText = I18n.Get("grown_child.farm_zone.cleared_hud", new { childName = profile.DisplayName });
-            Game1.addHUDMessage(new HUDMessage(hudText, HUDMessage.newQuest_type));
+            Game1.addHUDMessage(new HudNotice(hudText, HUDMessage.newQuest_type));
         }
         else
         {
@@ -383,7 +435,7 @@ public sealed partial class GrownChildMiniFarmService
                 h = rect.Height.ToString(),
                 valid = validCount.ToString()
             });
-            Game1.addHUDMessage(new HUDMessage(hudText, HUDMessage.achievement_type));
+            Game1.addHUDMessage(new HudNotice(hudText, HUDMessage.achievement_type));
         }
 
         var npc = Game1.getCharacterFromName(profile.ChildNpcId, mustBeVillager: false);
@@ -406,7 +458,47 @@ public sealed partial class GrownChildMiniFarmService
         if (farm == null || profile == null || !profile.IsIndependent || maxTiles <= 0)
             return result;
 
-        // v8.9.5/v8.9.6/v8.4.0 STRICT UNLIMITED CUSTOM ZONE (respecting Territory.Bounds when set!)
+        var reachable = GrownChildTerritoryHelper.GetReachableTilesForTerritory(farm, profile);
+
+        bool IsReachableCropTile(Point pt)
+        {
+            return reachable.Count == 0
+                || reachable.Contains(pt)
+                || GrownChildTerritoryHelper.HasReachableAdjacentTile(reachable, pt);
+        }
+
+        // v9.2.0 STRICT COLORED "CROPS" ZONES: till/plant strictly inside green crop zones, always keeping entrance margin clear.
+        // Pre-existing crops outside still appear in GetOwnedMiniFarmPlots for watering & harvesting (0 crop loss).
+        if (GrownChildTerritoryHelper.HasColoredZones(profile, TerritoryColoredZone.KindCrops))
+        {
+            var cropZones = GrownChildTerritoryHelper.GetColoredZones(profile, TerritoryColoredZone.KindCrops);
+            var seen = new HashSet<Vector2>();
+            for (int zi = 0; zi < cropZones.Count; zi++)
+            {
+                Rectangle zr = cropZones[zi].ToRectangle();
+                for (int y = zr.Top; y < zr.Bottom; y++)
+                {
+                    for (int x = zr.Left; x < zr.Right; x++)
+                    {
+                        Point pt = new(x, y);
+                        if (GrownChildTerritoryHelper.IsTileInHouseEntranceSafetyMargin(farm, profile, x, y))
+                            continue;
+                        Vector2 tile = new(x, y);
+                        if (!seen.Add(tile))
+                            continue;
+                        if (IsSafeMiniFarmTile(farm, tile, profile)
+                            && HasAnyPassableGardenNeighbor(farm, pt)
+                            && IsReachableCropTile(pt))
+                        {
+                            result.Add(tile);
+                        }
+                    }
+                }
+            }
+            return result;
+        }
+
+        // v8.9.5/v8.9.6/v8.4.0 STRICT UNLIMITED CUSTOM ZONE (respecting Territory.Bounds & entrance margin!)
         Rectangle customRect = profile.GetCustomMiniFarmRect();
         if (profile.HasCustomMiniFarmZone && customRect != Rectangle.Empty)
         {
@@ -417,14 +509,25 @@ public sealed partial class GrownChildMiniFarmService
                     Point pt = new(x, y);
                     if (!GrownChildTerritoryHelper.IsTileInsideTerritory(profile, pt))
                         continue;
+                    if (GrownChildTerritoryHelper.IsTileInHouseEntranceSafetyMargin(farm, profile, x, y))
+                        continue;
                     Vector2 tile = new(x, y);
-                    if (IsSafeMiniFarmTile(farm, tile, profile.ChildNpcId)
-                        && HasAnyPassableGardenNeighbor(farm, pt))
+                    if (IsSafeMiniFarmTile(farm, tile, profile)
+                        && HasAnyPassableGardenNeighbor(farm, pt)
+                        && IsReachableCropTile(pt))
                     {
                         result.Add(tile);
                     }
                 }
             }
+            return result;
+        }
+
+        // v9.2.1 If the child has painted colored zones on this map (e.g. ranch + buildings) without any green "crops" zone,
+        // NEVER fall back to porch / empty Bounds gap for tilling or planting!
+        if (string.Equals(farm.NameOrUniqueName, profile.EffectiveTerritoryLocationName, StringComparison.OrdinalIgnoreCase)
+            && GrownChildTerritoryHelper.HasColoredZones(profile))
+        {
             return result;
         }
 
@@ -439,9 +542,12 @@ public sealed partial class GrownChildMiniFarmService
                 Point pt = new(porch.X + dx, porch.Y + dy);
                 if (pt == porch || !GrownChildTerritoryHelper.IsTileInsideTerritory(profile, pt))
                     continue;
+                if (GrownChildTerritoryHelper.IsTileInHouseEntranceSafetyMargin(farm, profile, pt.X, pt.Y))
+                    continue;
                 Vector2 tile = new(pt.X, pt.Y);
-                if (IsSafeMiniFarmTile(farm, tile, profile.ChildNpcId)
-                    && HasAnyPassableGardenNeighbor(farm, pt))
+                if (IsSafeMiniFarmTile(farm, tile, profile)
+                    && HasAnyPassableGardenNeighbor(farm, pt)
+                    && IsReachableCropTile(pt))
                 {
                     result.Add(tile);
                 }
@@ -460,11 +566,14 @@ public sealed partial class GrownChildMiniFarmService
                     Point pt = new(x, y);
                     if (pt == porch)
                         continue;
+                    if (GrownChildTerritoryHelper.IsTileInHouseEntranceSafetyMargin(farm, profile, x, y))
+                        continue;
                     Vector2 tile = new(x, y);
                     if (existingSet.Contains(tile))
                         continue;
-                    if (IsSafeMiniFarmTile(farm, tile, profile.ChildNpcId)
-                        && HasAnyPassableGardenNeighbor(farm, pt))
+                    if (IsSafeMiniFarmTile(farm, tile, profile)
+                        && HasAnyPassableGardenNeighbor(farm, pt)
+                        && IsReachableCropTile(pt))
                     {
                         result.Add(tile);
                         existingSet.Add(tile);
@@ -477,6 +586,151 @@ public sealed partial class GrownChildMiniFarmService
     }
 
     public static bool IsSafeMiniFarmTile(GameLocation? farm, Vector2 tile, string childNpcId)
+        => IsSafeMiniFarmTileCore(farm, tile, childNpcId, adoptFor: null);
+
+    /// <summary>
+    /// v9.3.13 Same as <see cref="IsSafeMiniFarmTile(GameLocation?, Vector2, string)"/>, but empty untagged HoeDirt inside
+    /// the child's own Crops zone counts as usable soil (see <see cref="IsAdoptableEmptyDirt"/>).
+    /// </summary>
+    public static bool IsSafeMiniFarmTile(GameLocation? farm, Vector2 tile, GrownChildProfile? profile)
+        => profile != null && IsSafeMiniFarmTileCore(farm, tile, profile.ChildNpcId, adoptFor: profile);
+
+    /// <summary>
+    /// v9.3.13 Empty soil someone else tilled inside the child's painted Crops zone (or custom mini-farm rect): no owner
+    /// tag (never a sibling's), no crop, no fertilizer (the player's fertilized soil is always respected), nothing on the
+    /// tile, on the child's own territory map and outside the companion farm shield. It is adopted (tagged) only when the
+    /// child actually plants in it, and from then on behaves exactly like the child's own soil.
+    /// </summary>
+    internal static bool IsAdoptableEmptyDirt(GameLocation? loc, Vector2 tile, HoeDirt? hd, GrownChildProfile? profile)
+    {
+        if (loc == null || hd == null || profile == null || string.IsNullOrWhiteSpace(profile.ChildNpcId))
+            return false;
+        if (hd.modData.ContainsKey(MiniFarmOwnerModDataKey))
+            return false;
+        if (hd.crop != null || hd.HasFertilizer())
+            return false;
+        if (loc.objects.ContainsKey(tile))
+            return false;
+        if (FarmTaskHelper.IsFarmProtectionActive(loc))
+            return false;
+        if (!string.Equals(loc.NameOrUniqueName, profile.EffectiveTerritoryLocationName, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        int x = (int)tile.X;
+        int y = (int)tile.Y;
+        if (GrownChildTerritoryHelper.HasColoredZones(profile, TerritoryColoredZone.KindCrops))
+            return GrownChildTerritoryHelper.IsTileInsideColoredZones(profile, TerritoryColoredZone.KindCrops, x, y);
+
+        Rectangle customRect = profile.GetCustomMiniFarmRect();
+        return profile.HasCustomMiniFarmZone && customRect != Rectangle.Empty && customRect.Contains(x, y);
+    }
+
+    /// <summary>v9.3.13 The child's own soil, or empty soil it may adopt (see <see cref="IsAdoptableEmptyDirt"/>).</summary>
+    internal static bool IsOwnedOrAdoptableDirt(GameLocation? loc, Vector2 tile, HoeDirt? hd, GrownChildProfile profile)
+        => IsOwnedMiniFarmDirt(hd, profile.ChildNpcId) || IsAdoptableEmptyDirt(loc, tile, hd, profile);
+
+    /// <summary>v9.3.13 Raised trellis crop (Green Bean, Hops, Grape and any modded CropData with IsRaised): solid once planted.</summary>
+    internal static bool IsRaisedSeed(string? resolvedSeedId)
+    {
+        return !string.IsNullOrWhiteSpace(resolvedSeedId)
+            && Crop.TryGetData(resolvedSeedId, out var data)
+            && data != null
+            && data.IsRaised;
+    }
+
+    /// <summary>
+    /// v9.3.13 Trellis layout: raised crops go only on even rows (the odd rows in between stay walkable aisles) with a free
+    /// crossing column every 5 tiles, the tile itself keeps a walkable side, and it never takes the last walkable side of
+    /// a neighbouring trellis. Pure function of map coordinates + current terrain, identical live and offscreen.
+    /// </summary>
+    internal static bool IsTrellisLayoutTile(GameLocation farm, Vector2 tile)
+    {
+        int x = (int)tile.X;
+        int y = (int)tile.Y;
+        if (y % 2 != 0 || x % 5 == 0)
+            return false;
+
+        Point pt = new(x, y);
+        if (!HasAnyPassableGardenNeighbor(farm, pt))
+            return false;
+
+        for (int i = 0; i < 4; i++)
+        {
+            Point n = i switch
+            {
+                0 => new Point(x, y - 1),
+                1 => new Point(x + 1, y),
+                2 => new Point(x, y + 1),
+                _ => new Point(x - 1, y)
+            };
+            if (farm.terrainFeatures.TryGetValue(new Vector2(n.X, n.Y), out var ntf)
+                && ntf is HoeDirt nhd
+                && nhd.crop != null
+                && nhd.crop.raisedSeeds.Value
+                && !HasPassableGardenNeighborExcept(farm, n, pt))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static bool HasPassableGardenNeighborExcept(GameLocation farm, Point tile, Point except)
+    {
+        for (int i = 0; i < 4; i++)
+        {
+            Point n = i switch
+            {
+                0 => new Point(tile.X, tile.Y - 1),
+                1 => new Point(tile.X + 1, tile.Y),
+                2 => new Point(tile.X, tile.Y + 1),
+                _ => new Point(tile.X - 1, tile.Y)
+            };
+            if (n != except && IsGardenApproachTilePassable(farm, n, null))
+                return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// v9.3.13 Single planting-candidate rule shared by the live picker, the pending-work check and the offscreen batch:
+    /// a safe tile with either empty usable soil (owned / adoptable, no live crop) or bare / grassy ground to till, where
+    /// vanilla accepts the seed, and which respects the trellis layout for raised crops.
+    /// </summary>
+    internal static bool IsPlantCandidateTile(GameLocation farm, GrownChildProfile profile, Vector2 tile, string resolvedSeedId, bool isRaised, out bool needsTill)
+    {
+        needsTill = false;
+        if (farm.terrainFeatures.TryGetValue(tile, out var tf) && tf != null)
+        {
+            if (tf is HoeDirt hd)
+            {
+                if (!IsOwnedOrAdoptableDirt(farm, tile, hd, profile))
+                    return false;
+                if (hd.crop != null && !hd.crop.dead.Value)
+                    return false;
+            }
+            else if (tf is Grass)
+            {
+                needsTill = true;
+            }
+            else
+            {
+                return false;
+            }
+        }
+        else
+        {
+            needsTill = true;
+        }
+
+        if (isRaised && !IsTrellisLayoutTile(farm, tile))
+            return false;
+
+        return Crop.TryGetData(resolvedSeedId, out _)
+            && farm.CanPlantSeedsHere(resolvedSeedId, (int)tile.X, (int)tile.Y, isGardenPot: false, out _);
+    }
+
+    private static bool IsSafeMiniFarmTileCore(GameLocation? farm, Vector2 tile, string childNpcId, GrownChildProfile? adoptFor)
     {
         if (farm == null || string.IsNullOrWhiteSpace(childNpcId))
             return false;
@@ -490,6 +744,10 @@ public sealed partial class GrownChildMiniFarmService
             return false;
 
         if (farm.isWaterTile(x, y))
+            return false;
+
+        // v9.2.1 Never till or plant inside a sibling's territory on the same map
+        if (GrownChildTerritoryHelper.DoesRectOverlapAnySiblingTerritory(farm.NameOrUniqueName, new Rectangle(x, y, 1, 1), childNpcId, out _))
             return false;
 
         if (farm.objects.TryGetValue(tile, out var obj) && obj != null)
@@ -507,7 +765,8 @@ public sealed partial class GrownChildMiniFarmService
                     return false;
                 hasOwnedDirtOrGrass = true;
             }
-            else if (tf is HoeDirt hd && IsOwnedMiniFarmDirt(hd, childNpcId))
+            else if (tf is HoeDirt hd
+                && (IsOwnedMiniFarmDirt(hd, childNpcId) || (adoptFor != null && IsAdoptableEmptyDirt(farm, tile, hd, adoptFor))))
             {
                 hasOwnedDirtOrGrass = true;
             }
@@ -552,6 +811,12 @@ public sealed partial class GrownChildMiniFarmService
 
     internal static int CountActivePlantedPlotsInZone(GameLocation? farm, GrownChildProfile profile, List<Vector2> safeTiles)
     {
+        if (GrownChildTerritoryHelper.HasColoredZones(profile, TerritoryColoredZone.KindCrops))
+        {
+            return GetOwnedMiniFarmPlots(farm, profile.ChildNpcId)
+                .Count(p => p.Dirt.crop != null && !p.Dirt.crop.dead.Value
+                    && GrownChildTerritoryHelper.IsTileInsideColoredZones(profile, TerritoryColoredZone.KindCrops, (int)p.Tile.X, (int)p.Tile.Y));
+        }
         if (profile.HasCustomMiniFarmZone)
         {
             Rectangle customRect = profile.GetCustomMiniFarmRect();
@@ -610,7 +875,7 @@ public sealed partial class GrownChildMiniFarmService
         if (backTile == null)
             return false;
 
-        if (loc is Farm
+        if (loc.IsOutdoors
             && (TryGetTileProp(backTile, "NPCBarrier", out _)
                 || loc.doesTileHaveProperty(x, y, "NPCBarrier", "Back") != null))
         {
@@ -656,16 +921,17 @@ public sealed partial class GrownChildMiniFarmService
                 if (!passable)
                     return false;
             }
+        }
 
-            var b2Layer = loc.map?.GetLayer("Buildings2");
-            if (b2Layer != null && x < b2Layer.LayerWidth && y < b2Layer.LayerHeight && b2Layer.Tiles[x, y] is { } b2Tile)
-            {
-                bool passable2 = (TryGetTileProp(b2Tile, "Passable", out string? bp2) && !string.Equals(bp2, "F", StringComparison.OrdinalIgnoreCase))
-                    || TryGetTileProp(b2Tile, "Shadow", out _)
-                    || TryGetTileProp(b2Tile, "NPCPassable", out _);
-                if (!passable2)
-                    return false;
-            }
+        // v9.2.1 Always check Buildings2 even when Buildings has Passable (e.g. bridges with railings/obstacles on Buildings2)
+        var b2Layer = loc.map?.GetLayer("Buildings2");
+        if (b2Layer != null && x < b2Layer.LayerWidth && y < b2Layer.LayerHeight && b2Layer.Tiles[x, y] is { } b2Tile)
+        {
+            bool passable2 = (TryGetTileProp(b2Tile, "Passable", out string? bp2) && !string.Equals(bp2, "F", StringComparison.OrdinalIgnoreCase))
+                || TryGetTileProp(b2Tile, "Shadow", out _)
+                || TryGetTileProp(b2Tile, "NPCPassable", out _);
+            if (!passable2)
+                return false;
         }
 
         return true;
@@ -715,27 +981,10 @@ public sealed partial class GrownChildMiniFarmService
             }
         }
 
-        if (loc.resourceClumps != null && loc.resourceClumps.Count > 0)
-        {
-            for (int i = 0; i < loc.resourceClumps.Count; i++)
-            {
-                var rc = loc.resourceClumps[i];
-                if (rc != null && rc.occupiesTile(x, y))
-                    return false;
-            }
-        }
+        if (GrownChildTerritoryHelper.IsBlockedByLargeFeatureOrClump(loc, x, y))
+            return false;
 
         Rectangle tileRect = new(x * 64 + 8, y * 64 + 8, 48, 48);
-        if (loc.largeTerrainFeatures != null && loc.largeTerrainFeatures.Count > 0)
-        {
-            for (int i = 0; i < loc.largeTerrainFeatures.Count; i++)
-            {
-                var ltf = loc.largeTerrainFeatures[i];
-                if (ltf != null && !ltf.isPassable(npc) && ltf.getBoundingBox().Intersects(tileRect))
-                    return false;
-            }
-        }
-
         if (HasBlockingOutdoorFurnitureAt(loc, tileRect))
             return false;
 

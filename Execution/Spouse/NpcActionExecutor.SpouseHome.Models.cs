@@ -4,12 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Xna.Framework;
 using StardewValley;
-using StardewValley.Buildings;
-using StardewValley.Characters;
 using StardewValley.Locations;
-using StardewValley.Objects;
-using StardewValley.TerrainFeatures;
-using ValleyBuddies.Systems;
 using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Execution;
@@ -379,7 +374,7 @@ public sealed partial class NpcActionExecutor
                                 && _multiplayerSync != null
                                 && Game1.GetPlayer(owner.UniqueMultiplayerID, onlyOnline: true) != null)
                             {
-                                _multiplayerSync.SendSpouseGift(owner.UniqueMultiplayerID, rem.QualifiedItemId, rem.Stack, kvp.Key, rem.Quality);
+                                _multiplayerSync.SendGathered(owner.UniqueMultiplayerID, rem, kvp.Key);
                                 rem = null;
                             }
                         }
@@ -421,7 +416,7 @@ public sealed partial class NpcActionExecutor
                     && _multiplayerSync != null
                     && Game1.GetPlayer(owner.UniqueMultiplayerID, onlyOnline: true) != null)
                 {
-                    _multiplayerSync.SendSpouseGift(owner.UniqueMultiplayerID, item.QualifiedItemId, item.Stack, spouse.Name, item.Quality);
+                    _multiplayerSync.SendGathered(owner.UniqueMultiplayerID, item, spouse.Name);
                     state.HarvestBasket.Remove(item);
                 }
                 else

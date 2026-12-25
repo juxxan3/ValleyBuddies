@@ -4,15 +4,8 @@ using System.Linq;
 using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewValley;
-using StardewValley.Buildings;
-using StardewValley.Characters;
-using StardewValley.Locations;
 using StardewValley.Objects;
-using StardewValley.Pathfinding;
-using StardewValley.TerrainFeatures;
 using ValleyBuddies.AgencyCore;
-using ValleyBuddies.Systems;
-using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Execution;
 
@@ -34,7 +27,7 @@ public sealed partial class NpcActionExecutor
                     && ModEntry.MultiplayerSync != null
                     && Context.IsMultiplayer)
                 {
-                    ModEntry.MultiplayerSync.SendSpouseGift(player.UniqueMultiplayerID, item.QualifiedItemId, item.Stack, "Companion", item.Quality);
+                    ModEntry.MultiplayerSync.SendGathered(player.UniqueMultiplayerID, item, "Companion");
                     return;
                 }
 

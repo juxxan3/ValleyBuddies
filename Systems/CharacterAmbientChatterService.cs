@@ -59,7 +59,6 @@ public sealed class CharacterAmbientChatterService
 
     private ulong _lastTownChatterTick = 0;
     private ulong _lastUpdateTick = 0;
-    private IMonitor? _monitor;
 
     public bool IsSveDetected { get; private set; }
     public int LoadedCharacterCount => _characterBank.Count;
@@ -71,7 +70,6 @@ public sealed class CharacterAmbientChatterService
 
     public void Initialize(IModHelper helper, IMonitor monitor)
     {
-        _monitor = monitor;
         _characterBank.Clear();
         _archetypeBank.Clear();
         ResetAll();
@@ -247,9 +245,12 @@ public sealed class CharacterAmbientChatterService
         {
             var loc = farmer.currentLocation;
             if (loc == null || loc.currentEvent != null) continue;
+            if (UmbraPreDawnGate.IsSuppressedLocation(loc)) continue;
 
             var follower = NpcActionExecutor.Instance.GetActiveFollowerForPlayer(farmer.UniqueMultiplayerID);
             if (follower == null || follower.currentLocation != loc || follower.isSleeping.Value || follower.IsInvisible)
+                continue;
+            if (UmbraPreDawnGate.IsSuppressedNpc(follower))
                 continue;
 
             if (AmbientTownBanterService.Instance.IsNpcInActiveBanter(follower.Name))
@@ -315,11 +316,15 @@ public sealed class CharacterAmbientChatterService
         {
             var loc = farmer.currentLocation;
             if (loc == null || loc.currentEvent != null) continue;
+            if (UmbraPreDawnGate.IsSuppressedLocation(loc)) continue;
+            if (Saloon.SaloonAtmosphereService.Instance.ShouldClaimSaloon(loc)) continue;
             if (!checkedLocs.Add(loc)) continue;
 
             foreach (var ch in loc.characters)
             {
                 if (ch == null || !ch.IsVillager || ch.IsInvisible || ch.isSleeping.Value)
+                    continue;
+                if (UmbraPreDawnGate.IsSuppressedNpc(ch))
                     continue;
                 if (AmbientTownBanterService.Instance.IsNpcInActiveBanter(ch.Name))
                     continue;
@@ -554,7 +559,7 @@ public sealed class CharacterAmbientChatterService
             {
                 if (ModEntry.Config?.EchoNpcConversationsToChat != false && !string.Equals(ModEntry.Config?.BubbleDisplayMode, "OverheadOnly", StringComparison.OrdinalIgnoreCase))
                 {
-                    Bridge.TextAboveHeadPatches.TryAddDeduplicatedNpcChatMessage(speaker.displayName, localText, ChatterChatColor);
+                    Utilities.NpcChatEcho.Add(speaker, speaker.displayName, localText, ChatterChatColor);
                 }
             }
             else if (Game1.IsMultiplayer)
@@ -601,7 +606,7 @@ public sealed class CharacterAmbientChatterService
         string rendered = raw;
         foreach (var (key, val) in tokens)
         {
-            rendered = rendered.Replace(key, val, StringComparison.OrdinalIgnoreCase);
+            rendered = Utilities.AssetLocalizationService.PutToken(rendered, key, val);
         }
         return rendered;
     }
@@ -912,13 +917,13 @@ public sealed class CharacterAmbientChatterService
         }
         else if ((roll -= wLoc) < wMood)
         {
-            chosenKey = PickFreshFrom(new List<string>
-            {
-                $"grown_child.chatter.mood.{moodKey}.v1",
-                $"grown_child.chatter.mood.{moodKey}.v2",
-                $"grown_child.chatter.mood.{moodKey}.v3",
-                $"grown_child.chatter.mood.{moodKey}.v4"
-            });
+            var moodKeys = new List<string>(4);
+            if (loc.IsOutdoors || !string.Equals(moodKey, "morning", StringComparison.OrdinalIgnoreCase))
+                moodKeys.Add($"grown_child.chatter.mood.{moodKey}.v1");
+            moodKeys.Add($"grown_child.chatter.mood.{moodKey}.v2");
+            moodKeys.Add($"grown_child.chatter.mood.{moodKey}.v3");
+            moodKeys.Add($"grown_child.chatter.mood.{moodKey}.v4");
+            chosenKey = PickFreshFrom(moodKeys);
         }
         else if ((roll -= wMood) < wCareer)
         {
@@ -941,13 +946,15 @@ public sealed class CharacterAmbientChatterService
         }
         else if ((roll -= wLove) < wPers)
         {
-            chosenKey = PickFreshFrom(new List<string>
+            var persKeys = new List<string>(4)
             {
                 $"grown_child.chatter.pers.{archKey}.v1",
                 $"grown_child.chatter.pers.{archKey}.v2",
-                $"grown_child.chatter.pers.{archKey}.v3",
                 $"grown_child.chatter.pers.{archKey}.v4"
-            });
+            };
+            if (loc.IsOutdoors || !string.Equals(archKey, "cozy", StringComparison.OrdinalIgnoreCase))
+                persKeys.Add($"grown_child.chatter.pers.{archKey}.v3");
+            chosenKey = PickFreshFrom(persKeys);
         }
         else if ((roll -= wPers) < wGendered)
         {
@@ -955,7 +962,11 @@ public sealed class CharacterAmbientChatterService
             int maxGenderIdx = profile.IsIndependent ? 10 : 8;
             var genderKeys = new List<string>(maxGenderIdx);
             for (int i = 1; i <= maxGenderIdx; i++)
+            {
+                if (!loc.IsOutdoors && i == 1 && string.Equals(genderSuffix, "m", StringComparison.OrdinalIgnoreCase))
+                    continue;
                 genderKeys.Add($"grown_child.chatter.{genderSuffix}.v{i}");
+            }
 
             chosenKey = PickFreshFrom(genderKeys);
         }
@@ -1026,7 +1037,7 @@ public sealed class CharacterAmbientChatterService
             {
                 if (ModEntry.Config?.EchoNpcConversationsToChat != false && !string.Equals(ModEntry.Config?.BubbleDisplayMode, "OverheadOnly", StringComparison.OrdinalIgnoreCase))
                 {
-                    Bridge.TextAboveHeadPatches.TryAddDeduplicatedNpcChatMessage(speaker.displayName, localText, ChatterChatColor);
+                    Utilities.NpcChatEcho.Add(speaker, speaker.displayName, localText, ChatterChatColor);
                 }
             }
             else if (Game1.IsMultiplayer)

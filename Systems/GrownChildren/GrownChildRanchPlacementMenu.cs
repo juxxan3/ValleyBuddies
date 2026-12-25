@@ -7,7 +7,6 @@ using StardewModdingAPI;
 using StardewValley;
 using StardewValley.Buildings;
 using StardewValley.Menus;
-using ValleyBuddies.Execution;
 using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Systems.GrownChildren;
@@ -26,6 +25,10 @@ public sealed class GrownChildRanchPlacementMenu : IClickableMenu, IGrownChildAe
     private const float MaxZoom = 1.15f;
     private const float DefaultAerialZoom = 0.75f;
     private const float ZoomStep = 0.10f;
+
+    // The game's frame is 12px thick: the header's text starts just inside it
+    private const int HeaderTextInset = 14;
+    private const int HeaderLineGap = 2;
 
     private readonly Farmer _owner;
     private readonly GrownChildProfile _profile;
@@ -57,7 +60,9 @@ public sealed class GrownChildRanchPlacementMenu : IClickableMenu, IGrownChildAe
     private Point _lockedOriginTile = new(-1, -1);
     private bool _activeOriginValid;
 
-    // Responsive UI layout rects
+    // Responsive UI layout rects and header texts (resolved once per layout, never per frame)
+    private string _headerTitle = string.Empty;
+    private string _headerControls = string.Empty;
     private Rectangle _topBarRect;
     private Rectangle _bottomBarRect;
     private Rectangle _zoomOutBtn;
@@ -143,11 +148,16 @@ public sealed class GrownChildRanchPlacementMenu : IClickableMenu, IGrownChildAe
                 continue;
             if (!string.Equals(other.EffectiveTerritoryLocationName, targetLocName, StringComparison.OrdinalIgnoreCase))
                 continue;
-            if (other.Territory != null && other.Territory.HasBounds)
+            var sibRects = GrownChildTerritoryHelper.GetEffectiveTerritoryRects(other, includeCustomMiniFarm: true);
+            if (sibRects.Count > 0)
             {
-                Rectangle sRect = other.Territory.GetBoundsRect();
-                if (sRect != Rectangle.Empty)
-                    _siblingTerritories.Add((string.IsNullOrWhiteSpace(other.DisplayName) ? other.ChildNpcId : other.DisplayName, sRect));
+                string sName = string.IsNullOrWhiteSpace(other.DisplayName) ? other.ChildNpcId : other.DisplayName;
+                for (int ri = 0; ri < sibRects.Count; ri++)
+                {
+                    Rectangle sRect = sibRects[ri];
+                    if (sRect != Rectangle.Empty)
+                        _siblingTerritories.Add((sName, sRect));
+                }
             }
         }
 
@@ -201,7 +211,7 @@ public sealed class GrownChildRanchPlacementMenu : IClickableMenu, IGrownChildAe
             _activeOriginValid = true;
             focusTile = new Point(orderedBarn.X + _footW / 2, orderedBarn.Y + _footH / 2);
         }
-        else if (GrownChildRanchService.TryFindClearRanchSpot(_targetLoc, focusTile, _footW, _footH, out Point suggested)
+        else if (GrownChildRanchService.TryFindClearRanchSpot(_targetLoc, focusTile, _footW, _footH, out Point suggested, ignoreCharactersAndAnimals: false, profile: _profile)
             && IsPatchValidForTerritoryAndSiblings(suggested.X, suggested.Y, out _))
         {
             _lockedOriginTile = suggested;
@@ -217,12 +227,23 @@ public sealed class GrownChildRanchPlacementMenu : IClickableMenu, IGrownChildAe
     private bool IsPatchValidForTerritoryAndSiblings(int ox, int oy, out string? conflictSibling)
     {
         conflictSibling = null;
-        if (!GrownChildRanchService.IsPatchClearForRanchBuilding(_targetLoc, ox, oy, _footW, _footH, _buildingToMove))
+        // v9.3.10 (A2b): 1-to-1 parity with the host (build / move both ignore wandering animals and NPCs, which walk away)
+        if (!GrownChildRanchService.IsPatchClearForRanchBuilding(_targetLoc, ox, oy, _footW, _footH, _buildingToMove, ignoreCharactersAndAnimals: true, ownerChildNpcId: _profile.ChildNpcId))
             return false;
 
         Rectangle footRect = new(ox, oy, _footW, _footH + 1);
         if (GrownChildTerritoryHelper.DoesRectOverlapAnySiblingTerritory(_targetLoc.NameOrUniqueName, footRect, _profile.ChildNpcId, out conflictSibling))
             return false;
+
+        // v9.2.1 Always enforce house-door and mailbox safety margin in preview (1-to-1 parity with Host validation)
+        for (int dy = 0; dy < _footH + 1; dy++)
+        {
+            for (int dx = 0; dx < _footW; dx++)
+            {
+                if (GrownChildTerritoryHelper.IsTileInHouseEntranceSafetyMargin(_targetLoc, _profile, ox + dx, oy + dy))
+                    return false;
+            }
+        }
 
         if (_profile.Territory != null
             && _profile.Territory.HasBounds
@@ -373,37 +394,48 @@ public sealed class GrownChildRanchPlacementMenu : IClickableMenu, IGrownChildAe
         height = vh;
 
         int barMarginX = Math.Clamp(vw / 32, 14, 36);
-        int topW = Math.Min(940, vw - barMarginX * 2);
-        int topH = 74;
+        int wideBarW = vw - barMarginX * 2;
+
+        // Header: both lines keep their full size while the screen allows it, and stay inside the wooden frame
+        _headerTitle = ResolveHeaderTitle();
+        _headerControls = I18n.Get("grown_child.ranch_place.controls");
+        float headerTextW = Math.Max(Game1.smallFont.MeasureString(_headerTitle).X, Game1.smallFont.MeasureString(_headerControls).X);
+        int topW = Math.Clamp((int)Math.Ceiling(headerTextW) + 44, Math.Min(940, wideBarW), wideBarW);
+        int topH = Game1.smallFont.LineSpacing * 2 + HeaderLineGap + HeaderTextInset * 2;
         _topBarRect = new Rectangle((vw - topW) / 2, 12, topW, topH);
 
-        int botW = Math.Min(1080, vw - barMarginX * 2);
-        int botH = 68;
-        _bottomBarRect = new Rectangle((vw - botW) / 2, vh - botH - 12, botW, botH);
-
         int btnH = 48;
-        int btnY = _bottomBarRect.Y + (_bottomBarRect.Height - btnH) / 2;
         int pad = 12;
         int gap = 8;
 
         int zoomBtnW = 48;
         int zoomLblW = 62;
-        _zoomOutBtn = new Rectangle(_bottomBarRect.X + pad, btnY, zoomBtnW, btnH);
-        _zoomLabelRect = new Rectangle(_zoomOutBtn.Right + 4, btnY, zoomLblW, btnH);
-        _zoomInBtn = new Rectangle(_zoomLabelRect.Right + 4, btnY, zoomBtnW, btnH);
-
         string modeLongest = MeasureLonger(I18n.Get("grown_child.ranch_place.mode_place"), I18n.Get("grown_child.farm_zone.mode_pan"));
-        int modeW = Math.Clamp((int)Game1.smallFont.MeasureString(modeLongest).X + 24, 96, 154);
-        _modeToggleBtn = new Rectangle(_zoomInBtn.Right + gap + 4, btnY, modeW, btnH);
-
-        int rightAvail = Math.Max(260, _bottomBarRect.Right - pad - (_modeToggleBtn.Right + gap + 4));
-        int confirmW = Math.Clamp((int)Game1.smallFont.MeasureString(I18n.Get("grown_child.ranch_place.btn_confirm")).X + 28, 130, 196);
-        int cancelW = Math.Clamp((int)Game1.smallFont.MeasureString(I18n.Get("grown_child.farm_zone.btn_cancel")).X + 24, 92, 140);
-        int autoW = IsMoveMode ? 0 : Math.Clamp((int)Game1.smallFont.MeasureString(I18n.Get("grown_child.ranch_place.btn_auto")).X + 24, 110, 172);
-        int centerW = Math.Clamp((int)Game1.smallFont.MeasureString(I18n.Get("grown_child.qol.btn.center_home")).X + 24, 108, 168);
+        int modeW = ButtonWidthFor(modeLongest);
+        int confirmW = ButtonWidthFor(I18n.Get("grown_child.ranch_place.btn_confirm"));
+        int cancelW = ButtonWidthFor(I18n.Get("grown_child.farm_zone.btn_cancel"));
+        int autoW = IsMoveMode ? 0 : ButtonWidthFor(I18n.Get("grown_child.ranch_place.btn_auto"));
+        int centerW = ButtonWidthFor(I18n.Get("grown_child.qol.btn.center_home"));
 
         int gapCount = IsMoveMode ? 2 : 3;
+        int leftGroupW = zoomBtnW * 2 + zoomLblW + 8 + gap + 4 + modeW;
         int totalRight = confirmW + cancelW + autoW + centerW + gap * gapCount;
+        int oneRowW = pad * 2 + leftGroupW + gap + 4 + totalRight;
+
+        // One row while every label fits at full size; otherwise two rows, like the territory painter
+        int botW = Math.Clamp(oneRowW, Math.Min(1080, wideBarW), wideBarW);
+        bool twoRows = oneRowW > botW;
+        int botH = twoRows ? btnH * 2 + gap + 20 : 68;
+        _bottomBarRect = new Rectangle((vw - botW) / 2, vh - botH - 12, botW, botH);
+        int zoomRowY = twoRows ? _bottomBarRect.Y + 10 : _bottomBarRect.Y + (_bottomBarRect.Height - btnH) / 2;
+        int btnY = twoRows ? zoomRowY + btnH + gap : zoomRowY;
+
+        _zoomOutBtn = new Rectangle(_bottomBarRect.X + pad, zoomRowY, zoomBtnW, btnH);
+        _zoomLabelRect = new Rectangle(_zoomOutBtn.Right + 4, zoomRowY, zoomLblW, btnH);
+        _zoomInBtn = new Rectangle(_zoomLabelRect.Right + 4, zoomRowY, zoomBtnW, btnH);
+        _modeToggleBtn = new Rectangle(_zoomInBtn.Right + gap + 4, zoomRowY, modeW, btnH);
+
+        int rightAvail = Math.Max(260, twoRows ? botW - pad * 2 : botW - pad * 2 - leftGroupW - gap - 4);
         if (totalRight > rightAvail)
         {
             float scale = rightAvail / (float)totalRight;
@@ -425,6 +457,22 @@ public sealed class GrownChildRanchPlacementMenu : IClickableMenu, IGrownChildAe
             _autoBtn = new Rectangle(_cancelBtn.X - gap - autoW, btnY, autoW, btnH);
             _centerBtn = new Rectangle(_autoBtn.X - gap - centerW, btnY, centerW, btnH);
         }
+    }
+
+    private string ResolveHeaderTitle()
+    {
+        if (!IsMoveMode)
+            return I18n.Get("grown_child.ranch_place.title", new { childName = _profile.DisplayName, building = _buildingDisplayLabel });
+
+        return !string.IsNullOrEmpty(_moveTitle)
+            ? _moveTitle
+            : I18n.Get("grown_child.estate.move_title", new { childName = _profile.DisplayName, buildingName = _buildingDisplayLabel });
+    }
+
+    /// <summary>Width that shows a label at full size with clear space between the letters and the frame.</summary>
+    private static int ButtonWidthFor(string label)
+    {
+        return Math.Max(72, (int)Math.Ceiling(Game1.smallFont.MeasureString(label ?? string.Empty).X) + 30);
     }
 
     private static string MeasureLonger(string a, string b)
@@ -513,6 +561,13 @@ public sealed class GrownChildRanchPlacementMenu : IClickableMenu, IGrownChildAe
                 Game1.playSound("shwip");
                 return;
             case Buttons.X:
+                // v9.3.10 (A2a): "Auto" only exists when ordering a new Coop / Barn. In Move mode it must never fire
+                // (it used to dispatch a brand-new Coop order to Robin for the building being moved).
+                if (IsMoveMode)
+                {
+                    Game1.playSound("cancel");
+                    return;
+                }
                 AutoPlaceAndClose();
                 return;
             case Buttons.Start:
@@ -541,7 +596,7 @@ public sealed class GrownChildRanchPlacementMenu : IClickableMenu, IGrownChildAe
                     {
                         Game1.playSound("cancel");
                         if (!string.IsNullOrEmpty(sibConflict))
-                            Game1.addHUDMessage(new HUDMessage(I18n.Get("grown_child.territory.overlap_blocked", new { siblingName = sibConflict }), HUDMessage.error_type));
+                            Game1.addHUDMessage(new HudNotice(I18n.Get("grown_child.territory.overlap_blocked", new { siblingName = sibConflict }), HUDMessage.error_type));
                     }
                 }
                 return;
@@ -600,7 +655,7 @@ public sealed class GrownChildRanchPlacementMenu : IClickableMenu, IGrownChildAe
             }
             Game1.playSound("cancel");
             if (!string.IsNullOrEmpty(sibConflict))
-                Game1.addHUDMessage(new HUDMessage(I18n.Get("grown_child.territory.overlap_blocked", new { siblingName = sibConflict }), HUDMessage.error_type));
+                Game1.addHUDMessage(new HudNotice(I18n.Get("grown_child.territory.overlap_blocked", new { siblingName = sibConflict }), HUDMessage.error_type));
         }
     }
 
@@ -699,7 +754,7 @@ public sealed class GrownChildRanchPlacementMenu : IClickableMenu, IGrownChildAe
             _activeOriginValid = false;
             Game1.playSound("cancel");
             if (!string.IsNullOrEmpty(sibConflict))
-                Game1.addHUDMessage(new HUDMessage(I18n.Get("grown_child.territory.overlap_blocked", new { siblingName = sibConflict }), HUDMessage.error_type));
+                Game1.addHUDMessage(new HudNotice(I18n.Get("grown_child.territory.overlap_blocked", new { siblingName = sibConflict }), HUDMessage.error_type));
             return;
         }
 
@@ -736,7 +791,7 @@ public sealed class GrownChildRanchPlacementMenu : IClickableMenu, IGrownChildAe
 
     private void AutoPlaceAndClose()
     {
-        if (_actionCommitted)
+        if (_actionCommitted || IsMoveMode)
             return;
         if (!IsAuthorizedOwner())
         {
@@ -819,11 +874,34 @@ public sealed class GrownChildRanchPlacementMenu : IClickableMenu, IGrownChildAe
         drawMouse(b);
     }
 
-    private void DrawBuildingFootprint(SpriteBatch b, Point origin, bool isLocked)
-    {
-        float alphaMult = isLocked ? 1.0f : 0.58f;
-        bool allClear = true;
+    // v9.3.10 (A2c): per-footprint validation cache so draw() never re-scans clumps / furniture / animals / characters for
+    // every tile on every frame. Recomputed only when the origin changes, or every FootprintCacheTicks for live changes.
+    private const ulong FootprintCacheTicks = 15;
+    private readonly bool[][] _footprintTileOk = new bool[2][];
+    private readonly Point[] _footprintCacheOrigin = { new(int.MinValue, int.MinValue), new(int.MinValue, int.MinValue) };
+    private readonly ulong[] _footprintCacheTick = new ulong[2];
+    private Point _pillCacheOrigin = new(int.MinValue, int.MinValue);
+    private ulong _pillCacheTick;
+    private bool _pillCacheValid;
 
+    private bool[] GetFootprintTileValidity(Point origin, bool isLocked)
+    {
+        int slot = isLocked ? 1 : 0;
+        int count = _footW * (_footH + 1);
+        ulong now = ModEntry.CurrentTick;
+        var cached = _footprintTileOk[slot];
+        if (cached != null
+            && cached.Length == count
+            && _footprintCacheOrigin[slot] == origin
+            && now - _footprintCacheTick[slot] < FootprintCacheTicks)
+        {
+            return cached;
+        }
+
+        cached = cached != null && cached.Length == count ? cached : new bool[count];
+        bool enforceOwnBounds = _profile.Territory != null
+            && _profile.Territory.HasBounds
+            && string.Equals(_targetLoc.NameOrUniqueName, _profile.EffectiveTerritoryLocationName, StringComparison.OrdinalIgnoreCase);
         for (int dy = 0; dy < _footH + 1; dy++)
         {
             bool isApronRow = dy == _footH;
@@ -832,9 +910,6 @@ public sealed class GrownChildRanchPlacementMenu : IClickableMenu, IGrownChildAe
                 int tx = origin.X + dx;
                 int ty = origin.Y + dy;
                 Point pt = new(tx, ty);
-                bool enforceOwnBounds = _profile.Territory != null
-                    && _profile.Territory.HasBounds
-                    && string.Equals(_targetLoc.NameOrUniqueName, _profile.EffectiveTerritoryLocationName, StringComparison.OrdinalIgnoreCase);
                 bool insideOwn = !enforceOwnBounds || GrownChildTerritoryHelper.IsTileInsideTerritory(_profile, pt);
                 bool hitsSibling = false;
                 for (int s = 0; s < _siblingTerritories.Count; s++)
@@ -845,9 +920,33 @@ public sealed class GrownChildRanchPlacementMenu : IClickableMenu, IGrownChildAe
                         break;
                     }
                 }
-                bool tileOk = insideOwn
+                cached[dy * _footW + dx] = insideOwn
                     && !hitsSibling
-                    && GrownChildRanchService.IsSingleTileClearForRanchBuilding(_targetLoc, tx, ty, isBuildingFootprint: !isApronRow, ignoreBuilding: _buildingToMove);
+                    && !GrownChildTerritoryHelper.IsTileInHouseEntranceSafetyMargin(_targetLoc, _profile, tx, ty)
+                    && GrownChildRanchService.IsSingleTileClearForRanchBuilding(_targetLoc, tx, ty, isBuildingFootprint: !isApronRow, ignoreBuilding: _buildingToMove, ignoreCharactersAndAnimals: true, ownerChildNpcId: _profile.ChildNpcId);
+            }
+        }
+
+        _footprintTileOk[slot] = cached;
+        _footprintCacheOrigin[slot] = origin;
+        _footprintCacheTick[slot] = now;
+        return cached;
+    }
+
+    private void DrawBuildingFootprint(SpriteBatch b, Point origin, bool isLocked)
+    {
+        float alphaMult = isLocked ? 1.0f : 0.58f;
+        bool allClear = true;
+        bool[] validity = GetFootprintTileValidity(origin, isLocked);
+
+        for (int dy = 0; dy < _footH + 1; dy++)
+        {
+            bool isApronRow = dy == _footH;
+            for (int dx = 0; dx < _footW; dx++)
+            {
+                int tx = origin.X + dx;
+                int ty = origin.Y + dy;
+                bool tileOk = validity[dy * _footW + dx];
                 if (!tileOk) allClear = false;
 
                 bool isDoorFront = isApronRow && (dx == _humanDoorOffset.X || dx == _animalDoorOffset.X);
@@ -881,24 +980,33 @@ public sealed class GrownChildRanchPlacementMenu : IClickableMenu, IGrownChildAe
             _topBarRect.X, _topBarRect.Y, _topBarRect.Width, _topBarRect.Height,
             new Color(250, 238, 210) * 0.96f, 1f, drawShadow: true);
 
-        string title = IsMoveMode && !string.IsNullOrEmpty(_moveTitle)
-            ? _moveTitle
-            : IsMoveMode
-            ? I18n.Get("grown_child.estate.move_title", new { childName = _profile.DisplayName, buildingName = _buildingDisplayLabel })
-            : I18n.Get("grown_child.ranch_place.title", new { childName = _profile.DisplayName, building = _buildingDisplayLabel });
-        string controls = I18n.Get("grown_child.ranch_place.controls");
         float maxW = Math.Max(180f, _topBarRect.Width - 36f);
+        int firstY = _topBarRect.Y + HeaderTextInset;
 
-        DrawCenteredFittedText(b, title, Game1.smallFont, _topBarRect.Center.X, _topBarRect.Y + 12, maxW, new Color(76, 38, 16), 0.86f);
-        DrawCenteredFittedText(b, controls, Game1.smallFont, _topBarRect.Center.X, _topBarRect.Y + 41, maxW, new Color(96, 64, 34), 0.82f);
+        DrawCenteredFittedText(b, _headerTitle, Game1.smallFont, _topBarRect.Center.X, firstY, maxW, new Color(76, 38, 16), 0.86f);
+        DrawCenteredFittedText(b, _headerControls, Game1.smallFont, _topBarRect.Center.X, firstY + Game1.smallFont.LineSpacing + HeaderLineGap, maxW, new Color(96, 64, 34), 0.82f);
     }
 
     private void DrawFootprintStatusPill(SpriteBatch b)
     {
         Point origin = GetActiveOriginTile();
-        bool valid = _lockedOriginTile.X >= 0
-            ? _activeOriginValid
-            : IsPatchValidForTerritoryAndSiblings(origin.X, origin.Y, out _);
+        bool valid;
+        if (_lockedOriginTile.X >= 0)
+        {
+            valid = _activeOriginValid;
+        }
+        else
+        {
+            // v9.3.10 (A2c): cached like the footprint tiles (recomputed on origin change or every FootprintCacheTicks)
+            ulong now = ModEntry.CurrentTick;
+            if (_pillCacheOrigin != origin || now - _pillCacheTick >= FootprintCacheTicks)
+            {
+                _pillCacheValid = IsPatchValidForTerritoryAndSiblings(origin.X, origin.Y, out _);
+                _pillCacheOrigin = origin;
+                _pillCacheTick = now;
+            }
+            valid = _pillCacheValid;
+        }
 
         string statusKey = valid ? "grown_child.ranch_place.status_valid" : "grown_child.ranch_place.status_blocked";
         string text = I18n.Get(statusKey, new
@@ -1007,7 +1115,7 @@ public sealed class GrownChildRanchPlacementMenu : IClickableMenu, IGrownChildAe
         if (string.IsNullOrEmpty(text) || maxWidth <= 12f)
             return;
         float rawW = font.MeasureString(text).X;
-        float scale = rawW > maxWidth ? Math.Clamp(maxWidth / rawW, minScale, 1.0f) : 1.0f;
+        float scale = rawW > maxWidth ? Math.Clamp(maxWidth / rawW, Math.Min(minScale, 1.0f), 1.0f) : 1.0f;
         float finalW = rawW * scale;
         GrownChildUiText.Draw(b, text, font, new Vector2(centerX - finalW / 2f, y), color, scale);
     }

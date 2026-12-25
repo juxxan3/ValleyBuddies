@@ -142,6 +142,8 @@ public sealed class GrownChildProfile
     public string LastSeedPurchaseSeason { get; set; } = string.Empty;
     public int LastHarvestGiftTotalDay { get; set; } = 0;
     public int LastFarmHelpTotalDay { get; set; } = 0;
+    /// <summary>v9.3.11 One-time stamp of the child crop marker on crops already growing in the child's soil before v9.3.11.</summary>
+    public bool CropOwnerMarkersMigrated { get; set; } = false;
     public int SavingsGold { get; set; } = 0;
     public int TotalGoldEarned { get; set; } = 0;
     public int TotalCropsHarvested { get; set; } = 0;
@@ -182,6 +184,12 @@ public sealed class GrownChildProfile
     public string DecorThemeId { get; set; } = string.Empty; // rustic_wood | botanical | scholar_cozy | coastal | modern_farm
     public List<string> InstalledDecorStepIds { get; set; } = new();
     public bool AppliedWallpaperAndFloor { get; set; } = false;
+    /// <summary>v9.5.0 Dynamic layouts: persisted spatial plan ("A".."D"; empty = legacy plan A, not yet assigned).</summary>
+    public string DecorLayoutPlanId { get; set; } = string.Empty;
+    /// <summary>v9.5.0 Dynamic layouts: bumped on every theme change / relayout so the deterministic seed (and plan) changes.</summary>
+    public int DecorLayoutGeneration { get; set; } = 0;
+    /// <summary>v9.5.0 Season's End Family Portrait album: "year|seasonIndex|npc1,npc2|farmerId1,farmerId2" (max 12).</summary>
+    public List<string> FamilyPortraitAlbum { get; set; } = new();
     public int TotalGoldSpent { get; set; } = 0;
     public List<ChildLedgerEntry> RecentLedger { get; set; } = new();
     public Dictionary<string, int> SeedInventory { get; set; } = new(StringComparer.OrdinalIgnoreCase);
@@ -189,6 +197,8 @@ public sealed class GrownChildProfile
     public List<string> HarvestBasketIds { get; set; } = new();
     public int LoanOwedToParentGold { get; set; } = 0;
     public int LoanDeferredUntilTotalDay { get; set; } = 0;
+    /// <summary>Gold still owed to the parent for the town past the hills. It is paid back a little every Sunday.</summary>
+    public int TownLoanOwedGold { get; set; } = 0;
     public int LowFundsSinceTotalDay { get; set; } = 0;
     public string PendingRobinErrandKind { get; set; } = string.Empty; // "" | "BigCottage" | "Coop" | "Barn" | "BigCoop" | "DeluxeCoop" | "BigBarn" | "DeluxeBarn"
     public bool HasCustomMiniFarmZone { get; set; } = false;
@@ -303,8 +313,6 @@ public sealed class GrownChildProfile
             Forage: ForageBasketIds?.Count ?? 0,
             ExtraItems: extraCount);
     }
-
-    public int GetTotalBackpackItemCount() => GetBackpackSummary().TotalCount;
 
     public int GetMaterialCountInBackpack(string? materialOrItemId)
     {
@@ -486,6 +494,7 @@ public sealed class GrownChildProfile
             LastSeedPurchaseSeason = LastSeedPurchaseSeason,
             LastHarvestGiftTotalDay = LastHarvestGiftTotalDay,
             LastFarmHelpTotalDay = LastFarmHelpTotalDay,
+            CropOwnerMarkersMigrated = CropOwnerMarkersMigrated,
             SavingsGold = SavingsGold,
             TotalGoldEarned = TotalGoldEarned,
             TotalCropsHarvested = TotalCropsHarvested,
@@ -526,6 +535,9 @@ public sealed class GrownChildProfile
             DecorThemeId = DecorThemeId ?? string.Empty,
             InstalledDecorStepIds = InstalledDecorStepIds != null ? new List<string>(InstalledDecorStepIds) : new List<string>(),
             AppliedWallpaperAndFloor = AppliedWallpaperAndFloor,
+            DecorLayoutPlanId = DecorLayoutPlanId ?? string.Empty,
+            DecorLayoutGeneration = DecorLayoutGeneration,
+            FamilyPortraitAlbum = FamilyPortraitAlbum != null ? new List<string>(FamilyPortraitAlbum) : new List<string>(),
             TotalGoldSpent = TotalGoldSpent,
             RecentLedger = CloneLedgerEntries(RecentLedger),
             SeedInventory = SeedInventory != null
@@ -605,10 +617,56 @@ public readonly record struct GrownChildBackpackSummary(
 }
 
 /// <summary>
+/// v9.2.0 Colored functional zone inside a grown child's territory ("crops", "ranch", "buildings", "artisan").
+/// Save-safe plain data serialized inside <see cref="ChildTerritoryData.ColoredZones"/>.
+/// </summary>
+public sealed class TerritoryColoredZone
+{
+    public const string KindCrops = "crops";
+    public const string KindRanch = "ranch";
+    public const string KindBuildings = "buildings";
+    public const string KindArtisan = "artisan";
+
+    public string Kind { get; set; } = KindCrops;
+    public int X { get; set; }
+    public int Y { get; set; }
+    public int Width { get; set; }
+    public int Height { get; set; }
+
+    public Rectangle ToRectangle()
+    {
+        return X >= 0 && Y >= 0 && Width > 0 && Height > 0
+            ? new Rectangle(X, Y, Width, Height)
+            : Rectangle.Empty;
+    }
+
+    public TerritoryColoredZone Clone() => new()
+    {
+        Kind = NormalizeKind(Kind),
+        X = X,
+        Y = Y,
+        Width = Width,
+        Height = Height
+    };
+
+    public static string NormalizeKind(string? raw)
+    {
+        return (raw ?? string.Empty).Trim().ToLowerInvariant() switch
+        {
+            KindRanch => KindRanch,
+            KindBuildings => KindBuildings,
+            KindArtisan => KindArtisan,
+            _ => KindCrops
+        };
+    }
+}
+
+/// <summary>
 /// Save-safe multi-farm territory and autonomous expansion state for an independent grown child (v8.4.0+).
 /// </summary>
 public sealed class ChildTerritoryData
 {
+    public const int MaxColoredZones = 16;
     public string LocationName { get; set; } = "Farm";
     public int BoundsX { get; set; } = 0;
     public int BoundsY { get; set; } = 0;
@@ -644,6 +702,10 @@ public sealed class ChildTerritoryData
     public string OrphanedLocationName { get; set; } = string.Empty;
     /// <summary>v9.0 Game day of the last real home move to another map (Case A existing house / Case B cottage); 0 = never.</summary>
     public int LastRelocationTotalDay { get; set; } = 0;
+    /// <summary>v9.2.0 Optional list of colored functional zones painted in the aerial territory view (max 16).</summary>
+    public List<TerritoryColoredZone> ColoredZones { get; set; } = new();
+    /// <summary>v9.3.4 Per-child toggle: when true, clears natural weeds/grass/twigs/stones/debris across the entire BFS-reachable territory map while keeping all player & sibling protections intact.</summary>
+    public bool ClearEntireReachableMap { get; set; } = false;
 
     public bool IsEstateKindRemovedByPlayer(string? estateKind)
     {
@@ -714,6 +776,7 @@ public sealed class ChildTerritoryData
             BoundsY = 0;
             BoundsWidth = 0;
             BoundsHeight = 0;
+            ColoredZones?.Clear();
         }
     }
 
@@ -812,8 +875,24 @@ public sealed class ChildTerritoryData
             ParkedCottageIndoorsName = ParkedCottageIndoorsName ?? string.Empty,
             PlayerRemovedEstateKinds = PlayerRemovedEstateKinds != null ? new List<string>(PlayerRemovedEstateKinds) : new List<string>(),
             OrphanedLocationName = OrphanedLocationName ?? string.Empty,
-            LastRelocationTotalDay = LastRelocationTotalDay
+            LastRelocationTotalDay = LastRelocationTotalDay,
+            ColoredZones = CloneColoredZones(ColoredZones),
+            ClearEntireReachableMap = ClearEntireReachableMap
         };
+    }
+
+    private static List<TerritoryColoredZone> CloneColoredZones(List<TerritoryColoredZone>? source)
+    {
+        var result = new List<TerritoryColoredZone>();
+        if (source == null || source.Count == 0)
+            return result;
+        int cap = Math.Min(source.Count, MaxColoredZones);
+        for (int i = 0; i < cap; i++)
+        {
+            if (source[i] != null)
+                result.Add(source[i].Clone());
+        }
+        return result;
     }
 
     public void NormalizeAndSanitize()
@@ -850,6 +929,54 @@ public sealed class ChildTerritoryData
         OwnedEstateBuildingIds = DedupeCaseInsensitive(OwnedEstateBuildingIds);
         PlayerRemovedEstateKinds = DedupeCaseInsensitive(PlayerRemovedEstateKinds);
         OrphanedLocationName = (OrphanedLocationName ?? string.Empty).Trim();
+
+        if (ColoredZones == null)
+        {
+            ColoredZones = new List<TerritoryColoredZone>();
+        }
+        else
+        {
+            var cleanZones = new List<TerritoryColoredZone>(Math.Min(ColoredZones.Count, MaxColoredZones));
+            for (int i = 0; i < ColoredZones.Count && cleanZones.Count < MaxColoredZones; i++)
+            {
+                var z = ColoredZones[i];
+                if (z == null || z.X < 0 || z.Y < 0 || z.Width <= 0 || z.Height <= 0)
+                    continue;
+                cleanZones.Add(new TerritoryColoredZone
+                {
+                    Kind = TerritoryColoredZone.NormalizeKind(z.Kind),
+                    X = z.X,
+                    Y = z.Y,
+                    Width = z.Width,
+                    Height = z.Height
+                });
+            }
+            ColoredZones = cleanZones;
+        }
+
+        // v9.2.1 Reconcile split state (!HasBounds && ColoredZones.Count > 0) so Bounds always wraps valid colored zones
+        if (!HasBounds && ColoredZones.Count > 0)
+        {
+            int minX = int.MaxValue;
+            int minY = int.MaxValue;
+            int maxX = int.MinValue;
+            int maxY = int.MinValue;
+            for (int i = 0; i < ColoredZones.Count; i++)
+            {
+                var z = ColoredZones[i];
+                if (z.X < minX) minX = z.X;
+                if (z.Y < minY) minY = z.Y;
+                if (z.X + z.Width > maxX) maxX = z.X + z.Width;
+                if (z.Y + z.Height > maxY) maxY = z.Y + z.Height;
+            }
+            if (maxX > minX && maxY > minY)
+            {
+                BoundsX = minX;
+                BoundsY = minY;
+                BoundsWidth = maxX - minX;
+                BoundsHeight = maxY - minY;
+            }
+        }
     }
 
     private static List<string> DedupeCaseInsensitive(List<string>? source)

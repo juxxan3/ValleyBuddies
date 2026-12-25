@@ -107,7 +107,8 @@ public sealed class LivingTownPerformancesService
         foreach (Farmer farmer in Game1.getOnlineFarmers())
         {
             var loc = farmer?.currentLocation;
-            if (loc == null || loc.currentEvent != null) continue;
+            if (loc == null || !loc.IsOutdoors || loc.currentEvent != null) continue;
+            if (UmbraPreDawnGate.IsSuppressedLocation(loc)) continue;
 
             var candidate = FindEligibleIdleVillager(loc, farmer!, gameTick);
             if (candidate == null) continue;
@@ -158,6 +159,7 @@ public sealed class LivingTownPerformancesService
     {
         return loc.characters
             .Where(npc => npc != null && npc.IsVillager && !npc.IsInvisible && !npc.isSleeping.Value
+                && !UmbraPreDawnGate.IsSuppressedContext(loc, npc)
                 && npc.controller == null && !npc.isMoving()
                 && Vector2.DistanceSquared(npc.Tile, farmer.Tile) <= 144f
                 && !_activePerformances.ContainsKey(npc.Name)
@@ -172,6 +174,9 @@ public sealed class LivingTownPerformancesService
 
     private bool StartPerformance(NPC npc, Farmer viewer, GameLocation loc, ulong gameTick, bool musical)
     {
+        if (UmbraPreDawnGate.IsSuppressedContext(loc, npc))
+            return false;
+
         npc.controller = null;
         npc.Halt();
 
@@ -194,7 +199,8 @@ public sealed class LivingTownPerformancesService
                 NpcAnimationService.TryPlayNamedAnimation(npc, animKey, loop: true, frameDurationMs: 160);
 
             npc.doEmote(56); // Musical note
-            if (Vector2.DistanceSquared(npc.Tile, viewer.Tile) <= 64f)
+            bool isOutdoorMusicLine = i18nKey is "perf.music.abigail" or "perf.music.classical" or "perf.music.hum";
+            if ((loc.IsOutdoors || !isOutdoorMusicLine) && Vector2.DistanceSquared(npc.Tile, viewer.Tile) <= 64f)
             {
                 string line = I18n.Get(i18nKey, new { npcName = npc.displayName, playerName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, viewer) });
                 ModEntry.ConversationBridge.ShowCompanionBubble(npc, line, 4000);
@@ -281,7 +287,8 @@ public sealed class LivingTownPerformancesService
             }
 
             npc.doEmote(32);
-            if (Vector2.DistanceSquared(npc.Tile, viewer.Tile) <= 64f)
+            bool isOutdoorActionLine = actKey is "perf.action.stretch" or "perf.action.photo";
+            if ((loc.IsOutdoors || !isOutdoorActionLine) && Vector2.DistanceSquared(npc.Tile, viewer.Tile) <= 64f)
             {
                 string line = I18n.Get(actKey, new { npcName = npc.displayName, playerName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, viewer) });
                 ModEntry.ConversationBridge.ShowCompanionBubble(npc, line, 3600);
@@ -312,6 +319,7 @@ public sealed class LivingTownPerformancesService
 
             bool interrupted = npc == null || loc == null
                 || !string.Equals(loc.NameOrUniqueName, perf.LocationName, StringComparison.OrdinalIgnoreCase)
+                || UmbraPreDawnGate.IsSuppressedContext(loc, npc)
                 || Game1.dialogueUp || Game1.currentSpeaker == npc || npc.isSleeping.Value || loc.currentEvent != null;
 
             if (interrupted || gameTick >= perf.EndTick)

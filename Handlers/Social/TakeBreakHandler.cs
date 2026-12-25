@@ -36,9 +36,10 @@ public sealed class TakeBreakHandler : INpcJobHandler
             return;
         }
 
-        string breakPhrase = Utilities.I18n.Get("bubble.activity.coffee_day", new { farmerName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(ctx.Npc, player) });
+        var loc = ctx.Npc.currentLocation;
+        string breakPhrase = Utilities.PlaceAwarePhrases.Say("coffee", loc, "bubble.activity.coffee_day", new { farmerName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(ctx.Npc, player) });
         ctx.Npc.showTextAboveHead(breakPhrase, duration: 4000);
-        ctx.RecordMemory(ctx.Npc.Name, $"We shared a relaxing coffee/tea break together on the farm, chatting and enjoying the peaceful atmosphere with {player.displayName}.");
+        ctx.RecordMemory(ctx.Npc.Name, $"We shared a relaxing coffee/tea break together{Utilities.PlaceAwarePhrases.OnTheFarm(loc)}, chatting and enjoying the peaceful atmosphere with {player.displayName}.");
         ctx.Job.Done = true;
     }
 }

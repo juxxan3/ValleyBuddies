@@ -1,0 +1,611 @@
+using System;
+using System.Collections.Generic;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using StardewValley;
+using ValleyBuddies.Systems.Crafts;
+using ValleyBuddies.Systems.Keepsakes;
+
+namespace ValleyBuddies.Systems.Clouds;
+
+/// <summary>
+/// A picture, a face and a sky for each thing two friends can do. The pictures are real things: objects of the game, tools,
+/// the keepsakes of this mod; only what has no object (a hand that waves, a hug) is drawn here.
+/// </summary>
+internal static class CloudIcons
+{
+    /// <summary>Faces of a portrait sheet.</summary>
+    internal const int Neutral = 0, Happy = 1, Sad = 2, Special = 3, Love = 4;
+
+    /// <summary>
+    /// <c>Name</c> is the short text of the option (i18n "wheel." + Name). <c>Picture</c> is "(O)458" for an item,
+    /// "keep:whistle" for a keepsake, "cursors:x,y,w,h" for the game's cursor sheet and "own:hand" for one drawn here.
+    /// </summary>
+    internal readonly record struct Look(string Name, string Picture, CloudMood Mood = CloudMood.Day, int Face = Happy);
+
+    private static readonly Dictionary<string, Look> Looks = new(StringComparer.Ordinal)
+    {
+        // the first wheel
+        ["chat"] = new("chat", "own:talk"),
+        ["night_chat"] = new("chat", "own:talk", CloudMood.Night),
+        ["greet"] = new("greet", "own:hand", CloudMood.Sunny),
+        ["follow_toggle"] = new("follow", "(B)504", CloudMood.Sunny),
+        ["wait"] = new("wait", "(F)0", CloudMood.Day, Neutral),
+        ["whistle_regroup"] = new("whistle", "keep:whistle", CloudMood.Music),
+        ["work_submenu"] = new("work", "(T)Hoe", CloudMood.Breeze),
+        ["activities_submenu"] = new("activities", "keep:cocoa_flask", CloudMood.Yummy),
+        ["night_activities_submenu"] = new("night", "keep:firefly_jar", CloudMood.Night),
+        ["invite_date"] = new("date", "(O)458", CloudMood.Love, Love),
+        ["beach_pebbles"] = new("pebbles", "keep:river_stone", CloudMood.Snow),
+        ["secret_spirits"] = new("spirits", "(O)257", CloudMood.Sleepy, Special),
+        ["cave_tactics"] = new("tactics", "(W)4", CloudMood.Storm, Special),
+        ["companion_backpack"] = new("backpack", "cursors:257,1436,9,13", CloudMood.Day, Neutral),
+        ["companion_journal"] = new("journal", "(O)Book_Friendship", CloudMood.Love),
+        ["dismiss"] = new("goodbye", "own:hand", CloudMood.Sad, Sad),
+        ["leave_night"] = new("goodnight", "own:hand", CloudMood.Night, Sad),
+        ["stay_in_house"] = new("sleepover", "own:moon", CloudMood.Sleepy),
+        ["setup_camp"] = new("camp", "(O)TentKit", CloudMood.Night),
+        ["pack_picnic"] = new("pack_picnic", "keep:picnic_basket", CloudMood.Yummy),
+        ["child_progress"] = new("family", "keep:postcard", CloudMood.Shiny),
+        ["spouse_family_hub"] = new("family", "keep:postcard", CloudMood.Shiny),
+        ["pick_child_farm_zone"] = new("zone", "(O)472", CloudMood.Breeze),
+        ["place_child_coop"] = new("coop", "(O)176", CloudMood.Sunny),
+        ["place_child_barn"] = new("barn", "(O)184", CloudMood.Sunny),
+        ["edit_child_appearance"] = new("looks", "(O)428", CloudMood.Shiny),
+        ["child_cottage_talk"] = new("cottage", "keep:hand_map", CloudMood.Sunny),
+        ["vb_offline_invite_yes"] = new("", "(B)504", CloudMood.Sunny),
+        ["vb_offline_invite_no"] = new("", "own:hand", CloudMood.Sad, Sad),
+        ["vb_spouse_family_hub"] = new("family", "keep:postcard", CloudMood.Shiny),
+        ["affection"] = new("hug", "own:heart", CloudMood.Love, Love),
+        ["sky"] = new("sky", "keep:star_chart", CloudMood.Night, Love),
+        ["wear"] = new("wear", "own:shirt", CloudMood.Shiny),
+        ["game_stones"] = new("pebbles", "keep:river_stone", CloudMood.Rain),
+        ["game_snow"] = new("snowballs", "own:snowball", CloudMood.Snow),
+        ["game_water"] = new("balloons", "own:balloon", CloudMood.Sunny),
+        ["game_leaves"] = new("leaves", "own:leaf", CloudMood.Breeze),
+        ["game_kites"] = new("kites", "own:kite", CloudMood.Breeze),
+        ["game_dance"] = new("dance", "own:couple", CloudMood.Music),
+        ["game_boat"] = new("boat", "own:boat", CloudMood.Shiny),
+
+        // chores
+        ["debris"] = new("debris", "(O)771", CloudMood.Breeze),
+        ["chop_trees"] = new("trees", "(T)Axe", CloudMood.Breeze),
+        ["chop_twigs"] = new("twigs", "(O)388", CloudMood.Breeze),
+        ["mine"] = new("rocks", "(T)Pickaxe", CloudMood.Day),
+        ["water"] = new("water", "(T)WateringCan", CloudMood.Rain),
+        ["harvest"] = new("harvest", "(O)276", CloudMood.Yummy),
+        ["pet"] = new("animals", "own:chicken", CloudMood.Love),
+        ["fetch_chest"] = new("fetch", "chest", CloudMood.Shiny),
+
+        // time together
+        ["coffee"] = new("coffee", "(O)395", CloudMood.Yummy),
+        ["photo"] = new("photo", "keep:camera", CloudMood.Shiny),
+        ["picnic"] = new("picnic", "keep:picnic_basket", CloudMood.Yummy),
+        ["admire"] = new("admire", "(O)421", CloudMood.Sunny),
+        ["cinematic_moment"] = new("moment", "(O)809", CloudMood.Shiny, Special),
+
+        // trees, chests, flowers
+        ["all"] = new("any_tree", "(O)388", CloudMood.Breeze),
+        ["oak"] = new("oak", "(O)309", CloudMood.Breeze),
+        ["maple"] = new("maple", "(O)310", CloudMood.Breeze),
+        ["pine"] = new("pine", "(O)311", CloudMood.Breeze),
+        ["mahogany"] = new("mahogany", "(O)292", CloudMood.Breeze),
+        ["fetch_wood"] = new("wood", "(O)388", CloudMood.Shiny),
+        ["fetch_stone"] = new("stone", "(O)390", CloudMood.Shiny),
+        ["fetch_fiber"] = new("fiber", "(O)771", CloudMood.Shiny),
+        ["fetch_crops"] = new("crops", "(O)276", CloudMood.Shiny),
+        ["fetch_last"] = new("last", "chest", CloudMood.Shiny),
+        ["harvest_with_flowers"] = new("with_flowers", "(O)595", CloudMood.Love),
+        ["harvest_no_flowers"] = new("no_flowers", "(O)276", CloudMood.Yummy),
+
+        // in the mines
+        ["stance_balanced"] = new("balanced", "(O)286", CloudMood.Day, Neutral),
+        ["stance_ladder"] = new("ladders", "ladder", CloudMood.Shiny),
+        ["stance_guard"] = new("guard", "(W)4", CloudMood.Storm, Special),
+        ["stance_stay_back"] = new("careful", "(O)773", CloudMood.Love, Neutral),
+
+        // places for a date: their own names are short enough
+        ["Beach"] = new("", "own:parasol", CloudMood.Sunny, Love),
+        ["Mountain"] = new("", "own:peak", CloudMood.Breeze, Love),
+        ["Forest"] = new("", "own:tree", CloudMood.Sunny, Love),
+        ["Saloon"] = new("", "(O)346", CloudMood.Music, Love),
+        ["ArchaeologyHouse"] = new("", "(O)102", CloudMood.Sleepy, Love),
+        ["Town"] = new("", "(O)595", CloudMood.Love, Love),
+        ["BathHouse_Entry"] = new("", "(O)StardropTea", CloudMood.Rain, Love),
+        ["Woods"] = new("", "(O)257", CloudMood.Breeze, Love),
+        ["IslandSouth"] = new("", "(O)88", CloudMood.Sunny, Love)
+    };
+
+    internal static bool TryLook(string key, out Look look) => Looks.TryGetValue(key, out look);
+
+    internal static IEnumerable<KeyValuePair<string, Look>> All => Looks;
+
+    /// <summary>The picture itself, or false when this game does not have that thing.</summary>
+    internal static bool TryPicture(string picture, out Texture2D texture, out Rectangle source)
+    {
+        texture = Game1.mouseCursors;
+        source = Rectangle.Empty;
+        if (picture.StartsWith("own:", StringComparison.Ordinal))
+        {
+            source = Own(picture[4..]);
+            texture = OwnSheet;
+            return !source.IsEmpty;
+        }
+        if (picture.StartsWith("cursors:", StringComparison.Ordinal))
+        {
+            string[] part = picture[8..].Split(',');
+            source = new Rectangle(int.Parse(part[0]), int.Parse(part[1]), int.Parse(part[2]), int.Parse(part[3]));
+            return true;
+        }
+
+        string id = picture.StartsWith("keep:", StringComparison.Ordinal) ? KeepsakeCatalog.Get(picture[5..]).QualifiedId : picture switch { "chest" => "(BC)130", "ladder" => "(BC)71", _ => picture };
+        var data = ItemRegistry.GetData(id);
+        if (data == null)
+            return false;
+        texture = data.GetTexture();
+        source = data.GetSourceRect();
+        if (source.Height > 16)
+        {
+            // tall things: only the part that is not empty
+            int empty = picture == "ladder" ? 8 : picture == "chest" ? 11 : 9;
+            source = new Rectangle(source.X, source.Y + empty, source.Width, source.Height - empty - (picture == "chest" ? 1 : 0));
+        }
+        return true;
+    }
+
+    /// <summary>Draws a picture by its center, as large as fits in a square of <paramref name="side"/>, without breaking its pixels.</summary>
+    internal static void Draw(SpriteBatch b, string picture, Vector2 center, int side, Color tint, float swell = 1f, float turn = 0f)
+    {
+        if (!TryPicture(picture, out Texture2D texture, out Rectangle source))
+            return;
+        float scale = Math.Max(1f, MathF.Round(side / (float)Math.Max(source.Width, source.Height)));
+        if (source.Height * scale > side * 1.25f)
+            scale = Math.Max(1f, scale - 1f);
+        scale *= swell;
+        var origin = new Vector2(source.Width / 2f, source.Height / 2f);
+        b.Draw(texture, center + new Vector2(2f, 4f), source, Color.Black * (0.22f * tint.A / 255f), turn, origin, scale, SpriteEffects.None, 1f);
+        b.Draw(texture, center, source, tint, turn, origin, scale, SpriteEffects.None, 1f);
+    }
+
+    // ------------------------------------------------------------------ the few that are drawn here
+    private const int Cell = 16;
+    private static readonly string[] OwnNames = { "talk", "hand", "heart", "moon", "chicken", "umbrella", "sunset", "snowman", "parasol", "tree", "peak", "pond", "horse", "steps", "snowball", "balloon", "leaf", "kite", "shirt", "couple", "boat", "camera", "letter", "quill" };
+    private static Texture2D? _own;
+
+    private static Texture2D OwnSheet
+    {
+        get
+        {
+            if (_own == null || _own.IsDisposed)
+                PaintOwn();
+            return _own!;
+        }
+    }
+
+    private static Rectangle Own(string name)
+    {
+        int at = Array.IndexOf(OwnNames, name);
+        return at < 0 ? Rectangle.Empty : new Rectangle(at * Cell, 0, Cell, Cell);
+    }
+
+    private static void PaintOwn()
+    {
+        _own = new Texture2D(Game1.graphics.GraphicsDevice, Cell * OwnNames.Length, Cell);
+        _own.SetData(new Color[_own.Width * _own.Height]);
+        Put(0, "o4A4270 wFFFFFF bE9F0FF sB9C8EA h6D7FC4",
+            "................",
+            "...ooooooooo....",
+            "..owwwwwwwwwo...",
+            ".owwwwwwwwwwwo..",
+            ".owwwwwwwwwbbo..",
+            ".owhhwhhwhhbbo..",
+            ".owhhwhhwhhbbo..",
+            ".owwwwwwwbbbbo..",
+            ".owwwwwbbbbbbo..",
+            "..osbbbbbbbbo...",
+            "...oooossoooo...",
+            "......osso......",
+            ".....osso.......",
+            ".....oso........",
+            ".....oo.........",
+            "................");
+        Put(1, "o6B3A1E sFFD9A8 hFFECCB dE8AE74 r5C7FD0 R86A6EC",
+            ".....oo.oo......",
+            "..oo.ohosho.....",
+            "..ohoohsohso.oo.",
+            "..oshoshoshoosho",
+            "...oshsssssoosho",
+            ".o..osssssssssdo",
+            "oho.ohsssssssdo.",
+            "oshoosssssssddo.",
+            ".oshsssssssddo..",
+            "..osssssssdddo..",
+            "...osssssdddo...",
+            "....odddddddo...",
+            "....orrrrrro....",
+            "....orRRRrro....",
+            "....orrrrrro....",
+            ".....oooooo.....");
+        Put(2, "o7A1430 rE23A5C lFF8CA6 wFFE1E9 dB01F42",
+            "................",
+            "..oooo....oooo..",
+            ".orrrro..orrrro.",
+            "orlwrrroorrrrrro",
+            "orwwlrrrrrrrrrro",
+            "orllrrrrrrrrrrdo",
+            "orrrrrrrrrrrrrdo",
+            "orrrrrrrrrrrrddo",
+            ".orrrrrrrrrrddo.",
+            "..orrrrrrrrddo..",
+            "...orrrrrrddo...",
+            "....orrrrddo....",
+            ".....orrddo.....",
+            "......oddo......",
+            ".......oo.......",
+            "................");
+        Put(3, "o3C3470 mFFF3C4 lFFFFFF dE8C878 zA79BE6",
+            ".....ooooo......",
+            "...oommmoo......",
+            "..olmmoo........",
+            ".olmmoo....zzzz.",
+            ".olmmo.......z..",
+            "olmmo.......z...",
+            "olmmo......zzzz.",
+            "olmmo...........",
+            "olmmmo...zzz....",
+            "olmmmmo....z....",
+            ".ommmmmo..z....o",
+            ".odmmmmmoozzz.oo",
+            "..odmmmmmmoooodo",
+            "...oddmmmmmmddo.",
+            ".....ooddddoo...",
+            ".......oooo.....");
+        Put(4, "o4A2A1A wFFFFFF gE2DCE8 sBDB2CC rE0403A yF2A93C k2A1A1A",
+            "................",
+            ".........or.r...",
+            "........orrrr...",
+            "........owwwo...",
+            ".......owwkwoo..",
+            ".oo....owwwwyyo.",
+            "owwo..owwwwroo..",
+            "owwwoowwwwwro...",
+            "ogwwwwwwwwwo....",
+            ".ogwwsswwwwo....",
+            ".ogwwwsswwgo....",
+            "..oggwwwwgo.....",
+            "...ooggggo......",
+            ".....yoyo.......",
+            ".....y.y........",
+            "....yy.yy.......");
+        Put(5, "o6B1F34 rE8506E lFFB0C0 dB8324F hF0C888",
+            ".......oo.......",
+            "....ooorrooo....",
+            "..oorrlrrrrdoo..",
+            ".orrllrrrrrrddo.",
+            ".orllrrrrrrrrdo.",
+            "orllrrrrrrrrrddo",
+            "orrrrrrrrrrrrddo",
+            "orroorroorroordo",
+            ".oo..oo.ho..oo..",
+            "........ho......",
+            "........ho......",
+            "........ho......",
+            ".....o..ho......",
+            "....oho.ho......",
+            "....ohhhho......",
+            ".....oooo.......");
+        Put(6, "o8A3E30 wFFF8D0 yFFDC6E rFF9C4A b4A66C4 cB4CCFA",
+            "................",
+            ".......yy.......",
+            "..y....yy....y..",
+            "...y........y...",
+            "......oooo......",
+            "....oowwwwoo....",
+            "...owwyyyyyro...",
+            "yy.owyyyyyrro.yy",
+            "..owyyyyyyrrro..",
+            "..owyyyyyrrrro..",
+            "oooooooooooooooo",
+            "bccbbbbccccbbbbb",
+            "obbbccccbbbbccbo",
+            ".obbbbbbbbccbbo.",
+            "..oobbbbbbbboo..",
+            "....oooooooo....");
+        Put(7, "o5A6A9A wFFFFFF sC4D4F0 k2E2A3E rE0484A nF2933C",
+            ".....kkkkkk.....",
+            ".....kkkkkk.....",
+            ".....rrrrrr.....",
+            "...kkkkkkkkkk...",
+            "....owwwwwwo....",
+            "...owkwwwkwso...",
+            "...owwwnnwwso...",
+            "...owwkwkwsso...",
+            "....orrrrrro....",
+            "..oowwrrwwssoo..",
+            ".owwwwwrwwwssso.",
+            "owwwwwkwwwwwssso",
+            "owwwwwwwwwwwssso",
+            "owwwwwkwwwwsssso",
+            ".owwwwwwwwsssso.",
+            "..oooooooooooo..");
+        Put(8, "o5E2A3A rF0526A wFFF6EC hC98A52 bF6DFA0 cFFF4CF sF0D08A tFFFFFF dC79A5C",
+            ".......oo.......",
+            ".....oorwoo.....",
+            "...oorrrwwwoo...",
+            "..orrwrrrwwrwo..",
+            ".orrrwwrrrwwrrwo",
+            ".orrwwwrrrwwwrro",
+            ".oooooooooooooo.",
+            ".......hh.......",
+            ".......hh.......",
+            "bbbbbbbhhbbbbbbb",
+            "bccbbbbhhbbccbbb",
+            "bbbbccbhhbbbbbcc",
+            "ssssssshhsssssss",
+            ".stsssshhssstss.",
+            "..sssssddsssss..",
+            "....ssssssss....");
+        Put(9, "o24402A l9BD66A g5CAB4C d3B8044 b9A6238 k6E4226",
+            "......oooo......",
+            "....oolllgoo....",
+            "...olllgggggo...",
+            "..ollgggggggdo..",
+            "..olggglggggdo..",
+            ".olgggllggggddo.",
+            ".olggggggglgddo.",
+            ".oggglgggglggdo.",
+            ".odggggggggdddo.",
+            "..oddggddggddo..",
+            "...oodddddddoo..",
+            ".....oobboo.....",
+            "......obko......",
+            "......obko......",
+            ".....obbkko.....",
+            ".....oooooo.....");
+        Put(10, "o3E4568 wFFFFFF sC9D8F2 m8E93B8 d6A6E96 g6DB35C",
+            "................",
+            ".......oo.......",
+            "......owwo......",
+            ".....owwwso.....",
+            ".....owwwsso....",
+            "....owwwwsso....",
+            "...owwmwwsmso...",
+            "...ommmwmdmdo...",
+            "..ommmmmmdddoo..",
+            ".ommmmmmmddddwo.",
+            ".ommmmmmdddddwso",
+            "ommmmmmmddddddmo",
+            "oggmmgmddgdddgdo",
+            "oggggggggggggggo",
+            ".ogggggggggggo..",
+            "..oooooooooooo..");
+        Put(11, "o2C4A7A b5FA8E8 lA9DCFF wFFFFFF g6CBF5E d3F8E4A pFF9FC6 yFFE08A",
+            "................",
+            "................",
+            ".......pp.......",
+            "......pyyp......",
+            "...oooopppooo...",
+            ".oollbgggggbboo.",
+            "ollbbggggggdbbbo",
+            "obbbbgggggddbbbo",
+            "obbwwbdddddbblbo",
+            "obbbbbbbbbbbllbo",
+            "obbbbwwwbbbbbbbo",
+            ".obbbbbbbbbwwbo.",
+            ".oobbllbbbbbboo.",
+            "...oobbbbbboo...",
+            ".....oooooo.....",
+            "................");
+        Put(12, "o3B1F14 b9C5A33 lC98350 d70401F mF2D48A nCB9A4C wFFFFFF k1E1210 pF0B8A0",
+            ".....oo..oo.....",
+            "....oblo.olo....",
+            "....obbooblo....",
+            "...ommbbbbbbo...",
+            "..ommnbbbbbbbo..",
+            "..omnbbbwkbbbbo.",
+            ".ommnbbbkkbbbbbo",
+            ".omnnbbbbbbbllpo",
+            ".ommnbbbbbbllppo",
+            ".omnnbbbbdooppko",
+            ".ommnbbbddo.oppo",
+            ".omnnbbbddo..oo.",
+            "ommnnbbbbdo.....",
+            "omnnbbbbbddo....",
+            "onnbbbbbbbdo....",
+            "oooooooooooo....");
+        Put(13, "o5A3426 bA86A42 lDCA06A d8A5234",
+            "................",
+            "..........ooo...",
+            ".........olbbo..",
+            ".........olbbo..",
+            ".........olbdo..",
+            "...ooo...obbdo..",
+            "..olbbo...ooo...",
+            "..olbbo..olbo...",
+            "..olbdo..obdo...",
+            "..obbdo...oo....",
+            "...ooo..........",
+            "..olbo..........",
+            "..obdo..........",
+            "...oo...........",
+            "................",
+            "................");
+        // a snowball that has just been thrown
+        Put(14, "o5E70A8 wFFFFFF bECF3FF sC4D4F2 d9AB0DE",
+            "................",
+            "......ooooo.....",
+            "....oowwwwwoo...",
+            "...owwwwwbbbbo..",
+            "..owwwwbbbbbbbo.",
+            "..owwwbbbbbbbso.",
+            ".oowwbbbbbbbbsso",
+            "..owbbbbbsbbssdo",
+            ".oobbbbbbbbsssdo",
+            "..obbsbbbbsssddo",
+            ".o.obbbbssssddo.",
+            "....odssssdddo..",
+            ".oo..ooddddoo...",
+            "..o....oooo.....",
+            "................",
+            "................");
+        Put(15, "o7A1E3C rF0526A lFF9CAC wFFFFFF dBE2E50 bA9DCFF",
+            ".....ooooo......",
+            "...oorrrrroo....",
+            "..orllrrrrrdo...",
+            ".orlwlrrrrrrdo..",
+            ".orlwrrrrrrrdo..",
+            "orlrrrrrrrrrddo.",
+            "orrrrrrrrrrrddo.",
+            "orrrrrrrrrrrddo.",
+            "orrrrrrrrrrdddo.",
+            ".orrrrrrrrdddo.b",
+            ".orrrrrrrrdddo.b",
+            "..odrrrrrdddo...",
+            "...oodddddoo..b.",
+            ".....oododo..b..",
+            "......odo...bb..",
+            ".....oo.oo......");
+        Put(16, "o6E1E1C lFFA060 bE8562E dB83A20 s8A2A1C",
+            ".......oo.......",
+            "......olbo......",
+            "..oo..olbo..oo..",
+            "..olo.olbo.obo..",
+            "..olbooblooobbo.",
+            ".oolbblblbbbbdo.",
+            "olbbbblblbblbdoo",
+            ".olbbblblblbbddo",
+            "..oolbblllbbdoo.",
+            "...olbbblbbbdo..",
+            "..olbbbblbbbbdo.",
+            "..oddoobloodddo.",
+            "...oo..oso.ooo..",
+            ".......oso......",
+            "........so......",
+            "........oo......");
+        Put(17, "o3A2A66 rF0526A lFF9CAC yFFD25E wFFF0B0 b5AA8F0 cA9DCFF",
+            "..........oooooo",
+            "........oorrlwyo",
+            ".......orrrrlyyo",
+            "......orrrrlyyyo",
+            ".....orrrrlyyyo.",
+            "....orrrrobbyyo.",
+            "....orrrobbbyo..",
+            "....orrobbbcbo..",
+            "....orobbbccbo..",
+            "....oobbbccbo...",
+            "....obbbbbbo....",
+            "...oooooooo.....",
+            "..o.............",
+            "yy.o............",
+            "yyo.rr..........",
+            "...orr..........");
+        Put(18, "o3A2450 l8FD2F0 b5AA8DC d3F7DB8 wFFF6DC rF0526A pFFB0C0",
+            "................",
+            "....ooo..ooo....",
+            "..oolwwoowwloo..",
+            ".ollbowwwwobbdo.",
+            "ollbbboooobbbbdo",
+            "olbbbbbbbbbbbbdo",
+            "obbobbbbbbbboddo",
+            ".oo.obrpbrrdo.oo",
+            "....orprrrrdo...",
+            "....orrrrrrdo...",
+            "....obrrrrbdo...",
+            "....obbrrbbdo...",
+            "....obbbbbbdo...",
+            "....owbwbwbwo...",
+            "....odddddddo...",
+            ".....ooooooo....");
+        Put(19, "o4A2238 h5C3A22 HB07038 sFFD3A6 rE0506E RFF90A4 b3E62A8 B6C94DC k2A2238",
+            "................",
+            "....ooo.ooo.....",
+            "...ohhhoHHHo....",
+            "...ohssossHo....",
+            "...ohssossHHo...",
+            "....oooooooHo...",
+            "..oobbbssrrooo..",
+            ".osoBbbbrRrosso.",
+            ".osobBbbrRro.oo.",
+            "..o.obbbrrRo....",
+            "....obborrRro...",
+            "....okkorrrRro..",
+            "...okkorrRrrrro.",
+            "...okokorrrRrro.",
+            "..okko.oosoosoo.",
+            "..ooo...oo.oo...");
+        Put(20, "o4A2414 mA8682E M8A4E22 lD69A4E yFFE28A YFFF8D6 g6A4A2A w9ADCF6 WE4F8FF b4C96D8",
+            "................",
+            "...ooo..........",
+            "..oyYyo.........",
+            "..oyYyo...o.....",
+            "...ooo...ogo....",
+            "...o......ogo...",
+            "...o.......ogo..",
+            "oo.o........oo..",
+            "omooooooooooomo.",
+            "olllllllllllllo.",
+            ".ommmmmmmmmmmo..",
+            ".oMMMMMMMMMMMo..",
+            "w.oMMMMMMMMMo.w.",
+            "WwbooooooooobwW.",
+            "bWwwbbWWwwbbwWb.",
+            ".bbWWwwbbbWWbb..");
+        Put(21, "o32203E b5F6E9C B8E9FC8 d434E78 wE9F0FF l5FB2DC L9FE4F6 WFFFFFF rE23A5C yF6CD4C",
+            "................",
+            "......oooooo....",
+            ".ooo.oBBBBBBo...",
+            ".orooobbbbbbooo.",
+            "oBBBBBBBBBBBBBBo",
+            "obbbboooooobbyyo",
+            "obbbowwwwwwobyyo",
+            "obbowllllllwobbo",
+            "obbowlWLlllwobbo",
+            "obbowlLllllwobbo",
+            "obbowllllLlwobbo",
+            "obbowlllLllwobbo",
+            "obbbowwwwwwobbbo",
+            "oddddooooooddddo",
+            ".oooooooooooooo.",
+            "................");
+        Put(22, "o5E3426 wFFF9EA sF0DDBA dDCC096 rD63E50 RFF8E8E m9A2438",
+            "................",
+            "................",
+            ".oooooooooooooo.",
+            "owwwwwwwwwwwwwwo",
+            "odwwwwwwwwwwwwdo",
+            "osddwwwwwwwwddso",
+            "ossoddwwwwddosso",
+            "osssoodwwdoossso",
+            "osssssmmmmssssso",
+            "ossssmRrrrmsssso",
+            "ossssmrrrrmsssso",
+            "osssssmmmmssssso",
+            "osssssssssssssso",
+            "oddddddddddddddo",
+            ".oooooooooooooo.",
+            "................");
+        Put(23, "o3A2A54 lFFFFFF bD5DEF6 d9FB0DE n7A4A2A i3E5AB8 I7F9AE8",
+            "...........oooo.",
+            ".........oolllo.",
+            "........ollllbo.",
+            ".......olllbbo..",
+            "......olllbllo..",
+            ".....olllbllo...",
+            ".....ollbllbo...",
+            "....ollbllbo....",
+            "....olblbbo.....",
+            "...oldllbo......",
+            "...oddooo.......",
+            "...ono..........",
+            "..ono......ii...",
+            "..on....iiiIii..",
+            ".ii.iiiii...iii.",
+            "..iii...........");
+    }
+
+    private static void Put(int at, string palette, params string[] rows)
+    {
+        Color[] pixels = CraftArt.FromRows(Cell, Cell, palette, rows);
+        _own!.SetData(0, new Rectangle(at * Cell, 0, Cell, Cell), pixels, 0, pixels.Length);
+    }
+}

@@ -1,0 +1,41 @@
+{
+  "venue": "social_tavern_hub",
+  "archetypes": {
+    "adventurous": [
+      { "id": "saloon.venue.tavern.adventurous.v01", "textKey": "saloon.venue.tavern.adventurous.v01", "weight": 11, "emote": 32 },
+      { "id": "saloon.venue.tavern.adventurous.v02", "textKey": "saloon.venue.tavern.adventurous.v02", "timeBand": "evening", "weight": 13, "emote": 32 },
+      { "id": "saloon.venue.tavern.adventurous.v03", "textKey": "saloon.venue.tavern.adventurous.v03", "weather": ["rain", "storm", "snow"], "weight": 16, "emote": 32 },
+      { "id": "saloon.venue.tavern.adventurous.v04", "textKey": "saloon.venue.tavern.adventurous.v04", "timeBand": "late", "weight": 14 }
+    ],
+    "poetic": [
+      { "id": "saloon.venue.tavern.poetic.v01", "textKey": "saloon.venue.tavern.poetic.v01", "weight": 11, "emote": 32 },
+      { "id": "saloon.venue.tavern.poetic.v02", "textKey": "saloon.venue.tavern.poetic.v02", "timeBand": "evening", "weight": 13, "emote": 20 },
+      { "id": "saloon.venue.tavern.poetic.v03", "textKey": "saloon.venue.tavern.poetic.v03", "weather": ["rain", "storm", "snow"], "weight": 16, "emote": 20 },
+      { "id": "saloon.venue.tavern.poetic.v04", "textKey": "saloon.venue.tavern.poetic.v04", "timeBand": "late", "weight": 14, "emote": 32 }
+    ],
+    "cozy": [
+      { "id": "saloon.venue.tavern.cozy.v01", "textKey": "saloon.venue.tavern.cozy.v01", "weight": 11, "emote": 20 },
+      { "id": "saloon.venue.tavern.cozy.v02", "textKey": "saloon.venue.tavern.cozy.v02", "timeBand": "evening", "weight": 13, "emote": 32 },
+      { "id": "saloon.venue.tavern.cozy.v03", "textKey": "saloon.venue.tavern.cozy.v03", "weather": ["rain", "storm", "snow"], "weight": 16, "emote": 20 },
+      { "id": "saloon.venue.tavern.cozy.v04", "textKey": "saloon.venue.tavern.cozy.v04", "timeBand": "late", "weight": 14, "emote": 20 }
+    ],
+    "technical": [
+      { "id": "saloon.venue.tavern.technical.v01", "textKey": "saloon.venue.tavern.technical.v01", "weight": 11 },
+      { "id": "saloon.venue.tavern.technical.v02", "textKey": "saloon.venue.tavern.technical.v02", "timeBand": "evening", "weight": 13, "emote": 32 },
+      { "id": "saloon.venue.tavern.technical.v03", "textKey": "saloon.venue.tavern.technical.v03", "weather": ["rain", "storm", "snow"], "weight": 16 },
+      { "id": "saloon.venue.tavern.technical.v04", "textKey": "saloon.venue.tavern.technical.v04", "timeBand": "late", "weight": 14 }
+    ],
+    "shy": [
+      { "id": "saloon.venue.tavern.shy.v01", "textKey": "saloon.venue.tavern.shy.v01", "weight": 11 },
+      { "id": "saloon.venue.tavern.shy.v02", "textKey": "saloon.venue.tavern.shy.v02", "timeBand": "evening", "weight": 13, "emote": 32 },
+      { "id": "saloon.venue.tavern.shy.v03", "textKey": "saloon.venue.tavern.shy.v03", "weather": ["rain", "storm", "snow"], "weight": 16, "emote": 32 },
+      { "id": "saloon.venue.tavern.shy.v04", "textKey": "saloon.venue.tavern.shy.v04", "timeBand": "late", "weight": 14 }
+    ],
+    "chill": [
+      { "id": "saloon.venue.tavern.chill.v01", "textKey": "saloon.venue.tavern.chill.v01", "weight": 11, "emote": 32 },
+      { "id": "saloon.venue.tavern.chill.v02", "textKey": "saloon.venue.tavern.chill.v02", "timeBand": "evening", "weight": 13, "emote": 32 },
+      { "id": "saloon.venue.tavern.chill.v03", "textKey": "saloon.venue.tavern.chill.v03", "weather": ["rain", "storm", "snow"], "weight": 16 },
+      { "id": "saloon.venue.tavern.chill.v04", "textKey": "saloon.venue.tavern.chill.v04", "timeBand": "late", "weight": 14, "emote": 32 }
+    ]
+  }
+}

@@ -3,13 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Xna.Framework;
 using StardewModdingAPI;
-using StardewModdingAPI.Events;
 using StardewValley;
 using StardewValley.Buildings;
-using StardewValley.Locations;
 using ValleyBuddies.AgencyCore;
-using ValleyBuddies.Config;
-using ValleyBuddies.Execution;
 using ValleyBuddies.Systems.LivingEvents;
 using ValleyBuddies.Utilities;
 
@@ -328,6 +324,17 @@ public sealed partial class GrownChildRanchService
                 isStarterTier = true;
                 return true;
             }
+        }
+
+        // Priority 2B (v9.4.1, Rancher by trade): fill the first Coop up to its cap with hens, one at a time and only while
+        // a working cushion remains. Two hens paid so little that the Barn and the Big Cottage stayed out of reach.
+        if (profile.IsRancher && !profile.IsLiquidatedRancher && coopHasRoom && coopTier < 2)
+        {
+            buildingKind = "Coop";
+            animalType = coopOwned % 2 == 0 ? "White Chicken" : "Brown Chicken";
+            unitCostGold = ChickenCostGold;
+            isStarterTier = false;
+            return true;
         }
 
         // Priority 3: Tier 2 Big Coop -> 2 Ducks (1,200g each)
@@ -683,7 +690,7 @@ public sealed partial class GrownChildRanchService
             : "grown_child.ranch.hud_marnie_bought_many";
         string hudText = I18n.Get(hudKey, tokens);
         if (owner == null || owner.UniqueMultiplayerID == (Game1.player?.UniqueMultiplayerID ?? 0L))
-            Game1.addHUDMessage(new HUDMessage(hudText, HUDMessage.achievement_type));
+            Game1.addHUDMessage(new HudNotice(hudText, HUDMessage.achievement_type));
         else
             ModEntry.MultiplayerSync?.SendPrivateNotice(owner.UniqueMultiplayerID, hudText, isError: false, hudType: HUDMessage.achievement_type);
 
@@ -879,6 +886,20 @@ public sealed partial class GrownChildRanchService
         return CountOwnedAnimalType(profile, typeName) > 0;
     }
 
+    /// <summary>v9.4.1 Same check for a whole family of animals ("White Chicken", "Brown Chicken", "Void Chicken"...).</summary>
+    internal static bool HasOwnedAnimalNamedLike(GrownChildProfile profile, string family, string otherFamily)
+    {
+        FillOwnedAnimals(profile, s_ownedAnimalsScratch);
+        bool found = false;
+        for (int i = 0; i < s_ownedAnimalsScratch.Count && !found; i++)
+        {
+            string type = s_ownedAnimalsScratch[i].Animal.type.Value ?? string.Empty;
+            found = type.Contains(family, StringComparison.OrdinalIgnoreCase) || type.Contains(otherFamily, StringComparison.OrdinalIgnoreCase);
+        }
+        s_ownedAnimalsScratch.Clear();
+        return found;
+    }
+
     private static int CountOwnedAnimalType(GrownChildProfile profile, string typeName)
     {
         // Reusable buffer + plain loop: no per-call List / HashSet / LINQ closure
@@ -896,6 +917,10 @@ public sealed partial class GrownChildRanchService
     // ─────────────────────────────────────────────────────────────────────────
     // Update Loop: Quiet-Moment Requests + Physical Walking Ranch Routine
     // ─────────────────────────────────────────────────────────────────────────
+
+    /// <summary>v9.3.11 Same petting rules as the child (friendship +15, happiness +36), shared with the married partner.</summary>
+    internal static bool PetOwnedChildAnimalShared(FarmAnimal? animal, GameLocation? loc, bool showEmote)
+        => PetOwnedChildAnimal(animal, loc, showEmote);
 
     private static bool PetOwnedChildAnimal(FarmAnimal? animal, GameLocation? loc, bool showEmote)
     {
@@ -973,10 +998,11 @@ public sealed partial class GrownChildRanchService
         if (collectAndShip && !_didCollectedToday.Contains(profile.ChildNpcId))
         {
             var (count, gold, sampleQid) = HarvestOwnRanchProduce(farm, profile, grantImmediatelyIfFar: true, out _, out _);
-            if (count > 0)
+            if (count > 0 || sampleQid.Length > 0)
             {
                 _didCollectedToday.Add(profile.ChildNpcId);
-                CreditRanchSale(farm, npc, profile, count, gold, gameTick, forceBubble: false);
+                if (count > 0)
+                    CreditRanchSale(farm, npc, profile, count, gold, gameTick, forceBubble: false);
                 TryShareFreshRanchGiftWithParent(profile, sampleQid);
                 actions += count;
             }
@@ -1053,10 +1079,14 @@ public sealed partial class GrownChildRanchService
         if (forceCollect && !_didCollectedToday.Contains(profile.ChildNpcId))
         {
             var (count, gold, sampleQid) = HarvestOwnRanchProduce(farm, profile, grantImmediatelyIfFar: false, out bool walkToBin, out Point binStand);
-            if (count > 0)
+            if (count > 0 || sampleQid.Length > 0)
             {
                 _didCollectedToday.Add(profile.ChildNpcId);
-                if (walkToBin)
+                if (count <= 0)
+                {
+                    // only the reserved gift unit was collected: nothing to ship
+                }
+                else if (walkToBin)
                 {
                     queue.Enqueue(new RanchWorkOrder
                     {
@@ -1174,11 +1204,23 @@ public sealed partial class GrownChildRanchService
             return;
         }
 
+        Point walkGoal = ResolveViewportFreeFarmWalkGoal(farm, order.TargetTile, npc);
+
+        // Evaluate unified NavigationService watchdog BEFORE npc.controller == null branch so stalled orders still get Tier 2 pass-through
+        if (order.PathStarted)
+        {
+            GrownChildNavigationService.Instance.TickNavigationWatchdog(
+                npc,
+                farm,
+                walkGoal,
+                gameTick,
+                isIntermediateLeg: false,
+                profile: profile);
+        }
+
         // Start or recover physical walking (100% viewport-independent for unattended Farm routines!)
         if (!order.PathStarted || npc.controller == null)
         {
-            Point walkGoal = ResolveViewportFreeFarmWalkGoal(farm, order.TargetTile, npc);
-
             bool started = TryStartViewportFreeFarmPath(farm, npc, walkGoal);
             order.PathStarted = true;
             order.LastTile = npc.Tile;
@@ -1213,9 +1255,12 @@ public sealed partial class GrownChildRanchService
                 order.PathStarted = false;
                 return;
             }
-            if (order.StuckTicks >= 110)
+            if (order.StuckTicks >= 210)
             {
-                // Skip unreachable target gracefully without teleporting
+                // Skip unreachable target gracefully without teleporting and release stale controller/watch
+                npc.controller = null;
+                npc.Halt();
+                GrownChildNavigationService.Instance.ClearWatch(profile.ChildNpcId, npc);
                 if (order.Kind == RanchOrderKind.SellAtBin && order.PendingGold > 0)
                 {
                     int gold = order.PendingGold;
@@ -1268,22 +1313,10 @@ public sealed partial class GrownChildRanchService
 
     private static bool TryStartViewportFreeFarmPath(GameLocation farm, NPC npc, Point walkGoal)
     {
-        var fullPath = GrownChildHouseholdRoutineService.ComputeFullMapAStarPath(farm, npc.TilePoint, walkGoal, npc, maxExpansions: 6500);
-        if (fullPath != null && fullPath.Count > 1)
-        {
-            var stack = new Stack<Point>(fullPath.Count - 1);
-            for (int i = fullPath.Count - 1; i >= 1; i--)
-                stack.Push(fullPath[i]);
-            npc.Halt();
-            npc.speed = 2;
-            npc.addedSpeed = 0;
-            npc.controller = new StardewValley.Pathfinding.PathFindController(stack, farm, npc, walkGoal)
-            {
-                nonDestructivePathing = true
-            };
+        if (GrownChildNavigationService.Instance.TryAssignPath(npc, farm, walkGoal, avoidOccupiedTiles: true, maxExpansions: 6500))
             return true;
-        }
-        return false;
+
+        return GrownChildNavigationService.Instance.TryAssignPath(npc, farm, walkGoal, avoidOccupiedTiles: false, maxExpansions: 6500);
     }
 
     private void ExecutePhysicalRanchOrder(GameLocation farm, NPC npc, GrownChildProfile profile, RanchWorkOrder order, ulong gameTick)
@@ -1347,7 +1380,25 @@ public sealed partial class GrownChildRanchService
         binStandTile = Point.Zero;
         int totalCount = 0;
         int totalGold = 0;
-        string sampleQid = "(O)176";
+        // v9.3.11 (D4): with the economy disabled nothing is collected; every product stays in the world for the player
+        if (!GrownChildEconomyService.IsEconomyEnabled())
+            return (0, 0, string.Empty);
+
+        // v9.3.11: when the 3-day family gift is due, the FIRST real sellable product is reserved for the parent
+        // (returned as SampleQid) and is never counted in the sale: one real unit, sold OR given, never both.
+        bool giftDue = DynamicMailService.Instance != null
+            && (Game1.Date.TotalDays - profile.LastHarvestGiftTotalDay) >= 3;
+        string sampleQid = string.Empty;
+        void Account(Item product)
+        {
+            if (giftDue && sampleQid.Length == 0)
+            {
+                sampleQid = product.QualifiedItemId;
+                return;
+            }
+            totalCount++;
+            totalGold += ComputeProductGold(profile, product.QualifiedItemId, product.Quality);
+        }
 
         var ownBuildings = new List<Building>();
         TryResolveOwnedRanchBuilding(profile, "Coop", out var coopLoc, out var coop, currentTerritoryOnly: false);
@@ -1374,9 +1425,7 @@ public sealed partial class GrownChildRanchService
                 // v9.1.1 (Q07): real ranch produce feeds the child's own artisan machines first (0g, never sold twice)
                 if (GrownChildEstateBuilderService.TryDivertRanchProduceToWorkshopPantry(profile, item))
                     continue;
-                sampleQid = item.QualifiedItemId;
-                totalCount++;
-                totalGold += ComputeProductGold(profile, item.QualifiedItemId, item.Quality);
+                Account(item);
             }
 
             // Harvest mature own animals inside AnimalHouse (milk / wool)
@@ -1388,9 +1437,7 @@ public sealed partial class GrownChildRanchService
                 {
                     if (GrownChildEstateBuilderService.TryDivertRanchProduceToWorkshopPantry(profile, prod))
                         continue;
-                    sampleQid = prod.QualifiedItemId;
-                    totalCount++;
-                    totalGold += ComputeProductGold(profile, prod.QualifiedItemId, prod.Quality);
+                    Account(prod);
                 }
             }
         }
@@ -1418,9 +1465,7 @@ public sealed partial class GrownChildRanchService
                 {
                     if (GrownChildEstateBuilderService.TryDivertRanchProduceToWorkshopPantry(profile, prod))
                         continue;
-                    sampleQid = prod.QualifiedItemId;
-                    totalCount++;
-                    totalGold += ComputeProductGold(profile, prod.QualifiedItemId, prod.Quality);
+                    Account(prod);
                 }
             }
         }
@@ -1439,21 +1484,107 @@ public sealed partial class GrownChildRanchService
                 ? new Vector2(barn.tileX.Value + 3, barn.tileY.Value + 4)
                 : Vector2.Zero;
             ownPigTilesByLoc.TryGetValue(truffleLoc, out var pigTilesHere);
-            var truffles = truffleLoc.objects.Pairs
-                .Where(kv => kv.Value != null
-                    && string.Equals(kv.Value.QualifiedItemId, "(O)430", StringComparison.OrdinalIgnoreCase)
-                    && ((pigTilesHere != null && pigTilesHere.Any(pt => Vector2.Distance(kv.Key, pt) <= 10f))
-                        || (barnAnchor != Vector2.Zero && Vector2.Distance(kv.Key, barnAnchor) <= 10f)))
-                .ToList();
+
+            // v9.2.1 + v9.3.1 (P3-19): Collect other barns' anchors AND other owners' outdoor pigs so we never
+            // steal a truffle closer to another player's/sibling's barn or outdoor pig.
+            List<Vector2>? otherBarnAnchors = null;
+            if (truffleLoc.buildings != null)
+            {
+                for (int bi = 0; bi < truffleLoc.buildings.Count; bi++)
+                {
+                    var ob = truffleLoc.buildings[bi];
+                    if (ob == null || ReferenceEquals(ob, barn))
+                        continue;
+                    if ((ob.buildingType.Value ?? string.Empty).Contains("Barn", StringComparison.OrdinalIgnoreCase))
+                    {
+                        otherBarnAnchors ??= new List<Vector2>(2);
+                        otherBarnAnchors.Add(new Vector2(ob.tileX.Value + 3, ob.tileY.Value + 4));
+                    }
+                }
+            }
+
+            List<Vector2>? otherPigTiles = null;
+            if (truffleLoc.animals != null && truffleLoc.animals.Count() > 0)
+            {
+                foreach (var animal in truffleLoc.animals.Values)
+                {
+                    if (animal == null || IsOwnedChildAnimal(animal, profile.ChildNpcId))
+                        continue;
+                    if ((animal.type.Value ?? string.Empty).Contains("Pig", StringComparison.OrdinalIgnoreCase))
+                    {
+                        otherPigTiles ??= new List<Vector2>(4);
+                        otherPigTiles.Add(animal.Tile);
+                    }
+                }
+            }
+
+            var truffles = new List<KeyValuePair<Vector2, StardewValley.Object>>();
+            foreach (var kv in truffleLoc.objects.Pairs)
+            {
+                if (kv.Value == null || !string.Equals(kv.Value.QualifiedItemId, "(O)430", StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                // Never pick up truffles inside a sibling's territory
+                if (GrownChildTerritoryHelper.DoesRectOverlapAnySiblingTerritory(
+                    truffleLoc.NameOrUniqueName, new Rectangle((int)kv.Key.X, (int)kv.Key.Y, 1, 1), profile.ChildNpcId, out _))
+                {
+                    continue;
+                }
+
+                float ownDist = float.MaxValue;
+                if (pigTilesHere != null)
+                {
+                    for (int pi = 0; pi < pigTilesHere.Count; pi++)
+                    {
+                        float d = Vector2.Distance(kv.Key, pigTilesHere[pi]);
+                        if (d < ownDist) ownDist = d;
+                    }
+                }
+                if (barnAnchor != Vector2.Zero)
+                {
+                    float dBarn = Vector2.Distance(kv.Key, barnAnchor);
+                    if (dBarn < ownDist) ownDist = dBarn;
+                }
+                if (ownDist > 10f)
+                    continue;
+
+                // Never steal a truffle that lies strictly closer to another child's or player's Barn or outdoor Pig
+                bool closerToOtherOwner = false;
+                if (otherBarnAnchors != null)
+                {
+                    for (int oi = 0; oi < otherBarnAnchors.Count; oi++)
+                    {
+                        if (Vector2.Distance(kv.Key, otherBarnAnchors[oi]) + 0.5f < ownDist)
+                        {
+                            closerToOtherOwner = true;
+                            break;
+                        }
+                    }
+                }
+                if (!closerToOtherOwner && otherPigTiles != null)
+                {
+                    for (int oi = 0; oi < otherPigTiles.Count; oi++)
+                    {
+                        if (Vector2.Distance(kv.Key, otherPigTiles[oi]) + 0.5f < ownDist)
+                        {
+                            closerToOtherOwner = true;
+                            break;
+                        }
+                    }
+                }
+                if (closerToOtherOwner)
+                    continue;
+
+                truffles.Add(kv);
+            }
+
             foreach (var tkv in truffles)
             {
                 var truf = tkv.Value;
                 truffleLoc.objects.Remove(tkv.Key);
                 if (GrownChildEstateBuilderService.TryDivertRanchProduceToWorkshopPantry(profile, truf))
                     continue;
-                sampleQid = truf.QualifiedItemId;
-                totalCount++;
-                totalGold += ComputeProductGold(profile, truf.QualifiedItemId, truf.Quality);
+                Account(truf);
             }
         }
 
@@ -1479,136 +1610,12 @@ public sealed partial class GrownChildRanchService
 
     internal static void ClearRancherMachineScanCache() => s_rancherMachineScan.Clear();
 
-    internal static bool HasPhysicalOwnedRancherMachine(GrownChildProfile? profile, bool cheese)
-    {
-        if (profile == null || string.IsNullOrWhiteSpace(profile.ChildNpcId) || !Context.IsWorldReady)
-            return false;
-
-        ulong now = ModEntry.CurrentTick;
-        if (s_rancherMachineScan.TryGetValue(profile.ChildNpcId, out var cached)
-            && now >= cached.Tick && now - cached.Tick < RancherMachineScanIntervalTicks)
-        {
-            return cheese ? cached.Cheese : cached.Mayo;
-        }
-
-        bool mayo = false;
-        bool chz = false;
-        void ScanObjects(GameLocation? l)
-        {
-            if (l?.objects == null || l.objects.Length == 0)
-                return;
-            foreach (var kv in l.objects.Pairs)
-            {
-                var obj = kv.Value;
-                if (!GrownChildTerritoryHelper.IsChildOwnedMachine(obj, profile.ChildNpcId))
-                    continue;
-                string qid = obj.QualifiedItemId ?? string.Empty;
-                if (qid.Equals("(BC)24", StringComparison.OrdinalIgnoreCase))
-                    mayo = true;
-                else if (qid.Equals("(BC)16", StringComparison.OrdinalIgnoreCase))
-                    chz = true;
-                if (mayo && chz)
-                    return;
-            }
-        }
-
-        var locs = Game1.locations;
-        if (locs != null)
-        {
-            for (int i = 0; i < locs.Count && !(mayo && chz); i++)
-            {
-                var loc = locs[i];
-                if (loc == null)
-                    continue;
-                ScanObjects(loc);
-                if (loc.buildings == null)
-                    continue;
-                for (int b = 0; b < loc.buildings.Count && !(mayo && chz); b++)
-                    ScanObjects(loc.buildings[b]?.GetIndoors());
-            }
-        }
-
-        s_rancherMachineScan[profile.ChildNpcId] = (now, mayo, chz);
-        return cheese ? chz : mayo;
-    }
-
     private static int ComputeProductGold(GrownChildProfile profile, string qualifiedId, int quality = 0)
     {
-        // v8.9.7 Exact vanilla Stardew Valley sellToStorePrice() — zero artificial floors or fake multipliers.
-        // If the child owns a Mayonnaise Machine or Cheese Press, convert eligible raw eggs/milk into their
-        // real vanilla artisan product (using Stardew's real Large -> Gold quality rule) and read its exact store price!
-        string finalQid = qualifiedId;
-        int finalQuality = Math.Clamp(quality, 0, 4);
-
-        // QA Fix B: no phantom artisan bonus if the player picked up the child's Mayonnaise Machine / Cheese Press
-        bool hasMayo = profile.PurchasedItemIds != null
-            && profile.PurchasedItemIds.Contains("rancher_mayo_machine", StringComparer.OrdinalIgnoreCase)
-            && HasPhysicalOwnedRancherMachine(profile, cheese: false);
-        bool hasCheese = profile.PurchasedItemIds != null
-            && profile.PurchasedItemIds.Contains("rancher_cheese_press", StringComparer.OrdinalIgnoreCase)
-            && HasPhysicalOwnedRancherMachine(profile, cheese: true);
-
-        if (hasMayo)
-        {
-            switch (qualifiedId)
-            {
-                case "(O)176": // Egg
-                case "(O)180": // Brown Egg
-                    finalQid = "(O)306"; // Mayonnaise (190g)
-                    finalQuality = 0;
-                    break;
-                case "(O)174": // Large Egg
-                case "(O)182": // Large Brown Egg
-                    finalQid = "(O)306"; // Gold-quality Mayonnaise (285g)
-                    finalQuality = 2;
-                    break;
-                case "(O)442": // Duck Egg
-                    finalQid = "(O)307"; // Duck Mayonnaise (375g)
-                    finalQuality = 0;
-                    break;
-                case "(O)305": // Void Egg
-                    finalQid = "(O)308"; // Void Mayonnaise (275g)
-                    finalQuality = 0;
-                    break;
-            }
-        }
-
-        if (hasCheese)
-        {
-            switch (qualifiedId)
-            {
-                case "(O)184": // Milk
-                    finalQid = "(O)424"; // Cheese (230g)
-                    finalQuality = 0;
-                    break;
-                case "(O)186": // Large Milk
-                    finalQid = "(O)424"; // Gold-quality Cheese (345g)
-                    finalQuality = 2;
-                    break;
-                case "(O)436": // Goat Milk
-                    finalQid = "(O)426"; // Goat Cheese (400g)
-                    finalQuality = 0;
-                    break;
-                case "(O)438": // Large Goat Milk
-                    finalQid = "(O)426"; // Gold-quality Goat Cheese (600g)
-                    finalQuality = 2;
-                    break;
-            }
-        }
-
-        try
-        {
-            var sample = ItemRegistry.Create(finalQid, 1, finalQuality, allowNull: true);
-            if (sample != null)
-            {
-                int exact = sample.sellToStorePrice();
-                if (exact > 0)
-                    return exact;
-            }
-        }
-        catch (Exception vbEx) { ModEntry.ModMonitor?.Log($"[GrownChildren][Ranch] Non-critical step skipped: {vbEx.Message}", LogLevel.Trace); }
-
-        return 0;
+        // v9.3.11 (D1/D8): the real raw product at its neutral price (base x quality x difficulty). No virtual
+        // Mayonnaise / Cheese conversion: the child's physical machines process real produce via the workshop pantry.
+        _ = profile;
+        return Math.Max(0, GrownChildHarvestMath.GetNeutralUnitPrice(qualifiedId, quality, out _));
     }
 
     /// <summary>
@@ -1684,6 +1691,9 @@ public sealed partial class GrownChildRanchService
 
     private void CreditRanchSale(GameLocation farm, NPC? npc, GrownChildProfile profile, int count, int gold, ulong gameTick, bool forceBubble)
     {
+        // v9.3.11 (N3): no credit while the child economy is disabled (collection is already skipped then)
+        if (gold <= 0 || !GrownChildEconomyService.IsEconomyEnabled())
+            return;
         profile.SavingsGold += gold;
         profile.TotalGoldEarned += gold;
         profile.TotalAnimalProductsSold += count;
@@ -1725,30 +1735,15 @@ public sealed partial class GrownChildRanchService
 
     private static void TryShareFreshRanchGiftWithParent(GrownChildProfile profile, string sampleQid)
     {
-        if (DynamicMailService.Instance == null)
+        // v9.3.11 (D8): only the real product reserved today in HarvestOwnRanchProduce, never a virtual Cheese / Mayonnaise / Egg
+        string giftQid = sampleQid;
+        if (DynamicMailService.Instance == null || string.IsNullOrWhiteSpace(giftQid))
             return;
         if ((Game1.Date.TotalDays - profile.LastHarvestGiftTotalDay) < 3)
             return;
 
         profile.LastHarvestGiftTotalDay = Game1.Date.TotalDays;
         GrownChildRegistryService.Instance.SaveAndSyncProfileMutation(profile, refreshAssetsAndNpc: false);
-
-        string giftQid = sampleQid;
-        if (profile.PurchasedItemIds != null && profile.PurchasedItemIds.Contains("rancher_cheese_press", StringComparer.OrdinalIgnoreCase)
-            && !string.IsNullOrWhiteSpace(profile.AssignedBarnIndoorsName)
-            && HasPhysicalOwnedRancherMachine(profile, cheese: true))
-        {
-            giftQid = "(O)424"; // Cheese
-        }
-        else if (profile.PurchasedItemIds != null && profile.PurchasedItemIds.Contains("rancher_mayo_machine", StringComparer.OrdinalIgnoreCase)
-            && HasPhysicalOwnedRancherMachine(profile, cheese: false))
-        {
-            giftQid = "(O)306"; // Mayonnaise
-        }
-        else if (string.IsNullOrWhiteSpace(giftQid))
-        {
-            giftQid = "(O)174"; // Large Egg
-        }
 
         var owner = Game1.GetPlayer(profile.OwnerFarmerId, onlyOnline: false) ?? Game1.MasterPlayer ?? Game1.player;
         string parentTitle = GrownChildRegistryService.ResolveEffectiveParentTitle(profile, owner);
@@ -1784,7 +1779,8 @@ public sealed partial class GrownChildRanchService
         bool hasAnyPhysicalRanch = TryResolveOwnedRanchBuilding(profile, "Coop", out _, out _, currentTerritoryOnly: false)
             || TryResolveOwnedRanchBuilding(profile, "Barn", out _, out _, currentTerritoryOnly: false);
         int liveAnimalCount = hasAnyPhysicalRanch ? CountOwnedAnimals(profile) : 0;
-        if (!hasAnyPhysicalRanch)
+        // v9.4.1: the paid help at the ranch lasts until the first animal arrives, not only until the Coop is built
+        if (liveAnimalCount == 0)
         {
             int errandEarned = Game1.random.Next(120, 221);
             profile.SavingsGold += errandEarned;
@@ -1796,7 +1792,7 @@ public sealed partial class GrownChildRanchService
                 I18n.Get("grown_child.ledger.kind.sale_ranch"),
                 notifyParentIfSale: true);
         }
-        else if (liveAnimalCount > 0 && profile.SavingsGold >= 50)
+        else if (profile.SavingsGold >= 50)
         {
             int hayBundles = Math.Clamp(Math.Max(1, liveAnimalCount / 2), 1, 3);
             int unitHayPrice = 50; // Exact Marnie's Ranch hay price (50g)
@@ -1824,9 +1820,11 @@ public sealed partial class GrownChildRanchService
             var owner = Game1.GetPlayer(profile.OwnerFarmerId, onlyOnline: false) ?? Game1.player;
             string parentTitle = GrownChildRegistryService.ResolveEffectiveParentTitle(profile, owner);
             string line;
-            if (!HasCompletedCoop(profile))
+            if (liveAnimalCount == 0)
             {
-                line = I18n.Get("grown_child.ranch.marnie_errand_pre_coop", new
+                line = I18n.Get(HasCompletedCoop(profile)
+                    ? "grown_child.ranch.marnie_errand_first_animal"
+                    : "grown_child.ranch.marnie_errand_pre_coop", new
                 {
                     parentTitle,
                     childName = profile.DisplayName

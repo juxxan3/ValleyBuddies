@@ -4,10 +4,6 @@ using System.Linq;
 using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewValley;
-using StardewValley.Buildings;
-using StardewValley.Locations;
-using StardewValley.Objects;
-using ValleyBuddies.Config;
 using ValleyBuddies.Execution;
 using ValleyBuddies.Systems.LivingEvents;
 using ValleyBuddies.Utilities;
@@ -17,9 +13,9 @@ namespace ValleyBuddies.Systems.GrownChildren;
 public sealed partial class GrownChildEconomyService
 {
     /// <summary>
-    /// v8.9.7 Exact Stardew Valley 1.6 vanilla sale price helper (0 artificial floors, 0 fake multipliers):
-    /// rolls realistic quality based on growth stage (farmer without profession bonus), creates the real
-    /// Item via ItemRegistry.Create(qualifiedItemId, 1, quality), and returns sample.sellToStorePrice() + DisplayName.
+    /// v9.3.11 (D1/D7) Neutral sale price of one real unit: the quality is the one actually rolled at harvest
+    /// (encoded as <c>qid|quality</c>; a bare legacy <c>qid</c> is quality 0, never a random roll) and the price is
+    /// base x quality x <c>difficultyModifier</c> without any player profession (identical in single-player and Co-op).
     /// </summary>
     public static int ResolveExactItemSalePrice(
         string qualifiedItemId,
@@ -28,44 +24,17 @@ public sealed partial class GrownChildEconomyService
         out int quality,
         int? explicitQuality = null)
     {
+        _ = growthStage;
         displayName = I18n.Get("grown_child.ledger.kind.sale_crop");
-        if (explicitQuality.HasValue)
-        {
-            quality = explicitQuality.Value is 0 or 1 or 2 or 4 ? explicitQuality.Value : 0;
-        }
-        else
-        {
-            double roll = Game1.random.NextDouble();
-            if (growthStage >= 4)
-                quality = roll < 0.28 ? 2 : (roll < 0.70 ? 1 : 0);
-            else if (growthStage >= 3)
-                quality = roll < 0.12 ? 2 : (roll < 0.45 ? 1 : 0);
-            else
-                quality = roll < 0.22 ? 1 : 0;
-        }
-
-        if (string.IsNullOrWhiteSpace(qualifiedItemId))
+        quality = 0;
+        if (!GrownChildHarvestMath.TryParseEntry(qualifiedItemId, out string qid, out int parsedQuality))
             return 0;
+        quality = explicitQuality.HasValue ? GrownChildHarvestMath.NormalizeQuality(explicitQuality.Value) : parsedQuality;
 
-        try
-        {
-            string qid = ItemRegistry.QualifyItemId(qualifiedItemId) ?? qualifiedItemId;
-            Item? sample = ItemRegistry.Create(qid, 1, quality, allowNull: true);
-            if (sample != null)
-            {
-                if (!string.IsNullOrWhiteSpace(sample.DisplayName))
-                    displayName = sample.DisplayName;
-                int exactStorePrice = sample.sellToStorePrice();
-                if (exactStorePrice > 0)
-                    return exactStorePrice;
-            }
-        }
-        catch (Exception ex)
-        {
-            ModEntry.ModMonitor?.Log($"[GrownChildren][Economy] Could not resolve store price for '{qualifiedItemId}': {ex.Message}", LogLevel.Trace);
-        }
-
-        return 0;
+        int price = GrownChildHarvestMath.GetNeutralUnitPrice(qid, quality, out string name);
+        if (!string.IsNullOrWhiteSpace(name))
+            displayName = name;
+        return Math.Max(0, price);
     }
 
     /// <summary>
@@ -238,63 +207,22 @@ public sealed partial class GrownChildEconomyService
         var rawItems = new List<string>(profile.FishBasketIds);
         profile.FishBasketIds.Clear();
 
-        var resolvedFish = new List<(string DisplayName, int UnitPrice)>(rawItems.Count);
+        // v9.3.11 (D1/D8): every real fish sells at its neutral price with its real caught quality. The physical
+        // Fish Smoker is a real machine (EstateBuilder smokes real fish into real Smoked Fish): no virtual x2 bonus here.
+        int totalEarned = 0;
+        var countsByName = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         foreach (string entry in rawItems)
         {
-            if (string.IsNullOrWhiteSpace(entry))
+            if (!GrownChildHarvestMath.TryParseEntry(entry, out string qid, out int quality))
                 continue;
-            string[] parts = entry.Split('|');
-            string qid = parts[0].Trim();
-            int quality = (parts.Length > 1 && int.TryParse(parts[1], out int q)) ? Math.Clamp(q, 0, 4) : 0;
-
-            try
-            {
-                var sample = ItemRegistry.Create(qid, 1, quality, allowNull: true);
-                if (sample == null)
-                    continue;
-                int unitPrice = Math.Max(0, sample.sellToStorePrice());
-                if (unitPrice <= 0)
-                    continue;
-                string disp = sample.DisplayName ?? sample.Name ?? qid;
-                resolvedFish.Add((disp, unitPrice));
-            }
-            catch (Exception ex)
-            {
-                ModEntry.ModMonitor?.Log($"[GrownChildren][Economy] Could not resolve basket fish '{qid}': {ex.Message}", LogLevel.Trace);
-            }
+            int unitPrice = GrownChildHarvestMath.GetNeutralUnitPrice(qid, quality, out string disp);
+            if (unitPrice <= 0)
+                continue;
+            if (string.IsNullOrWhiteSpace(disp))
+                disp = qid;
+            totalEarned += unitPrice;
+            countsByName[disp] = countsByName.TryGetValue(disp, out int c) ? c + 1 : 1;
         }
-
-        // SDV 1.6 Fish Smoker effect: double sell price on the top 3 most valuable fish sold per day
-        // v9.1.1 (Q10): no phantom bonus if the player picked up the child's Fish Smoker
-        bool hasFishSmoker = profile.PurchasedItemIds != null
-            && profile.PurchasedItemIds.Contains("fisher_fish_smoker", StringComparer.OrdinalIgnoreCase)
-            && GrownChildFisherService.HasPhysicalOwnedCatalogMachine(profile, smoker: true);
-        int alreadySmokedToday = !string.IsNullOrWhiteSpace(profile.ChildNpcId)
-            && _smokedFishSoldTodayByChild.TryGetValue(profile.ChildNpcId, out int sc) ? sc : 0;
-        int smokerSlotsLeft = hasFishSmoker ? Math.Max(0, 3 - alreadySmokedToday) : 0;
-        if (smokerSlotsLeft > 0 && resolvedFish.Count > 1)
-            resolvedFish.Sort((a, b) => b.UnitPrice.CompareTo(a.UnitPrice));
-
-        int totalEarned = 0;
-        int smokedNow = 0;
-        var countsByName = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-
-        for (int i = 0; i < resolvedFish.Count; i++)
-        {
-            var fish = resolvedFish[i];
-            int finalPrice = fish.UnitPrice;
-            if (smokerSlotsLeft > 0)
-            {
-                finalPrice = fish.UnitPrice * 2;
-                smokerSlotsLeft--;
-                smokedNow++;
-            }
-            totalEarned += finalPrice;
-            countsByName[fish.DisplayName] = countsByName.TryGetValue(fish.DisplayName, out int c) ? c + 1 : 1;
-        }
-
-        if (smokedNow > 0 && !string.IsNullOrWhiteSpace(profile.ChildNpcId))
-            _smokedFishSoldTodayByChild[profile.ChildNpcId] = alreadySmokedToday + smokedNow;
 
         if (totalEarned <= 0)
         {
@@ -603,15 +531,27 @@ public sealed partial class GrownChildEconomyService
         return cheapest == int.MaxValue ? 20 : cheapest;
     }
 
-    public bool TryRecordSeedShopExpense(NPC npc, GrownChildProfile profile, Farmer? owner, ulong gameTick)
-    {
-        return TryPurchaseRealSeasonalSeeds(npc, profile, owner, GrownChildTerritoryHelper.ResolveTerritoryLocation(profile), gameTick, out _, out int spent, out _, forceForQa: false) && spent > 0;
-    }
-
     public int TryRecordSeedShopExpenseWithAmount(NPC npc, GrownChildProfile profile, Farmer? owner, ulong gameTick, bool forceForQa = false)
     {
         TryPurchaseRealSeasonalSeeds(npc, profile, owner, GrownChildTerritoryHelper.ResolveTerritoryLocation(profile), gameTick, out _, out int spent, out _, forceForQa: forceForQa);
         return spent;
+    }
+
+    /// <summary>Below this amount a child may spend everything on seeds: with few coins the next harvest is the only way up.</summary>
+    private const int SeedTripFreeGold = 600;
+    /// <summary>Crops are the Farmer's whole trade, and only a side garden for every other career.</summary>
+    private const int FarmerSeedTripPercent = 75;
+    private const int SideGardenSeedTripPercent = 40;
+
+    /// <summary>
+    /// v9.4.1 Gold for one seed trip: a share of the free savings, so one visit to Pierre never empties the purse again.
+    /// The gold of an approved Big Cottage / Coop / Barn still to be paid to Robin is never touched (v9.3.11 D5).
+    /// </summary>
+    private static int GetSeedTripBudget(GrownChildProfile profile)
+    {
+        int free = GetSpendableGold(profile, includeOperatingReserve: false);
+        int percent = profile.IsFarmer ? FarmerSeedTripPercent : SideGardenSeedTripPercent;
+        return Math.Min(free, Math.Max(SeedTripFreeGold, free / 100 * percent));
     }
 
     /// <summary>
@@ -648,7 +588,9 @@ public sealed partial class GrownChildEconomyService
 
         int maxPlots = isIndoorMode
             ? 4
-            : (farm != null && profile.HasCustomMiniFarmZone && profile.GetCustomMiniFarmRect() != Rectangle.Empty
+            : (farm != null
+                && (GrownChildTerritoryHelper.HasColoredZones(profile, TerritoryColoredZone.KindCrops)
+                    || (profile.HasCustomMiniFarmZone && profile.GetCustomMiniFarmRect() != Rectangle.Empty))
                 ? Math.Max(4, GrownChildMiniFarmService.GetSafeMiniFarmTiles(farm, profile).Count)
                 : Math.Max(4, GrownChildMiniFarmService.GetMaxMiniFarmTilesForProfile(profile)));
         int alreadyPlanted = 0;
@@ -681,7 +623,9 @@ public sealed partial class GrownChildEconomyService
             .Select((sid, idx) => (SeedId: GrownChildMiniFarmService.UnqualifySeedId(sid), Price: GetRealSeedUnitPrice(sid, isJoja, owner), Order: idx))
             .Where(x => CanSeedMatureBeforeSeasonEnd(x.SeedId, catalogSeason, Game1.dayOfMonth, isIndoorPot: isIndoorMode, territoryLoc: farm)
                 && (!allSeason || farm == null || farm.CanPlantSeedsHere(x.SeedId, 0, 0, isGardenPot: false, out _)))
-            .OrderByDescending(x => x.Price)
+            // v9.4.1 What the plot really earns before the season ends, not the sticker price: blueberries that keep giving
+            // beat a starfruit that costs five times more and is picked once.
+            .OrderByDescending(x => GrownChildMiniFarmService.EstimateSeedProfit(x.SeedId, x.Price, longHorizon: isIndoorMode || allSeason))
             .ThenBy(x => x.Order)
             .ToList();
 
@@ -694,6 +638,7 @@ public sealed partial class GrownChildEconomyService
 
         var boughtCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         bool starfruitAllowed = profile.GrowthStage >= 3 && profile.SavingsGold >= 1200;
+        int tripBudget = GetSeedTripBudget(profile);
 
         foreach (var entry in pricedCatalog)
         {
@@ -701,10 +646,11 @@ public sealed partial class GrownChildEconomyService
                 break;
             if (string.Equals(entry.SeedId, "486", StringComparison.OrdinalIgnoreCase) && !starfruitAllowed)
                 continue;
-            if (profile.SavingsGold < entry.Price)
+            int seedBudget = tripBudget - totalSpent;
+            if (seedBudget < entry.Price)
                 continue;
 
-            int canAfford = profile.SavingsGold / entry.Price;
+            int canAfford = seedBudget / entry.Price;
             int remainingNeeded = desiredQty - boughtQty;
             int take = Math.Min(canAfford, remainingNeeded);
             if (take <= 0)
@@ -775,6 +721,10 @@ public sealed partial class GrownChildEconomyService
 
         RecordLedgerTransaction(profile, -totalSpent, "buy_seeds", seedSummary, notifyParentIfSale: false);
 
+        // v9.3.13 Same Pierre's trip: proportional real Speed-Gro for the seeds where it genuinely pays off
+        if (!isJoja)
+            TryPurchaseSpeedGroForOwnedSeeds(profile, curSeason, longHorizon: isIndoorMode || allSeason, farm);
+
         try { npc?.currentLocation?.playSound("coin"); }
         catch (Exception ex)
         {
@@ -799,6 +749,97 @@ public sealed partial class GrownChildEconomyService
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// v9.3.13 Buys real Speed-Gro / Deluxe Speed-Gro at Pierre's live price, proportional to the owned seeds of this season
+    /// where one unit adds an extra harvest worth comfortably more than its price, minus the units already in the
+    /// backpack. Spends at most a quarter of the free gold (<see cref="GetSpendableGold"/> with the operating reserve, so
+    /// seed money, the reserve and approved Robin constructions are never touched). Host-only, one ledger line.
+    /// </summary>
+    private void TryPurchaseSpeedGroForOwnedSeeds(GrownChildProfile profile, string curSeason, bool longHorizon, GameLocation? farm)
+    {
+        if (!Context.IsMainPlayer || profile?.SeedInventory == null || profile.SeedInventory.Count == 0)
+            return;
+
+        string bestQid = string.Empty;
+        int bestPrice = 0;
+        int bestUnits = 0;
+        int bestProfit = 0;
+        foreach (string qid in new[] { GrownChildMiniFarmService.DeluxeSpeedGroQid, GrownChildMiniFarmService.SpeedGroQid })
+        {
+            int price = GrownChildMiniFarmService.GetSpeedGroShopPriceToday(qid);
+            if (price <= 0)
+                continue;
+
+            int units = 0;
+            int profit = 0;
+            foreach (var kv in profile.SeedInventory)
+            {
+                if (kv.Value <= 0)
+                    continue;
+                string seed = GrownChildMiniFarmService.UnqualifySeedId(kv.Key);
+                if (!longHorizon && !CanSeedMatureBeforeSeasonEnd(seed, curSeason, Game1.dayOfMonth, isIndoorPot: false, farm))
+                    continue;
+                int extra = GrownChildMiniFarmService.EstimateSpeedGroExtraValue(seed, qid, longHorizon);
+                if (extra < price * 1.25f)
+                    continue;
+                units += kv.Value;
+                profit += (extra - price) * kv.Value;
+            }
+            if (units > 0 && profit > bestProfit)
+            {
+                bestQid = qid;
+                bestPrice = price;
+                bestUnits = units;
+                bestProfit = profit;
+            }
+        }
+        if (bestUnits <= 0 || bestPrice <= 0)
+            return;
+
+        int alreadyOwned = profile.GetMaterialCountInBackpack(GrownChildMiniFarmService.SpeedGroQid)
+            + profile.GetMaterialCountInBackpack(GrownChildMiniFarmService.DeluxeSpeedGroQid);
+        int wanted = bestUnits - alreadyOwned;
+        if (wanted <= 0)
+            return;
+
+        int comfortableBudget = GetSpendableGold(profile) / 4;
+        int qty = Math.Min(wanted, comfortableBudget / bestPrice);
+        if (qty <= 0)
+            return;
+
+        int added = profile.AddMaterialToBackpack(bestQid, qty);
+        if (added <= 0)
+            return;
+
+        int spend = added * bestPrice;
+        profile.SavingsGold -= spend;
+
+        string name = bestQid;
+        try
+        {
+            Item? sample = ItemRegistry.Create(bestQid, 1, allowNull: true);
+            if (!string.IsNullOrWhiteSpace(sample?.DisplayName))
+                name = sample.DisplayName;
+        }
+        catch (Exception ex)
+        {
+            ModEntry.ModMonitor?.Log($"[GrownChildren][Economy] Could not resolve Speed-Gro display name: {ex.Message}", LogLevel.Trace);
+        }
+
+        RecordLedgerTransaction(profile, -spend, "buy_seeds", $"{added}x {name}", notifyParentIfSale: false);
+        ModEntry.ModMonitor?.Log($"[GrownChildren][SpeedGro] '{profile.DisplayName}' bought {added}x {bestQid} for {spend}g ({bestUnits} profitable seed(s), {alreadyOwned} already owned).", LogLevel.Trace);
+    }
+
+    private static bool HasAnimalsForRanchMachine(GrownChildProfile profile, string itemId)
+    {
+        return itemId switch
+        {
+            "rancher_mayo_machine" => GrownChildRanchService.HasOwnedAnimalNamedLike(profile, "Chicken", "Duck"),
+            "rancher_cheese_press" => GrownChildRanchService.HasOwnedAnimalNamedLike(profile, "Cow", "Goat"),
+            _ => true
+        };
     }
 
     public bool TryPerformAutonomousPurchase(GrownChildProfile profile, bool bypassCooldown, out string report)
@@ -838,7 +879,13 @@ public sealed partial class GrownChildEconomyService
             {
                 continue;
             }
-            if (profile.SavingsGold < item.CostGold)
+            // v9.4.1: no Mayonnaise Machine without hens and no Cheese Press without cows; it waits until it has work to do
+            if (!HasAnimalsForRanchMachine(profile, item.Id))
+                continue;
+            // v9.3.11 (D5): optional milestones only from spendable gold (reserve + approved constructions untouched)
+            // v9.4.1: and only when the item is a modest part of the savings, so the big goals stay within reach
+            int maxPercent = string.Equals(item.Id, "parent_gift_milestone", StringComparison.OrdinalIgnoreCase) ? GiftSavingsPercent : WorkToolSavingsPercent;
+            if (!CanAffordOptionalPurchase(profile, item.CostGold, maxPercent))
                 continue;
 
             if (ExecutePurchaseInWorld(profile, owner, item, out string detail))
@@ -920,15 +967,18 @@ public sealed partial class GrownChildEconomyService
 
             case "fisher_worm_bin":
                 if (farm == null) { detail = "Farm not found"; return false; }
-                return TryPlaceMiniFarmObjectSafely(farm, profile, "(BC)154", isBigCraftable: true, out detail);
+                return TryPlaceOutdoorArtisanEquipmentSafely(farm, profile, "(BC)154", out detail);
 
             case "fisher_fish_smoker":
             {
                 if (farm == null) { detail = "Farm not found"; return false; }
-                string smokerQid = ItemRegistry.Create("(BC)FishSmoker", 1, allowNull: true) != null
-                    ? "(BC)FishSmoker"
-                    : "(BC)12";
-                return TryPlaceMiniFarmObjectSafely(farm, profile, smokerQid, isBigCraftable: true, out detail);
+                // v9.3.11 (N6): only the real Fish Smoker; never a Keg standing in for it (no purchase when unavailable)
+                if (ItemRegistry.Create("(BC)FishSmoker", 1, allowNull: true) == null)
+                {
+                    detail = "Fish Smoker item unavailable";
+                    return false;
+                }
+                return TryPlaceOutdoorArtisanEquipmentSafely(farm, profile, "(BC)FishSmoker", out detail);
             }
 
             case "parent_gift_milestone":
@@ -948,7 +998,9 @@ public sealed partial class GrownChildEconomyService
             "(BC)8" => "garden_scarecrow",
             "(O)621" => "garden_sprinkler",
             "(BC)154" => "fisher_worm_bin",
-            "(BC)FishSmoker" or "(BC)12" => "fisher_fish_smoker",
+            "(BC)FishSmoker" => "fisher_fish_smoker",
+            // legacy saves only: a Keg once placed as the smoker stand-in (never a workshop patio Keg)
+            "(BC)12" when !obj.modData.ContainsKey(GrownChildEstateBuilderService.PatioMachineModDataKey) => "fisher_fish_smoker",
             _ => string.Empty
         };
     }
@@ -995,9 +1047,7 @@ public sealed partial class GrownChildEconomyService
             var (tile, obj, catalogId) = mine[i];
             if (obj.heldObject.Value is StardewValley.Object held && held is not StardewValley.Objects.Chest)
             {
-                int heldGold = 0;
-                try { heldGold = Math.Max(0, held.sellToStorePrice()) * Math.Max(1, held.Stack); }
-                catch (Exception ex) { ModEntry.ModMonitor?.Log($"[GrownChildren][Economy] Held output value fallback on move: {ex.Message}", LogLevel.Trace); }
+                int heldGold = GrownChildHarvestMath.GetNeutralSellPrice(held) * Math.Max(1, held.Stack);
                 if (heldGold > 0)
                 {
                     profile.SavingsGold += heldGold;
@@ -1010,7 +1060,12 @@ public sealed partial class GrownChildEconomyService
             oldLoc.objects.Remove(tile);
             NpcActionExecutor.InvalidateWalkabilityTile(oldLoc, tile.ToPoint());
 
-            if (TryPlaceMiniFarmObjectSafely(newLoc, profile, obj.QualifiedItemId, obj.bigCraftable.Value, out string detail))
+            bool isArtisanEquipment = string.Equals(catalogId, "fisher_worm_bin", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(catalogId, "fisher_fish_smoker", StringComparison.OrdinalIgnoreCase);
+            bool placed = isArtisanEquipment
+                ? TryPlaceOutdoorArtisanEquipmentSafely(newLoc, profile, obj.QualifiedItemId, out string detail)
+                : TryPlaceMiniFarmObjectSafely(newLoc, profile, obj.QualifiedItemId, obj.bigCraftable.Value, out detail);
+            if (placed)
             {
                 movedCount++;
                 ModEntry.ModMonitor?.Log($"[GrownChildren][Economy] Moved '{profile.DisplayName}''s {catalogId} {oldLoc.NameOrUniqueName}({tile.X},{tile.Y}) -> {detail}.", LogLevel.Info);
@@ -1041,23 +1096,279 @@ public sealed partial class GrownChildEconomyService
         }
     }
 
+    /// <summary>
+    /// v9.2.1 Places outdoor artisan/fisher machines (Worm Bin, Fish Smoker) via the Workshop patio placer
+    /// (prioritizing purple <c>artisan</c> zones on ALL maps, buildable and non-buildable, never leaking into
+    /// empty Bounds gaps or green Crops zones unless no other painted tile exists).
+    /// </summary>
+    private static bool TryPlaceOutdoorArtisanEquipmentSafely(
+        GameLocation farm,
+        GrownChildProfile profile,
+        string qualifiedId,
+        out string detail)
+    {
+        detail = "no safe Workshop / patio tile";
+        if (GrownChildEstateBuilderService.TryFindClearOutdoorPatioTile(farm, profile, out Vector2 patioTile))
+        {
+            Item? created = ItemRegistry.Create(qualifiedId, 1, allowNull: true);
+            if (created is not StardewValley.Object obj)
+                return false;
+
+            obj.heldObject.Value = null;
+            obj.readyForHarvest.Value = false;
+            obj.MinutesUntilReady = 0;
+            obj.TileLocation = patioTile;
+            obj.modData[GrownChildMiniFarmService.MiniFarmOwnerModDataKey] = profile.ChildNpcId;
+            farm.objects[patioTile] = obj;
+            NpcActionExecutor.InvalidateWalkabilityTile(farm, patioTile.ToPoint());
+            detail = $"{qualifiedId} on {farm.NameOrUniqueName} @ ({(int)patioTile.X},{(int)patioTile.Y})";
+            return true;
+        }
+
+        // Legacy fallback only when the child has no colored zones painted on this map
+        if (!GrownChildTerritoryHelper.HasColoredZones(profile))
+            return TryPlaceMiniFarmObjectSafely(farm, profile, qualifiedId, isBigCraftable: true, out detail);
+
+        return false;
+    }
+
+    /// <summary>
+    /// v9.2.2 Clean zone migration (host, day start): the child's own Sprinkler <c>(O)621</c> / Scarecrow <c>(BC)8</c>
+    /// left outside every green <c>crops</c> zone (or inside the house-entrance margin) moves into the crop zones once
+    /// no live owned crop still depends on it (2 tiles for the sprinkler, 4 for the scarecrow). The same object instance
+    /// is moved (all modData kept); when no free tile exists yet it simply stays where it is (never lost).
+    /// </summary>
+    internal static int MigrateRetiredGardenEquipment(GrownChildProfile? profile, GameLocation? terrLoc)
+    {
+        if (!Context.IsMainPlayer || profile == null || terrLoc?.objects == null || string.IsNullOrWhiteSpace(profile.ChildNpcId))
+            return 0;
+        if (!string.Equals(terrLoc.NameOrUniqueName, profile.EffectiveTerritoryLocationName, StringComparison.OrdinalIgnoreCase)
+            || !GrownChildTerritoryHelper.HasColoredZones(profile, TerritoryColoredZone.KindCrops))
+        {
+            return 0;
+        }
+
+        List<(Vector2 Tile, StardewValley.Object Obj)>? displaced = null;
+        foreach (var kv in terrLoc.objects.Pairs)
+        {
+            var obj = kv.Value;
+            if (obj?.modData == null
+                || !obj.modData.TryGetValue(GrownChildMiniFarmService.MiniFarmOwnerModDataKey, out string? oid)
+                || !string.Equals(oid, profile.ChildNpcId, StringComparison.OrdinalIgnoreCase)
+                || obj.modData.ContainsKey(GrownChildEstateBuilderService.PatioMachineModDataKey))
+            {
+                continue;
+            }
+
+            bool isSprinkler = string.Equals(obj.QualifiedItemId, "(O)621", StringComparison.OrdinalIgnoreCase);
+            bool isScarecrow = string.Equals(obj.QualifiedItemId, "(BC)8", StringComparison.OrdinalIgnoreCase);
+            if (!isSprinkler && !isScarecrow)
+                continue;
+
+            int x = (int)kv.Key.X;
+            int y = (int)kv.Key.Y;
+            bool outOfZone = GrownChildTerritoryHelper.IsTileInHouseEntranceSafetyMargin(terrLoc, profile, x, y)
+                || !GrownChildTerritoryHelper.IsTileInsideColoredZones(profile, TerritoryColoredZone.KindCrops, x, y);
+            if (!outOfZone)
+                continue;
+            if (HasLiveRetiredOwnedCropWithin(terrLoc, profile, kv.Key, isSprinkler))
+                continue;
+
+            displaced ??= new List<(Vector2, StardewValley.Object)>(2);
+            displaced.Add((kv.Key, obj));
+        }
+
+        if (displaced == null)
+            return 0;
+
+        int moved = 0;
+        for (int i = 0; i < displaced.Count; i++)
+        {
+            var (oldTile, obj) = displaced[i];
+            if (TryPlaceMiniFarmObjectSafely(terrLoc, profile, obj.QualifiedItemId, obj.bigCraftable.Value, out string detail,
+                    existingObject: obj, existingTile: oldTile))
+            {
+                moved++;
+                ModEntry.ModMonitor?.Log(
+                    $"[GrownChildren][ZoneMigration] Moved '{profile.DisplayName}''s {obj.QualifiedItemId} {terrLoc.NameOrUniqueName}({(int)oldTile.X},{(int)oldTile.Y}) -> {detail}.",
+                    LogLevel.Info);
+            }
+            else
+            {
+                ModEntry.ModMonitor?.Log(
+                    $"[GrownChildren][ZoneMigration] Kept '{profile.DisplayName}''s {obj.QualifiedItemId} at {terrLoc.NameOrUniqueName}({(int)oldTile.X},{(int)oldTile.Y}): no free tile inside the crops zones yet.",
+                    LogLevel.Trace);
+            }
+        }
+        return moved;
+    }
+
+    /// <summary>
+    /// v9.3.1 (P2-9): Checks whether any live RETIRED owned crop still sits inside the real vanilla coverage of this
+    /// sprinkler (3x3 Chebyshev radius 1) or scarecrow (Euclidean distance &lt; 8.9f). Active crops inside the new
+    /// green zones never block migration.
+    /// </summary>
+    private static bool HasLiveRetiredOwnedCropWithin(GameLocation loc, GrownChildProfile profile, Vector2 center, bool isSprinkler)
+    {
+        int cx = (int)center.X;
+        int cy = (int)center.Y;
+        int scanRadius = isSprinkler ? 1 : 8;
+        for (int dy = -scanRadius; dy <= scanRadius; dy++)
+        {
+            for (int dx = -scanRadius; dx <= scanRadius; dx++)
+            {
+                int tx = cx + dx;
+                int ty = cy + dy;
+                Vector2 tile = new(tx, ty);
+                if (!isSprinkler && Vector2.Distance(center, tile) >= 8.9f)
+                    continue;
+                if (loc.terrainFeatures.TryGetValue(tile, out var tf)
+                    && tf is StardewValley.TerrainFeatures.HoeDirt hd
+                    && GrownChildMiniFarmService.IsOwnedMiniFarmDirt(hd, profile.ChildNpcId)
+                    && hd.crop != null
+                    && !hd.crop.dead.Value
+                    && GrownChildMiniFarmService.IsRetiredMiniFarmTile(loc, profile, tx, ty))
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     private static bool TryPlaceMiniFarmObjectSafely(
         GameLocation farm,
         GrownChildProfile profile,
         string qualifiedId,
         bool isBigCraftable,
-        out string detail)
+        out string detail,
+        StardewValley.Object? existingObject = null,
+        Vector2? existingTile = null)
     {
         detail = "no safe Farm tile near mini-farm";
-        Point porch = GrownChildIndependenceService.GetCottageDoorExteriorTile(profile);
+        Point porch = GrownChildTerritoryHelper.IsHomeExteriorOnLocation(profile, farm)
+            ? GrownChildIndependenceService.GetCottageDoorExteriorTile(profile)
+            : GrownChildIndependenceService.GetTerritoryWorkAnchorTile(profile);
+        bool useColoredCropZones = GrownChildTerritoryHelper.HasColoredZones(profile, TerritoryColoredZone.KindCrops);
         Rectangle customRect = profile.GetCustomMiniFarmRect();
-        bool useCustomZone = profile.HasCustomMiniFarmZone && customRect != Rectangle.Empty;
+        bool useCustomZone = !useColoredCropZones && profile.HasCustomMiniFarmZone && customRect != Rectangle.Empty;
 
-        if (!useCustomZone && porch == Point.Zero)
+        if (!useColoredCropZones && !useCustomZone && porch == Point.Zero)
             return false;
 
         var candidates = new List<Vector2>(36);
-        if (useCustomZone)
+        if (useColoredCropZones)
+        {
+            // v9.2.1 Place sprinklers & scarecrows inside green "crops" zones, prioritizing zones that have
+            // active owned crops without existing coverage (instead of always piling onto cropZones[0]).
+            var cropZones = GrownChildTerritoryHelper.GetColoredZones(profile, TerritoryColoredZone.KindCrops);
+            bool isScarecrow = string.Equals(qualifiedId, "(BC)8", StringComparison.OrdinalIgnoreCase);
+            bool isSprinkler = string.Equals(qualifiedId, "(O)621", StringComparison.OrdinalIgnoreCase);
+
+            var existingCoverageSources = new List<Vector2>(4);
+            if (isScarecrow || isSprinkler)
+            {
+                foreach (var kv in farm.objects.Pairs)
+                {
+                    var existingObj = kv.Value;
+                    if (existingObj == null || ReferenceEquals(existingObj, existingObject))
+                        continue;
+                    if (isScarecrow && existingObj.IsScarecrow())
+                        existingCoverageSources.Add(kv.Key);
+                    else if (isSprinkler && existingObj.IsSprinkler())
+                        existingCoverageSources.Add(kv.Key);
+                }
+            }
+
+            var scoredZones = new List<(TerritoryColoredZone Zone, int UncoveredCrops, int TotalCrops, int Index)>(cropZones.Count);
+            for (int zi = 0; zi < cropZones.Count; zi++)
+            {
+                Rectangle zr = cropZones[zi].ToRectangle();
+                int uncovered = 0;
+                int totalCrops = 0;
+                for (int y = zr.Top; y < zr.Bottom; y++)
+                {
+                    for (int x = zr.Left; x < zr.Right; x++)
+                    {
+                        Vector2 pTile = new(x, y);
+                        if (farm.terrainFeatures.TryGetValue(pTile, out var tfCrop)
+                            && tfCrop is StardewValley.TerrainFeatures.HoeDirt hdCrop
+                            && GrownChildMiniFarmService.IsOwnedMiniFarmDirt(hdCrop, profile.ChildNpcId)
+                            && hdCrop.crop != null
+                            && !hdCrop.crop.dead.Value)
+                        {
+                            totalCrops++;
+                            bool covered = false;
+                            for (int ci = 0; ci < existingCoverageSources.Count; ci++)
+                            {
+                                Vector2 src = existingCoverageSources[ci];
+                                if (isScarecrow)
+                                {
+                                    if (Vector2.Distance(src, pTile) < 8.9f)
+                                    {
+                                        covered = true;
+                                        break;
+                                    }
+                                }
+                                else if (isSprinkler)
+                                {
+                                    if (Math.Abs(src.X - pTile.X) <= 1f && Math.Abs(src.Y - pTile.Y) <= 1f)
+                                    {
+                                        covered = true;
+                                        break;
+                                    }
+                                }
+                            }
+                            if (!covered)
+                                uncovered++;
+                        }
+                    }
+                }
+                scoredZones.Add((cropZones[zi], uncovered, totalCrops, zi));
+            }
+
+            scoredZones.Sort((a, b) =>
+            {
+                int cmp = b.UncoveredCrops.CompareTo(a.UncoveredCrops);
+                if (cmp != 0) return cmp;
+                cmp = b.TotalCrops.CompareTo(a.TotalCrops);
+                return cmp != 0 ? cmp : a.Index.CompareTo(b.Index);
+            });
+
+            var seen = new HashSet<Vector2>();
+            for (int zi = 0; zi < scoredZones.Count; zi++)
+            {
+                Rectangle zr = scoredZones[zi].Zone.ToRectangle();
+                var interior = new List<Vector2>(zr.Width * zr.Height);
+                var edge = new List<Vector2>(2 * (zr.Width + zr.Height));
+                Vector2 center = new(zr.Left + (zr.Width - 1) * 0.5f, zr.Top + (zr.Height - 1) * 0.5f);
+                for (int y = zr.Top; y < zr.Bottom; y++)
+                {
+                    for (int x = zr.Left; x < zr.Right; x++)
+                    {
+                        Vector2 v = new(x, y);
+                        if (!seen.Add(v))
+                            continue;
+                        bool onEdge = x == zr.Left || x == zr.Right - 1 || y == zr.Top || y == zr.Bottom - 1;
+                        if (onEdge) edge.Add(v);
+                        else interior.Add(v);
+                    }
+                }
+                interior.Sort((a, b) => Vector2.DistanceSquared(a, center).CompareTo(Vector2.DistanceSquared(b, center)));
+                edge.Sort((a, b) => Vector2.DistanceSquared(a, center).CompareTo(Vector2.DistanceSquared(b, center)));
+                if (isBigCraftable)
+                {
+                    candidates.AddRange(edge);
+                    candidates.AddRange(interior);
+                }
+                else
+                {
+                    candidates.AddRange(interior);
+                    candidates.AddRange(edge);
+                }
+            }
+        }
+        else if (useCustomZone)
         {
             // v8.9.5 Custom Zone placement:
             // - Sprinkler (!isBigCraftable): prefer the exact center of the chosen rectangle first, then interior, then 1-tile immediate border.
@@ -1108,82 +1419,131 @@ public sealed partial class GrownChildEconomyService
                 candidates.Add(new Vector2(porch.X + off.X, porch.Y + off.Y));
         }
 
+        return TryPlaceOnBestCandidate(farm, profile, qualifiedId, isBigCraftable, ref detail, existingObject, existingTile, porch, candidates);
+    }
+
+    /// <summary>Second half of <see cref="TryPlaceMiniFarmObjectSafely"/>: test each candidate tile and place on the first safe one.</summary>
+    private static bool TryPlaceOnBestCandidate(
+        GameLocation farm, GrownChildProfile profile, string qualifiedId, bool isBigCraftable, ref string detail,
+        StardewValley.Object? existingObject, Vector2? existingTile, Point porch, List<Vector2> candidates)
+    {
         Point mainHouseEntry = farm is Farm mainFarm ? mainFarm.GetMainFarmHouseEntry() : Point.Zero;
         Vector2 shippingBinTile = GrownChildMiniFarmService.FindNearestShippingBinTile(farm, porch != Point.Zero ? porch.ToVector2() : Vector2.Zero);
+        var reachable = GrownChildTerritoryHelper.GetReachableTilesForTerritory(farm, profile);
 
-        foreach (var tile in candidates)
+        // Pass 0: clean empty tiles (or empty owned HoeDirt); Pass 1: allow clearing natural non-Blue Grass under the tile
+        for (int grassPass = 0; grassPass < 2; grassPass++)
         {
-            if (porch != Point.Zero && (int)tile.X == porch.X && (int)tile.Y >= porch.Y && (int)tile.Y <= porch.Y + 1)
-                continue;
-
-            int x = (int)tile.X;
-            int y = (int)tile.Y;
-            if (!farm.isTileOnMap(tile) || farm.isWaterTile(x, y) || farm.getBuildingAt(tile) != null)
-                continue;
-            if (mainHouseEntry != Point.Zero && Math.Abs(x - mainHouseEntry.X) <= 1 && y >= mainHouseEntry.Y && y <= mainHouseEntry.Y + 2)
-                continue;
-            if (shippingBinTile != Vector2.Zero && Vector2.DistanceSquared(tile, shippingBinTile) <= 2.25f)
-                continue;
-            if (farm.warps != null && farm.warps.Any(w => w != null && Math.Abs(w.X - x) <= 1 && Math.Abs(w.Y - y) <= 1))
-                continue;
-            bool blocksBuildingDoor = false;
-            if (farm.buildings != null)
+            foreach (var tile in candidates)
             {
-                foreach (var b in farm.buildings)
+                int x = (int)tile.X;
+                int y = (int)tile.Y;
+                if (GrownChildTerritoryHelper.IsTileInHouseEntranceSafetyMargin(farm, profile, x, y))
+                    continue;
+                if (GrownChildTerritoryHelper.DoesRectOverlapAnySiblingTerritory(farm.NameOrUniqueName, new Rectangle(x, y, 1, 1), profile.ChildNpcId, out _))
+                    continue;
+                if (reachable.Count > 0 && !reachable.Contains(new Point(x, y)) && !GrownChildTerritoryHelper.HasReachableAdjacentTile(reachable, new Point(x, y)))
+                    continue;
+                if (porch != Point.Zero && x == porch.X && y >= porch.Y && y <= porch.Y + 1)
+                    continue;
+                if (!farm.isTileOnMap(tile) || farm.isWaterTile(x, y) || farm.getBuildingAt(tile) != null)
+                    continue;
+                if (mainHouseEntry != Point.Zero && Math.Abs(x - mainHouseEntry.X) <= 1 && y >= mainHouseEntry.Y && y <= mainHouseEntry.Y + 2)
+                    continue;
+                if (shippingBinTile != Vector2.Zero && Vector2.DistanceSquared(tile, shippingBinTile) <= 2.25f)
+                    continue;
+                if (farm.warps != null && farm.warps.Any(w => w != null && Math.Abs(w.X - x) <= 1 && Math.Abs(w.Y - y) <= 1))
+                    continue;
+                bool blocksBuildingDoor = false;
+                if (farm.buildings != null)
                 {
-                    if (b == null) continue;
-                    int hx = b.tileX.Value + b.humanDoor.X;
-                    int hy = b.tileY.Value + b.humanDoor.Y + 1;
-                    if (b.humanDoor.X >= 0 && Math.Abs(x - hx) <= 1 && y >= hy - 1 && y <= hy + 1)
+                    foreach (var b in farm.buildings)
                     {
-                        blocksBuildingDoor = true;
-                        break;
-                    }
-                    int ax = b.tileX.Value + b.animalDoor.X;
-                    int ay = b.tileY.Value + b.animalDoor.Y + 1;
-                    if (b.animalDoor.X >= 0 && Math.Abs(x - ax) <= 1 && y >= ay - 1 && y <= ay + 1)
-                    {
-                        blocksBuildingDoor = true;
-                        break;
+                        if (b == null) continue;
+                        int hx = b.tileX.Value + b.humanDoor.X;
+                        int hy = b.tileY.Value + b.humanDoor.Y + 1;
+                        if (b.humanDoor.X >= 0 && Math.Abs(x - hx) <= 1 && y >= hy - 1 && y <= hy + 1)
+                        {
+                            blocksBuildingDoor = true;
+                            break;
+                        }
+                        int ax = b.tileX.Value + b.animalDoor.X;
+                        int ay = b.tileY.Value + b.animalDoor.Y + 1;
+                        if (b.animalDoor.X >= 0 && Math.Abs(x - ax) <= 1 && y >= ay - 1 && y <= ay + 1)
+                        {
+                            blocksBuildingDoor = true;
+                            break;
+                        }
                     }
                 }
-            }
-            if (blocksBuildingDoor)
-                continue;
-            if (farm.resourceClumps != null && farm.resourceClumps.Any(rc => rc != null && rc.occupiesTile(x, y)))
-                continue;
-            if (farm.objects.ContainsKey(tile) || farm.largeTerrainFeatures.Any(ltf => ltf != null && ltf.getBoundingBox().Contains(x * 64 + 32, y * 64 + 32)))
-                continue;
-            if (farm.IsTileOccupiedBy(tile, CollisionMask.Buildings | CollisionMask.Furniture | CollisionMask.Objects))
-                continue;
-            if (farm.terrainFeatures.TryGetValue(tile, out var tf))
-            {
-                // Allow placing on empty owned HoeDirt only if no crop is growing there; never touch player terrain features
-                if (tf is StardewValley.TerrainFeatures.HoeDirt hd)
+                if (blocksBuildingDoor)
+                    continue;
+                if (farm.resourceClumps != null && farm.resourceClumps.Any(rc => rc != null && rc.occupiesTile(x, y)))
+                    continue;
+                if (farm.objects.ContainsKey(tile) || farm.largeTerrainFeatures.Any(ltf => ltf != null && ltf.getBoundingBox().Contains(x * 64 + 32, y * 64 + 32)))
+                    continue;
+                if (farm.IsTileOccupiedBy(tile, CollisionMask.Buildings | CollisionMask.Furniture | CollisionMask.Objects))
+                    continue;
+
+                bool removeNaturalGrass = false;
+                if (farm.terrainFeatures.TryGetValue(tile, out var tf))
                 {
-                    if (!hd.modData.TryGetValue(GrownChildMiniFarmService.MiniFarmOwnerModDataKey, out string? ownerId)
-                        || !string.Equals(ownerId, profile.ChildNpcId, StringComparison.OrdinalIgnoreCase)
-                        || hd.crop != null)
+                    if (tf is StardewValley.TerrainFeatures.HoeDirt hd)
+                    {
+                        if (!hd.modData.TryGetValue(GrownChildMiniFarmService.MiniFarmOwnerModDataKey, out string? ownerId)
+                            || !string.Equals(ownerId, profile.ChildNpcId, StringComparison.OrdinalIgnoreCase)
+                            || hd.crop != null)
+                            continue;
+                    }
+                    else if (grassPass == 1
+                        && tf is StardewValley.TerrainFeatures.Grass grass
+                        && grass.grassType.Value != StardewValley.TerrainFeatures.Grass.blueGrass)
+                    {
+                        removeNaturalGrass = true;
+                    }
+                    else
+                    {
                         continue;
+                    }
+                }
+                if (!GrownChildMiniFarmService.IsTileLayersPassableViewportFree(farm, x, y))
+                    continue;
+
+                StardewValley.Object obj;
+                if (existingObject != null)
+                {
+                    obj = existingObject;
                 }
                 else
                 {
-                    continue;
+                    Item? created = ItemRegistry.Create(qualifiedId, 1, allowNull: true);
+                    if (created is not StardewValley.Object createdObj)
+                        return false;
+                    createdObj.heldObject.Value = null;
+                    createdObj.readyForHarvest.Value = false;
+                    createdObj.MinutesUntilReady = 0;
+                    obj = createdObj;
                 }
+
+                if (removeNaturalGrass)
+                    farm.terrainFeatures.Remove(tile);
+
+                // v9.2.2 Relocation of the same instance: free the old tile only once the new one is confirmed
+                if (existingObject != null && existingTile.HasValue
+                    && farm.objects.TryGetValue(existingTile.Value, out var stillAtOld)
+                    && ReferenceEquals(stillAtOld, existingObject))
+                {
+                    farm.objects.Remove(existingTile.Value);
+                    NpcActionExecutor.InvalidateWalkabilityTile(farm, existingTile.Value.ToPoint());
+                }
+
+                obj.TileLocation = tile;
+                obj.modData[GrownChildMiniFarmService.MiniFarmOwnerModDataKey] = profile.ChildNpcId;
+                farm.objects[tile] = obj;
+                NpcActionExecutor.InvalidateWalkabilityTile(farm, new Point(x, y));
+                detail = $"{qualifiedId} on {farm.NameOrUniqueName} @ ({x},{y})";
+                return true;
             }
-            if (!GrownChildMiniFarmService.IsTileLayersPassableViewportFree(farm, x, y))
-                continue;
-
-            Item? created = ItemRegistry.Create(qualifiedId, 1, allowNull: true);
-            if (created is not StardewValley.Object obj)
-                return false;
-
-            obj.TileLocation = tile;
-            obj.modData[GrownChildMiniFarmService.MiniFarmOwnerModDataKey] = profile.ChildNpcId;
-            farm.objects[tile] = obj;
-            NpcActionExecutor.InvalidateWalkabilityTile(farm, new Point(x, y));
-            detail = $"{qualifiedId} on Farm @ ({x},{y})";
-            return true;
         }
 
         return false;
@@ -1196,6 +1556,38 @@ public sealed partial class GrownChildEconomyService
         out string detail)
     {
         detail = "no free indoor tile in cottage or ranch building";
+
+        // v9.2.1 Priority 1: If the player explicitly painted a purple "artisan" Workshop zone on the territory,
+        // honor that zone first on ALL maps (buildable and non-buildable).
+        var terrLoc = GrownChildTerritoryHelper.ResolveTerritoryLocation(profile);
+        bool TryPlaceInOutdoorWorkshop(out string outDetail)
+        {
+            outDetail = string.Empty;
+            if (terrLoc == null || !GrownChildEstateBuilderService.TryFindClearOutdoorPatioTile(terrLoc, profile, out Vector2 patioTile))
+                return false;
+
+            Item? createdOut = ItemRegistry.Create(qualifiedBigCraftableId, 1, allowNull: true);
+            if (createdOut is not StardewValley.Object outObj)
+                return false;
+
+            outObj.heldObject.Value = null;
+            outObj.readyForHarvest.Value = false;
+            outObj.MinutesUntilReady = 0;
+            outObj.TileLocation = patioTile;
+            outObj.modData[GrownChildRanchService.RanchOwnerModDataKey] = profile.ChildNpcId;
+            terrLoc.objects[patioTile] = outObj;
+            NpcActionExecutor.InvalidateWalkabilityTile(terrLoc, patioTile.ToPoint());
+            outDetail = $"{qualifiedBigCraftableId} in {terrLoc.NameOrUniqueName} @ ({(int)patioTile.X},{(int)patioTile.Y})";
+            return true;
+        }
+
+        if (terrLoc != null
+            && GrownChildTerritoryHelper.HasColoredZones(profile, TerritoryColoredZone.KindArtisan)
+            && TryPlaceInOutdoorWorkshop(out detail))
+        {
+            return true;
+        }
+
         var targetLocations = new List<GameLocation>();
 
         var primaryRanch = preferBarn
@@ -1265,6 +1657,9 @@ public sealed partial class GrownChildEconomyService
                     if (created is not StardewValley.Object obj)
                         return false;
 
+                    obj.heldObject.Value = null;
+                    obj.readyForHarvest.Value = false;
+                    obj.MinutesUntilReady = 0;
                     obj.TileLocation = tile;
                     obj.modData[GrownChildRanchService.RanchOwnerModDataKey] = profile.ChildNpcId;
                     loc.objects[tile] = obj;
@@ -1274,6 +1669,10 @@ public sealed partial class GrownChildEconomyService
                 }
             }
         }
+
+        // v9.2.1 Fallback when no interior exists (e.g. non-buildable map with UsesExistingHouse == true and no Coop/Barn)
+        if (terrLoc != null && TryPlaceInOutdoorWorkshop(out detail))
+            return true;
 
         return false;
     }

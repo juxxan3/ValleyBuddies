@@ -1,17 +1,7 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
 using Microsoft.Xna.Framework;
 using StardewModdingAPI;
-using StardewModdingAPI.Events;
 using StardewValley;
-using StardewValley.Buildings;
-using StardewValley.Locations;
-using ValleyBuddies.AgencyCore;
-using ValleyBuddies.Config;
-using ValleyBuddies.Execution;
-using ValleyBuddies.Systems.LivingEvents;
-using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Systems.GrownChildren;
 
@@ -150,25 +140,14 @@ public sealed partial class GrownChildRanchService
             return (0, 0);
         }
 
+        // v9.3.11: QA collects only real produce (no simulated cartons: zero things from nothing)
         var (count, gold, sampleQid) = HarvestOwnRanchProduce(farm, profile, grantImmediatelyIfFar: true, out _, out _);
-        if (count == 0)
-        {
-            // QA convenience: if no matured eggs/milk were sitting on the floor today, simulate 1 fresh carton from own animals if owned
-            var ownedAnimals = GetOwnedAnimals(profile);
-            if (ownedAnimals.Count > 0)
-            {
-                bool hasCowOrGoat = ownedAnimals.Any(x => x.Animal.type.Value.Contains("Cow", StringComparison.OrdinalIgnoreCase)
-                    || x.Animal.type.Value.Contains("Goat", StringComparison.OrdinalIgnoreCase));
-                sampleQid = hasCowOrGoat ? "(O)184" : "(O)176";
-                count = Math.Min(3, ownedAnimals.Count);
-                gold = ComputeProductGold(profile, sampleQid) * count;
-            }
-        }
+        if (sampleQid.Length > 0)
+            TryShareFreshRanchGiftWithParent(profile, sampleQid);
 
         if (count > 0)
         {
             CreditRanchSale(farm, npc, profile, count, gold, ModEntry.CurrentTick, forceBubble: true);
-            TryShareFreshRanchGiftWithParent(profile, sampleQid);
             report = $"Collected & sold {count} own animal product(s) for '{profile.DisplayName}' (+{gold}g -> Savings={profile.SavingsGold}g, TotalSold={profile.TotalAnimalProductsSold}).";
         }
         else

@@ -3,6 +3,7 @@ namespace ValleyBuddies.Systems.LivingEvents.Events;
 using Microsoft.Xna.Framework;
 using StardewValley;
 using ValleyBuddies.Systems;
+using ValleyBuddies.Systems.Effects;
 using ValleyBuddies.Utilities;
 
 /// <summary>
@@ -26,24 +27,8 @@ public sealed class BurnedBreakfastEvent : ILivingEvent
             Vector2 stovePixel = new Vector2(stoveSpot.X * 64f + 24f, stoveSpot.Y * 64f - 16f);
             try
             {
-                var smoke1 = new TemporaryAnimatedSprite(10, stovePixel, Color.DimGray * 0.85f, 8, false, 90f)
-                {
-                    scale = 2.4f,
-                    motion = new Vector2(0f, -0.6f)
-                };
-                var smoke2 = new TemporaryAnimatedSprite(10, stovePixel + new Vector2(10f, -10f), Color.DarkSlateGray * 0.7f, 8, false, 110f)
-                {
-                    delayBeforeAnimationStart = 120,
-                    scale = 2.0f,
-                    motion = new Vector2(0.2f, -0.7f)
-                };
-                if (Game1.IsMultiplayer && Game1.Multiplayer != null)
-                    Game1.Multiplayer.broadcastSprites(loc, smoke1, smoke2);
-                else
-                {
-                    loc.temporarySprites.Add(smoke1);
-                    loc.temporarySprites.Add(smoke2);
-                }
+                LittleThings.Puffs(loc, stovePixel, new Color(74, 70, 78) * 0.9f, 7, 4f, 0.9f, 0.3f);
+                LittleThings.Embers(loc, stovePixel, 6);
                 loc.playSound("fireball");
             }
             catch { }
@@ -96,15 +81,7 @@ public sealed class BurnedBreakfastEvent : ILivingEvent
                 var loc = npc.currentLocation;
                 if (loc != null)
                 {
-                    var pinkHeart = new TemporaryAnimatedSprite(10, npc.Position, Color.Pink, 8, false, 80f)
-                    {
-                        scale = 1.8f,
-                        motion = new Vector2(0f, -0.5f)
-                    };
-                    if (Game1.IsMultiplayer && Game1.Multiplayer != null)
-                        Game1.Multiplayer.broadcastSprites(loc, pinkHeart);
-                    else
-                        loc.temporarySprites.Add(pinkHeart);
+                    LittleThings.Hearts(loc, npc.Position + new Vector2(32f, -40f), 4);
                 }
             }
             catch { }

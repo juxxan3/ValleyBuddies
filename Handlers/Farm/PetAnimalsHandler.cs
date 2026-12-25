@@ -124,6 +124,12 @@ public sealed class PetAnimalsHandler : INpcJobHandler
             return;
         }
 
+        TickPetting(ctx, state, player, loc);
+    }
+
+    /// <summary>Second half of <see cref="Tick"/>: walk to each farm animal still unpetted and pet it.</summary>
+    private void TickPetting(JobExecutionContext ctx, PetAnimalsState state, Farmer player, GameLocation loc)
+    {
         int maxPet = 100;
 
         // Si está dentro de un corral/establo (AnimalHouse)
@@ -351,6 +357,12 @@ public sealed class PetAnimalsHandler : INpcJobHandler
             }
         }
 
+        TickPettingPets(ctx, state, player, loc, maxPet);
+    }
+
+    /// <summary>Last part of <see cref="Tick"/>: the household pets, then the way back and the end of the job.</summary>
+    private void TickPettingPets(JobExecutionContext ctx, PetAnimalsState state, Farmer player, GameLocation loc, int maxPet)
+    {
         // 1. Filtrar mascotas (Pet) realmente sin registrar hoy
         var unpettedPets = loc.characters
             .Where(c => (c is StardewValley.Characters.Pet || c.GetType().Name.Contains("Pet")) && !state.PettedIds.Contains("pet_" + c.Name))

@@ -307,6 +307,8 @@ public sealed class ValleyGossipService
                 continue;
 
             GameLocation loc = farmer.currentLocation;
+            if (UmbraPreDawnGate.IsSuppressedLocation(loc))
+                continue;
             if (!IsPublicGossipLocation(loc))
                 continue;
 
@@ -370,7 +372,8 @@ public sealed class ValleyGossipService
             NPC? npcA = Game1.getCharacterFromName(session.NpcAName);
             NPC? npcB = Game1.getCharacterFromName(session.NpcBName);
 
-            if (loc != null && npcB != null && npcB.currentLocation == loc && !npcB.IsInvisible && !npcB.isSleeping.Value)
+            if (loc != null && npcB != null && npcB.currentLocation == loc && !npcB.IsInvisible && !npcB.isSleeping.Value
+                && !UmbraPreDawnGate.IsSuppressedContext(loc, npcA, npcB))
             {
                 if (npcA != null && npcA.currentLocation == loc)
                 {
@@ -571,6 +574,11 @@ public sealed class ValleyGossipService
 
         Farmer farmer = Game1.player;
         GameLocation loc = farmer.currentLocation;
+        if (UmbraPreDawnGate.IsSuppressedLocation(loc))
+        {
+            report = "Gossip is suppressed in this pre-dawn location.";
+            return false;
+        }
 
         string mode = (modeArg ?? "auto").Trim().ToLowerInvariant();
         string? explicitKind = NormalizeKind(kindArg);
@@ -630,6 +638,8 @@ public sealed class ValleyGossipService
     private bool IsEligibleGossipSpeaker(NPC? npc, Farmer farmer, GameLocation loc, GossipRumor rumor, bool isTestOverride)
     {
         if (npc == null || !npc.IsVillager || npc.isSleeping.Value || npc.IsInvisible)
+            return false;
+        if (UmbraPreDawnGate.IsSuppressedContext(loc, npc))
             return false;
         if (npc is Pet or Horse or Junimo or Monster)
             return false;
@@ -783,7 +793,7 @@ public sealed class ValleyGossipService
 
             if (peer.UniqueMultiplayerID == Game1.player?.UniqueMultiplayerID)
             {
-                Bridge.TextAboveHeadPatches.TryAddDeduplicatedNpcChatMessage(speaker.displayName, line, GossipChatColor);
+                Utilities.NpcChatEcho.Add(speaker, speaker.displayName, line, GossipChatColor);
             }
             else if (Context.IsMultiplayer)
             {

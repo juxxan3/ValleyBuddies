@@ -5,9 +5,6 @@ using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewValley;
 using StardewValley.Buildings;
-using StardewValley.Locations;
-using StardewValley.Objects;
-using ValleyBuddies.Config;
 using ValleyBuddies.Execution;
 using ValleyBuddies.Systems.LivingEvents;
 using ValleyBuddies.Utilities;
@@ -355,7 +352,20 @@ public sealed partial class GrownChildEconomyService
         }
 
         int goal = GetConfiguredBigCottageGoal();
-        int paid = Math.Min(profile.SavingsGold, goal);
+        // v9.3.10 (B2a): the upgrade is only ever started fully paid. If the savings dropped below the goal between the
+        // approval and the visit to Robin, nothing is charged nor started: the request is released and re-arms by itself
+        // once the child's savings reach the goal again (the request speech already states the saved amount).
+        if (profile.SavingsGold < goal)
+        {
+            profile.BigCottageUpgradeRequested = false;
+            profile.PendingRobinErrandKind = string.Empty;
+            GrownChildRegistryService.Instance.SaveAndSyncProfileMutation(profile, refreshAssetsAndNpc: false);
+            ModEntry.ModMonitor?.Log(
+                $"[GrownChildren][RobinErrand] '{profile.DisplayName}' reached Robin with {profile.SavingsGold}g < {goal}g: Big Cottage upgrade not started, nothing charged (request re-arms when savings reach the goal).",
+                LogLevel.Info);
+            return false;
+        }
+        int paid = goal;
         profile.SavingsGold = Math.Max(0, profile.SavingsGold - paid);
         profile.BigCottageUpgradeRequested = true;
         profile.BigCottageDeferredUntilTotalDay = 0;
@@ -514,7 +524,7 @@ public sealed partial class GrownChildEconomyService
         }
         else
         {
-            Game1.addHUDMessage(new HUDMessage(msg, HUDMessage.newQuest_type));
+            Game1.addHUDMessage(new HudNotice(msg, HUDMessage.newQuest_type));
         }
     }
 
@@ -858,7 +868,7 @@ public sealed partial class GrownChildEconomyService
                 {
                     npc?.doEmote(20);
                     ShowReply(npc, I18n.Get("grown_child.loan.reply_approved", tokens));
-                    Game1.addHUDMessage(new HUDMessage(I18n.Get("grown_child.loan.hud_lent", tokens), HUDMessage.newQuest_type));
+                    Game1.addHUDMessage(new HudNotice(I18n.Get("grown_child.loan.hud_lent", tokens), HUDMessage.newQuest_type));
                 }
                 return true;
             }
@@ -908,7 +918,7 @@ public sealed partial class GrownChildEconomyService
             if (showFeedbackToLocalPlayer)
             {
                 ShowReply(npc, I18n.Get("grown_child.loan.reply_approved", tokens));
-                Game1.addHUDMessage(new HUDMessage(I18n.Get("grown_child.loan.hud_lent", tokens), HUDMessage.newQuest_type));
+                Game1.addHUDMessage(new HudNotice(I18n.Get("grown_child.loan.hud_lent", tokens), HUDMessage.newQuest_type));
             }
             return true;
         }

@@ -6,9 +6,7 @@ using System.Linq;
 using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewValley;
-using StardewValley.Buildings;
 using StardewValley.Characters;
-using StardewValley.Locations;
 using StardewValley.Monsters;
 using StardewValley.TerrainFeatures;
 using ValleyBuddies.Config;
@@ -66,7 +64,6 @@ public sealed class SharedHouseholdService
         public ulong EndsAtTick { get; set; }
     }
 
-    private IModHelper? _helper;
     private IMonitor? _monitor;
 
     private readonly Dictionary<string, string> _dailyRoleBySpouseKey = new(StringComparer.OrdinalIgnoreCase);
@@ -83,7 +80,6 @@ public sealed class SharedHouseholdService
 
     public void Initialize(IModHelper helper, IMonitor monitor)
     {
-        _helper = helper;
         _monitor = monitor;
     }
 
@@ -861,7 +857,7 @@ public sealed class SharedHouseholdService
 
             if (peer.UniqueMultiplayerID == Game1.player?.UniqueMultiplayerID)
             {
-                Bridge.TextAboveHeadPatches.TryAddDeduplicatedNpcChatMessage(speaker.displayName, line, HouseholdChatColor);
+                Utilities.NpcChatEcho.Add(speaker, speaker.displayName, line, HouseholdChatColor);
             }
             else if (Context.IsMultiplayer)
             {

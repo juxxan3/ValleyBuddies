@@ -4,11 +4,7 @@ using System.Linq;
 using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewValley;
-using StardewValley.Buildings;
-using StardewValley.Locations;
-using StardewValley.Objects;
 using ValleyBuddies.AgencyCore;
-using ValleyBuddies.Config;
 using ValleyBuddies.Execution;
 using ValleyBuddies.Systems.LivingEvents;
 using ValleyBuddies.Utilities;
@@ -219,9 +215,8 @@ public sealed partial class GrownChildEconomyService
                     var astar = GrownChildHouseholdRoutineService.ComputeFullMapAStarPath(loc, npc.TilePoint, standTile, npc, maxExpansions: ForageAStarMaxExpansions);
                     if (astar != null && astar.Count > 1)
                     {
-                        var st = new Stack<Point>(astar.Count - 1);
-                        for (int pi = astar.Count - 1; pi >= 1; pi--)
-                            st.Push(astar[pi]);
+                        // v9.3.12 Keeps the start tile when misaligned so moveRight never latches into a +X escape
+                        var st = GrownChildHouseholdRoutineService.BuildAlignedPathStack(loc, npc, astar);
                         npc.Halt();
                         npc.controller = new StardewValley.Pathfinding.PathFindController(st, loc, npc, standTile)
                         {
@@ -234,9 +229,7 @@ public sealed partial class GrownChildEconomyService
                         var directPath = GrownChildHouseholdRoutineService.ComputeFullMapAStarPath(loc, npc.TilePoint, targetPt, npc, maxExpansions: ForageAStarMaxExpansions);
                         if (directPath != null && directPath.Count > 1)
                         {
-                            var st = new Stack<Point>(directPath.Count - 1);
-                            for (int pi = directPath.Count - 1; pi >= 1; pi--)
-                                st.Push(directPath[pi]);
+                            var st = GrownChildHouseholdRoutineService.BuildAlignedPathStack(loc, npc, directPath);
                             npc.Halt();
                             npc.controller = new StardewValley.Pathfinding.PathFindController(st, loc, npc, targetPt)
                             {
@@ -407,25 +400,16 @@ public sealed partial class GrownChildEconomyService
 
         foreach (string entry in rawItems)
         {
-            if (string.IsNullOrWhiteSpace(entry))
+            // v9.3.11 (D1) neutral price with the real foraged quality
+            if (!GrownChildHarvestMath.TryParseEntry(entry, out string qid, out int quality))
                 continue;
-            string[] parts = entry.Split('|');
-            string qid = parts[0].Trim();
-            int quality = (parts.Length > 1 && int.TryParse(parts[1], out int q)) ? Math.Clamp(q, 0, 4) : 0;
-
-            try
-            {
-                var sample = ItemRegistry.Create(qid, 1, quality, allowNull: true);
-                if (sample == null)
-                    continue;
-                int unitPrice = Math.Max(0, sample.sellToStorePrice());
-                if (unitPrice <= 0)
-                    continue;
-                totalEarned += unitPrice;
-                string disp = sample.DisplayName ?? sample.Name ?? qid;
-                countsByName[disp] = countsByName.TryGetValue(disp, out int c) ? c + 1 : 1;
-            }
-            catch (Exception vbEx) { ModEntry.ModMonitor?.Log($"[GrownChildren][Foraging] Non-critical step skipped: {vbEx.Message}", LogLevel.Trace); }
+            int unitPrice = GrownChildHarvestMath.GetNeutralUnitPrice(qid, quality, out string disp);
+            if (unitPrice <= 0)
+                continue;
+            totalEarned += unitPrice;
+            if (string.IsNullOrWhiteSpace(disp))
+                disp = qid;
+            countsByName[disp] = countsByName.TryGetValue(disp, out int c) ? c + 1 : 1;
         }
 
         if (totalEarned <= 0)

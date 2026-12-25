@@ -1,11 +1,9 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewValley;
 using StardewValley.Locations;
-using StardewValley.Objects;
 using ValleyBuddies.Config;
 using ValleyBuddies.Execution;
 using ValleyBuddies.Systems.LivingEvents;
@@ -35,25 +33,10 @@ public sealed partial class GrownChildHouseholdRoutineService
 {
     public static GrownChildHouseholdRoutineService Instance { get; } = new();
 
-    private sealed class PendingDoorTransition
-    {
-        public string SourceLocationName { get; init; } = string.Empty;
-        public string TargetLocationName { get; init; } = string.Empty;
-        public Point DoorTile { get; init; }
-        public Point EntryTile { get; init; }
-        public Point DestTile { get; init; }
-        public int FacingDir { get; init; }
-        public int BlockKey { get; init; }
-        public ulong StartedTick { get; init; }
-        public ulong MaxTimeoutTicks { get; init; } = 360UL;
-        public bool IsFarmBorderWalk { get; init; }
-        public Vector2 LastTile { get; set; }
-        public int StuckTicks { get; set; }
-    }
-
     private sealed class ActiveMultiMapJourney
     {
         public Queue<string> RemainingMaps { get; } = new();
+        public int RouteLength { get; init; }
         public Queue<Point> CurrentMapWaypoints { get; } = new();
         public Point ActiveWaypoint { get; set; }
         public string FinalMap { get; init; } = string.Empty;
@@ -66,11 +49,15 @@ public sealed partial class GrownChildHouseholdRoutineService
         public bool WalkingToFinalTile { get; set; }
         public ulong LegStartedTick { get; set; }
         public Vector2 LastTile { get; set; }
+        public float BestDistToGoal { get; set; } = float.MaxValue;
         public int StuckTicks { get; set; }
         public int ReplanCount { get; set; }
-        public int LocalUnwedgeCount { get; set; }
         public bool PathRequested { get; set; }
         public bool WaitingAtClosedDoor { get; set; }
+        // v9.5.0 (M-04): last walked tramo from the stand tile up to the tile touching the real warp threshold
+        public bool FinalApproachAttempted { get; set; }
+        public ulong FinalApproachStartedTick { get; set; }
+        public Point FinalApproachOriginTile { get; set; }
     }
 
     public readonly record struct JourneyDebugInfo(
@@ -115,7 +102,6 @@ public sealed partial class GrownChildHouseholdRoutineService
     private readonly Dictionary<string, ulong> _lastSleepEmoteTick = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, (int BlockKey, string LocationName)> _lastAppliedScheduleBlock = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, (Point DestTile, Vector2 LastTile, int StuckTicks)> _farmScheduleWalk = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, PendingDoorTransition> _pendingDoorTransitions = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, ActiveMultiMapJourney> _activeJourneys = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, (string Map, Vector2 Pos)> _lastObservedJourneyPos = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, IndoorWanderState> _indoorWanderStates = new(StringComparer.OrdinalIgnoreCase);
@@ -128,16 +114,6 @@ public sealed partial class GrownChildHouseholdRoutineService
     {
         if (!string.IsNullOrWhiteSpace(childNpcId))
             _robinErrandDeferredToday.Add(childNpcId);
-    }
-
-    public bool IsRobinErrandDeferredToNextOpenDay(string? childNpcId)
-    {
-        return !string.IsNullOrWhiteSpace(childNpcId) && _robinErrandDeferredToday.Contains(childNpcId);
-    }
-
-    public bool IsYear1ChoresFinishedToday(string? childNpcId)
-    {
-        return !string.IsNullOrWhiteSpace(childNpcId) && _year1ChoresFinishedToday.Contains(childNpcId);
     }
 
     /// <summary>
@@ -154,24 +130,6 @@ public sealed partial class GrownChildHouseholdRoutineService
             || dest.Equals("JojaMart", StringComparison.OrdinalIgnoreCase)
             || dest.Equals("FishShop", StringComparison.OrdinalIgnoreCase)
             || dest.Equals("AnimalShop", StringComparison.OrdinalIgnoreCase);
-    }
-
-    public void NotifyYear1ChoresCompletedToday(string? childNpcId)
-    {
-        if (string.IsNullOrWhiteSpace(childNpcId) || !Context.IsMainPlayer)
-            return;
-        if (!_year1ChoresFinishedToday.Add(childNpcId))
-            return;
-
-        if (GrownChildRegistryService.Instance.TryGetProfile(childNpcId, out var profile) && profile != null && !profile.IsIndependent)
-        {
-            var npc = Game1.getCharacterFromName(childNpcId, mustBeVillager: false);
-            if (npc != null && !npc.IsInvisible)
-            {
-                _lastAppliedScheduleBlock.Remove(childNpcId);
-                ApplyScheduleStepForChild(npc, profile, forceReapply: true);
-            }
-        }
     }
 
     /// <summary>
@@ -262,12 +220,12 @@ public sealed partial class GrownChildHouseholdRoutineService
         if (string.IsNullOrWhiteSpace(childNpcId)) return;
         _lastAppliedScheduleBlock.Remove(childNpcId);
         _farmScheduleWalk.Remove(childNpcId);
-        _pendingDoorTransitions.Remove(childNpcId);
         _activeJourneys.Remove(childNpcId);
         _lastObservedJourneyPos.Remove(childNpcId);
         _indoorWanderStates.Remove(childNpcId);
         _year1YardStrollStates.Remove(childNpcId);
         _socialStrollStates.Remove(childNpcId);
+        GrownChildNavigationService.Instance.ClearWatch(childNpcId);
     }
 
     /// <summary>
@@ -302,13 +260,13 @@ public sealed partial class GrownChildHouseholdRoutineService
         _didMorningGreetingToday.Clear();
         _didEveningGreetingToday.Clear();
         _sentToBedTonight.Clear();
+        GrownChildBedEntryHelper.ClearAll();
         _year1ChoresFinishedToday.Clear();
         _momBreakfastSharedToday.Clear();
         _robinErrandDeferredToday.Clear();
         _lastSleepEmoteTick.Clear();
         _lastAppliedScheduleBlock.Clear();
         _farmScheduleWalk.Clear();
-        _pendingDoorTransitions.Clear();
         _activeJourneys.Clear();
         _lastObservedJourneyPos.Clear();
         _indoorWanderStates.Clear();
@@ -382,6 +340,7 @@ public sealed partial class GrownChildHouseholdRoutineService
         // Stardew Valley Host ALREADY updates every loaded outdoor map (Farm, BusStop, Town, Backwoods, Mountain, Forest)
         // and building interior (ChildCottage, SeedShop, ScienceHouse, etc.) every single frame!
         // Only manually step npc.controller if the location is NOT updated by Game1.UpdateLocations.
+        SettleFinishedLongTrips();
         if (_activeJourneys.Count > 0)
         {
             foreach (var childId in _activeJourneys.Keys)
@@ -389,7 +348,8 @@ public sealed partial class GrownChildHouseholdRoutineService
                 var journeyNpc = Game1.getCharacterFromName(childId, mustBeVillager: false);
                 if (journeyNpc != null && !journeyNpc.IsInvisible && journeyNpc.currentLocation != null && journeyNpc.controller != null)
                 {
-                    if (journeyNpc.speed != 2) journeyNpc.speed = 2;
+                    int pace = ResolveJourneySpeed(childId, _activeJourneys[childId], journeyNpc.currentLocation);
+                    if (journeyNpc.speed != pace) journeyNpc.speed = pace;
                     if (journeyNpc.addedSpeed != 0) journeyNpc.addedSpeed = 0;
                     if (!IsLocationUpdatedByGame1(journeyNpc.currentLocation))
                     {
@@ -426,6 +386,12 @@ public sealed partial class GrownChildHouseholdRoutineService
         if (gameTick % 10 != 0)
             return;
 
+        UpdateRoutines(gameTick);
+    }
+
+    /// <summary>Second half of <see cref="Update"/>: the routine of each grown child, six times a second.</summary>
+    private void UpdateRoutines(ulong gameTick)
+    {
         var reg = GrownChildRegistryService.Instance;
         if (!reg.IsSystemActive)
             return;
@@ -442,16 +408,17 @@ public sealed partial class GrownChildHouseholdRoutineService
             // Yield 100% if recruited, running any Valley Buddies job, actively walking to speak to Mom/Dad, reacting to parent help, or playing with a sibling
             if (GrownChildControlArbiter.IsYieldedToHigherPriority(profile.ChildNpcId, ChildControlOwner.FamilyBondWalk))
             {
-                _pendingDoorTransitions.Remove(profile.ChildNpcId);
                 _activeJourneys.Remove(profile.ChildNpcId);
+                var yieldedNpc = GrownChildRegistryService.Instance.GetChildNpcCached(profile.ChildNpcId);
+                GrownChildNavigationService.Instance.ClearWatch(profile.ChildNpcId, yieldedNpc);
                 continue;
             }
 
             var npc = GrownChildRegistryService.Instance.GetChildNpcCached(profile.ChildNpcId);
             if (npc == null || npc.IsInvisible || npc.currentLocation == null)
             {
-                _pendingDoorTransitions.Remove(profile.ChildNpcId);
                 _activeJourneys.Remove(profile.ChildNpcId);
+                GrownChildNavigationService.Instance.ClearWatch(profile.ChildNpcId, npc);
                 continue;
             }
 
@@ -463,13 +430,6 @@ public sealed partial class GrownChildHouseholdRoutineService
             if (_activeJourneys.TryGetValue(profile.ChildNpcId, out var journey))
             {
                 TickActiveMultiMapJourney(npc, profile, journey, gameTick);
-                continue;
-            }
-
-            // 0B. Tick legacy single-door transition if any
-            if (_pendingDoorTransitions.TryGetValue(profile.ChildNpcId, out var doorTx))
-            {
-                TickPendingDoorTransition(npc, profile, doorTx, gameTick);
                 continue;
             }
 
@@ -490,25 +450,25 @@ public sealed partial class GrownChildHouseholdRoutineService
                     if (IsRobinOpenNow())
                         CompletePendingRobinErrandAtCounter(npc, profile, gameTick, silentBeforeSleep: false);
                 }
-                else if (inScienceHouse && npc.controller == null)
+                else if (inScienceHouse)
                 {
-                    Point goalTile = FindNearestStaticPassableTile(npc.currentLocation, robinCounterStand, npc, maxRadius: 2) ?? robinCounterStand;
-                    var seg = ComputeFullMapAStarPath(npc.currentLocation, npc.TilePoint, goalTile, npc);
-                    if (seg != null && seg.Count > 1)
+                    var robinNav = GrownChildNavigationService.Instance.TickNavigationWatchdog(npc, npc.currentLocation, robinCounterStand, gameTick, isIntermediateLeg: false, profile: profile);
+                    if (robinNav != NavigationWatchdogAction.AbortOrAdvanceLeg && npc.controller == null)
                     {
-                        var st = new Stack<Point>(seg.Count - 1);
-                        for (int k = seg.Count - 1; k >= 1; k--) st.Push(seg[k]);
-                        npc.Halt();
-                        npc.controller = new StardewValley.Pathfinding.PathFindController(st, npc.currentLocation, npc, goalTile) { nonDestructivePathing = true };
-                    }
-                    else
-                    {
-                        NpcActionExecutor.TryStartPathTo(npc, npc.currentLocation, goalTile, allowWarpExit: false);
+                        Point goalTile = FindNearestStaticPassableTile(npc.currentLocation, robinCounterStand, npc, maxRadius: 2) ?? robinCounterStand;
+                        GrownChildNavigationService.Instance.TryAssignPath(npc, npc.currentLocation, goalTile, avoidOccupiedTiles: true, preserveWatchProgress: true);
                     }
                 }
                 else if (!inScienceHouse)
                 {
-                    TryStartDirectMultiMapWalk(npc, profile, "ScienceHouse", robinCounterStand, targetFacing: 0, blockKey: 800);
+                    if (!GrownChildNavigationService.Instance.WasJourneyRecentlyExhausted(
+                        profile.ChildNpcId,
+                        gameTick,
+                        windowTicks: GrownChildNavigationService.DefaultExhaustedCooldownTicks,
+                        targetFinalMap: "ScienceHouse"))
+                    {
+                        TryStartDirectMultiMapWalk(npc, profile, "ScienceHouse", robinCounterStand, targetFacing: 0, blockKey: 800);
+                    }
                 }
                 continue;
             }
@@ -535,25 +495,25 @@ public sealed partial class GrownChildHouseholdRoutineService
                                 profile, pendingMarnieKind, npc, silentBackground: false, gameTick);
                         }
                     }
-                    else if (inAnimalShop && npc.controller == null)
+                    else if (inAnimalShop)
                     {
-                        Point goalTile = FindNearestStaticPassableTile(npc.currentLocation, marnieCounterStand, npc, maxRadius: 2) ?? marnieCounterStand;
-                        var seg = ComputeFullMapAStarPath(npc.currentLocation, npc.TilePoint, goalTile, npc);
-                        if (seg != null && seg.Count > 1)
+                        var marnieNav = GrownChildNavigationService.Instance.TickNavigationWatchdog(npc, npc.currentLocation, marnieCounterStand, gameTick, isIntermediateLeg: false, profile: profile);
+                        if (marnieNav != NavigationWatchdogAction.AbortOrAdvanceLeg && npc.controller == null)
                         {
-                            var st = new Stack<Point>(seg.Count - 1);
-                            for (int k = seg.Count - 1; k >= 1; k--) st.Push(seg[k]);
-                            npc.Halt();
-                            npc.controller = new StardewValley.Pathfinding.PathFindController(st, npc.currentLocation, npc, goalTile) { nonDestructivePathing = true };
-                        }
-                        else
-                        {
-                            NpcActionExecutor.TryStartPathTo(npc, npc.currentLocation, goalTile, allowWarpExit: false);
+                            Point goalTile = FindNearestStaticPassableTile(npc.currentLocation, marnieCounterStand, npc, maxRadius: 2) ?? marnieCounterStand;
+                            GrownChildNavigationService.Instance.TryAssignPath(npc, npc.currentLocation, goalTile, avoidOccupiedTiles: true, preserveWatchProgress: true);
                         }
                     }
                     else if (!inAnimalShop)
                     {
-                        TryStartDirectMultiMapWalk(npc, profile, "AnimalShop", marnieCounterStand, targetFacing: 0, blockKey: 800);
+                        if (!GrownChildNavigationService.Instance.WasJourneyRecentlyExhausted(
+                            profile.ChildNpcId,
+                            gameTick,
+                            windowTicks: GrownChildNavigationService.DefaultExhaustedCooldownTicks,
+                            targetFinalMap: "AnimalShop"))
+                        {
+                            TryStartDirectMultiMapWalk(npc, profile, "AnimalShop", marnieCounterStand, targetFacing: 0, blockKey: 800);
+                        }
                     }
                     continue;
                 }
@@ -564,33 +524,40 @@ public sealed partial class GrownChildHouseholdRoutineService
             {
                 _farmScheduleWalk.Remove(profile.ChildNpcId);
             }
-            // Monitor physical schedule walking on Farm and clear blocking natural twigs/stones/weeds if stuck >= 45 ticks
+            // Monitor physical schedule walking on Farm via unified NavigationService (DriftGuard + 3-tier anti-stuck)
             else if (npc.currentLocation is Farm walkFarm
                 && _farmScheduleWalk.TryGetValue(profile.ChildNpcId, out var walkState))
             {
                 if (Vector2.Distance(npc.Tile, walkState.DestTile.ToVector2()) <= 2.5f)
                 {
                     _farmScheduleWalk.Remove(profile.ChildNpcId);
+                    GrownChildNavigationService.Instance.ClearWatch(profile.ChildNpcId, npc);
                 }
                 else
                 {
                     int stuck = Vector2.Distance(npc.Tile, walkState.LastTile) < 0.2f ? walkState.StuckTicks + 30 : 0;
-                    if (stuck >= 45)
+                    var farmWalkNav = GrownChildNavigationService.Instance.TickNavigationWatchdog(
+                        npc,
+                        walkFarm,
+                        walkState.DestTile,
+                        gameTick,
+                        isIntermediateLeg: false,
+                        profile: profile);
+
+                    if (farmWalkNav == NavigationWatchdogAction.AbortOrAdvanceLeg || stuck >= 390)
                     {
-                        if (GrownChildMiniFarmService.TryClearBlockingNaturalDebrisForChild(walkFarm, npc, profile, walkState.DestTile.ToVector2(), gameTick))
-                        {
-                            NpcActionExecutor.TryStartPathTo(npc, walkFarm, walkState.DestTile, allowWarpExit: false);
-                            stuck = 0;
-                        }
-                        else if (stuck >= 180)
-                        {
-                            _farmScheduleWalk.Remove(profile.ChildNpcId);
-                            continue;
-                        }
+                        _farmScheduleWalk.Remove(profile.ChildNpcId);
+                        GrownChildNavigationService.Instance.ClearWatch(profile.ChildNpcId, npc);
+                        continue;
+                    }
+                    else if (stuck >= 45 && GrownChildMiniFarmService.TryClearBlockingNaturalDebrisForChild(walkFarm, npc, profile, walkState.DestTile.ToVector2(), gameTick))
+                    {
+                        GrownChildNavigationService.Instance.TryAssignPath(npc, walkFarm, walkState.DestTile, avoidOccupiedTiles: true, preserveWatchProgress: true);
+                        stuck = 0;
                     }
                     else if (npc.controller == null)
                     {
-                        NpcActionExecutor.TryStartPathTo(npc, walkFarm, walkState.DestTile, allowWarpExit: false);
+                        GrownChildNavigationService.Instance.TryAssignPath(npc, walkFarm, walkState.DestTile, avoidOccupiedTiles: true, preserveWatchProgress: true);
                     }
                     _farmScheduleWalk[profile.ChildNpcId] = (walkState.DestTile, npc.Tile, stuck);
                 }
@@ -605,11 +572,36 @@ public sealed partial class GrownChildHouseholdRoutineService
             {
                 TickYear1FarmYardStroll(year1Farm, npc, profile, gameTick);
             }
+            // v9.4.1 Same gentle stroll around their own cottage or coop for independent children with nothing to do
+            // (festival days, Marnie / Robin closed, chores done early): no more standing still for hours
+            else if (profile.IsIndependent)
+            {
+                // On the land of another map (custom farm, island) the stroll only runs while a farmer is there to see it
+                var ownYard = npc.currentLocation;
+                if (ownYard.IsOutdoors
+                    && (ownYard is Farm
+                        || (string.Equals(ownYard.NameOrUniqueName, profile.EffectiveTerritoryLocationName, StringComparison.OrdinalIgnoreCase)
+                            && GrownChildTerritoryHelper.HasAnyOnlineFarmerInLocation(ownYard)))
+                    && Game1.timeOfDay >= 700 && Game1.timeOfDay < 1730
+                    && GrownChildControlArbiter.CanTakeControl(profile.ChildNpcId, ChildControlOwner.HouseholdRoutine)
+                    && !_farmScheduleWalk.ContainsKey(profile.ChildNpcId))
+                {
+                    TickYear1FarmYardStroll(ownYard, npc, profile, gameTick);
+                }
+                else
+                {
+                    _year1YardStrollStates.Remove(profile.ChildNpcId);
+                }
+            }
 
             bool isAtHome = string.Equals(npc.currentLocation.NameOrUniqueName, profile.HomeLocationName, StringComparison.OrdinalIgnoreCase)
                 || (!string.IsNullOrWhiteSpace(profile.AssignedCottageIndoorsName)
                     && string.Equals(npc.currentLocation.NameOrUniqueName, profile.AssignedCottageIndoorsName, StringComparison.OrdinalIgnoreCase));
             if (!isAtHome)
+                continue;
+
+            // v9.3.3 Auto-rescue child back onto valid indoor BFS floor if stranded in black void (e.g. UsesExistingHouse)
+            if (GrownChildTerritoryHelper.TryRescueNpcIfOffIndoorReachableArea(npc.currentLocation, npc, profile, "child:home"))
                 continue;
 
             var owner = Game1.IsMultiplayer

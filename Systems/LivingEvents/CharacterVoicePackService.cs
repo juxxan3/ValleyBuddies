@@ -180,12 +180,6 @@ public sealed class CharacterVoicePackService
         return results;
     }
 
-    public string? GetPreferredDestination(NPC? npc, bool preferIndoor = false)
-    {
-        var all = GetAllPreferredDestinations(npc, preferIndoor);
-        return all.Count > 0 ? all[0] : null;
-    }
-
     public bool IsPreferredDestination(NPC? npc, GameLocation? loc)
     {
         if (npc == null || loc == null) return false;

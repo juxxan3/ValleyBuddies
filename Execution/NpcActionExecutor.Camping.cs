@@ -5,11 +5,6 @@ using System.Linq;
 using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewValley;
-using StardewValley.Locations;
-using StardewValley.Objects;
-using StardewValley.TerrainFeatures;
-using ValleyBuddies.Systems;
-using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Execution;
 
@@ -309,7 +304,7 @@ public sealed partial class NpcActionExecutor
 
                         DelayedAction.functionAfterDelay(() =>
                         {
-                            Game1.addHUDMessage(new HUDMessage(sleepoverHud, HUDMessage.newQuest_type));
+                            Game1.addHUDMessage(new Utilities.HudNotice(sleepoverHud, HUDMessage.newQuest_type));
                             Game1.chatBox?.addMessage($"{guest.displayName}: \"{farewellChat}\"", new Color(255, 182, 193));
                         }, 2500);
                     }
@@ -362,7 +357,7 @@ public sealed partial class NpcActionExecutor
                 var breakfast = ItemRegistry.Create("(O)395", 1);
                 if (breakfast != null)
                     GiveItemToFarmerDirectly(targetFarmer, breakfast);
-                Game1.addHUDMessage(new HUDMessage(coffeeHud, HUDMessage.newQuest_type));
+                Game1.addHUDMessage(new Utilities.HudNotice(coffeeHud, HUDMessage.newQuest_type));
             }
             else if (targetFarmer != null && isRemoteInviter && !isInviterOffline)
             {
@@ -387,7 +382,7 @@ public sealed partial class NpcActionExecutor
             guest.doEmote(32);
             guest.showTextAboveHead(Utilities.I18n.Get("bubble.morning_camp"), duration: 5500);
 
-            RecordMemory(guest.Name, "I spent the night camping out on the farm, woke up early to the fresh morning air, made coffee for the farmer, and wished them a great day.");
+            RecordMemory(guest.Name, "I spent the night camping out, woke up early to the fresh morning air, made coffee for the farmer, and wished them a great day.");
 
             DelayedAction.functionAfterDelay(() =>
             {
@@ -617,7 +612,7 @@ public sealed partial class NpcActionExecutor
 
         // Validación de terreno 3x3
         Point center = farmer.TilePoint;
-        Point? safeTopLeft = FindSafeCamp3x3Area(loc, center);
+        Point? safeTopLeft = FindSafeCamp3x3Area(loc, center, farmer.FacingDirection, npc);
 
         if (!safeTopLeft.HasValue)
         {
@@ -715,7 +710,7 @@ public sealed partial class NpcActionExecutor
             TentTile = tentTile
         };
 
-        RecordMemory(npc.Name, "We set up a camping tent and lit a real warm campfire under the stars on the farm, chatting peacefully by the fire and camping outside until morning.");
+        RecordMemory(npc.Name, $"We set up a camping tent and lit a real warm campfire under the stars{Utilities.PlaceAwarePhrases.OnTheFarm(loc)}, chatting peacefully by the fire and camping outside until morning.");
 
         npc.doEmote(20);
         NotifyFarmer(farmer, Utilities.I18n.Get("hud.camp.camping_until_morning", new { npcName = npc.displayName }), isError: false, hudType: HUDMessage.newQuest_type);
@@ -726,8 +721,7 @@ public sealed partial class NpcActionExecutor
             {
                 loc.playSound("gulp");
                 npc.doEmote(20);
-                int cozyIndex = Game1.random.Next(1, 5);
-                npc.showTextAboveHead(Utilities.I18n.Get($"bubble.camp.cozy_{cozyIndex}"), duration: 4500);
+                npc.showTextAboveHead(Utilities.PlaceAwarePhrases.SayOneOf("camp", loc, "bubble.camp.cozy_", 4, 4), duration: 4500);
             }
             catch { }
         }, 1200);
@@ -794,51 +788,125 @@ public sealed partial class NpcActionExecutor
         catch { }
     }
 
-    private static Point? FindSafeCamp3x3Area(GameLocation loc, Point center)
+    /// <summary>
+    /// Finds room for the tent and the campfire: right in front of the farmer when possible, never on top of anything or
+    /// anyone and, whenever there is a choice, where no roof, treetop or bush hides the scene.
+    /// </summary>
+    private static Point? FindSafeCamp3x3Area(GameLocation loc, Point center, int facingDirection, NPC companion)
     {
-        // 1. Probar primero el centro exacto alrededor del jugador
-        Point initialTopLeft = new(center.X - 1, center.Y - 1);
-        if (Is3x3AreaClearAndSafe(loc, initialTopLeft))
-            return initialTopLeft;
-
-        // 2. Si hay obstáculos, buscar en radio <= 4 casillas
-        for (int r = 1; r <= 4; r++)
+        foreach (bool mustBeVisible in new[] { true, false })
         {
-            for (int dx = -r; dx <= r; dx++)
+            foreach (Point camp in GetCampCentersByPreference(center, facingDirection))
             {
-                for (int dy = -r; dy <= r; dy++)
-                {
-                    if (Math.Abs(dx) != r && Math.Abs(dy) != r) continue;
-                    Point candCenter = new(center.X + dx, center.Y + dy);
-                    Point candTopLeft = new(candCenter.X - 1, candCenter.Y - 1);
-                    if (Is3x3AreaClearAndSafe(loc, candTopLeft))
-                        return candTopLeft;
-                }
+                Point topLeft = new(camp.X - 1, camp.Y - 1);
+                if (Is3x3AreaClearAndSafe(loc, topLeft, mustBeVisible, companion))
+                    return topLeft;
             }
         }
         return null;
     }
 
-    private static bool Is3x3AreaClearAndSafe(GameLocation loc, Point topLeft)
+    private static IEnumerable<Point> GetCampCentersByPreference(Point center, int facingDirection)
+    {
+        Point step = facingDirection switch
+        {
+            0 => new Point(0, -1),
+            1 => new Point(1, 0),
+            3 => new Point(-1, 0),
+            _ => new Point(0, 1)
+        };
+        yield return new Point(center.X + step.X * 2, center.Y + step.Y * 2);
+        yield return new Point(center.X + step.X * 3, center.Y + step.Y * 3);
+
+        // From two tiles away on, the 3x3 area leaves the farmer's own tile free.
+        for (int r = 2; r <= 5; r++)
+        {
+            for (int dx = -r; dx <= r; dx++)
+            {
+                for (int dy = -r; dy <= r; dy++)
+                {
+                    if (Math.Abs(dx) == r || Math.Abs(dy) == r)
+                        yield return new Point(center.X + dx, center.Y + dy);
+                }
+            }
+        }
+    }
+
+    /// <summary>Whether a tall building, a treetop, a bush or something in the map's upper layers is drawn over this tile.</summary>
+    private static bool IsTileCoveredFromAbove(GameLocation loc, int x, int y)
+    {
+        if (loc.hasTileAt(x, y, "Front") || loc.hasTileAt(x, y, "AlwaysFront"))
+            return true;
+
+        foreach (var building in loc.buildings)
+        {
+            int bottom = building.tileY.Value + building.tilesHigh.Value;
+            int top = bottom - (int)Math.Ceiling(building.getSourceRect().Height / 16f);
+            if (x >= building.tileX.Value && x < building.tileX.Value + building.tilesWide.Value && y >= top && y < bottom)
+                return true;
+        }
+
+        Rectangle tile = new(x * 64, y * 64, 64, 64);
+        foreach (var bush in loc.largeTerrainFeatures)
+        {
+            if (bush.getRenderBounds().Intersects(tile))
+                return true;
+        }
+
+        // A grown tree is drawn from its trunk up to five tiles above it, and one to each side.
+        for (int dx = -1; dx <= 1; dx++)
+        {
+            for (int dy = 1; dy <= 5; dy++)
+            {
+                if (loc.terrainFeatures.TryGetValue(new Vector2(x + dx, y + dy), out var feature)
+                    && feature is StardewValley.TerrainFeatures.Tree or StardewValley.TerrainFeatures.FruitTree
+                    && feature.getRenderBounds().Intersects(tile))
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>Whether anything, or anyone other than the companion who is going to camp, is already on this tile.</summary>
+    private static bool IsTileTaken(GameLocation loc, int x, int y, NPC companion)
+    {
+        // Cofres, máquinas, cultivos, árboles, caminos, arbustos, tocones grandes, edificios, otro granjero...
+        if (loc.IsTileOccupiedBy(new Vector2(x, y), CollisionMask.All & ~CollisionMask.Characters))
+            return true;
+
+        Rectangle tile = new(x * 64, y * 64, 64, 64);
+        if (loc.characters.Any(c => c != companion && !c.IsInvisible && c.GetBoundingBox().Intersects(tile))
+            || loc.animals.Values.Any(a => a.GetBoundingBox().Intersects(tile)))
+            return true;
+
+        // The tent of another companion: three tiles wide and two tall, kept under its bottom middle tile.
+        for (int dx = -1; dx <= 1; dx++)
+        {
+            for (int dy = 0; dy <= 1; dy++)
+            {
+                if (loc.terrainFeatures.TryGetValue(new Vector2(x + dx, y + dy), out var feature) && feature is StardewValley.TerrainFeatures.Tent)
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    private static bool Is3x3AreaClearAndSafe(GameLocation loc, Point topLeft, bool mustBeVisible, NPC companion)
     {
         int width = loc.Map?.Layers[0]?.LayerWidth ?? 100;
         int height = loc.Map?.Layers[0]?.LayerHeight ?? 100;
 
         for (int x = topLeft.X; x < topLeft.X + 3; x++)
         {
-            for (int y = topLeft.Y; y < topLeft.Y + 3; y++)
+            // The tent stands on the first row of the area but its back takes up one more row to the north.
+            for (int y = topLeft.Y - 1; y < topLeft.Y + 3; y++)
             {
                 if (x < 2 || x >= width - 2 || y < 2 || y >= height - 2)
                     return false;
 
                 Vector2 v = new Vector2(x, y);
 
-                // Proteger cofres, máquinas, aspersores y cualquier objeto del jugador
-                if (loc.objects.ContainsKey(v))
-                    return false;
-
-                // Proteger cultivos, árboles, caminos y cualquier terrainFeature del jugador
-                if (loc.terrainFeatures.ContainsKey(v))
+                if (IsTileTaken(loc, x, y, companion))
                     return false;
 
                 // Evitar solapamiento con warps
@@ -853,6 +921,13 @@ public sealed partial class NpcActionExecutor
 
                 // Asegurar que el suelo sea transitable, no sea agua y sea colocable
                 if (!loc.isTilePassable(v) || loc.isWaterTile(x, y) || !loc.isTilePlaceable(v, false))
+                    return false;
+
+                // A porch or doorway counts as passable ground but belongs to its building
+                if (loc.getBuildingAt(v) != null)
+                    return false;
+
+                if (mustBeVisible && IsTileCoveredFromAbove(loc, x, y))
                     return false;
             }
         }
@@ -1407,7 +1482,7 @@ public sealed partial class NpcActionExecutor
 
         npc.doEmote(isFamilyDependent ? 32 : (hearts >= 7 ? 20 : (hearts >= 4 ? 32 : 16))); // Smile for family / Heart / Smile / Note
         npc.showTextAboveHead(chosenDialogue, duration: 4800);
-        RecordMemory(npc.Name, $"We had a heartfelt conversation together under the starry night sky on the farm: \"{chosenDialogue}\"");
+        RecordMemory(npc.Name, $"We had a heartfelt conversation together under the starry night sky{Utilities.PlaceAwarePhrases.OnTheFarm(npc.currentLocation)}: \"{chosenDialogue}\"");
 
         try
         {
@@ -1556,8 +1631,14 @@ public sealed partial class NpcActionExecutor
             }
         }
 
+        PitchTentAndSleepTogether(npc, loc, farmer);
+    }
+
+    /// <summary>Second half of <see cref="ExecuteSleepTentTogetherEvent"/>: find the clear spot, pitch the tent and play the night.</summary>
+    private void PitchTentAndSleepTogether(NPC npc, GameLocation loc, Farmer farmer)
+    {
         // 1. Validate a clear 3x3 outdoor area so chests, machines, crops, and trees are NEVER overwritten
-        Point? safeTopLeft = FindSafeCamp3x3Area(loc, farmer?.TilePoint ?? npc.TilePoint);
+        Point? safeTopLeft = FindSafeCamp3x3Area(loc, farmer?.TilePoint ?? npc.TilePoint, farmer?.FacingDirection ?? npc.FacingDirection, npc);
         if (!safeTopLeft.HasValue)
         {
             NotifyFarmer(farmer, Utilities.I18n.Get("night.camp.no_space"), isError: true, hudType: HUDMessage.error_type);
@@ -1611,8 +1692,16 @@ public sealed partial class NpcActionExecutor
                 desiredNpcTile = GetAdjacentWalkableTile(loc, campTile, npc.TilePoint, npc);
 
             Game1.freezeControls = true;
-            Game1.globalFadeToBlack(() =>
+            Utilities.SceneFadeHelper.FadeOutThen(() =>
             {
+                // Something took the farmer to another map mid-fade (passing out, another mod): nobody is left to watch.
+                if (farmer.currentLocation != loc)
+                {
+                    Game1.freezeControls = false;
+                    Utilities.SceneFadeHelper.RestoreScreen();
+                    return;
+                }
+
                 // Align positions sitting/standing in front of the campfire looking at the stars and fire
                 try
                 {
@@ -1632,30 +1721,15 @@ public sealed partial class NpcActionExecutor
                     RecoverCampCinematicFailure(npc, "FadeIn", ex);
                 }
 
-                Game1.globalFadeToClear(() =>
+                Utilities.SceneFadeHelper.RestoreScreen(() =>
                 {
                     try
                     {
                         // Spawn glowing stars and floating embers
-                        for (int i = 0; i < 16; i++)
-                        {
-                            Vector2 p = (npc.Position + farmer.Position) / 2f + new Vector2(Game1.random.Next(-50, 51), Game1.random.Next(-30, 31));
-                            BroadcastTemporarySprite(loc, new TemporaryAnimatedSprite(
-                                "LooseSprites\\Cursors",
-                                new Rectangle(372, 1956, 10, 10),
-                                p,
-                                false,
-                                0.002f,
-                                Color.Gold)
-                            {
-                                scale = 2.5f,
-                                motion = new Vector2((float)(Game1.random.NextDouble() * 1.6 - 0.8), (float)(Game1.random.NextDouble() * -2.0 - 0.8)),
-                                acceleration = new Vector2(0f, -0.01f),
-                                interval = 80f,
-                                totalNumberOfLoops = 2,
-                                animationLength = 6
-                            });
-                        }
+                        Vector2 between = (npc.Position + farmer.Position) / 2f + new Vector2(32f, 0f);
+                        Systems.Effects.LittleThings.Embers(loc, between, 14);
+                        Systems.Effects.LittleThings.Fireflies(loc, between, 8);
+                        Systems.Effects.LittleThings.Sparkles(loc, between - new Vector2(0f, 60f), 10, new Color(255, 236, 170), 90f);
 
                         // Act 1: Look at the stars and constellations
                         loc.playSound("crystal");
@@ -1693,7 +1767,7 @@ public sealed partial class NpcActionExecutor
                                 loc.playSound("yoba");
                                 loc.playSound("axe");
 
-                                Game1.globalFadeToBlack(() =>
+                                Utilities.SceneFadeHelper.FadeOutThen(() =>
                                 {
                                     try
                                     {
@@ -1741,19 +1815,16 @@ public sealed partial class NpcActionExecutor
                                             TentTile = tentTile
                                         };
 
-                                        RecordMemory(npc.Name, $"We shared an intimate starry night campout in the tent on the farm, stargazing by the warm campfire together.");
+                                        RecordMemory(npc.Name, $"We shared an intimate starry night campout in the tent{Utilities.PlaceAwarePhrases.OnTheFarm(loc)}, stargazing by the warm campfire together.");
                                         NotifyFarmer(farmer, Utilities.I18n.Get("hud.camp.shared_starry_night", new { npcName = npc.displayName }), isError: false, hudType: HUDMessage.newQuest_type);
 
-                                        Game1.globalFadeToClear(() =>
-                                        {
-                                            Game1.freezeControls = false;
-                                        }, 0.02f);
+                                        Utilities.SceneFadeHelper.RestoreScreen(() => Game1.freezeControls = false);
                                     }
                                     catch (Exception ex)
                                     {
                                         RecoverCampCinematicFailure(npc, "SleepoverFade", ex);
                                     }
-                                }, 0.02f);
+                                });
                             }
                             catch (Exception exAct3)
                             {
@@ -1765,8 +1836,8 @@ public sealed partial class NpcActionExecutor
                     {
                         RecoverCampCinematicFailure(npc, "FadeClear", ex);
                     }
-                }, 0.02f);
-            }, 0.02f);
+                });
+            });
 
             // Safety timeout to ensure player is NEVER stuck frozen under any edge case
             DelayedAction.functionAfterDelay(() =>
@@ -1835,7 +1906,7 @@ public sealed partial class NpcActionExecutor
             remoteTentJob.Data["tentTileY"] = tentTile.Y;
             _active[npc.Name] = remoteTentJob;
 
-            RecordMemory(npc.Name, $"We shared an intimate starry night campout in the tent on the farm: \"{starLine}\"");
+            RecordMemory(npc.Name, $"We shared an intimate starry night campout in the tent{Utilities.PlaceAwarePhrases.OnTheFarm(loc)}: \"{starLine}\"");
             NotifyFarmer(farmer, Utilities.I18n.Get("hud.camp.share_tent_tonight", new { npcName = npc.displayName }), isError: false, hudType: HUDMessage.newQuest_type);
         }
     }
@@ -1846,9 +1917,9 @@ public sealed partial class NpcActionExecutor
         if (owner == null || owner.UniqueMultiplayerID == Game1.player?.UniqueMultiplayerID)
         {
             if (isError)
-                Game1.showRedMessage(message);
+                Utilities.HudNotice.ShowError(message);
             else
-                Game1.addHUDMessage(new HUDMessage(message, hudType));
+                Game1.addHUDMessage(new Utilities.HudNotice(message, hudType));
         }
         else
         {

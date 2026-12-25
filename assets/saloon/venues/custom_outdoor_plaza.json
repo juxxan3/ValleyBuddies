@@ -1,0 +1,41 @@
+{
+  "venue": "custom_outdoor_plaza",
+  "archetypes": {
+    "adventurous": [
+      { "id": "saloon.venue.plaza.adventurous.v01", "textKey": "saloon.venue.plaza.adventurous.v01", "weight": 11, "emote": 32 },
+      { "id": "saloon.venue.plaza.adventurous.v02", "textKey": "saloon.venue.plaza.adventurous.v02", "timeBand": "afternoon", "weight": 13, "emote": 32 },
+      { "id": "saloon.venue.plaza.adventurous.v03", "textKey": "saloon.venue.plaza.adventurous.v03", "weather": ["rain", "storm"], "weight": 16 },
+      { "id": "saloon.venue.plaza.adventurous.v04", "textKey": "saloon.venue.plaza.adventurous.v04", "weather": ["snow"], "weight": 16, "emote": 32 }
+    ],
+    "poetic": [
+      { "id": "saloon.venue.plaza.poetic.v01", "textKey": "saloon.venue.plaza.poetic.v01", "weight": 11, "emote": 20 },
+      { "id": "saloon.venue.plaza.poetic.v02", "textKey": "saloon.venue.plaza.poetic.v02", "timeBand": "evening", "weight": 13, "emote": 32 },
+      { "id": "saloon.venue.plaza.poetic.v03", "textKey": "saloon.venue.plaza.poetic.v03", "weather": ["rain", "storm"], "weight": 16, "emote": 20 },
+      { "id": "saloon.venue.plaza.poetic.v04", "textKey": "saloon.venue.plaza.poetic.v04", "weather": ["snow"], "weight": 16, "emote": 20 }
+    ],
+    "cozy": [
+      { "id": "saloon.venue.plaza.cozy.v01", "textKey": "saloon.venue.plaza.cozy.v01", "weight": 11, "emote": 20 },
+      { "id": "saloon.venue.plaza.cozy.v02", "textKey": "saloon.venue.plaza.cozy.v02", "timeBand": "afternoon", "weight": 13, "emote": 32 },
+      { "id": "saloon.venue.plaza.cozy.v03", "textKey": "saloon.venue.plaza.cozy.v03", "weather": ["rain", "storm"], "weight": 16, "emote": 32 },
+      { "id": "saloon.venue.plaza.cozy.v04", "textKey": "saloon.venue.plaza.cozy.v04", "weather": ["snow"], "weight": 16, "emote": 20 }
+    ],
+    "technical": [
+      { "id": "saloon.venue.plaza.technical.v01", "textKey": "saloon.venue.plaza.technical.v01", "weight": 11 },
+      { "id": "saloon.venue.plaza.technical.v02", "textKey": "saloon.venue.plaza.technical.v02", "timeBand": "afternoon", "weight": 13, "emote": 32 },
+      { "id": "saloon.venue.plaza.technical.v03", "textKey": "saloon.venue.plaza.technical.v03", "weather": ["rain", "storm"], "weight": 16 },
+      { "id": "saloon.venue.plaza.technical.v04", "textKey": "saloon.venue.plaza.technical.v04", "weather": ["snow"], "weight": 16 }
+    ],
+    "shy": [
+      { "id": "saloon.venue.plaza.shy.v01", "textKey": "saloon.venue.plaza.shy.v01", "weight": 11 },
+      { "id": "saloon.venue.plaza.shy.v02", "textKey": "saloon.venue.plaza.shy.v02", "timeBand": "evening", "weight": 13, "emote": 32 },
+      { "id": "saloon.venue.plaza.shy.v03", "textKey": "saloon.venue.plaza.shy.v03", "weather": ["rain", "storm"], "weight": 16 },
+      { "id": "saloon.venue.plaza.shy.v04", "textKey": "saloon.venue.plaza.shy.v04", "weather": ["snow"], "weight": 16, "emote": 32 }
+    ],
+    "chill": [
+      { "id": "saloon.venue.plaza.chill.v01", "textKey": "saloon.venue.plaza.chill.v01", "weight": 11, "emote": 32 },
+      { "id": "saloon.venue.plaza.chill.v02", "textKey": "saloon.venue.plaza.chill.v02", "timeBand": "afternoon", "weight": 13, "emote": 32 },
+      { "id": "saloon.venue.plaza.chill.v03", "textKey": "saloon.venue.plaza.chill.v03", "weather": ["rain", "storm"], "weight": 16 },
+      { "id": "saloon.venue.plaza.chill.v04", "textKey": "saloon.venue.plaza.chill.v04", "weather": ["snow"], "weight": 16, "emote": 32 }
+    ]
+  }
+}

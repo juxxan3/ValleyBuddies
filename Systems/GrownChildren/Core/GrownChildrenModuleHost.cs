@@ -26,6 +26,7 @@ public sealed class GrownChildrenModuleHost
     {
         GrownChildRegistryService.Instance.Initialize(helper, monitor);
         GrownChildBuildingCatalogService.Instance.Initialize(helper, monitor);
+        GrownChildTravelService.Instance.Initialize(helper, monitor);
         if (helper != null)
             GrownChildFamilyStatusService.Instance.DetectCompanionInventoryButtons(helper.ModRegistry);
 
@@ -54,10 +55,18 @@ public sealed class GrownChildrenModuleHost
     private static void OnRawUpdateTicked(object? sender, UpdateTickedEventArgs e)
     {
         GrownChildMenuLauncher.OnUpdateTicked(e.Ticks);
+        // v9.4.1 The main module tick is paused during events, and festivals are events
+        GrownChildFestivalService.Instance.Update(e.Ticks);
     }
 
     private static void OnMenuChanged(object? sender, MenuChangedEventArgs e)
     {
+        if (e.OldMenu is CarpenterMenu)
+        {
+            // v9.2.1 Robin/Wizard CarpenterMenu can move buildings in-place without firing BuildingListChanged
+            GrownChildTerritoryHelper.InvalidateReachabilityCache();
+        }
+
         if (e.OldMenu is IGrownChildAerialCameraMenu aerial)
         {
             aerial.EnsureCameraRestored();
@@ -103,15 +112,22 @@ public sealed class GrownChildrenModuleHost
     {
         GrownChildRegistryService.Instance.OnAssetRequested(e);
         GrownChildBuildingCatalogService.Instance.OnAssetRequested(e);
+        GrownChildTravelService.Instance.OnAssetRequested(e);
     }
 
     public void OnReturnedToTitle()
+    {
+        ResetModuleState(preserveClientSyncedRegistry: false);
+    }
+
+    private void ResetModuleState(bool preserveClientSyncedRegistry)
     {
         // v9.0 Coalesced save: settle any pending dirty marks first (dropped safely when no world is loaded)
         GrownChildRegistryService.Instance.FlushDirtyProfilesIfNeeded(force: true);
         GrownChildAerialCameraSession.ResetOnReturnToTitle();
         GrownChildMenuLauncher.ClearAll();
-        GrownChildRegistryService.Instance.OnReturnedToTitle();
+        if (!preserveClientSyncedRegistry)
+            GrownChildRegistryService.Instance.OnReturnedToTitle();
         GrownChildGrowthTriggerService.Instance.OnReturnedToTitle();
         GrownChildHouseholdRoutineService.Instance.OnReturnedToTitle();
         GrownChildIndependenceService.Instance.OnReturnedToTitle();
@@ -120,6 +136,7 @@ public sealed class GrownChildrenModuleHost
         GrownChildRanchService.Instance.OnReturnedToTitle();
         GrownChildMarriageService.Instance.OnReturnedToTitle();
         GrownChildSiblingService.Instance.OnReturnedToTitle();
+        GrownChildFamilyPortraitService.Instance.OnReturnedToTitle();
         GrownChildApproachService.Instance.OnReturnedToTitle();
         GrownChildHomeDecorService.Instance.OnReturnedToTitle();
         GrownChildFamilyStatusService.Instance.OnReturnedToTitle();
@@ -134,8 +151,10 @@ public sealed class GrownChildrenModuleHost
         GrownChildOffscreenSimService.Instance.OnReturnedToTitle();
         GrownChildEstateBuilderService.Instance.OnReturnedToTitle();
         GrownChildBranchSignService.Instance.OnReturnedToTitle();
+        GrownChildTravelService.Instance.OnReturnedToTitle();
+        GrownChildNavigationService.Instance.Reset();
         GrownChildBootstrapGoals.ClearCache();
-        GrownChildTerritoryHelper.ClearLabelCache();
+        GrownChildTerritoryHelper.ClearAllStaticCaches();
         GrownChildFamilyHubMenu.ClearStaticTextCaches();
         GrownChildFarmZoneMenu.ClearStaticTextCaches();
         GrownChildLedgerMenu.ClearStaticTextCaches();
@@ -145,8 +164,14 @@ public sealed class GrownChildrenModuleHost
     {
         _ = localPlayer;
 
-        OnReturnedToTitle();
+        // v9.3.14 Remote Co-op farmhands may receive MsgSyncChildAppearance during loadingMode before
+        // SaveLoaded fires; preserve those freshly synced profiles instead of wiping them (prior sessions
+        // already cleared them in ModEntry.OnReturnedToTitle), while still requesting a fresh sync below.
+        bool preserveClientSynced = !Context.IsMainPlayer && !Context.IsSplitScreen && Game1.IsMultiplayer;
+        ResetModuleState(preserveClientSyncedRegistry: preserveClientSynced);
 
+        // v9.5.0 Before the registry: a child on the road must not be placed in the world
+        GrownChildTravelService.Instance.OnSaveLoaded();
         GrownChildRegistryService.Instance.OnSaveLoaded();
         GrownChildHouseholdRoutineService.Instance.OnSaveLoaded();
         GrownChildIndependenceService.Instance.OnSaveLoaded();
@@ -166,6 +191,8 @@ public sealed class GrownChildrenModuleHost
     public void OnDayStarted()
     {
         GrownChildLiveQaService.Instance.PrepareMorningBeforeServices();
+        GrownChildNavigationService.Instance.Reset();
+        GrownChildTerritoryHelper.InvalidateReachabilityCache();
         GrownChildApproachService.Instance.OnDayStarted();
         GrownChildIndependenceService.Instance.OnDayStarted();
         GrownChildRegistryService.Instance.OnDayStarted();
@@ -177,6 +204,7 @@ public sealed class GrownChildrenModuleHost
         GrownChildRanchService.Instance.OnDayStarted();
         GrownChildMarriageService.Instance.OnDayStarted();
         GrownChildSiblingService.Instance.OnDayStarted();
+        GrownChildFamilyPortraitService.Instance.OnDayStarted();
         GrownChildFamilyBondService.Instance.OnDayStarted();
         GrownChildLettersService.Instance.OnDayStarted();
         GrownChildParentHelpReactionService.Instance.OnDayStarted();
@@ -188,6 +216,7 @@ public sealed class GrownChildrenModuleHost
         GrownChildOffscreenSimService.Instance.OnDayStarted();
         GrownChildEstateBuilderService.Instance.OnDayStarted();
         GrownChildBranchSignService.Instance.OnDayStarted();
+        GrownChildTravelService.Instance.OnDayStarted();
         GrownChildLiveQaService.Instance.OnDayStartedAfterServices();
         GrownChildFamilyStatusService.Instance.OnDayStarted();
     }
@@ -197,6 +226,7 @@ public sealed class GrownChildrenModuleHost
         // v9.0 Coalesced save: persist pending burst mutations before the end-of-day flows run
         GrownChildRegistryService.Instance.FlushDirtyProfilesIfNeeded(force: true);
         GrownChildHouseholdRoutineService.Instance.ProcessPendingRobinErrandsBeforeSleep();
+        GrownChildHouseholdRoutineService.Instance.OnDayEnding();
         GrownChildMiniFarmService.Instance.FlushAllPendingBinSalesBeforeSleep();
         GrownChildRanchService.Instance.FlushAllPendingBinSalesBeforeSleep();
         GrownChildFisherService.Instance.FlushAllPendingBinSalesBeforeSleep();
@@ -206,6 +236,11 @@ public sealed class GrownChildrenModuleHost
         GrownChildOffscreenSimService.Instance.OnDayEnding();
         GrownChildEstateBuilderService.Instance.OnDayEnding();
         GrownChildBranchSignService.Instance.OnDayEnding();
+        GrownChildFamilyPortraitService.Instance.OnDayEnding();
+        GrownChildTravelService.Instance.OnDayEnding();
+        GrownChildNavigationService.Instance.Reset();
+        GrownChildMenuLauncher.ClearAll();
+        GrownChildTerritoryHelper.InvalidateReachabilityCache();
     }
 
     public void OnSaving()
@@ -213,6 +248,7 @@ public sealed class GrownChildrenModuleHost
         // v9.0 Coalesced save: 100% save-safety, every dirty profile is written before the game saves
         GrownChildRegistryService.Instance.FlushDirtyProfilesIfNeeded(force: true);
         GrownChildMarriageService.Instance.RestoreAllPartnerScheduleFlagsBeforeSave();
+        GrownChildTravelService.Instance.OnSaving();
         GrownChildRegistryService.Instance.OnSaving();
     }
 
@@ -220,6 +256,7 @@ public sealed class GrownChildrenModuleHost
     {
         GrownChildRegistryService.Instance.OnSaved();
         GrownChildMarriageService.Instance.OnSaved();
+        GrownChildTravelService.Instance.OnSaved();
     }
 
     public void OnTimeChanged(int newTime)
@@ -230,6 +267,7 @@ public sealed class GrownChildrenModuleHost
 
     public void OnUpdateTicked(ulong ticks)
     {
+        GrownChildNavigationService.Instance.TickExpirations(ticks);
         GrownChildApproachService.Instance.Update(ticks);
         GrownChildGrowthTriggerService.Instance.Update(ticks);
         GrownChildHouseholdRoutineService.Instance.Update(ticks);
@@ -239,6 +277,7 @@ public sealed class GrownChildrenModuleHost
         GrownChildRanchService.Instance.Update(ticks);
         GrownChildMarriageService.Instance.Update(ticks);
         GrownChildSiblingService.Instance.Update(ticks);
+        GrownChildFamilyPortraitService.Instance.Update(ticks);
         GrownChildFamilyStatusService.Instance.Update(ticks);
         GrownChildFamilyBondService.Instance.Update(ticks);
         GrownChildParentHelpReactionService.Instance.Update(ticks);
@@ -247,6 +286,7 @@ public sealed class GrownChildrenModuleHost
         GrownChildExpansionService.Instance.Update(ticks);
         GrownChildTerritoryWorkDirector.Instance.Update(ticks);
         GrownChildResourceGatheringService.Instance.Update(ticks);
+        GrownChildTravelService.Instance.Update(ticks);
         // v9.0 Coalesced save: at most one persist + Co-op broadcast per second for burst mutations
         GrownChildRegistryService.Instance.FlushDirtyProfilesIfNeeded(force: false);
     }
@@ -269,6 +309,7 @@ public sealed class GrownChildrenModuleHost
 
     public void OnBuildingListChanged(BuildingListChangedEventArgs e)
     {
+        GrownChildTerritoryHelper.InvalidateReachabilityCache(e.Location?.NameOrUniqueName);
         GrownChildIndependenceService.Instance.OnBuildingListChanged(e);
         GrownChildRanchService.Instance.OnBuildingListChanged(e);
         GrownChildEstateBuilderService.Instance.OnBuildingListChanged(e);
@@ -276,6 +317,10 @@ public sealed class GrownChildrenModuleHost
 
     public void CancelIfDisabled(ActionsConfig? cfg)
     {
+        if (cfg == null || !cfg.EnableMod || !cfg.EnableGrownChildren)
+        {
+            GrownChildNavigationService.Instance.Reset();
+        }
         if (cfg != null)
         {
             GrownChildRegistryService.Instance.CancelIfDisabled(cfg);
@@ -288,6 +333,7 @@ public sealed class GrownChildrenModuleHost
         GrownChildRanchService.Instance.CancelIfDisabled(cfg);
         GrownChildMarriageService.Instance.CancelIfDisabled(cfg);
         GrownChildSiblingService.Instance.CancelIfDisabled(cfg);
+        GrownChildFamilyPortraitService.Instance.CancelIfDisabled(cfg);
         GrownChildApproachService.Instance.CancelIfDisabled(cfg);
         GrownChildHomeDecorService.Instance.CancelIfDisabled(cfg);
         GrownChildFamilyStatusService.Instance.CancelIfDisabled(cfg);
@@ -301,6 +347,7 @@ public sealed class GrownChildrenModuleHost
         GrownChildResourceGatheringService.Instance.CancelIfDisabled(cfg);
         GrownChildOffscreenSimService.Instance.CancelIfDisabled(cfg);
         GrownChildEstateBuilderService.Instance.CancelIfDisabled(cfg);
+        GrownChildTravelService.Instance.CancelIfDisabled(cfg);
     }
 
     public bool IsGrownChildCustomMenu(IClickableMenu? menu)

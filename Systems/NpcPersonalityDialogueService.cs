@@ -34,7 +34,8 @@ public static class NpcPersonalityDialogueService
     private static readonly HashSet<string> SaloonNpcs = new(StringComparer.OrdinalIgnoreCase)
     {
         "Gus", "Shane", "Pam", "Abigail", "Sebastian", "Sam", "Emily",
-        "Leah", "Elliott", "Clint", "Penny", "Harvey", "Haley", "Alex", "Maru"
+        "Leah", "Elliott", "Clint", "Penny", "Harvey", "Haley", "Alex", "Maru",
+        "Marnie", "Lewis", "Robin", "Demetrius", "Pierre", "Caroline", "Willy"
     };
 
     private static readonly HashSet<string> SpaNpcs = new(StringComparer.OrdinalIgnoreCase)
@@ -188,6 +189,24 @@ public static class NpcPersonalityDialogueService
         }
 
         return line;
+    }
+
+    /// <summary>Names that some mods give to villagers who already have a voice here.</summary>
+    private static readonly Dictionary<string, string> VoiceAliases = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["MarlonFay"] = "marlon", ["GuntherSilvian"] = "gunther", ["MorrisTod"] = "morris"
+    };
+
+    private const int PersonalVoiceVariants = 3;
+
+    /// <summary>A line only this villager would say while walking with the player, or null for someone without a voice of their own.</summary>
+    public static string? GetPersonalVoiceLine(NPC npc, Farmer owner)
+    {
+        if (npc == null || string.IsNullOrEmpty(npc.Name)) return null;
+        string who = VoiceAliases.TryGetValue(npc.Name, out string? alias) ? alias : npc.Name.ToLowerInvariant();
+        string key = $"voice.walk.{who}.v{Game1.random.Next(1, PersonalVoiceVariants + 1)}";
+        if (!I18n.Has(key)) return null;
+        return I18n.Get(key, new { playerName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, owner), npcName = npc.displayName });
     }
 
     // ─────────────────────────────────────────────────────────────────────────

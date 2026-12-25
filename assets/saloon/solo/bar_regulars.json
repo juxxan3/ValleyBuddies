@@ -1,0 +1,288 @@
+{
+  "entries": [
+    {
+      "id": "saloon.solo.pam.v01",
+      "npc": "Pam",
+      "textKey": "saloon.solo.pam.v01",
+      "weight": 11,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.pam.v02",
+      "npc": "Pam",
+      "textKey": "saloon.solo.pam.v02",
+      "timeBand": "afternoon",
+      "weight": 12
+    },
+    {
+      "id": "saloon.solo.pam.v03",
+      "npc": "Pam",
+      "textKey": "saloon.solo.pam.v03",
+      "weight": 10,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.pam.v04",
+      "npc": "Pam",
+      "textKey": "saloon.solo.pam.v04",
+      "timeBand": "evening",
+      "weight": 11
+    },
+    {
+      "id": "saloon.solo.pam.v05",
+      "npc": "Pam",
+      "textKey": "saloon.solo.pam.v05",
+      "days": [
+        "Friday"
+      ],
+      "weight": 18,
+      "emote": 32,
+      "timeBand": "evening"
+    },
+    {
+      "id": "saloon.solo.pam.v06",
+      "npc": "Pam",
+      "textKey": "saloon.solo.pam.v06",
+      "weather": [
+        "rain",
+        "storm"
+      ],
+      "weight": 16
+    },
+    {
+      "id": "saloon.solo.pam.v07",
+      "npc": "Pam",
+      "textKey": "saloon.solo.pam.v07",
+      "weight": 10,
+      "emote": 56
+    },
+    {
+      "id": "saloon.solo.pam.v08",
+      "npc": "Pam",
+      "textKey": "saloon.solo.pam.v08",
+      "weight": 10,
+      "emote": 20
+    },
+    {
+      "id": "saloon.solo.pam.v09",
+      "npc": "Pam",
+      "textKey": "saloon.solo.pam.v09",
+      "timeBand": "late",
+      "weight": 15
+    },
+    {
+      "id": "saloon.solo.pam.v10",
+      "npc": "Pam",
+      "textKey": "saloon.solo.pam.v10",
+      "timeBand": "late",
+      "weight": 15,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.shane.v01",
+      "npc": "Shane",
+      "textKey": "saloon.solo.shane.v01",
+      "weight": 11
+    },
+    {
+      "id": "saloon.solo.shane.v02",
+      "npc": "Shane",
+      "textKey": "saloon.solo.shane.v02",
+      "timeBand": "evening",
+      "weight": 12,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.shane.v03",
+      "npc": "Shane",
+      "textKey": "saloon.solo.shane.v03",
+      "weight": 11,
+      "emote": 20
+    },
+    {
+      "id": "saloon.solo.shane.v04",
+      "npc": "Shane",
+      "textKey": "saloon.solo.shane.v04",
+      "weight": 10
+    },
+    {
+      "id": "saloon.solo.shane.v05",
+      "npc": "Shane",
+      "textKey": "saloon.solo.shane.v05",
+      "days": [
+        "Friday"
+      ],
+      "weight": 18,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.shane.v06",
+      "npc": "Shane",
+      "textKey": "saloon.solo.shane.v06",
+      "weather": [
+        "rain",
+        "storm"
+      ],
+      "weight": 16
+    },
+    {
+      "id": "saloon.solo.shane.v07",
+      "npc": "Shane",
+      "textKey": "saloon.solo.shane.v07",
+      "weight": 10
+    },
+    {
+      "id": "saloon.solo.shane.v08",
+      "npc": "Shane",
+      "textKey": "saloon.solo.shane.v08",
+      "timeBand": "evening",
+      "weight": 11,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.shane.v09",
+      "npc": "Shane",
+      "textKey": "saloon.solo.shane.v09",
+      "timeBand": "late",
+      "weight": 15
+    },
+    {
+      "id": "saloon.solo.shane.v10",
+      "npc": "Shane",
+      "textKey": "saloon.solo.shane.v10",
+      "timeBand": "late",
+      "weight": 15,
+      "emote": 20
+    },
+    {
+      "id": "saloon.solo.clint.v01",
+      "npc": "Clint",
+      "textKey": "saloon.solo.clint.v01",
+      "weight": 11
+    },
+    {
+      "id": "saloon.solo.clint.v02",
+      "npc": "Clint",
+      "textKey": "saloon.solo.clint.v02",
+      "timeBand": "evening",
+      "weight": 12,
+      "emote": 40
+    },
+    {
+      "id": "saloon.solo.clint.v03",
+      "npc": "Clint",
+      "textKey": "saloon.solo.clint.v03",
+      "weight": 10
+    },
+    {
+      "id": "saloon.solo.clint.v04",
+      "npc": "Clint",
+      "textKey": "saloon.solo.clint.v04",
+      "days": [
+        "Friday"
+      ],
+      "weight": 18,
+      "emote": 40
+    },
+    {
+      "id": "saloon.solo.clint.v05",
+      "npc": "Clint",
+      "textKey": "saloon.solo.clint.v05",
+      "weather": [
+        "rain",
+        "storm"
+      ],
+      "weight": 16,
+      "timeBand": "evening"
+    },
+    {
+      "id": "saloon.solo.clint.v06",
+      "npc": "Clint",
+      "textKey": "saloon.solo.clint.v06",
+      "weight": 10,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.clint.v07",
+      "npc": "Clint",
+      "textKey": "saloon.solo.clint.v07",
+      "timeBand": "late",
+      "weight": 15
+    },
+    {
+      "id": "saloon.solo.clint.v08",
+      "npc": "Clint",
+      "textKey": "saloon.solo.clint.v08",
+      "timeBand": "late",
+      "weight": 15,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.willy.v01",
+      "npc": "Willy",
+      "textKey": "saloon.solo.willy.v01",
+      "weight": 11,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.willy.v02",
+      "npc": "Willy",
+      "textKey": "saloon.solo.willy.v02",
+      "weather": [
+        "rain",
+        "storm"
+      ],
+      "weight": 16,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.willy.v03",
+      "npc": "Willy",
+      "textKey": "saloon.solo.willy.v03",
+      "days": [
+        "Friday"
+      ],
+      "weight": 18,
+      "emote": 32,
+      "timeBand": "evening"
+    },
+    {
+      "id": "saloon.solo.willy.v04",
+      "npc": "Willy",
+      "textKey": "saloon.solo.willy.v04",
+      "timeBand": "evening",
+      "weight": 11
+    },
+    {
+      "id": "saloon.solo.willy.v05",
+      "npc": "Willy",
+      "textKey": "saloon.solo.willy.v05",
+      "weather": [
+        "snow"
+      ],
+      "weight": 16,
+      "emote": 20
+    },
+    {
+      "id": "saloon.solo.willy.v06",
+      "npc": "Willy",
+      "textKey": "saloon.solo.willy.v06",
+      "weight": 10,
+      "emote": 32
+    },
+    {
+      "id": "saloon.solo.willy.v07",
+      "npc": "Willy",
+      "textKey": "saloon.solo.willy.v07",
+      "timeBand": "late",
+      "weight": 15
+    },
+    {
+      "id": "saloon.solo.willy.v08",
+      "npc": "Willy",
+      "textKey": "saloon.solo.willy.v08",
+      "weight": 10,
+      "emote": 20
+    }
+  ]
+}

@@ -50,6 +50,10 @@ public sealed class SnowballPlayEvent : ILivingEvent
                 spawnHeartLaugh: true);
             LivingEventManager.GrantBuffCoopSafe(owner, "snow_speed");
             owner.changeFriendship(25, npc);
+
+            // v11.0.0: the first ball opens a real snow fight, if there is room for it
+            if (owner.IsLocalPlayer && Games.GameHost.Ask(Games.GameKind.Snow, npc, 760))
+                return;
             LivingEventManager.Instance.ShowReactionDialogue(npc, owner, "living.snowball.reply_play", "$h");
         }
         else

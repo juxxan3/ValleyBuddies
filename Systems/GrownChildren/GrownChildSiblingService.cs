@@ -8,6 +8,7 @@ using StardewValley.Characters;
 using StardewValley.Locations;
 using ValleyBuddies.Config;
 using ValleyBuddies.Execution;
+using ValleyBuddies.Systems.Effects;
 using ValleyBuddies.Systems.LivingEvents;
 using ValleyBuddies.Utilities;
 
@@ -370,36 +371,8 @@ public sealed class GrownChildSiblingService
     {
         try
         {
-            Vector2 start = fromPixel + new Vector2(16f, -36f);
-            Vector2 end = toPixel + new Vector2(16f, -36f);
-            float t = Math.Max(10f, flightTicks);
-            float gravity = 0.24f;
-            float vx = (end.X - start.X) / t;
-            float vy = (end.Y - start.Y - 0.5f * gravity * t * t) / t;
-
-            // Pure white snowball visual from Game1.mouseCursors (0 RenderTarget2D, 100% Android/PC safe)
-            var snowball = new TemporaryAnimatedSprite(
-                textureName: "LooseSprites\\Cursors",
-                sourceRect: new Rectangle(372, 1956, 10, 10),
-                animationInterval: t * 16.67f,
-                animationLength: 1,
-                numberOfLoops: 1,
-                position: start,
-                flicker: false,
-                flipped: false,
-                layerDepth: 1f,
-                alphaFade: 0f,
-                color: Color.White,
-                scale: 2.4f,
-                scaleChange: 0f,
-                rotation: 0f,
-                rotationChange: 0.18f)
-            {
-                motion = new Vector2(vx, vy),
-                acceleration = new Vector2(0f, gravity)
-            };
-
-            Game1.Multiplayer.broadcastSprites(loc, snowball);
+            int ticks = Math.Max(10, flightTicks);
+            LittleThings.Throw(loc, Little.Snowball, fromPixel + new Vector2(28f, -24f), toPixel + new Vector2(28f, -24f), ticks, 0.03f * ticks * ticks, 3f);
         }
         catch (Exception ex)
         {
@@ -411,25 +384,7 @@ public sealed class GrownChildSiblingService
     {
         try
         {
-            Vector2 center = hitPixel + new Vector2(8f, -32f);
-            var puff = new TemporaryAnimatedSprite(
-                textureName: "TileSheets\\animations",
-                sourceRect: new Rectangle(0, 1856, 64, 64),
-                animationInterval: 55f,
-                animationLength: 6,
-                numberOfLoops: 1,
-                position: center - new Vector2(16f, 16f),
-                flicker: false,
-                flipped: false,
-                layerDepth: 1f,
-                alphaFade: 0.02f,
-                color: Color.White * 0.9f,
-                scale: 0.75f,
-                scaleChange: 0.02f,
-                rotation: 0f,
-                rotationChange: 0f);
-
-            Game1.Multiplayer.broadcastSprites(loc, puff);
+            LittleThings.SnowBurst(loc, hitPixel + new Vector2(28f, -24f));
         }
         catch (Exception ex)
         {

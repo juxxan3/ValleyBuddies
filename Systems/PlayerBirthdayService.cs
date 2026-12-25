@@ -35,7 +35,6 @@ public sealed class PlayerBirthdayService
     }
 
     private IModHelper? _helper;
-    private IMonitor? _monitor;
     private bool _happyBirthdayChecked;
     private object? _happyBirthdayApiOrMod;
 
@@ -48,7 +47,6 @@ public sealed class PlayerBirthdayService
     public void Initialize(IModHelper helper, IMonitor monitor)
     {
         _helper = helper;
-        _monitor = monitor;
         _happyBirthdayChecked = false;
         _happyBirthdayApiOrMod = null;
     }
@@ -85,7 +83,7 @@ public sealed class PlayerBirthdayService
 
         string pName = Game1.player.displayName ?? Game1.player.Name ?? "Farmer";
         string msg = I18n.Get("birthday.morning_banner", new { playerName = pName });
-        Game1.addHUDMessage(new HUDMessage(msg, HUDMessage.achievement_type));
+        Game1.addHUDMessage(new HudNotice(msg, HUDMessage.achievement_type));
     }
 
     public string GetBirthdayDiagnostics(Farmer? farmer)
@@ -204,7 +202,7 @@ public sealed class PlayerBirthdayService
         }
 
         string hudMsg = I18n.Get("birthday.test_activated", new { playerName = Game1.player.displayName ?? Game1.player.Name });
-        Game1.addHUDMessage(new HUDMessage(hudMsg, HUDMessage.newQuest_type));
+        Game1.addHUDMessage(new HudNotice(hudMsg, HUDMessage.newQuest_type));
 
         // Si está casado y el cónyuge está cerca, también ofrecer la sorpresa o saludarlo
         if (!string.IsNullOrWhiteSpace(Game1.player.spouse))
@@ -271,6 +269,8 @@ public sealed class PlayerBirthdayService
     {
         var loc = farmer.currentLocation;
         if (loc?.characters == null || loc.currentEvent != null) return null;
+        // v9.5.0 (S-06): Umbra maps stay silent until Eternal Dawn
+        if (UmbraPreDawnGate.IsSuppressedLocation(loc)) return null;
 
         float maxSq = ApproachScanRadiusTiles * ApproachScanRadiusTiles;
         NPC? best = null;
@@ -281,6 +281,7 @@ public sealed class PlayerBirthdayService
             if (npc == null || !npc.IsVillager || npc.isSleeping.Value || npc.IsInvisible) continue;
             if (string.IsNullOrWhiteSpace(npc.Name)) continue;
             if (_activeWalks.ContainsKey(npc.Name)) continue;
+            if (UmbraPreDawnGate.IsSuppressedNpc(npc)) continue;
 
             string pairKey = $"{farmer.UniqueMultiplayerID}|{npc.Name}";
             if (_giftedPairsToday.Contains(pairKey)) continue;
