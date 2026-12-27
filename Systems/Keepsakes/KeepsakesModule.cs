@@ -143,7 +143,7 @@ public static class KeepsakesModule
         // After the first hour ever spent with a companion, the letter about the satchel arrives the next morning.
         if (nearest != null && day.Minutes.GetValueOrDefault(nearest.Name) >= MinutesForTreat && !me.hasOrWillReceiveMail(MailId))
             Game1.addMailForTomorrow(MailId);
-        if (nearest == null || nearestDistance > HandReach || !Context.IsPlayerFree || nearest.isMoving() && nearestDistance > 3f)
+        if (nearest == null || nearestDistance > HandReach || !ValleyBuddies.Utilities.Moment.IsFree || nearest.isMoving() && nearestDistance > 3f)
             return;
         // in the middle of a game, or with the last laugh still in the air, a gift can wait ten minutes
         if (Games.GameHost.IsOn || Games.Puppet.Rests(nearest.Name))
@@ -292,7 +292,7 @@ public static class KeepsakesModule
     /// <summary>The twelfth keepsake brings a medal, once in a save.</summary>
     private static void AwardMedalIfDue(Farmer me)
     {
-        if (me.modData.ContainsKey(MedalKey) || !Context.IsPlayerFree || ReadCollection(me).Count < KeepsakeCatalog.Keepsakes().Count())
+        if (me.modData.ContainsKey(MedalKey) || !ValleyBuddies.Utilities.Moment.IsFree || ReadCollection(me).Count < KeepsakeCatalog.Keepsakes().Count())
             return;
         me.modData[MedalKey] = "1";
         PutInInventory(me, ItemRegistry.Create(KeepsakeCatalog.Medal.QualifiedId));
@@ -330,7 +330,7 @@ public static class KeepsakesModule
     /// <summary>The whistle, the tin and the kits are used with the tool button while held. No patch: the button is read here.</summary>
     private static void OnButtonPressed(object? sender, ButtonPressedEventArgs e)
     {
-        if (!Context.IsPlayerFree || !e.Button.IsUseToolButton() || _helper == null || PhotoStudio.Busy)
+        if (!ValleyBuddies.Utilities.Moment.IsFree || !e.Button.IsUseToolButton() || _helper == null || PhotoStudio.Busy)
             return;
         Farmer me = Game1.player;
         KeepsakeEntry? held = KeepsakeCatalog.Of(me.ActiveObject);

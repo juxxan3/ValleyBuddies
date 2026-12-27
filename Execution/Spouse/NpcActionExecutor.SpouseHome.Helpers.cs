@@ -326,11 +326,9 @@ public sealed partial class NpcActionExecutor
                     Point freeTile = FindClosestWalkableCardinalNeighbor(fh, spouse.TilePoint, spouse);
                     if (freeTile != Point.Zero && freeTile != spouse.TilePoint)
                     {
-                        spouse.setTilePosition(freeTile);
-                        spouse.Position = new Vector2(freeTile.X * 64f, freeTile.Y * 64f);
-                        spouse.Halt();
-                        spouse.controller = null;
-                        ModEntry.ModMonitor?.Log($"[SpouseHome] Shifted {spouse.Name} off interior furniture from {spouse.TilePoint} to {freeTile}", LogLevel.Debug);
+                        ModEntry.ModMonitor?.Log($"[SpouseHome] Moving {spouse.Name} off interior furniture from {spouse.TilePoint} to {freeTile}", LogLevel.Debug);
+                        SlideTo(spouse, state, freeTile.ToVector2() * 64f);
+                        return WalkResult.Walking;
                     }
                 }
             }

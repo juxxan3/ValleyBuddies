@@ -92,9 +92,10 @@ public sealed class GrownChildApproachService
         if (profile == null || targetFarmer == null || onArrived == null)
             return false;
 
-        if (_active != null)
+        if (_active != null || Air.Flight.FlightHost.IsFlying(targetFarmer))
         {
             // Multi-child & same-child safety: always notify caller via onCancelled so no milestone is silently dropped!
+            // The same while Mom or Dad is up in the air: nobody opens a conversation with a plane.
             try { onCancelled?.Invoke(); }
             catch (Exception ex) { ModEntry.ModMonitor?.Log($"[GrownChildren][Approach] onCancelled error for '{profile.ChildNpcId}': {ex}", LogLevel.Error); }
             return false;
@@ -246,6 +247,7 @@ public sealed class GrownChildApproachService
             || farmer.itemToEat != null
             || farmer.UsingTool
             || !farmer.CanMove
+            || Air.Flight.FlightHost.IsFlying(farmer)
             || GrownChildControlArbiter.GetActiveOwner(a.Profile.ChildNpcId) == ChildControlOwner.CompanionOrJob)
         {
             CancelActive(invokeCancelled: true);

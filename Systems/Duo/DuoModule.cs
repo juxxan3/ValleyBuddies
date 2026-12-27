@@ -640,30 +640,7 @@ internal static class DuoModule
     }
 
     /// <summary>What the key is called for whoever is playing now, with a keyboard or a gamepad.</summary>
-    internal static string KeyName()
-    {
-        string any = string.Empty;
-        foreach (Keybind bind in TogetherOptions.Current.DuoKey.Keybinds)
-        {
-            if (!bind.IsBound || bind.Buttons.Length == 0)
-                continue;
-            bool pad = bind.Buttons[0].TryGetController(out _);
-            string name = string.Join("+", Array.ConvertAll(bind.Buttons, static button => button switch
-            {
-                SButton.LeftStick => "L3",
-                SButton.RightStick => "R3",
-                SButton.LeftShoulder => "LB",
-                SButton.RightShoulder => "RB",
-                SButton.LeftTrigger => "LT",
-                SButton.RightTrigger => "RT",
-                _ => button.ToString()
-            }));
-            if (pad == Game1.options.gamepadControls)
-                return name;
-            any = any.Length == 0 ? name : any;
-        }
-        return any.Length == 0 ? "?" : any;
-    }
+    internal static string KeyName() => KeyLabel.Of(TogetherOptions.Current.DuoKey);
 
     // ------------------------------------------------------------------ for the tests
     internal static void FillNow(NPC who)

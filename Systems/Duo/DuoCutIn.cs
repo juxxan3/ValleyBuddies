@@ -248,7 +248,7 @@ internal sealed class DuoCutIn : IClickableMenu
         Seam(b, wide, tall, Part(_age, SecondBandMs + 60, 170) * (1f - leave));
         Words(b, wide, tall, gone);
 
-        if (gone > 0f && Game1.options.screenFlash)
+        if (gone > 0f && DevicePieces.HasFlashes)
             b.Draw(Game1.staminaRect, new Rectangle(0, 0, wide, tall), Color.Lerp(_art.Light, Color.White, 0.5f) * (gone * DuoInk.Breath));
     }
 

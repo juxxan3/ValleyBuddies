@@ -282,7 +282,7 @@ public sealed partial class NpcActionExecutor
                         spouse.Halt();
                         spouse.faceGeneralDirection(ripeCrop.ToVector2() * 64f);
 
-                        if (TryHarvestSpouseCrop(dirt, ripeCrop, farm, state))
+                        if (TryHarvestSpouseCrop(dirt, ripeCrop, farm, state, owner))
                         {
                             state.HarvestedCount++;
                             if (dirt.readyForHarvest())
@@ -415,7 +415,7 @@ public sealed partial class NpcActionExecutor
                                         spouse.Halt();
                                         spouse.faceGeneralDirection(ripeCrop.ToVector2() * 64f);
 
-                                        if (TryHarvestSpouseCrop(dirt, ripeCrop, validGh, state))
+                                        if (TryHarvestSpouseCrop(dirt, ripeCrop, validGh, state, owner))
                                         {
                                             state.GreenhouseHarvestedCount++;
                                             if (dirt.readyForHarvest())
@@ -685,6 +685,7 @@ public sealed partial class NpcActionExecutor
                     spouse.Halt();
                     spouse.faceGeneralDirection(extFloorProd.Key * 64f);
                     farm.Objects.Remove(extFloorProd.Key);
+                    HarvestRules.Grade(extFloorProd.Value, extFloorProd.Key, farm, owner);
                     AddHarvestItem(state.HarvestBasket, extFloorProd.Value);
                     farm.playSound("coin");
                     if (!spouse.IsEmoting) spouse.doEmote(20);
@@ -970,6 +971,7 @@ public sealed partial class NpcActionExecutor
                             spouse.Halt();
                             spouse.faceGeneralDirection(floorProd.Key * 64f);
                             ah.Objects.Remove(floorProd.Key);
+                            HarvestRules.Grade(floorProd.Value, floorProd.Key, ah, owner);
                             AddHarvestItem(state.HarvestBasket, floorProd.Value);
                             state.CollectedAnimalProductsCount += floorProd.Value.Stack;
                             ah.playSound("coin");
@@ -1145,6 +1147,12 @@ public sealed partial class NpcActionExecutor
                 spouse.controller = null;
                 spouse.Halt();
                 spouse.faceDirection(0);
+                // por la puerta, y no de la nada dos pasos más adentro
+                if (spouse.currentLocation == house && Vector2.Distance(entryLoc.ToVector2(), safeInside.ToVector2()) <= 3f)
+                {
+                    spouse.Position = entryLoc.ToVector2() * 64f;
+                    SlideTo(spouse, state, safeInside.ToVector2() * 64f);
+                }
 
                 string finishMsg = I18n.Get("spouse.chores.finished", new { playerName = owner.displayName ?? owner.Name, npcName = spouse.displayName });
                 ModEntry.ConversationBridge.ShowCompanionBubble(spouse, finishMsg, 3500);
@@ -1211,74 +1219,17 @@ public sealed partial class NpcActionExecutor
         HumanNavigateToTarget(GetSpouseNavJob(spouse), spouse, spouse.currentLocation, owner.TilePoint, gameTick, arrivalChebyshev: 1, maxStuckTicks: 300, tickStep: 1);
     }
 
-    private static bool TryHarvestSpouseCrop(HoeDirt dirt, Point tilePt, GameLocation loc, SpouseHomeState state)
+    /// <summary>Picks a ripe crop into the basket, as good as if the farmer had picked it. False when there was nothing to pick.</summary>
+    private static bool TryHarvestSpouseCrop(HoeDirt dirt, Point tilePt, GameLocation loc, SpouseHomeState state, Farmer owner)
     {
-        var crop = dirt.crop;
-        if (crop == null) return false;
         // Guard: crop must actually be ready (catches regrowth edge cases)
-        if (!dirt.readyForHarvest()) return false;
+        if (dirt.crop == null || !dirt.readyForHarvest()) return false;
 
-        var cropData = crop.GetData();
-        string? harvestId;
-        if (crop.forageCrop.Value)
-        {
-            harvestId = crop.whichForageCrop.Value switch
-            {
-                "1" => "(O)399", // Spring Onion
-                "2" => "(O)829", // Ginger
-                _ => crop.indexOfHarvest.Value
-            };
-        }
-        else if (crop.isWildSeedCrop())
-        {
-            harvestId = !string.IsNullOrWhiteSpace(crop.indexOfHarvest.Value)
-                ? crop.indexOfHarvest.Value
-                : crop.getRandomWildCropForSeason();
-        }
-        else
-        {
-            harvestId = !string.IsNullOrWhiteSpace(cropData?.HarvestItemId)
-                ? cropData.HarvestItemId
-                : crop.indexOfHarvest.Value;
-        }
-        if (string.IsNullOrWhiteSpace(harvestId))
-            harvestId = crop.indexOfHarvest.Value;
-        if (string.IsNullOrWhiteSpace(harvestId))
+        List<Item> picked = HarvestRules.Pick(dirt, tilePt.ToVector2(), loc, owner);
+        if (picked.Count == 0)
             return false;
-
-        string qid = harvestId.StartsWith("(") ? harvestId : $"(O){harvestId}";
-        var itemData = ItemRegistry.GetData(qid);
-        if (itemData == null)
-            return false;
-
-        int minStack = cropData?.HarvestMinStack ?? 1;
-        int maxStack = cropData?.HarvestMaxStack ?? 1;
-        int stackToGive = minStack;
-        if (maxStack > minStack)
-            stackToGive = Game1.random.Next(minStack, maxStack + 1);
-        if (cropData?.ExtraHarvestChance > 0 && Game1.random.NextDouble() < cropData.ExtraHarvestChance)
-            stackToGive++;
-
-        Item? harvestedItem = (crop.tintColor.Value != Color.White && itemData.Category == StardewValley.Object.flowersCategory)
-            ? new StardewValley.Objects.ColoredObject(itemData.ItemId, stackToGive, crop.tintColor.Value)
-            : ItemRegistry.Create(qid, stackToGive, allowNull: true);
-
-        if (harvestedItem == null)
-            return false;
-
-        AddHarvestItem(state.HarvestBasket, harvestedItem);
-
-        int regrowDays = cropData?.RegrowDays ?? -1;
-        if (regrowDays > 0)
-        {
-            crop.fullyGrown.Value = true;
-            crop.dayOfCurrentPhase.Value = regrowDays;
-            crop.updateDrawMath(tilePt.ToVector2());
-        }
-        else
-        {
-            dirt.crop = null;
-        }
+        foreach (Item item in picked)
+            AddHarvestItem(state.HarvestBasket, item);
 
         loc.playSound("harvest");
         return true;

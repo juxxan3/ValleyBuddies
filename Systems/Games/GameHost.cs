@@ -60,10 +60,13 @@ internal static class GameHost
     internal static bool Enabled => TogetherOptions.Current.SeasonGames;
 
     /// <summary>Whether somebody is playing on this screen.</summary>
-    internal static bool IsOn => On.Value != null;
+    internal static bool IsPlaying => On.Value != null;
+
+    /// <summary>Whether the farmer is in the middle of a game or in the air, so nothing of the map is for them now.</summary>
+    internal static bool IsOn => IsPlaying || Air.Flight.FlightHost.IsOn;
 
     /// <summary>Whether the map is behind a scene on this screen, so nothing that lives in it has to be drawn over it.</summary>
-    internal static bool HidesMap => On.Value is { Stage: >= Stage.Title } table && table.Game.HasScene;
+    internal static bool HidesMap => On.Value is { Stage: >= Stage.Title } table && table.Game.HasScene || Air.Flight.FlightHost.HidesMap;
 
     /// <summary>The top of the head of somebody who is in a scene and not on the map.</summary>
     internal static Vector2? HeadInScene(NPC who) => On.Value is { Stage: >= Stage.Title } table && ReferenceEquals(table.Game.Who, who) ? table.Game.HeadInScene : null;
@@ -222,7 +225,7 @@ internal static class GameHost
         Puppet.Keep(game.Who);
         GameFloor.Take(game);
         // a menu waits for nobody, so the game waits for it; and nobody plays in a window that is behind another one
-        bool away = !Context.IsMultiplayer && Game1.options.pauseWhenOutOfFocus && !Game1.game1.IsActiveNoOverlay;
+        bool away = !Context.IsMultiplayer && DevicePieces.IsAway;
         bool waits = Game1.paused || Game1.activeClickableMenu != null || away;
         game.Hold(waits);
         if (waits)
@@ -625,9 +628,9 @@ internal static class GameHost
         return false;
     }
 
-    /// <summary>In the middle of a game only whoever plays is heard: the talk of the others would cover the field.</summary>
-    internal static bool Hears(NPC speaker) =>
-        On.Value is not { Stage: >= Stage.Title } table || ReferenceEquals(table.Game.Who, speaker) && (!table.Game.HasScene || table.Game.HeadInScene != null);
+    /// <summary>In the middle of a game only whoever plays is heard: the talk of the others would cover the field. And nobody is, from the clouds.</summary>
+    internal static bool Hears(NPC speaker) => !Air.Flight.FlightHost.HidesMap
+        && (On.Value is not { Stage: >= Stage.Title } table || ReferenceEquals(table.Game.Who, speaker) && (!table.Game.HasScene || table.Game.HeadInScene != null));
 
     /// <summary>
     /// What the signs of a game cover, for the clouds of the world: the board, the rules while they are there, and what the
@@ -654,7 +657,7 @@ internal static class GameHost
         if (On.Value is not { } table || Game1.activeClickableMenu != null)
             return false;
         SeasonGame game = table.Game;
-        bool pointing = Game1.wasMouseVisibleThisFrame;
+        bool pointing = DevicePieces.WasMouseVisible;
         if (Is(button, Game1.options.menuButton) || Is(button, Game1.options.cancelButton) && !Is(button, Game1.options.useToolButton) || button is SButton.ControllerB or SButton.ControllerStart or SButton.ControllerBack or SButton.Escape)
         {
             Leave(table);
@@ -738,7 +741,7 @@ internal static class GameHost
 
     private static void Hover(Table table)
     {
-        if (!Game1.wasMouseVisibleThisFrame || ChoiceUnderMouse() is not { } over || over == table.Choice)
+        if (!DevicePieces.WasMouseVisible || ChoiceUnderMouse() is not { } over || over == table.Choice)
             return;
         table.Choice = over;
         SeasonGame.Say("smallSelect", 1200, 0.6f);
@@ -816,7 +819,7 @@ internal static class GameHost
                 if (game.HasCount && game.Age < GoMs)
                     GameBoard.Count(b, 0, game.Age, GoMs, table.Clouds, now);
                 if (game.ShowsPointer)
-                    GameBoard.Pointer(b, Game1.cursor_default);
+                    GameBoard.Pointer(b, DevicePieces.ArrowCursor);
                 break;
             case Stage.Finale:
                 game.DrawSigns(b, now);
@@ -828,7 +831,7 @@ internal static class GameHost
             default:
                 float gone = table.Stage == Stage.Leaving ? (float)(table.Since / LeavingMs) : 0f;
                 GameBoard.Result(b, game, table.Sky, table.Clouds, table.Title, table.Mark, table.Said, table.Best, table.Stage == Stage.Leaving ? 99999 : table.Since, table.Choice, gone, now);
-                GameBoard.Pointer(b, Game1.cursor_default);
+                GameBoard.Pointer(b, DevicePieces.ArrowCursor);
                 break;
         }
     }

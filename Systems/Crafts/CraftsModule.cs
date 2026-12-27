@@ -377,7 +377,7 @@ public static class CraftsModule
     /// <summary>Using the bench opens the choice of trades. No patch: the action button is read here.</summary>
     private static void OnButtonPressed(object? sender, ButtonPressedEventArgs e)
     {
-        if (!Context.IsPlayerFree || !e.Button.IsActionButton() || Game1.player.ActiveObject?.QualifiedItemId == "(BC)" + BenchId)
+        if (!ValleyBuddies.Utilities.Moment.IsFree || !e.Button.IsActionButton() || Game1.player.ActiveObject?.QualifiedItemId == "(BC)" + BenchId)
             return;
 
         GameLocation where = Game1.currentLocation;

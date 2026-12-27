@@ -158,7 +158,7 @@ public sealed class MissingMuseumGiftService
 
         foreach (Farmer farmer in Game1.getOnlineFarmers())
         {
-            if (farmer?.currentLocation == null) continue;
+            if (farmer?.currentLocation == null || Air.Flight.FlightHost.IsFlying(farmer)) continue;
             // v9.5.0 (S-06): Umbra maps stay silent until Eternal Dawn
             if (UmbraPreDawnGate.IsSuppressedLocation(farmer.currentLocation)) continue;
             if (!IsLocationEligible(farmer.currentLocation)) continue;
@@ -419,7 +419,8 @@ public sealed class MissingMuseumGiftService
             var npc = Game1.getCharacterFromName(walk.NpcName);
             var farmer = Game1.GetPlayer(walk.FarmerId, onlyOnline: true);
 
-            if (npc == null || farmer == null || npc.currentLocation == null || farmer.currentLocation == null
+            // whoever has taken off is not there any more, though their place on the map is kept
+            if (npc == null || farmer == null || npc.currentLocation == null || farmer.currentLocation == null || Air.Flight.FlightHost.IsFlying(farmer)
                 || npc.currentLocation != farmer.currentLocation
                 || !string.Equals(npc.currentLocation.NameOrUniqueName, walk.LocationName, StringComparison.OrdinalIgnoreCase))
             {

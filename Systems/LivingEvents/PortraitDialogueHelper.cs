@@ -64,7 +64,7 @@ public static class PortraitDialogueHelper
             }
 
             // Never clobber ANY active menu (including ItemGrabMenu from full-inventory gifts, chests, shops, backpacks)
-            if (Game1.activeClickableMenu != null || Game1.dialogueUp)
+            if (Game1.activeClickableMenu != null || Game1.dialogueUp || ValleyBuddies.Utilities.Moment.IsChangingPlace)
             {
                 if (attempt < 80)
                 {
@@ -116,7 +116,7 @@ public static class PortraitDialogueHelper
         }
 
         // Diferir si existe cualquier menú activo (ItemGrabMenu, DialogueBox, cofre, tienda) hasta que la UI quede libre
-        if (Game1.activeClickableMenu != null || Game1.dialogueUp)
+        if (Game1.activeClickableMenu != null || Game1.dialogueUp || ValleyBuddies.Utilities.Moment.IsChangingPlace)
         {
             DelayedAction.functionAfterDelay(() => DispatchWithWait(1), 150);
         }

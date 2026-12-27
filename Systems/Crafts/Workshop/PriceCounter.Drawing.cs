@@ -5,6 +5,7 @@ using StardewValley;
 using ValleyBuddies.Systems.Clouds;
 using ValleyBuddies.Systems.Duo;
 using ValleyBuddies.Systems.Wardrobe;
+using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Systems.Crafts.Workshop;
 
@@ -53,7 +54,7 @@ internal sealed partial class PriceCounter
         DrawPiece(b, Game1.mouseCursors, ClosePiece, MiddleOf(Close), Px * (0.95f + 0.16f * SwellOf(Close)));
         DrawHand(b);
         DrawDark(b);
-        drawMouse(b, false, _grabbed != Nothing || Over is not (Nothing or Close or Slate) ? Game1.cursor_grab : -1);
+        drawMouse(b, false, _grabbed != Nothing || Over is not (Nothing or Close or Slate) ? DevicePieces.GrabCursor : -1);
     }
 
     // ------------------------------------------------------------------ the shop

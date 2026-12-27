@@ -6,6 +6,7 @@ using StardewValley;
 using ValleyBuddies.Systems.Clouds;
 using ValleyBuddies.Systems.Duo;
 using ValleyBuddies.Systems.Wardrobe;
+using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Systems.Crafts.Workshop;
 
@@ -272,7 +273,7 @@ internal sealed partial class WorkTable
         if (!IsBusy && Over == Cloth || isWorking && _hands is { HidesHand: true })
             return;
         bool canGrab = isWorking ? _hands is { CanGrab: true } : !IsBusy && (Over is >= Cell and < Cell + CellsPerLeaf || Over is >= 0 and < 12 || Over is > Pot and <= Pot + Pots);
-        drawMouse(b, false, canGrab ? Game1.cursor_grab : -1);
+        drawMouse(b, false, canGrab ? DevicePieces.GrabCursor : -1);
     }
 
     /// <summary>The piece on the table, as large as a box, with its shadow, its paint and its grain.</summary>

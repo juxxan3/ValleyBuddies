@@ -26,31 +26,34 @@ internal sealed class TwoColumnQuestionBox : DialogueBox
 
     private readonly List<Rectangle> _cells = new();
     private readonly List<string> _texts = new();
+    private readonly Response[] _answers;
+    private int _x, _y;
     private Letters _letters;
     private string _question = string.Empty;
 
     private TwoColumnQuestionBox(string question, Response[] answers)
         : base(question, answers, WidthFor())
     {
+        _answers = answers;
         Arrange();
     }
 
     /// <summary>Swaps a question of this mod that does not fit the window for one that does.</summary>
     internal static void FitIfTooTall(IClickableMenu? menu)
     {
-        if (menu is not DialogueBox box || box.GetType() != typeof(DialogueBox) || !box.isQuestion || box.characterDialogue != null)
+        if (!DevicePieces.HasSameQuestions || menu is not DialogueBox box || box.GetType() != typeof(DialogueBox) || !box.isQuestion || box.characterDialogue != null)
             return;
-        if (box.responses is not { Length: > 3 } || (box.heightForQuestions + 64 <= Game1.uiViewport.Height && box.width <= Game1.uiViewport.Width))
+        if (DevicePieces.AnswersOf(box) is not { Length: > 3 } answers || (DevicePieces.HeightOf(box) + 64 <= Game1.uiViewport.Height && box.width <= Game1.uiViewport.Width))
             return;
         if (Game1.currentLocation?.afterQuestion?.Method.DeclaringType?.Assembly != typeof(TwoColumnQuestionBox).Assembly)
             return;                         // somebody else's question
         if (ReferenceEquals(Game1.activeClickableMenu, box))
-            Game1.activeClickableMenu = new TwoColumnQuestionBox(box.getCurrentString(), box.responses);
+            Game1.activeClickableMenu = new TwoColumnQuestionBox(DevicePieces.WordsOf(box), answers);
     }
 
     private static int WidthFor() => Math.Min(1200, Game1.uiViewport.Width - SideMargin * 2);
 
-    private int Rows => (responses.Length + 1) / 2;
+    private int Rows => (_answers.Length + 1) / 2;
 
     private SpriteFont Font => _letters == Letters.Medium ? Game1.dialogueFont : Game1.smallFont;
 
@@ -66,14 +69,14 @@ internal sealed class TwoColumnQuestionBox : DialogueBox
                 break;
         }
 
-        heightForQuestions = height;
-        x = (Game1.uiViewport.Width - width) / 2;
-        y = Math.Max(TopMargin, Math.Min(Game1.uiViewport.Height - height - 64, Game1.uiViewport.Height - TopMargin - height));
-        xPositionOnScreen = x;
-        yPositionOnScreen = y;
+        _x = (Game1.uiViewport.Width - width) / 2;
+        _y = Math.Max(TopMargin, Math.Min(Game1.uiViewport.Height - height - 64, Game1.uiViewport.Height - TopMargin - height));
+        xPositionOnScreen = _x;
+        yPositionOnScreen = _y;
+        DevicePieces.Place(this, _x, _y, height);
         for (int i = 0; i < _cells.Count; i++)
-            _cells[i] = new Rectangle(_cells[i].X + x, _cells[i].Y + y, _cells[i].Width, _cells[i].Height);
-        if (_showedOptions)
+            _cells[i] = new Rectangle(_cells[i].X + _x, _cells[i].Y + _y, _cells[i].Width, _cells[i].Height);
+        if (DevicePieces.ShowsAnswers(this))
             ShowAnswers();
     }
 
@@ -82,17 +85,17 @@ internal sealed class TwoColumnQuestionBox : DialogueBox
     {
         bool large = _letters == Letters.Large;
         int column = (width - Inset * 2 - ColumnGap) / 2;
-        _question = large ? getCurrentString() : Game1.parseText(getCurrentString(), Game1.dialogueFont, width - Inset * 4);
+        _question = large ? DevicePieces.WordsOf(this) : Game1.parseText(DevicePieces.WordsOf(this), Game1.dialogueFont, width - Inset * 4);
         int top = Inset + 4 + (large
             ? SpriteText.getHeightOfString(_question, width - Inset * 2) + 28
             : (int)Game1.dialogueFont.MeasureString(_question).Y + 8);
 
         _cells.Clear();
         _texts.Clear();
-        var heights = new int[responses.Length];
-        for (int i = 0; i < responses.Length; i++)
+        var heights = new int[_answers.Length];
+        for (int i = 0; i < _answers.Length; i++)
         {
-            string text = responses[i].responseText;
+            string text = _answers[i].responseText;
             if (!large)
                 text = Game1.parseText(text, Font, column - Inset * 2);
             _texts.Add(text);
@@ -100,7 +103,7 @@ internal sealed class TwoColumnQuestionBox : DialogueBox
         }
 
         int gap = large ? RowGap : RowGap - 4;
-        for (int i = 0; i < responses.Length; i++)
+        for (int i = 0; i < _answers.Length; i++)
         {
             int row = i % Rows, cellTop = top;
             for (int r = 0; r < row; r++)
@@ -116,11 +119,11 @@ internal sealed class TwoColumnQuestionBox : DialogueBox
     /// <summary>The cells as the game knows them: up and down walk the whole list, left and right change column.</summary>
     private void ShowAnswers()
     {
-        responseCC = new List<ClickableComponent>();
+        var cells = new List<ClickableComponent>();
         for (int i = 0; i < _cells.Count; i++)
         {
             bool right = i >= Rows;
-            responseCC.Add(new ClickableComponent(_cells[i], string.Empty)
+            cells.Add(new ClickableComponent(_cells[i], string.Empty)
             {
                 myID = i,
                 upNeighborID = i > 0 ? i - 1 : -1,
@@ -129,20 +132,21 @@ internal sealed class TwoColumnQuestionBox : DialogueBox
                 rightNeighborID = right ? -1 : Math.Min(i + Rows, _cells.Count - 1)
             });
         }
+        DevicePieces.CellsOf(this, cells);
         populateClickableComponentList();
         if (Game1.options.gamepadControls)
         {
             snapToDefaultClickableComponent();
-            selectedResponse = currentlySnappedComponent?.myID ?? -1;
+            DevicePieces.SelectedOf(this, currentlySnappedComponent?.myID ?? -1);
         }
     }
 
     // ------------------------------------------------------------------ the parts that depend on where an answer is
     public override void update(GameTime time)
     {
-        if (!transitioning && !_showedOptions)
+        if (!DevicePieces.IsMoving(this) && !DevicePieces.ShowsAnswers(this))
         {
-            _showedOptions = true;          // the game would build its single column now
+            DevicePieces.ShowsAnswers(this, true);          // the game would build its single column now
             ShowAnswers();
         }
         base.update(time);
@@ -150,52 +154,53 @@ internal sealed class TwoColumnQuestionBox : DialogueBox
 
     public override void performHoverAction(int mouseX, int mouseY)
     {
-        if (transitioning || responseCC == null)
+        if (DevicePieces.IsMoving(this) || DevicePieces.CellsOf(this) is not { } cells)
             return;
 
-        int before = selectedResponse;
-        selectedResponse = Game1.options.gamepadControls && currentlySnappedComponent != null ? currentlySnappedComponent.myID : -1;
-        for (int i = 0; i < responseCC.Count; i++)
+        int before = DevicePieces.SelectedOf(this), now = Game1.options.gamepadControls && currentlySnappedComponent != null ? currentlySnappedComponent.myID : -1;
+        for (int i = 0; i < cells.Count; i++)
         {
-            if (!responseCC[i].containsPoint(mouseX, mouseY))
+            if (!cells[i].containsPoint(mouseX, mouseY))
                 continue;
-            selectedResponse = i;
-            currentlySnappedComponent = responseCC[i];
+            now = i;
+            currentlySnappedComponent = cells[i];
             break;
         }
-        if (selectedResponse != before)
+        if (now != before)
             Game1.playSound("Cowboy_gunshot");
         if (Game1.options.SnappyMenus && currentlySnappedComponent != null)
-            selectedResponse = currentlySnappedComponent.myID;
+            now = currentlySnappedComponent.myID;
+        DevicePieces.SelectedOf(this, now);
     }
 
     public override void gameWindowSizeChanged(Rectangle oldBounds, Rectangle newBounds) => Arrange();
 
     public override void draw(SpriteBatch b)
     {
-        if (transitioning || width < 16 || height < 16)
+        if (DevicePieces.IsMoving(this) || width < 16 || height < 16)
         {
             base.draw(b);
             return;
         }
 
-        drawBox(b, x, y, width, height);
-        if (y >= 92)
+        DevicePieces.DrawWood(this, b, new Rectangle(_x, _y, width, height));
+        if (_y >= 92)
         {
             // the little sign the game puts over its own questions
-            b.Draw(Game1.mouseCursors_1_6, new Vector2(x + width - 72, y - 88), new Rectangle(495, 461, 17, 19), Color.White, 0f, Vector2.Zero, 4f, SpriteEffects.None, 0.87f);
-            b.Draw(Game1.mouseCursors_1_6, new Vector2(x + width - 52, y - 72), new Rectangle(470 + (int)Game1.currentGameTime.TotalGameTime.TotalMilliseconds % 900 / 150 * 7, 447, 7, 12), Color.White, 0f, Vector2.Zero, 4f, SpriteEffects.None, 0.88f);
+            b.Draw(Game1.mouseCursors_1_6, new Vector2(_x + width - 72, _y - 88), new Rectangle(495, 461, 17, 19), Color.White, 0f, Vector2.Zero, 4f, SpriteEffects.None, 0.87f);
+            b.Draw(Game1.mouseCursors_1_6, new Vector2(_x + width - 52, _y - 72), new Rectangle(470 + (int)Game1.currentGameTime.TotalGameTime.TotalMilliseconds % 900 / 150 * 7, 447, 7, 12), Color.White, 0f, Vector2.Zero, 4f, SpriteEffects.None, 0.88f);
         }
 
         if (_letters == Letters.Large)
-            SpriteText.drawString(b, _question, x + Inset, y + Inset + 4, 999999, width - Inset * 2);
+            SpriteText.drawString(b, _question, _x + Inset, _y + Inset + 4, 999999, width - Inset * 2);
         else
-            Utility.drawTextWithShadow(b, _question, Game1.dialogueFont, new Vector2(x + Inset * 2, y + Inset + 4), Game1.textColor);
+            Utility.drawTextWithShadow(b, _question, Game1.dialogueFont, new Vector2(_x + Inset * 2, _y + Inset + 4), Game1.textColor);
 
+        int selected = DevicePieces.SelectedOf(this);
         for (int i = 0; i < _cells.Count; i++)
         {
             Rectangle cell = _cells[i];
-            bool chosen = i == selectedResponse;
+            bool chosen = i == selected;
             if (chosen)
                 drawTextureBox(b, Game1.mouseCursors, new Rectangle(375, 357, 3, 3), cell.X, cell.Y, cell.Width, cell.Height, Color.White, 4f, drawShadow: false);
             if (_letters == Letters.Large)

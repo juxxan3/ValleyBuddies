@@ -332,9 +332,9 @@ public sealed class SpousePlayfulLifeService
         bool isLocal = farmer.UniqueMultiplayerID == Game1.player?.UniqueMultiplayerID;
         if (!isLocal)
             return false;
-        if (Game1.dialogueUp || Game1.activeClickableMenu != null)
+        if (Game1.dialogueUp || Game1.activeClickableMenu != null || !isTestOverride && Tidy.TidyModule.IsBusyFor(farmer))
             return false;
-        return isTestOverride || Context.IsPlayerFree;
+        return isTestOverride || ValleyBuddies.Utilities.Moment.IsFree;
     }
 
     private static bool _instanceInteractiveBusy(string pairKey) => Instance._didInteractiveToday.Contains(pairKey);
@@ -409,7 +409,7 @@ public sealed class SpousePlayfulLifeService
 
         foreach (Farmer farmer in farmers)
         {
-            if (farmer == null || farmer.currentLocation == null)
+            if (farmer == null || farmer.currentLocation == null || Air.Flight.FlightHost.IsFlying(farmer))
                 continue;
 
             string curLocName = farmer.currentLocation.NameOrUniqueName ?? farmer.currentLocation.Name ?? string.Empty;
@@ -422,6 +422,10 @@ public sealed class SpousePlayfulLifeService
             {
                 CheckInjuredRescueOnHouseEntry(farmer, farmer.currentLocation, prevLocName);
             }
+
+            // whoever wants to be the one who begins the talks is only taken care of, when they come back hurt
+            if (farmer.IsLocalPlayer && Clouds.TalkAmount.IsSilent)
+                continue;
 
             bool farmerInHouse = IsOwnerHouseLocation(farmer.currentLocation, farmer);
 

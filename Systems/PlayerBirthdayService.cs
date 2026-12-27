@@ -239,7 +239,7 @@ public sealed class PlayerBirthdayService
 
         foreach (var farmer in Game1.getOnlineFarmers())
         {
-            if (farmer == null || farmer.currentLocation == null) continue;
+            if (farmer == null || farmer.currentLocation == null || Air.Flight.FlightHost.IsFlying(farmer)) continue;
             if (!IsPlayerBirthdayToday(farmer)) continue;
 
             if (_farmerNextApproachTick.TryGetValue(farmer.UniqueMultiplayerID, out ulong nextAllowed) && gameTick < nextAllowed)
@@ -352,7 +352,8 @@ public sealed class PlayerBirthdayService
             var npc = Game1.getCharacterFromName(walk.NpcName);
             var farmer = Game1.GetPlayer(walk.FarmerId, onlyOnline: true);
 
-            if (npc == null || farmer == null || npc.currentLocation == null || farmer.currentLocation == null
+            // whoever has taken off is not there any more, though their place on the map is kept
+            if (npc == null || farmer == null || npc.currentLocation == null || farmer.currentLocation == null || Air.Flight.FlightHost.IsFlying(farmer)
                 || npc.currentLocation != farmer.currentLocation
                 || !string.Equals(npc.currentLocation.NameOrUniqueName, walk.LocationName, StringComparison.OrdinalIgnoreCase))
             {

@@ -23,7 +23,7 @@ internal static class SkyShot
 
     private sealed class Wanted
     {
-        public NPC Who = null!;
+        public NPC? Who;
         public Action<string?> Keep = null!;
         public Vector2? Middle;
         public string? Photo;
@@ -47,17 +47,20 @@ internal static class SkyShot
         Next.Value.Enqueue(new Wanted { Who = who, Keep = keep, Middle = middle });
     }
 
+    /// <summary>Asks for a photo of a scene, around a place of the world: its people are actors, and they are not on any map.</summary>
+    internal static void AskScene(Vector2 middle, Action<string?> keep) => Next.Value.Enqueue(new Wanted { Keep = keep, Middle = middle });
+
     /// <summary>Called when the world is finished and nothing of this mod floats over it yet, and again when a game has been drawn on it.</summary>
     internal static void TakeIfAsked(SpriteBatch b, bool playing = false)
     {
         if (!Next.Value.TryPeek(out Wanted? wanted) || wanted.Taken || wanted.Middle.HasValue != playing)
             return;
         wanted.Taken = true;
-        if (!ReferenceEquals(wanted.Who.currentLocation, Game1.player.currentLocation))
+        if (wanted.Who != null && !ReferenceEquals(wanted.Who.currentLocation, Game1.player.currentLocation))
             return;
         try
         {
-            wanted.Photo = Read(b, wanted.Middle ?? (Game1.player.getStandingPosition() + wanted.Who.getStandingPosition()) / 2f - new Vector2(0f, 40f));
+            wanted.Photo = Read(b, wanted.Middle ?? (Game1.player.getStandingPosition() + wanted.Who!.getStandingPosition()) / 2f - new Vector2(0f, 40f));
         }
         catch (Exception ex)
         {
@@ -196,7 +199,8 @@ internal static class SkyShot
         return palette;
     }
 
-    private static string Pack(Color[] pixels)
+    /// <summary>A photo of <see cref="Wide"/> by <see cref="Tall"/> as a text.</summary>
+    internal static string Pack(Color[] pixels)
     {
         List<Color> palette = PaletteOf(pixels);
         var nearest = new Dictionary<int, byte>();

@@ -87,6 +87,9 @@ public enum JobKind
     Sleepover,
     ExternalTask,
     Done,
+
+    // the kind travels between players as a number, so a new one always goes last
+    TidyChests,
 }
 
 public sealed class StoredItemRecord

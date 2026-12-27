@@ -200,13 +200,13 @@ internal static class GameBoard
     internal static Vector2 Snap(Vector2 at) => new(MathF.Round(at.X), MathF.Round(at.Y));
 
     /// <summary>The body of a cloud with a soft shadow, to put things on it. The size is the one of what goes inside, in painted pixels.</summary>
-    internal static void Body(SpriteBatch b, Vector2 middle, Point size, CloudMood clouds, int breath)
+    internal static void Body(SpriteBatch b, Vector2 middle, Point size, CloudMood clouds, int breath, float strength = 1f)
     {
         CloudSheet sheet = CloudSpeech.SheetFor(size, clouds, 1);
         Rectangle source = sheet.Breath(breath);
         var origin = new Vector2(source.Width / 2f, source.Height / 2f);
-        b.Draw(sheet.Texture, Snap(middle + new Vector2(4f, 8f)), source, Color.Black * 0.14f, 0f, origin, 4f, SpriteEffects.None, 1f);
-        b.Draw(sheet.Texture, Snap(middle), source, Color.White, 0f, origin, 4f, SpriteEffects.None, 1f);
+        b.Draw(sheet.Texture, Snap(middle + new Vector2(4f, 8f)), source, Color.Black * (0.14f * strength), 0f, origin, 4f, SpriteEffects.None, 1f);
+        b.Draw(sheet.Texture, Snap(middle), source, Color.White * strength, 0f, origin, 4f, SpriteEffects.None, 1f);
     }
 
     // ------------------------------------------------------------------ the board
@@ -401,7 +401,7 @@ internal static class GameBoard
     /// <summary>The hand of the game: with the clock and the toolbar hidden, the game does not draw it.</summary>
     internal static void Pointer(SpriteBatch b, int cursor)
     {
-        if (Game1.wasMouseVisibleThisFrame)
+        if (DevicePieces.WasMouseVisible)
             b.Draw(Game1.mouseCursors, new Vector2(Game1.getMouseX(ui_scale: true), Game1.getMouseY(ui_scale: true)), Game1.getSourceRectForStandardTileSheet(Game1.mouseCursors, cursor, 16, 16), Color.White, 0f, Vector2.Zero, 4f + Game1.dialogueButtonScale / 150f, SpriteEffects.None, 1f);
     }
 }

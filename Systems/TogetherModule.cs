@@ -4,6 +4,9 @@ using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewValley;
 using ValleyBuddies.Config;
+using ValleyBuddies.Systems.Air;
+using ValleyBuddies.Systems.Air.Drives;
+using ValleyBuddies.Systems.Air.Flight;
 using ValleyBuddies.Systems.Card;
 using ValleyBuddies.Systems.Clouds;
 using ValleyBuddies.Systems.Crafts.Workshop;
@@ -11,9 +14,12 @@ using ValleyBuddies.Systems.Duo;
 using ValleyBuddies.Systems.Effects;
 using ValleyBuddies.Systems.Games;
 using ValleyBuddies.Systems.Keepsakes;
+using ValleyBuddies.Systems.Memories;
 using ValleyBuddies.Systems.Sky;
+using ValleyBuddies.Systems.Tidy;
 using ValleyBuddies.Systems.Walking;
 using ValleyBuddies.Systems.Wardrobe;
+using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Systems;
 
@@ -45,14 +51,21 @@ internal static class TogetherModule
         WardrobeModule.Initialize(helper, monitor);
         OrderPost.Initialize(helper);
         OrderCommands.Register(helper, monitor);
+        AirModule.Initialize(helper, monitor);
+        MakeWay.Initialize(helper, monitor);
+        AliveVoice.Initialize(helper, monitor);
+        TidyModule.Initialize(helper);
 
         helper.Events.GameLoop.GameLaunched += (_, _) => SkyTune.Register(helper, monitor);
         helper.Events.GameLoop.DayStarted += (_, _) =>
         {
             SkyMoments.NewDay();
+            MemoryTalk.NewDay();
             DuoModule.NewDay();
             GameHost.NewDay();
             OrderBook.NewDay();
+            if (ModEntry.Config.EnableMod)
+                AirModule.NewDay();
         };
         helper.Events.GameLoop.DayEnding += (_, _) =>
         {
@@ -65,6 +78,17 @@ internal static class TogetherModule
         helper.Events.Display.RenderedStep += OnRenderedStep;
         helper.Events.Display.RenderedWorld += OnRenderedWorld;
         helper.Events.Display.RenderedHud += OnRenderedHud;
+        helper.Events.Display.MenuChanged += (_, e) =>
+        {
+            TalkAmount.MenuChanged(e.OldMenu);
+            if (Awake)
+                TidyTalk.MenuChanged(e.NewMenu);
+        };
+        helper.Events.Player.Warped += (_, e) =>
+        {
+            if (e.IsLocalPlayer && Awake)
+                TidyTalk.Left(e.OldLocation);
+        };
         helper.Events.Input.ButtonPressed += OnButtonPressed;
     }
 
@@ -78,6 +102,8 @@ internal static class TogetherModule
             HandInHand.Forget();
         if (!now.Footprints)
             Footprints.Forget();
+        if (!now.TidyChests || !now.TidyOffers)
+            TidyTalk.Forget();
     }
 
     private static bool Awake => Context.IsWorldReady && ModEntry.Config.EnableMod;
@@ -98,18 +124,34 @@ internal static class TogetherModule
             CloudThought.Tidy();
         if (!Awake)
             return;
+        Utilities.NpcChatEcho.Watch();
         SkyShot.Tick();
         StarBirth.Tick();
         DuoModule.Tick(e.Ticks);
         GameHost.Tick();
+        AirModule.Tick(e.Ticks);
         GameKeepsakes.Tick();
         WardrobeModule.Tick(e.Ticks);
         OrderPost.Tick(e.Ticks);
+        TidyModule.Tick(e.Ticks);
         if (!Game1.paused)
             Footprints.Tick();
         if (e.IsMultipleOf(SkyMoments.Every) && IsTimeRunning && !GameHost.IsOn)
             SkyMoments.Tick();
-        if (Context.IsPlayerFree && !PhotoStudio.Busy && !GameHost.IsOn)
+        if (TogetherOptions.Current.Memories && e.IsMultipleOf(SceneWatch.Every))
+        {
+            SceneWatch.Tick();
+            if (!Game1.eventUp && !SceneIndex.IsReady)
+                SceneIndex.Step();
+        }
+        if (!GameHost.IsOn && !FlightHost.IsOn && !PhotoStudio.Busy)
+        {
+            if (e.IsMultipleOf(MemoryTalk.Every))
+                MemoryTalk.Tick();
+            if (e.IsMultipleOf(TidyTalk.Every))
+                TidyTalk.Tick();
+        }
+        if (ValleyBuddies.Utilities.Moment.IsFree && !PhotoStudio.Busy && !GameHost.IsOn)
             Hover();
     }
 
@@ -119,19 +161,23 @@ internal static class TogetherModule
         int x = Game1.getMouseX(ui_scale: true), y = Game1.getMouseY(ui_scale: true);
         if (StarBirth.SignAt(x, y) != null || LivingCard.IsOver(x, y))
         {
-            Game1.mouseCursor = Game1.cursor_grab;
+            DevicePieces.ShowCursor(DevicePieces.GrabCursor);
             return;
         }
-        var world = new Vector2(Game1.getMouseX() + Game1.viewport.X, Game1.getMouseY() + Game1.viewport.Y);
+        var world = new Vector2(Game1.getMouseX(ui_scale: false) + Game1.viewport.X, Game1.getMouseY(ui_scale: false) + Game1.viewport.Y);
         if (CloudThought.At(world) is { } thinker && SkyMoments.WishOf(thinker.Name) != null)
-            Game1.mouseCursor = Game1.cursor_talk;
+            DevicePieces.ShowCursor(DevicePieces.TalkCursor);
+        else if (Parking.IsUnder(world))
+            DevicePieces.ShowCursor(DevicePieces.GrabCursor);
         else if (SkyFrame.SkyAt(Game1.currentLocation, world, Game1.player) != null || GameKeepsakes.IsUnder(Game1.currentLocation, world, Game1.player))
-            Game1.mouseCursor = Game1.cursor_look;
+            DevicePieces.ShowCursor(DevicePieces.LookCursor);
     }
 
     /// <summary>What belongs among the people of the map: it is sorted with them, so a tree can stand in front.</summary>
     private static void OnRenderedStep(object? sender, RenderedStepEventArgs e)
     {
+        if (e.Step == StardewValley.Mods.RenderSteps.GlobalFade && Awake)
+            FlightHost.DrawOverFade(e.SpriteBatch);
         if (e.Step != StardewValley.Mods.RenderSteps.World_Sorted || !Awake || Game1.currentLocation == null)
             return;
         Footprints.Draw(e.SpriteBatch);
@@ -139,6 +185,8 @@ internal static class TogetherModule
         HandInHand.Draw(e.SpriteBatch, Game1.currentLocation);
         WardrobeModule.Draw(e.SpriteBatch, Game1.currentLocation);
         GameKeepsakes.Draw(e.SpriteBatch, Game1.currentLocation);
+        TidyShow.DrawWorld(e.SpriteBatch, Game1.currentLocation);
+        AirModule.Draw(e.SpriteBatch, Game1.currentLocation);
         GameHost.DrawWorld(e.SpriteBatch);
     }
 
@@ -153,9 +201,11 @@ internal static class TogetherModule
                 SkyFrame.Shine(e.SpriteBatch, Game1.currentLocation, Game1.currentGameTime?.TotalGameTime.TotalMilliseconds ?? 0);
                 GameKeepsakes.DrawAbove(e.SpriteBatch, Game1.currentLocation);
             }
+            AirModule.DrawAbove(e.SpriteBatch);
             CloudThought.Draw(e.SpriteBatch);
             DuoModule.Draw(e.SpriteBatch);
             GameHost.DrawAbove(e.SpriteBatch);
+            FlightHost.DrawAbove(e.SpriteBatch);
             if (Game1.currentLocation != null && !GameHost.IsOn)
                 OrderPost.DrawAlert(e.SpriteBatch);
             SkyShot.TakeIfAsked(e.SpriteBatch, playing: true);
@@ -163,6 +213,9 @@ internal static class TogetherModule
         CloudSpeech.Flush(e.SpriteBatch);
         if (!Awake || GameHost.HidesMap)
             return;
+        MemoryTalk.Draw(e.SpriteBatch);
+        TidyTalk.Draw(e.SpriteBatch);
+        Offering.Draw(e.SpriteBatch);
         StarBirth.DrawWorld(e.SpriteBatch);
         DuoShow.Draw(e.SpriteBatch);
         DuoModule.TakeFace(e.SpriteBatch);
@@ -176,14 +229,25 @@ internal static class TogetherModule
         if (Awake && !GameHost.IsOn)
             StarBirth.DrawSign(e.SpriteBatch);
         SkyMenu.DrawLeaving(e.SpriteBatch);
-        if (Awake)
-            GameHost.DrawSigns(e.SpriteBatch);
+        if (!Awake)
+            return;
+        if (!GameHost.IsOn && !FlightHost.IsOn)
+            TidyShow.DrawNames(e.SpriteBatch);
+        GameHost.DrawSigns(e.SpriteBatch);
+        AirModule.DrawSigns(e.SpriteBatch);
     }
 
     private static void OnButtonPressed(object? sender, ButtonPressedEventArgs e)
     {
-        if (!Awake || !Context.IsPlayerFree || PhotoStudio.Busy)
+        // whoever writes in the chat does not whistle, nor take out anything
+        if (!Awake || !ValleyBuddies.Utilities.Moment.IsFree || PhotoStudio.Busy || Game1.chatBox?.isActive() == true)
             return;
+        if (FlightHost.IsOn)
+        {
+            if (FlightHost.Press(e.Button))
+                _helper.Input.Suppress(e.Button);
+            return;
+        }
         if (GameHost.IsOn)
         {
             // everything is for the game now; a button it wants to feel held is not taken away
@@ -193,7 +257,18 @@ internal static class TogetherModule
         }
         if (TogetherOptions.Current.DuoKey.JustPressed() && DuoModule.Press())
         {
+            TalkAmount.Answering();
             _helper.Input.SuppressActiveKeybinds(TogetherOptions.Current.DuoKey);
+            return;
+        }
+        if (TogetherOptions.Current.KartKey.JustPressed() && (Air.Races.RaceHost.Join() || Parking.Whistle()))
+        {
+            _helper.Input.SuppressActiveKeybinds(TogetherOptions.Current.KartKey);
+            return;
+        }
+        if (TogetherOptions.Current.GiftKey.JustPressed() && Offering.Give())
+        {
+            _helper.Input.SuppressActiveKeybinds(TogetherOptions.Current.GiftKey);
             return;
         }
         bool action = e.Button.IsActionButton();
@@ -205,6 +280,24 @@ internal static class TogetherModule
         }
         if (!action)
             return;
+        // somebody offers to put your chests in order, or is at it
+        if (TidyTalk.Answer(e.Cursor, IsFree(e.Cursor.AbsolutePixels)))
+        {
+            _helper.Input.Suppress(e.Button);
+            return;
+        }
+        // somebody has just remembered something of the two of you
+        if (MemoryTalk.Answer(e.Cursor, IsFree(e.Cursor.AbsolutePixels)))
+        {
+            _helper.Input.Suppress(e.Button);
+            return;
+        }
+        // somebody goes by in a plane, and you wave at them
+        if (Air.Ground.Overhead.Hail(e.Cursor.AbsolutePixels))
+        {
+            _helper.Input.Suppress(e.Button);
+            return;
+        }
         // somebody asked for just what is in your hand
         if (OrderPost.TryHandOver(e.Cursor.AbsolutePixels, e.Cursor.GrabTile))
         {
@@ -212,8 +305,14 @@ internal static class TogetherModule
             return;
         }
 
+        if (Parking.Touch(e.Cursor.AbsolutePixels, e.Cursor.GrabTile))
+        {
+            _helper.Input.Suppress(e.Button);
+            return;
+        }
+
         // with a gamepad the pointer is hidden and may have been left anywhere
-        if (Game1.wasMouseVisibleThisFrame
+        if (DevicePieces.WasMouseVisible
             && (CloudThought.At(e.Cursor.AbsolutePixels) is { } thinker && SkyMoments.AskAbout(thinker)
                 || CloudSpeech.Enabled && IsFree(e.Cursor.AbsolutePixels) && TryPopCloud(e)))
         {
@@ -226,7 +325,7 @@ internal static class TogetherModule
             _helper.Input.Suppress(e.Button);
             SkyMenu.Open(sky);
         }
-        else if (Game1.wasMouseVisibleThisFrame && GameKeepsakes.Touch(Game1.currentLocation, e.Cursor.AbsolutePixels, Game1.player, isTile: false)
+        else if (DevicePieces.WasMouseVisible && GameKeepsakes.Touch(Game1.currentLocation, e.Cursor.AbsolutePixels, Game1.player, isTile: false)
                  || GameKeepsakes.Touch(Game1.currentLocation, e.Cursor.GrabTile * 64f + new Vector2(32f), Game1.player, isTile: true))
         {
             _helper.Input.Suppress(e.Button);
@@ -237,7 +336,7 @@ internal static class TogetherModule
     private static bool IsFree(Vector2 world)
     {
         GameLocation? place = Game1.currentLocation;
-        if (place == null || Game1.isActionAtCurrentCursorTile || Game1.isInspectionAtCurrentCursorTile || Game1.isSpeechAtCurrentCursorTile)
+        if (place == null || DevicePieces.IsGameThingUnderCursor)
             return false;
         foreach (NPC somebody in place.characters)
         {
@@ -284,16 +383,21 @@ internal static class TogetherModule
         LivingCard.Forget();
         CloudSpeech.Reset();
         CloudThought.Reset();
+        TalkAmount.Forget();
         WalkTogether.Forget();
         SmoothSteps.Forget();
         HandInHand.Forget();
+        Offering.Forget();
         Footprints.Forget();
         DuoModule.Forget();
         GameHost.Forget();
+        AirModule.Forget();
         ShopRoom.Forget();
         OrderBook.Forget();
         OrderPost.Forget();
         SkyMoments.Forget();
+        MemoryTalk.Forget();
+        TidyModule.Forget();
         StarBirth.Forget();
         SkyTune.StopMusic();
         SkyInk.Forget();

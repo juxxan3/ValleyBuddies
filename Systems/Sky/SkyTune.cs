@@ -48,6 +48,18 @@ internal static class SkyTune
         Add(helper, monitor, Crafts.Workshop.PriceCounter.DingCue, "ding", "Sound");
         Add(helper, monitor, Crafts.Workshop.PriceCounter.ClinkCue, "clink", "Sound");
         Add(helper, monitor, Crafts.Workshop.PriceCounter.DoorCue, "door", "Sound");
+        foreach (string voice in Air.Flight.Hum.Loops)
+            Add(helper, monitor, Air.Flight.Hum.CueOf(voice), "air_" + voice, "Sound", loops: true);
+        foreach (string once in Air.Flight.Hum.Onces)
+            Add(helper, monitor, Air.Flight.Hum.CueOf(once), "air_" + once, "Sound");
+        Add(helper, monitor, Air.Flight.Hum.SongCue, "air_song", "Music", isSong: true, loops: true);
+        Add(helper, monitor, Air.Flight.Hum.HomeCue, "air_home", "Music");
+        Add(helper, monitor, Air.Races.RaceTune.WaitCue, "race_wait", "Music", isSong: true, loops: true);
+        Add(helper, monitor, Air.Races.RaceTune.SongCue, "race_song", "Music", isSong: true, loops: true);
+        Add(helper, monitor, Air.Races.RaceTune.LastCue, "race_last", "Music", isSong: true, loops: true);
+        Add(helper, monitor, Air.Races.RaceTune.HomeCue, "race_home", "Music");
+        Add(helper, monitor, Air.Races.RaceTune.RoadCue, "road_song", "Music", isSong: true, loops: true);
+        Add(helper, monitor, Air.Races.RaceTune.RoadHomeCue, "road_home", "Music");
     }
 
     private static void Add(IModHelper helper, IMonitor monitor, string cue, string file, string category, bool isSong = false, bool loops = false)

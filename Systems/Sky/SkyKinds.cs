@@ -63,6 +63,9 @@ internal static class SkyKinds
         new("dance", true, "own:couple", CloudMood.Music, 0, "Emily Haley Robin Demetrius Evelyn Sandy Elliott Penny Jodi Gus", "Jas Vincent Krobus Dwarf Wizard Leo"),
         new("boat", true, "own:boat", CloudMood.Shiny, 0, "Willy Elliott Leah Linus Penny Caroline Leo Maru Kent Harvey"),
 
+        // whoever fears heights the most has a shelf full of little planes at home
+        new("fly", true, "own:plane", CloudMood.Breeze, 0, "Harvey Abigail Sam Maru Emily Alex Haley Leo Sandy Vincent", "Krobus Dwarf George"),
+
         // the first times
         new("walk", false, "(B)504", CloudMood.Sunny, 60000),
         new("hand", false, "own:heart", CloudMood.Love, 9000),
@@ -75,6 +78,7 @@ internal static class SkyKinds
         new("duo", false, "(W)4", CloudMood.Shiny, 0),
         new("play", false, "own:kite", CloudMood.Breeze, 0),
         new("wear", false, "own:shirt", CloudMood.Shiny, 0),
+        new("flight", false, "own:plane", CloudMood.Breeze, 0),
         new("tendays", false, "keep:postcard", CloudMood.Shiny, 0),
         new("seasons", false, "(O)595", CloudMood.Shiny, 0)
     };
@@ -122,6 +126,7 @@ internal static class SkyKinds
             case "fire": return !wet || time < 2000;
             case "dance": return Config.TogetherOptions.Current.SeasonGames && time < 2200;
             case "boat": return Config.TogetherOptions.Current.SeasonGames && !wet && time < 2300;
+            case "fly": return Air.Flight.FlightHost.Enabled && Air.Craft.Fleet.Current(me) != null && !Game1.isLightning && time < 2200;
             default: return true;
         }
     }

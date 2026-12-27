@@ -244,6 +244,7 @@ internal static class LivingCard
             CompanionHudActivityIcon.Fishing => "(T)BambooPole",
             CompanionHudActivityIcon.Animals => "own:chicken",
             CompanionHudActivityIcon.Harvesting => "(O)276",
+            CompanionHudActivityIcon.Tidying => "own:crate",
             _ => "(T)Axe"
         });
     }

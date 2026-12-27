@@ -90,7 +90,9 @@ internal sealed class Trail
         float ticks = Math.Clamp(tick - _tick, 1UL, 30UL);
         bool elsewhere = !ReferenceEquals(who.currentLocation, _place);
         _tick = tick;
-        if (elsewhere || Vector2.DistanceSquared(feet, Feet) > 200f * 200f)
+        // another player's place arrives before their exact spot does: for a moment they slide in from where they stood on the old map
+        float jolt = who.IsLocalPlayer ? 200f : Math.Min(200f, 48f * ticks);
+        if (elsewhere || Vector2.DistanceSquared(feet, Feet) > jolt * jolt)
         {
             _place = who.currentLocation;
             _head = _count = 0;

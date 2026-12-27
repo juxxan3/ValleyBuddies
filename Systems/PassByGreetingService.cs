@@ -436,7 +436,7 @@ public sealed class PassByGreetingService
         }
 
         GameLocation loc = farmer.currentLocation;
-        if (loc == null) return false;
+        if (loc == null || Air.Flight.FlightHost.IsFlying(farmer)) return false;
         if (loc.currentEvent != null) return false;
         if (loc is MovieTheater or MineShaft or VolcanoDungeon) return false;
         if (UmbraPreDawnGate.IsSuppressedLocation(loc)) return false;

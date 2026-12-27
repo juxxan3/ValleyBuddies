@@ -408,7 +408,7 @@ public sealed class ValleyPacingDirector
 
         var p = GetPresetParams();
         int freqPct = Math.Clamp(ModEntry.Config?.MicroEventFrequencyPercent ?? 100, 25, 200);
-        double cdScale = 100.0 / freqPct;
+        double cdScale = 100.0 / freqPct * (owner.IsLocalPlayer ? Clouds.TalkAmount.GapFactor : 1.0);
         int effGlobalBreathMin = Math.Max(15, (int)Math.Round(p.GlobalBreathMin * cdScale));
         int effDomesticCooldownMin = Math.Max(15, (int)Math.Round(p.DomesticCooldownMin * cdScale));
         int effOutdoorCooldownMin = Math.Max(15, (int)Math.Round(p.OutdoorCooldownMin * cdScale));

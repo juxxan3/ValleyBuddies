@@ -40,8 +40,16 @@
       "en": "Ooh, smart explorer instincts! Let me pack snacks and amethysts first.",
       "es": "¡Oh, instinto inteligente de explorador! Primero llevo cuarzos de repuesto."
     },
-    "PreferredDestinations": [ "Mountain", "Forest", "Saloon", "Town" ],
-    "PreferredAnimations": [ "abigail_laugh", "abigail_idle" ]
+    "PreferredDestinations": [
+      "Mountain",
+      "Forest",
+      "Saloon",
+      "Town"
+    ],
+    "PreferredAnimations": [
+      "abigail_laugh",
+      "abigail_idle"
+    ]
   },
   "Alex": {
     "Opening": {
@@ -69,8 +77,8 @@
       "es": "Oye, entre madrugones y metas grandes, {{playerName}}, ¿qué mantiene tu motivación al máximo?"
     },
     "PersonalOpt1": {
-      "en": "Pushing past yesterday's limits every day",
-      "es": "Superar cada día lo que logré ayer"
+      "en": "Trying to be better than yesterday",
+      "es": "Intentar ser mejor que ayer"
     },
     "PersonalOpt2": {
       "en": "Having someone real cheering in your corner",
@@ -84,8 +92,16 @@
       "en": "Yeah... honestly, having you in my corner makes me feel ten feet tall.",
       "es": "Sí... la verdad, tenerte a mi lado me da fuerza imparable."
     },
-    "PreferredDestinations": [ "Beach", "Mountain", "Town", "Saloon" ],
-    "PreferredAnimations": [ "alex_lift_weights", "alex_laugh" ]
+    "PreferredDestinations": [
+      "Beach",
+      "Mountain",
+      "Town",
+      "Saloon"
+    ],
+    "PreferredAnimations": [
+      "alex_lift_weights",
+      "alex_laugh"
+    ]
   },
   "Elliott": {
     "Opening": {
@@ -113,8 +129,8 @@
       "es": "Dime, querida musa {{playerName}}, ¿qué gran tema merece protagonizar mi próxima novela?"
     },
     "PersonalOpt1": {
-      "en": "Voyages across untamed sapphire seas",
-      "es": "Travesías heroicas por mares indómitos"
+      "en": "A long trip across the sea",
+      "es": "Un largo viaje por el mar"
     },
     "PersonalOpt2": {
       "en": "A quiet love story blooming in a country valley",
@@ -128,8 +144,16 @@
       "en": "Ah... every page writes itself gently whenever you inspire my prose.",
       "es": "Ah... cada capítulo brota con dulzura cuando tú inspiras mi pluma."
     },
-    "PreferredDestinations": [ "Beach", "ArchaeologyHouse", "Saloon", "Forest" ],
-    "PreferredAnimations": [ "elliott_laugh", "elliott_idle" ]
+    "PreferredDestinations": [
+      "Beach",
+      "ArchaeologyHouse",
+      "Saloon",
+      "Forest"
+    ],
+    "PreferredAnimations": [
+      "elliott_laugh",
+      "elliott_idle"
+    ]
   },
   "Emily": {
     "Opening": {
@@ -153,16 +177,16 @@
       "es": "¡Te mando las vibras más bonitas para todo lo que queda de tu día!"
     },
     "PersonalQuestion": {
-      "en": "Wait, hold on! What shimmering color glows brightest in our aura right now, {{playerName}}?",
-      "es": "¡Espera! ¿Qué color luminoso sientes vibrar más fuerte hoy entre nosotros, {{playerName}}?"
+      "en": "Wait, {{playerName}}! If we were a color, which one would we be?",
+      "es": "¡Espera, {{playerName}}! Si tú y yo fuéramos un color, ¿cuál seríamos?"
     },
     "PersonalOpt1": {
-      "en": "Amethyst indigo and radiant stardust",
-      "es": "Índigo de amatista y polvo de estrellas"
+      "en": "Purple, like an amethyst",
+      "es": "Morado, como una amatista"
     },
     "PersonalOpt2": {
-      "en": "Warm golden sunlight full of pure joy",
-      "es": "Oro solar cálido lleno de alegría"
+      "en": "Golden, like the morning sun",
+      "es": "Dorado, como el sol de la mañana"
     },
     "PersonalReply1": {
       "en": "Ooh! Deep intuition and mystery! Just what my dream crystals whispered!",
@@ -172,8 +196,16 @@
       "en": "Yes!! Pure dancing sunshine! Makes me wanna twirl right here!",
       "es": "¡Síii!! ¡Pura luz radiante! ¡Me dan ganas de bailar aquí mismo!"
     },
-    "PreferredDestinations": [ "Saloon", "Town", "Forest", "Desert" ],
-    "PreferredAnimations": [ "emily_exercise", "emily_laugh" ]
+    "PreferredDestinations": [
+      "Saloon",
+      "Town",
+      "Forest",
+      "Desert"
+    ],
+    "PreferredAnimations": [
+      "emily_exercise",
+      "emily_laugh"
+    ]
   },
   "Haley": {
     "Opening": {
@@ -201,8 +233,8 @@
       "es": "¡Rápido! Si tomo una foto de recuerdo de los dos ahora mismo, {{playerName}}, ¿cómo posamos?"
     },
     "PersonalOpt1": {
-      "en": "Big cheerful smiles shoulder to shoulder",
-      "es": "Sonrisa natural mirando a la cámara juntos"
+      "en": "The two of us laughing, side by side",
+      "es": "Tú y yo riéndonos, uno al lado del otro"
     },
     "PersonalOpt2": {
       "en": "Candid laugh looking out at the view",
@@ -216,8 +248,16 @@
       "en": "Ooh, effortless candid energy! Nobody radiates warmth quite like you.",
       "es": "¡Uf, qué toma tan natural! Nadie irradia tanta luz como tú."
     },
-    "PreferredDestinations": [ "Beach", "Town", "Forest", "Desert" ],
-    "PreferredAnimations": [ "haley_photo", "haley_laugh" ]
+    "PreferredDestinations": [
+      "Beach",
+      "Town",
+      "Forest",
+      "Desert"
+    ],
+    "PreferredAnimations": [
+      "haley_photo",
+      "haley_laugh"
+    ]
   },
   "Harvey": {
     "Opening": {
@@ -245,23 +285,31 @@
       "es": "Hablando como tu médico y amigo, {{playerName}}, ¿cuál es tu mejor remedio contra el estrés?"
     },
     "PersonalOpt1": {
-      "en": "Fresh mountain breeze and hot coffee",
-      "es": "Aire puro del valle y un buen café"
+      "en": "A walk in the mountains and a hot coffee",
+      "es": "Un paseo por la montaña y un café caliente"
     },
     "PersonalOpt2": {
       "en": "Slow afternoons just talking alongside you",
       "es": "Tardes sin reloj charlando contigo"
     },
     "PersonalReply1": {
-      "en": "Classic balanced cure! Clean air works wonders on blood pressure.",
-      "es": "¡Receta impecable! El aire libre hace maravillas por la salud."
+      "en": "That's what I would prescribe too! Walking is very good for the heart.",
+      "es": "¡Yo recetaría lo mismo! Caminar es muy bueno para el corazón."
     },
     "PersonalReply2": {
       "en": "Well... that particular remedy keeps my heartbeat remarkably cheerful too.",
       "es": "Bueno... ese tratamiento también me deja el corazón contentísimo."
     },
-    "PreferredDestinations": [ "ArchaeologyHouse", "Mountain", "Town", "Saloon" ],
-    "PreferredAnimations": [ "harvey_laugh", "harvey_idle" ]
+    "PreferredDestinations": [
+      "ArchaeologyHouse",
+      "Mountain",
+      "Town",
+      "Saloon"
+    ],
+    "PreferredAnimations": [
+      "harvey_laugh",
+      "harvey_idle"
+    ]
   },
   "Krobus": {
     "Opening": {
@@ -273,39 +321,47 @@
       "es": "Nuestros mundos rara vez logran entenderse, pero nuestra amistad tranquila tiende un puente entre ambos."
     },
     "Story2": {
-      "en": "Even bright daylight stings far less when you carry that calm warmth beside my cloak.",
-      "es": "Incluso la luz de la superficie molesta muchísimo menos cuando caminas tan tranquilo junto a mí."
+      "en": "The sun doesn't bother me so much when you're with me.",
+      "es": "El sol no me molesta tanto cuando estás conmigo."
     },
     "Romance": {
       "en": "Being chosen as your trusted companion warms even my shadowy heart, {{playerName}}.",
       "es": "Saber que confías en mí como tu compañero de hogar alegra incluso mi sombrío corazón, {{playerName}}."
     },
     "Closing": {
-      "en": "May shadows shield your steps gently wherever you go next.",
-      "es": "Que las sombras guarden tus pasos con dulzura adondequiera que vayas."
+      "en": "Be careful on your way home. I'll be thinking of you.",
+      "es": "Ten cuidado al volver a casa. Voy a pensar en ti."
     },
     "PersonalQuestion": {
-      "en": "Tell me gently, {{playerName}}... does my quiet shadow form ever seem strange above ground?",
-      "es": "Dime con sinceridad, {{playerName}}... ¿no te resulta extraño compartir paseo con un espíritu de sombra?"
+      "en": "Tell me the truth, {{playerName}}. Do I look strange to you up here?",
+      "es": "Dime la verdad, {{playerName}}. ¿Me ves raro aquí arriba?"
     },
     "PersonalOpt1": {
-      "en": "Never — you're one of my favorite companions",
-      "es": "Jamás — eres de mis compañeros favoritos"
+      "en": "Never, you're one of my favorite companions",
+      "es": "Jamás, eres de mis compañeros favoritos"
     },
     "PersonalOpt2": {
       "en": "Two worlds meeting makes the valley special",
       "es": "Unir nuestros mundos hace único al valle"
     },
     "PersonalReply1": {
-      "en": "Oh... human kindness shines strangely warm inside my quiet soul.",
-      "es": "Oh... tu bondad calienta de forma extraña y dulce mi tranquilo espíritu."
+      "en": "Oh... that's the nicest thing a human has ever told me.",
+      "es": "Oh... es lo más bonito que me ha dicho un humano."
     },
     "PersonalReply2": {
-      "en": "Then may shadows and sunbeams walk peacefully together forever.",
-      "es": "Entonces caminemos en paz entre sombras y rayos de luz."
+      "en": "Then I would like to be your friend for a very long time.",
+      "es": "Entonces me gustaría que nuestra amistad durara mucho tiempo."
     },
-    "PreferredDestinations": [ "Sewer", "Forest", "Mountain", "Beach" ],
-    "PreferredAnimations": [ "krobus_dance", "krobus_idle" ]
+    "PreferredDestinations": [
+      "Sewer",
+      "Forest",
+      "Mountain",
+      "Beach"
+    ],
+    "PreferredAnimations": [
+      "krobus_dance",
+      "krobus_idle"
+    ]
   },
   "Leah": {
     "Opening": {
@@ -329,27 +385,35 @@
       "es": "¡Volvamos a pasear juntos siempre que necesites aire fresco y calma!"
     },
     "PersonalQuestion": {
-      "en": "If I sculpted one natural piece inspired by today, {{playerName}}, what mood should the grain express?",
-      "es": "Si tallara una obra natural inspirada en nuestro rato de hoy, {{playerName}}, ¿qué debería transmitir?"
+      "en": "I want to carve something about today, {{playerName}}. What should it be?",
+      "es": "Quiero tallar algo sobre el día de hoy, {{playerName}}. ¿Qué debería ser?"
     },
     "PersonalOpt1": {
-      "en": "Wild flowing forest wind and motion",
-      "es": "El impulso libre del viento entre los árboles"
+      "en": "The wind moving the trees",
+      "es": "El viento que mueve los árboles"
     },
     "PersonalOpt2": {
-      "en": "Warm peaceful harmony shared together",
-      "es": "La cálida armonía de compartir este instante"
+      "en": "Two people who are happy together",
+      "es": "Dos personas que son felices juntas"
     },
     "PersonalReply1": {
       "en": "Ooh, bold sweeping curves! Wait till you see it finished!",
       "es": "¡Ohhh, líneas libres y fluidas! ¡Espera a verla terminada!"
     },
     "PersonalReply2": {
-      "en": "Now that's true art — warmth carved straight from genuine connection.",
-      "es": "Eso sí es arte vivo... calidez nacida de un lazo sincero."
+      "en": "I like that. It would be hard to carve, but I want to try.",
+      "es": "Me gusta. Sería difícil de tallar, pero quiero intentarlo."
     },
-    "PreferredDestinations": [ "Forest", "Mountain", "Beach", "Saloon" ],
-    "PreferredAnimations": [ "leah_laugh", "leah_idle" ]
+    "PreferredDestinations": [
+      "Forest",
+      "Mountain",
+      "Beach",
+      "Saloon"
+    ],
+    "PreferredAnimations": [
+      "leah_laugh",
+      "leah_idle"
+    ]
   },
   "Maru": {
     "Opening": {
@@ -361,7 +425,7 @@
       "es": "Cuando dejo un rato el taller, ver la vida junto a ti me despierta las mejores ideas."
     },
     "Story2": {
-      "en": "I'm fine-tuning a solar beacon circuit this week — watching clear sunlight like this practically calibrates it!",
+      "en": "I'm fine-tuning a solar beacon circuit this week, watching clear sunlight like this practically calibrates it!",
       "es": "Esta semana ajusto un sensor solar, ¡y observar tanta claridad contigo inspira mil ideas!"
     },
     "Romance": {
@@ -373,16 +437,16 @@
       "es": "¡Nos vemos pronto bajo las estrellas o en el taller!"
     },
     "PersonalQuestion": {
-      "en": "Say I built a nifty helper gadget exclusively for your farm, {{playerName}}, what would you pick?",
-      "es": "Si diseñara un invento especial solo para tu granja, {{playerName}}, ¿qué elegirías primero?"
+      "en": "If I built a gadget just for your farm, {{playerName}}, what would you like?",
+      "es": "Si construyera un aparato solo para tu granja, {{playerName}}, ¿qué te gustaría?"
     },
     "PersonalOpt1": {
-      "en": "Automated stargazing prism and weather tracker",
-      "es": "Un prisma estelar para estudiar el cielo nocturno"
+      "en": "A telescope that also tells you the weather",
+      "es": "Un telescopio que también diga qué tiempo va a hacer"
     },
     "PersonalOpt2": {
-      "en": "Solar battery buddy keeping sprinklers humming",
-      "es": "Un asistente solar para tus riegos diarios"
+      "en": "A little robot that takes care of the sprinklers",
+      "es": "Un robotito que cuide los aspersores"
     },
     "PersonalReply1": {
       "en": "Ooh, night astronomy beside you sounds like dream research!",
@@ -392,8 +456,16 @@
       "en": "Deal! Half engineering brilliance, half excuse to visit your farm every morning!",
       "es": "¡Trato hecho! Mitad ciencia, mitad excusa para ir a verte cada mañana."
     },
-    "PreferredDestinations": [ "Mountain", "ArchaeologyHouse", "Town", "Desert" ],
-    "PreferredAnimations": [ "maru_laugh", "maru_idle" ]
+    "PreferredDestinations": [
+      "Mountain",
+      "ArchaeologyHouse",
+      "Town",
+      "Desert"
+    ],
+    "PreferredAnimations": [
+      "maru_laugh",
+      "maru_idle"
+    ]
   },
   "Penny": {
     "Opening": {
@@ -405,7 +477,7 @@
       "es": "Incluso tras dar clase toda la mañana, compartir un rato así me quita todo el cansancio."
     },
     "Story2": {
-      "en": "Jas and Vincent keep asking me endless questions about ancient stars and lost kings — their curiosity gives me so much hope.",
+      "en": "Jas and Vincent keep asking me endless questions about ancient stars and lost kings, their curiosity gives me so much hope.",
       "es": "Jas y Vincent no paran de hacer preguntas sobre estrellas e historia; su ilusión me llena el alma."
     },
     "Romance": {
@@ -417,16 +489,16 @@
       "es": "Gracias por ser siempre tan atento y amable conmigo."
     },
     "PersonalQuestion": {
-      "en": "Wait... whenever you curl up with a quiet chapter to unwind, {{playerName}}, what story pulls you in most?",
-      "es": "Oye... cuando buscas un momento tranquilo para desconectar, {{playerName}}, ¿qué historias prefieres?"
+      "en": "What kind of book do you like to read before bed, {{playerName}}?",
+      "es": "¿Qué clase de libro te gusta leer antes de dormir, {{playerName}}?"
     },
     "PersonalOpt1": {
-      "en": "Old valley chronicles and thoughtful history",
-      "es": "Crónicas antiguas llenas de historia viva"
+      "en": "A book about the history of the valley",
+      "es": "Un libro sobre la historia del valle"
     },
     "PersonalOpt2": {
-      "en": "Heartwarming tales about kind folks finding home",
-      "es": "Relatos cálidos sobre almas que encuentran hogar"
+      "en": "A story about somebody who finds a home",
+      "es": "Una historia sobre alguien que encuentra un hogar"
     },
     "PersonalReply1": {
       "en": "I love discovering forgotten voices between old library pages too!",
@@ -436,8 +508,16 @@
       "en": "Yes... those quiet stories always remind me how safe it feels right beside you.",
       "es": "Sí... esas historias me recuerdan lo en paz que se siente estar contigo."
     },
-    "PreferredDestinations": [ "ArchaeologyHouse", "Forest", "Town", "Mountain" ],
-    "PreferredAnimations": [ "penny_laugh", "penny_idle" ]
+    "PreferredDestinations": [
+      "ArchaeologyHouse",
+      "Forest",
+      "Town",
+      "Mountain"
+    ],
+    "PreferredAnimations": [
+      "penny_laugh",
+      "penny_idle"
+    ]
   },
   "Sam": {
     "Opening": {
@@ -480,8 +560,16 @@
       "en": "Haha, acoustic sunset vibes fit you way too well... I'll save that chorus just for us.",
       "es": "Jaja, una balada al ocaso te pega muchísimo... te guardo ese acorde."
     },
-    "PreferredDestinations": [ "Town", "Beach", "Saloon", "Mountain" ],
-    "PreferredAnimations": [ "sam_guitar", "sam_laugh" ]
+    "PreferredDestinations": [
+      "Town",
+      "Beach",
+      "Saloon",
+      "Mountain"
+    ],
+    "PreferredAnimations": [
+      "sam_guitar",
+      "sam_laugh"
+    ]
   },
   "Sebastian": {
     "Opening": {
@@ -501,31 +589,39 @@
       "es": "No dejo entrar a casi nadie en mi mundo, {{playerName}}, así que créeme si te digo que lo eres todo."
     },
     "Closing": {
-      "en": "Thanks for not forcing small talk. Anytime you want company, just call.",
-      "es": "Gracias por hacer que estar juntos sea tan real. Cuando quieras compañía, avísame."
+      "en": "Thanks for not making me talk all the time. We can do this again, if you want.",
+      "es": "Gracias por no obligarme a hablar todo el rato. Podemos repetirlo, si quieres."
     },
     "PersonalQuestion": {
-      "en": "If we escaped into a quiet midnight ride out past the city lights, {{playerName}}, what calls you?",
-      "es": "Si nos escapáramos en moto una noche tranquila lejos del ruido, {{playerName}}, ¿adónde mirarías?"
+      "en": "If we took the motorcycle out tonight, {{playerName}}, where would you want to go?",
+      "es": "Si saliéramos en la moto esta noche, {{playerName}}, ¿a dónde querrías ir?"
     },
     "PersonalOpt1": {
-      "en": "Watching city lights shimmer far across the horizon",
-      "es": "Mirar las luces lejanas brillar en el horizonte"
+      "en": "Looking at the lights of the city from far away",
+      "es": "Mirar de lejos las luces de la ciudad"
     },
     "PersonalOpt2": {
-      "en": "Parking under rainclouds enjoying quiet stillness",
-      "es": "Quedarnos en silencio bajo la lluvia serena"
+      "en": "Stopping somewhere to listen to the rain",
+      "es": "Parar en algún lugar a escuchar la lluvia"
     },
     "PersonalReply1": {
       "en": "Yeah... feels good knowing we belong out here on our own terms.",
       "es": "Sí... se siente libre estar afuera lejos de todo ruido ajeno."
     },
     "PersonalReply2": {
-      "en": "Rain, cool air, zero pressure... nobody gets my vibe like you do.",
-      "es": "Lluvia, silencio y cero prisas... nadie me entiende igual que tú."
+      "en": "I'd choose the rain too. You really do get me.",
+      "es": "Yo también elegiría la lluvia. De verdad me entiendes."
     },
-    "PreferredDestinations": [ "Mountain", "Forest", "Beach", "Saloon" ],
-    "PreferredAnimations": [ "sebastian_laugh", "sebastian_idle" ]
+    "PreferredDestinations": [
+      "Mountain",
+      "Forest",
+      "Beach",
+      "Saloon"
+    ],
+    "PreferredAnimations": [
+      "sebastian_laugh",
+      "sebastian_idle"
+    ]
   },
   "Shane": {
     "Opening": {
@@ -568,8 +664,16 @@
       "en": "Whoa, don't make a grown guy tear up out here... means everything coming from you.",
       "es": "Oye, no me hagas emocionar aquí fuera... viniendo de ti vale el mundo."
     },
-    "PreferredDestinations": [ "Saloon", "Forest", "Town", "Mountain" ],
-    "PreferredAnimations": [ "shane_drink", "shane_laugh" ]
+    "PreferredDestinations": [
+      "Saloon",
+      "Forest",
+      "Town",
+      "Mountain"
+    ],
+    "PreferredAnimations": [
+      "shane_drink",
+      "shane_laugh"
+    ]
   },
   "Caroline": {
     "Opening": {
@@ -581,7 +685,7 @@
       "es": "El valle siempre florece más bonito cuando nos damos tiempo para conversar en calma."
     },
     "Story2": {
-      "en": "My hidden sunroom tea saplings perked right up after yesterday's rain — fresh leaves smell heavenly!",
+      "en": "My hidden sunroom tea saplings perked right up after yesterday's rain, fresh leaves smell heavenly!",
       "es": "¡Los brotes de té de mi invernadero crecieron preciosos tras la lluvia! Huelen a gloria."
     },
     "Romance": {},
@@ -590,27 +694,33 @@
       "es": "¡Pásate por el invernadero de casa cuando gustes tomar una taza de té!"
     },
     "PersonalQuestion": {
-      "en": "Which soothing tea blend sounds loveliest for a peaceful sunny afternoon, {{playerName}}?",
-      "es": "¿Qué infusión suave se te antoja más para una tarde tranquila bajo el sol, {{playerName}}?"
+      "en": "Which tea would you like this afternoon, {{playerName}}?",
+      "es": "¿Qué té te gustaría esta tarde, {{playerName}}?"
     },
     "PersonalOpt1": {
-      "en": "Fragrant handpicked sunroom green tea",
-      "es": "Té verde aromático recién cosechado"
+      "en": "Green tea from your sunroom",
+      "es": "Té verde de tu invernadero"
     },
     "PersonalOpt2": {
-      "en": "Sweet wildflower honey herbal steep",
-      "es": "Infusión tibia de flores silvestres y miel"
+      "en": "Herbal tea with honey",
+      "es": "Té de hierbas con miel"
     },
     "PersonalReply1": {
-      "en": "Excellent taste! Fresh tea leaves clear away every worry in one sip.",
-      "es": "¡Qué buen gusto! Una taza verde quita cualquier cansancio al instante."
+      "en": "Good choice! I pick the leaves myself every morning.",
+      "es": "¡Buena elección! Yo misma recojo las hojas cada mañana."
     },
     "PersonalReply2": {
       "en": "Oh, how delicate! I'll brew a fresh pot with valley honey next visit!",
       "es": "¡Qué delicadeza! La próxima vez preparo una tetera especial con miel."
     },
-    "PreferredDestinations": [ "Town", "Forest", "ArchaeologyHouse" ],
-    "PreferredAnimations": [ "caroline_idle" ]
+    "PreferredDestinations": [
+      "Town",
+      "Forest",
+      "ArchaeologyHouse"
+    ],
+    "PreferredAnimations": [
+      "caroline_idle"
+    ]
   },
   "Clint": {
     "Opening": {
@@ -622,7 +732,7 @@
       "es": "Entre fundir minerales toda la semana, salir así me recuerda por qué me gusta vivir aquí."
     },
     "Story2": {
-      "en": "Iridium ore sings like glass bells when tempered right — funniest sound inside my smoky shop.",
+      "en": "Iridium ore sings like glass bells when tempered right, funniest sound inside my smoky shop.",
       "es": "El iridio bien templado resuena casi como cristal puro cuando golpea el yunque."
     },
     "Romance": {},
@@ -631,12 +741,12 @@
       "es": "¡Gracias por sacar a un herrero un rato de su taller!"
     },
     "PersonalQuestion": {
-      "en": "Be honest with an old smith, {{playerName}}: what's the coolest ore or gem to pull from geodes?",
-      "es": "Sé sincero con el herrero, {{playerName}}: ¿qué mineral o gema emociona más al abrir geodas?"
+      "en": "Be honest, {{playerName}}. What's the best thing you can find in a geode?",
+      "es": "Dime la verdad, {{playerName}}. ¿Qué es lo mejor que puede salir de una geoda?"
     },
     "PersonalOpt1": {
-      "en": "Flawless purple iridium and diamonds",
-      "es": "Iridio púrpura y diamantes puros"
+      "en": "A diamond or some iridium",
+      "es": "Un diamante o un poco de iridio"
     },
     "PersonalOpt2": {
       "en": "Any bright surprise sparks up the day",
@@ -647,11 +757,17 @@
       "es": "¡Je, puro tesoro para forjar! Tráeme las que encuentres cuando quieras."
     },
     "PersonalReply2": {
-      "en": "Fair point! Breaking open dusty stone still feels like treasure hunting.",
-      "es": "¡Toda la razón! Abrir geodas siempre guarda la emoción del misterio."
+      "en": "That's true. I've opened hundreds, and I still get excited.",
+      "es": "Es verdad. He abierto cientos y todavía me emociono."
     },
-    "PreferredDestinations": [ "Saloon", "Mountain", "Town" ],
-    "PreferredAnimations": [ "clint_idle" ]
+    "PreferredDestinations": [
+      "Saloon",
+      "Mountain",
+      "Town"
+    ],
+    "PreferredAnimations": [
+      "clint_idle"
+    ]
   },
   "Demetrius": {
     "Opening": {
@@ -663,7 +779,7 @@
       "es": "La naturaleza equilibra miles de pequeños detalles cada día justo frente a nosotros."
     },
     "Story2": {
-      "en": "Even the soil bacteria around your tilled fields correlate strongly with seasonal moisture shifts — fascinating stuff!",
+      "en": "Even the soil bacteria around your tilled fields correlate strongly with seasonal moisture shifts, fascinating stuff!",
       "es": "Hasta la vida microscópica de tus campos cambia en perfecta sintonía con la lluvia estacional."
     },
     "Romance": {},
@@ -684,28 +800,34 @@
       "es": "En la cocina siempre contará como verdura"
     },
     "PersonalReply1": {
-      "en": "Aha!! Exactly! Thank you for upholding precise botany against Robin's kitchen debates!",
-      "es": "¡Ajá!! ¡Exacto! ¡Por fin alguien defiende la botánica exacta!"
+      "en": "Aha! Exactly! Please tell Robin that.",
+      "es": "¡Ajá! ¡Exacto! Por favor, díselo a Robin."
     },
     "PersonalReply2": {
-      "en": "Hmm, culinary context has empirical merit too... Robin would nod firmly.",
-      "es": "Mmm, el uso culinario tiene lógica práctica... Robin estaría de acuerdo contigo."
+      "en": "Hmm, in the kitchen it is a vegetable, I admit. Robin would agree with you.",
+      "es": "Hmm, en la cocina es una verdura, lo reconozco. Robin te daría la razón."
     },
-    "PreferredDestinations": [ "Mountain", "ArchaeologyHouse", "Forest" ],
-    "PreferredAnimations": [ "demetrius_idle" ]
+    "PreferredDestinations": [
+      "Mountain",
+      "ArchaeologyHouse",
+      "Forest"
+    ],
+    "PreferredAnimations": [
+      "demetrius_idle"
+    ]
   },
   "Dwarf": {
     "Opening": {
-      "en": "Surface dwellers always rush so much, {{playerName}}! It is peaceful to simply stand and observe.",
-      "es": "¡Los de la superficie siempre corren demasiado, {{playerName}}! Qué curioso detenerse a observar así."
+      "en": "Humans are always running, {{playerName}}! I like to stop and look.",
+      "es": "¡Los humanos siempre van corriendo, {{playerName}}! A mí me gusta pararme a mirar."
     },
     "Story": {
       "en": "Back in the deep caverns, shiny stones glitter in the dark, yet surface breezes carry a curious warmth.",
       "es": "En las cavernas profundas brillan mil gemas, pero la brisa de aquí arriba guarda una calidez curiosa."
     },
     "Story2": {
-      "en": "Your surface rain puzzles me forever! Water falling straight out of open air instead of stone ceilings!",
-      "es": "¡Eso de que caiga agua directo del cielo en lugar de gotear del techo de roca me sigue fascinando!"
+      "en": "I don't understand rain! Where does all that water come from if there's no ceiling?",
+      "es": "¡No entiendo la lluvia! ¿De dónde sale tanta agua si no hay techo?"
     },
     "Romance": {},
     "Closing": {
@@ -713,27 +835,33 @@
       "es": "¡Lleva un buen pico y buen ánimo cuando bajes por las minas!"
     },
     "PersonalQuestion": {
-      "en": "Surface mystery question, friend {{playerName}}: what shiny surface treasure do you humans guard hardest?",
-      "es": "Misterio de superficie, amigo {{playerName}}: ¿qué tesoro brillante cuidan más ustedes allá arriba?"
+      "en": "I have a question, {{playerName}}. What is the most valuable thing humans have?",
+      "es": "Tengo una pregunta, {{playerName}}. ¿Qué es lo más valioso que tienen los humanos?"
     },
     "PersonalOpt1": {
-      "en": "Rare shiny artifacts and radiant quartz",
-      "es": "Reliquias antiguas y cristales luminosos"
+      "en": "Rare stones and old treasures",
+      "es": "Piedras raras y tesoros antiguos"
     },
     "PersonalOpt2": {
-      "en": "Good warm friendships across odd borders",
-      "es": "Buenas amistades que unen distintos mundos"
+      "en": "Good friends, even if they're very different",
+      "es": "Buenos amigos, aunque sean muy distintos"
     },
     "PersonalReply1": {
       "en": "Ooh! Dwarven minds think alike! Polished stone gleams forever!",
       "es": "¡Ooh! ¡Mentes parecidas! ¡Las gemas pulidas brillan siempre!"
     },
     "PersonalReply2": {
-      "en": "Hmm... surface gold fades quickly, yet true allies shine brightest!",
-      "es": "Mmm... hasta el brillo del oro palidece frente a un buen aliado."
+      "en": "Hmm... I like that answer. A friend is worth more than a gem.",
+      "es": "Hmm... me gusta esa respuesta. Un amigo vale más que una gema."
     },
-    "PreferredDestinations": [ "Mountain", "Mine", "Desert" ],
-    "PreferredAnimations": [ "dwarf_idle" ]
+    "PreferredDestinations": [
+      "Mountain",
+      "Mine",
+      "Desert"
+    ],
+    "PreferredAnimations": [
+      "dwarf_idle"
+    ]
   },
   "Evelyn": {
     "Opening": {
@@ -754,16 +882,16 @@
       "es": "¡No te olvides de consentirte con unas galletas tibias luego, cariño!"
     },
     "PersonalQuestion": {
-      "en": "Tell Grandma Evelyn gently, dear {{playerName}}: which flower always lifts your heart in bloom?",
-      "es": "Cuéntame con calma, querido {{playerName}}: ¿qué flor del valle te alegra siempre el corazón?"
+      "en": "Tell me, dear {{playerName}}, which flower do you like best?",
+      "es": "Dime, {{playerName}}, ¿qué flor te gusta más?"
     },
     "PersonalOpt1": {
-      "en": "Bright golden sunflowers facing noon",
-      "es": "Girasoles dorados mirando al sol"
+      "en": "Sunflowers, because they're so big and cheerful",
+      "es": "Los girasoles, porque son grandes y alegres"
     },
     "PersonalOpt2": {
-      "en": "Delicate pastel tulips in spring dew",
-      "es": "Tulipanes tiernos recién abiertos en primavera"
+      "en": "Tulips, because they come out in spring",
+      "es": "Los tulipanes, porque salen en primavera"
     },
     "PersonalReply1": {
       "en": "Oh, sunflowers bring sunshine right onto the kitchen windowsill!",
@@ -773,8 +901,14 @@
       "en": "Such sweetness! Tulips were always my very favorite garden pride.",
       "es": "¡Qué ternura! Los tulipanes fueron siempre el mayor encanto de mi jardín."
     },
-    "PreferredDestinations": [ "Town", "Beach", "Forest" ],
-    "PreferredAnimations": [ "evelyn_idle" ]
+    "PreferredDestinations": [
+      "Town",
+      "Beach",
+      "Forest"
+    ],
+    "PreferredAnimations": [
+      "evelyn_idle"
+    ]
   },
   "George": {
     "Opening": {
@@ -799,23 +933,29 @@
       "es": "Hmph... dime sin rodeos, muchacho {{playerName}}: ¿todavía importa escuchar a los mayores hoy en día?"
     },
     "PersonalOpt1": {
-      "en": "Always — your stories keep town spirit alive",
-      "es": "Siempre — tus vivencias guardan el alma del valle"
+      "en": "Always, your stories keep town spirit alive",
+      "es": "Siempre, tus vivencias guardan el alma del valle"
     },
     "PersonalOpt2": {
       "en": "Only if we trade sharp banter with a grin",
       "es": "Sobre todo cuando charlamos con humor sincero"
     },
     "PersonalReply1": {
-      "en": "Bah... alright kid, you got good manners. Stop by for leeks sometime.",
-      "es": "Bah... está bien, tienes buen corazón. Pasa luego por casa."
+      "en": "Bah... all right, you have good manners. Come and have some leek soup one day.",
+      "es": "Bah... está bien, tienes buenos modales. Ven un día a tomar sopa de puerros."
     },
     "PersonalReply2": {
       "en": "Heh! Cheeky! Remind me to challenge Evelyn's baking schedule around you!",
       "es": "¡Je, qué listo! Ya me caíste mucho mejor, muchacho."
     },
-    "PreferredDestinations": [ "Town", "Forest", "Beach" ],
-    "PreferredAnimations": [ "george_idle" ]
+    "PreferredDestinations": [
+      "Town",
+      "Forest",
+      "Beach"
+    ],
+    "PreferredAnimations": [
+      "george_idle"
+    ]
   },
   "Gil": {
     "Opening": {
@@ -836,27 +976,33 @@
       "es": "¡Mantén firme la espada y pásate por el Gremio cuando quieras!"
     },
     "PersonalQuestion": {
-      "en": "Tell an old champion honestly, {{playerName}}: which monster swarm gives even tough adventurers sweat?",
-      "es": "Confiésale a un veterano, {{playerName}}: ¿qué plaga allá abajo sigue poniendo a prueba los nervios?"
+      "en": "Tell me the truth, {{playerName}}. Which monster scares you the most?",
+      "es": "Dime la verdad, {{playerName}}. ¿Qué monstruo te da más miedo?"
     },
     "PersonalOpt1": {
-      "en": "Swarming purple Skull Cavern serpents",
-      "es": "Las serpientes veloces de Caverna Calavera"
+      "en": "The serpents in the Skull Cavern",
+      "es": "Las serpientes de la Caverna Calavera"
     },
     "PersonalOpt2": {
-      "en": "Tricky frost slimes jumping in dark tunnels",
-      "es": "Los slimes traicioneros en pisos oscuros"
+      "en": "The frost slimes that jump on you in the dark",
+      "es": "Las babas de hielo que te saltan encima en la oscuridad"
     },
     "PersonalReply1": {
-      "en": "Hmph! Proper nightmare fuel! Bring spicy eel and keep swinging sharp!",
-      "es": "¡Hmph! ¡Rivales de respeto! Lleva buen equipo y mantén el filo alerta."
+      "en": "Hmph! Those gave me nightmares! Eat something spicy first and don't stop moving.",
+      "es": "¡Hmph! ¡Esas me daban pesadillas! Come algo picante antes y no dejes de moverte."
     },
     "PersonalReply2": {
-      "en": "Hah, never underestimate sticky slimes! Keep that Guild badge gleaming.",
-      "es": "¡Ja, nunca subestimes un buen salto! Sigue sumando victorias."
+      "en": "Hah! Everyone laughs at slimes until one lands on their head.",
+      "es": "¡Ja! Todos se ríen de las babas hasta que una les cae en la cabeza."
     },
-    "PreferredDestinations": [ "Mountain", "Forest", "Saloon" ],
-    "PreferredAnimations": [ "gil_idle" ]
+    "PreferredDestinations": [
+      "Mountain",
+      "Forest",
+      "Saloon"
+    ],
+    "PreferredAnimations": [
+      "gil_idle"
+    ]
   },
   "Gus": {
     "Opening": {
@@ -877,27 +1023,33 @@
       "es": "¡La próxima vez que pases por el Salón, yo invito una sidra tibia!"
     },
     "PersonalQuestion": {
-      "en": "Wait — chef's inspiration question for {{playerName}}! What hearty meal warms the soul after chores?",
-      "es": "¡Pregunta de chef para ti, {{playerName}}! ¿Qué plato reconfortante cura cualquier jornada dura?"
+      "en": "I need ideas for the menu, {{playerName}}! What do you like to eat after a hard day?",
+      "es": "¡Necesito ideas para el menú, {{playerName}}! ¿Qué te gusta comer después de un día duro?"
     },
     "PersonalOpt1": {
-      "en": "Rich homemade spaghetti sizzling with garlic bread",
-      "es": "Pasta casera caliente con buen aroma de cocina"
+      "en": "Spaghetti with garlic bread",
+      "es": "Espaguetis con pan de ajo"
     },
     "PersonalOpt2": {
       "en": "Golden crispy hashbrowns fresh off the grill",
       "es": "Patatas doradas y desayuno recién hecho"
     },
     "PersonalReply1": {
-      "en": "Bellissimo!! Fresh basil and melted comfort right in the belly!",
-      "es": "¡Exquisito!! ¡Un plato con cariño renueva fuerzas al instante!"
+      "en": "Oh, that's my favorite too! Come by and I'll make you a plate.",
+      "es": "¡Ah, también es mi favorito! Pasa por el salón y te hago un plato."
     },
     "PersonalReply2": {
-      "en": "Oh yes!! Simple golden crunch hits home every single morning!",
-      "es": "¡Sí señor!! ¡Un clásico dorado que nunca falla por la mañana!"
+      "en": "Oh, yes! It's simple, and everybody loves it!",
+      "es": "¡Ah, sí! ¡Es sencillo y le gusta a todo el mundo!"
     },
-    "PreferredDestinations": [ "Saloon", "Town", "Beach" ],
-    "PreferredAnimations": [ "gus_idle" ]
+    "PreferredDestinations": [
+      "Saloon",
+      "Town",
+      "Beach"
+    ],
+    "PreferredAnimations": [
+      "gus_idle"
+    ]
   },
   "Jodi": {
     "Opening": {
@@ -926,8 +1078,8 @@
       "es": "Descansar al aire libre viendo caer la luz"
     },
     "PersonalOpt2": {
-      "en": "Sharing cozy family supper without rushing",
-      "es": "Compartir una cena tranquila sin mirar el reloj"
+      "en": "Having dinner with the family without hurrying",
+      "es": "Cenar en familia sin prisas"
     },
     "PersonalReply1": {
       "en": "Mm, listening to crickets instead of ticking clocks is priceless!",
@@ -937,8 +1089,14 @@
       "en": "Yes! Laughter around the dinner table makes every chore worth it.",
       "es": "¡Sí! Las risas tranquilas en la mesa lo compensan todo."
     },
-    "PreferredDestinations": [ "Town", "Forest", "Beach" ],
-    "PreferredAnimations": [ "jodi_idle" ]
+    "PreferredDestinations": [
+      "Town",
+      "Forest",
+      "Beach"
+    ],
+    "PreferredAnimations": [
+      "jodi_idle"
+    ]
   },
   "Kent": {
     "Opening": {
@@ -959,27 +1117,33 @@
       "es": "Cuídate mucho ahí fuera, amigo. Siempre es bueno caminar juntos."
     },
     "PersonalQuestion": {
-      "en": "Walking steady trails like this, {{playerName}}, what brings the deepest sense of home?",
-      "es": "Caminando por estos senderos tranquilos, {{playerName}}, ¿qué te da mayor sensación de paz y hogar?"
+      "en": "What makes you feel at home, {{playerName}}?",
+      "es": "¿Qué te hace sentir en casa, {{playerName}}?"
     },
     "PersonalOpt1": {
-      "en": "Knowing friends and neighbors watch out together",
-      "es": "Saber que amigos y vecinos cuidan unos de otros"
+      "en": "Knowing that your friends look out for you",
+      "es": "Saber que tus amigos te cuidan"
     },
     "PersonalOpt2": {
-      "en": "Quiet predictable dawns over soft green hills",
-      "es": "Amaneceres serenos sobre colinas en calma"
+      "en": "Waking up and knowing it'll be a quiet day",
+      "es": "Despertar y saber que será un día tranquilo"
     },
     "PersonalReply1": {
-      "en": "True. Comradeship outlasts storms far longer than steel ever could.",
-      "es": "Verdad firme. La hermandad sincera resiste cualquier tormenta."
+      "en": "You're right. That's what kept me going when I was away.",
+      "es": "Tienes razón. Eso fue lo que me hizo seguir cuando estaba lejos."
     },
     "PersonalReply2": {
       "en": "Peaceful morning air... worth every mile across the world.",
       "es": "Aire tranquilo al alba... vale cada kilómetro recorrido."
     },
-    "PreferredDestinations": [ "Forest", "Mountain", "Town" ],
-    "PreferredAnimations": [ "kent_idle" ]
+    "PreferredDestinations": [
+      "Forest",
+      "Mountain",
+      "Town"
+    ],
+    "PreferredAnimations": [
+      "kent_idle"
+    ]
   },
   "Lewis": {
     "Opening": {
@@ -991,8 +1155,8 @@
       "es": "Tu granja le devolvió una vida admirable a todo este valle."
     },
     "Story2": {
-      "en": "Collecting shipping crates before dawn builds character... though sometimes I do miss quiet garden afternoons!",
-      "es": "Recoger los envíos antes del alba da temple... ¡aunque qué gusto tomarse una tarde tranquila!"
+      "en": "I pick up everybody's crates before the sun is up. Some days I'd rather stay in my garden!",
+      "es": "Recojo las cajas de todos antes de que salga el sol. ¡Algunos días preferiría quedarme en mi jardín!"
     },
     "Romance": {},
     "Closing": {
@@ -1000,27 +1164,33 @@
       "es": "¡Sigue adelante con ese gran espíritu!"
     },
     "PersonalQuestion": {
-      "en": "Tell the Mayor thoughtfully, {{playerName}}: which Pelican Town festival brings everyone brightest joy?",
-      "es": "Dime con sinceridad como buen vecino, {{playerName}}: ¿qué fiesta del valle une con más alegría al pueblo?"
+      "en": "Tell me, {{playerName}}, which of our festivals do you like best?",
+      "es": "Dime, {{playerName}}, ¿cuál de nuestros festivales te gusta más?"
     },
     "PersonalOpt1": {
-      "en": "The glowing Moonlight Jellies night on the pier",
-      "es": "La noche mágica de las Medusas Lunares"
+      "en": "The night the moonlight jellies come to the pier",
+      "es": "La noche en que las medusas llegan al muelle"
     },
     "PersonalOpt2": {
-      "en": "Warm autumn harvest grange displays together",
-      "es": "La Feria de Otoño llena de cosechas y juegos"
+      "en": "The fair, when everyone shows their best crops",
+      "es": "La feria, cuando todos muestran sus mejores cosechas"
     },
     "PersonalReply1": {
-      "en": "Oh, pure wonder drifting softly beside summer waves!",
-      "es": "¡Oh, pura maravilla brillando suave sobre las olas de verano!"
+      "en": "Ah, I like that one too! Everyone goes quiet when the jellies arrive.",
+      "es": "¡Ah, a mí también me gusta ese! Todos se quedan callados cuando llegan las medusas."
     },
     "PersonalReply2": {
-      "en": "Splendid choice! Everyone beams showing off their finest pride!",
-      "es": "¡Excelente elección! Todo el pueblo presume con orgullo su esfuerzo."
+      "en": "Splendid! I'm always very proud of everyone that day.",
+      "es": "¡Espléndido! Ese día siempre estoy muy orgulloso de todos."
     },
-    "PreferredDestinations": [ "Town", "Saloon", "Forest" ],
-    "PreferredAnimations": [ "lewis_idle" ]
+    "PreferredDestinations": [
+      "Town",
+      "Saloon",
+      "Forest"
+    ],
+    "PreferredAnimations": [
+      "lewis_idle"
+    ]
   },
   "Linus": {
     "Opening": {
@@ -1045,12 +1215,12 @@
       "es": "Escucha al viento conmigo, {{playerName}}: ¿acaso poseemos la naturaleza o solo compartimos su abrigo?"
     },
     "PersonalOpt1": {
-      "en": "We share its gift humbly alongside every creature",
-      "es": "Compartimos su refugio con gratitud y respeto"
+      "en": "To take only what we need",
+      "es": "A tomar solo lo que necesitamos"
     },
     "PersonalOpt2": {
-      "en": "Living simply teaches richness gold cannot buy",
-      "es": "Vivir ligero regala riqueza que el oro no compra"
+      "en": "Living with little, and being happy with it",
+      "es": "Vivir con poco y ser feliz así"
     },
     "PersonalReply1": {
       "en": "Wise heart... the hills remember every footstep offered kindly.",
@@ -1060,8 +1230,14 @@
       "en": "Yes. Warm firelight, clear stars, and no burden weighing the spirit.",
       "es": "Sí. Fuego tibio, estrellas claras y cero ataduras en el alma."
     },
-    "PreferredDestinations": [ "Mountain", "Forest", "Beach" ],
-    "PreferredAnimations": [ "linus_idle" ]
+    "PreferredDestinations": [
+      "Mountain",
+      "Forest",
+      "Beach"
+    ],
+    "PreferredAnimations": [
+      "linus_idle"
+    ]
   },
   "Marlon": {
     "Opening": {
@@ -1073,8 +1249,8 @@
       "es": "He visto pasar a muchos aventureros por el Gremio, y pocos combinan coraje y corazón como tú."
     },
     "Story2": {
-      "en": "Your shadow moves smoothly down deep mine ladders now — true discipline shows under pressure.",
-      "es": "Ya te mueves con temple firme por las profundidades; el verdadero carácter brilla bajo presión."
+      "en": "You make less noise in the mines now. That's how I know you've learned.",
+      "es": "Ahora haces menos ruido en la mina. Así sé que has aprendido."
     },
     "Romance": {},
     "Closing": {
@@ -1094,15 +1270,21 @@
       "es": "Saber cuándo avanzar y cuándo cuidar fuerzas"
     },
     "PersonalReply1": {
-      "en": "A golden code! That loyalty carries fighters home alive.",
-      "es": "¡Código de honor puro! Esa lealtad siempre devuelve a salvo a los tuyos."
+      "en": "Good answer. That's how you get everyone home alive.",
+      "es": "Buena respuesta. Así es como todos vuelven vivos a casa."
     },
     "PersonalReply2": {
-      "en": "Wisdom preserves courage for tomorrow's dawn. Well answered.",
-      "es": "La prudencia guarda el coraje para el día siguiente. Buena respuesta."
+      "en": "Good answer. If you know when to leave, you can come back tomorrow.",
+      "es": "Buena respuesta. Si sabes cuándo irte, puedes volver mañana."
     },
-    "PreferredDestinations": [ "Mountain", "Mine", "Forest" ],
-    "PreferredAnimations": [ "marlon_idle" ]
+    "PreferredDestinations": [
+      "Mountain",
+      "Mine",
+      "Forest"
+    ],
+    "PreferredAnimations": [
+      "marlon_idle"
+    ]
   },
   "Marnie": {
     "Opening": {
@@ -1123,27 +1305,33 @@
       "es": "¡Dales una caricia extra a tus animales hoy de mi parte!"
     },
     "PersonalQuestion": {
-      "en": "Oh, quick ranch question, {{playerName}}! Which sweet barn critter steals your smile easiest?",
-      "es": "¡Pregunta ranchera rápida, {{playerName}}! ¿Qué animalito del corral te roba siempre la primera sonrisa?"
+      "en": "I have a question, {{playerName}}! Which farm animal is your favorite?",
+      "es": "¡Tengo una pregunta, {{playerName}}! ¿Cuál es tu animal de granja favorito?"
     },
     "PersonalOpt1": {
-      "en": "Fluffy clucking hens and gentle dairy cows",
-      "es": "Las gallinas inquietas y vacas cariñosas"
+      "en": "Chickens and cows",
+      "es": "Las gallinas y las vacas"
     },
     "PersonalOpt2": {
-      "en": "Roam-free pigs hunting truffles in tall grass",
-      "es": "Los cerditos felices buscando trufas fuera"
+      "en": "Pigs, because they find truffles",
+      "es": "Los cerdos, porque encuentran trufas"
     },
     "PersonalReply1": {
-      "en": "Aww! Gentle hearts return every single pat ten times sweeter!",
-      "es": "¡Ay! ¡Los animales nobles devuelven cada caricia multiplicada!"
+      "en": "Aww! They can tell when somebody loves them!",
+      "es": "¡Ay! ¡Ellos notan cuando alguien los quiere!"
     },
     "PersonalReply2": {
-      "en": "Haha, plump happy explorers sniffing out hidden pasture gold!",
-      "es": "¡Jaja, pequeños buscadores felices disfrutando la hierba fresca!"
+      "en": "Haha, pigs are very smart! Mine open the gate by themselves!",
+      "es": "¡Jaja, los cerdos son muy listos! ¡Los míos abren solos la puerta!"
     },
-    "PreferredDestinations": [ "Forest", "Saloon", "Town" ],
-    "PreferredAnimations": [ "marnie_idle" ]
+    "PreferredDestinations": [
+      "Forest",
+      "Saloon",
+      "Town"
+    ],
+    "PreferredAnimations": [
+      "marnie_idle"
+    ]
   },
   "Pam": {
     "Opening": {
@@ -1155,7 +1343,7 @@
       "es": "Manejar el autobús hasta Calico cansa bastante, así que pasear tranquilo contigo cae de maravilla."
     },
     "Story2": {
-      "en": "Penny tells me I oughta slow down and smell the daisies once in a while — turns out she's sharp!",
+      "en": "Penny tells me I oughta slow down and smell the daisies once in a while, turns out she's sharp!",
       "es": "Penny siempre dice que frene un poco para mirar alrededor... ¡y tenía toda la razón!"
     },
     "Romance": {},
@@ -1164,16 +1352,16 @@
       "es": "¡Caes muy bien, muchacho! Nos vemos en la próxima."
     },
     "PersonalQuestion": {
-      "en": "Aw, spill it straight, {{playerName}}: open desert highway or cozy stool at Gus's Saloon?",
-      "es": "¡Suéltalo sin rodeos, {{playerName}}: carretera abierta al desierto o buen descanso en el Salón?"
+      "en": "Tell me the truth, {{playerName}}: would you rather be on the road or at Gus's?",
+      "es": "Dime la verdad, {{playerName}}: ¿prefieres estar en la carretera o donde Gus?"
     },
     "PersonalOpt1": {
-      "en": "Roaring across sunlit Calico highway miles",
-      "es": "Sentir la carretera soleada hacia el desierto"
+      "en": "Driving through the desert with the windows open",
+      "es": "Manejar por el desierto con las ventanas abiertas"
     },
     "PersonalOpt2": {
-      "en": "Warm mug and good chatter with old buddies",
-      "es": "Buena charla tranquila junto a los amigos"
+      "en": "Having a drink with some old friends",
+      "es": "Tomar algo con unos viejos amigos"
     },
     "PersonalReply1": {
       "en": "Haha! Amen! Nothing beats desert wind blowing out past your mirrors!",
@@ -1183,8 +1371,14 @@
       "en": "Alright, you talk smart! Gus keeps the warmest seat waiting.",
       "es": "¡Sí que sabes! Gus siempre tiene lista la mejor mesa."
     },
-    "PreferredDestinations": [ "Saloon", "Desert", "Town" ],
-    "PreferredAnimations": [ "pam_idle" ]
+    "PreferredDestinations": [
+      "Saloon",
+      "Desert",
+      "Town"
+    ],
+    "PreferredAnimations": [
+      "pam_idle"
+    ]
   },
   "Pierre": {
     "Opening": {
@@ -1205,32 +1399,38 @@
       "es": "¡Gracias por el paseo! Nos vemos pronto en la tienda."
     },
     "PersonalQuestion": {
-      "en": "Between you and me outside the shop, {{playerName}}: which season seeds fly off shelves fastest?",
-      "es": "Aquí fuera de la tienda, {{playerName}}: ¿qué temporada trae los cultivos más queridos por todo el valle?"
+      "en": "Between you and me, {{playerName}}, which seeds should I order more of?",
+      "es": "Entre tú y yo, {{playerName}}, ¿de qué semillas debería encargar más?"
     },
     "PersonalOpt1": {
-      "en": "Sweet blooming spring strawberries and cauliflower",
-      "es": "La primavera llena de fresas dulces"
+      "en": "Strawberries and cauliflower in spring",
+      "es": "Fresas y coliflores en primavera"
     },
     "PersonalOpt2": {
-      "en": "Rich golden autumn cranberries and pumpkins",
-      "es": "El otoño dorado de calabazas y arándanos"
+      "en": "Cranberries and pumpkins in fall",
+      "es": "Arándanos y calabazas en otoño"
     },
     "PersonalReply1": {
-      "en": "Ah, spring profits bloom like magic! Crisp sweetness every time!",
-      "es": "¡Ah, la primavera florece increíble! ¡Todo el pueblo adora las fresas!"
+      "en": "Ah, spring! It's the best season for my shop!",
+      "es": "¡Ah, la primavera! ¡Es la mejor época para mi tienda!"
     },
     "PersonalReply2": {
       "en": "Right! Golden pumpkins practically glow right out the crate!",
       "es": "¡Cierto! ¡Las calabazas lucen doradas como auténticos tesoros!"
     },
-    "PreferredDestinations": [ "Town", "Forest", "Saloon" ],
-    "PreferredAnimations": [ "pierre_idle" ]
+    "PreferredDestinations": [
+      "Town",
+      "Forest",
+      "Saloon"
+    ],
+    "PreferredAnimations": [
+      "pierre_idle"
+    ]
   },
   "Robin": {
     "Opening": {
-      "en": "Always measuring barns and timber, {{playerName}}... it's nice just admiring craftsmanship and scenery for once!",
-      "es": "Siempre midiendo establos y madera, {{playerName}}... ¡qué gusto solo admirar el paisaje por una vez!"
+      "en": "I'm always measuring something, {{playerName}}. It's nice to just look at things for once!",
+      "es": "Siempre estoy midiendo algo, {{playerName}}. ¡Qué bien solo mirar las cosas por una vez!"
     },
     "Story": {
       "en": "Every beam across your farm has honest sweat built into it. Makes a carpenter proud seeing it grow.",
@@ -1246,12 +1446,12 @@
       "es": "¡Pásate por la carpintería cuando quieras ampliar algo más!"
     },
     "PersonalQuestion": {
-      "en": "Carpenter's eye question, {{playerName}}: what's the next great upgrade you dream of building?",
-      "es": "Pregunta de carpintera, {{playerName}}: ¿qué gran mejora o edificio sueñas levantar pronto?"
+      "en": "If I could build you anything, {{playerName}}, what would you ask for?",
+      "es": "Si pudiera construirte cualquier cosa, {{playerName}}, ¿qué me pedirías?"
     },
     "PersonalOpt1": {
-      "en": "Cozy rustic cedar barns and craft sheds",
-      "es": "Un granero amplio y acogedor de madera noble"
+      "en": "Wooden barns and little sheds",
+      "es": "Establos de madera y cobertizos pequeños"
     },
     "PersonalOpt2": {
       "en": "Expanding our homestead into true comfort",
@@ -1262,11 +1462,18 @@
       "es": "¡Jaja, música para mi martillo! ¡Prepara la madera y voy volando!"
     },
     "PersonalReply2": {
-      "en": "Nothing beats building spaces filled with memories and warmth!",
-      "es": "¡Nada supera construir espacios hechos para guardar recuerdos bonitos!"
+      "en": "I love building houses that people really live in!",
+      "es": "¡Me encanta construir casas donde la gente de verdad hace su vida!"
     },
-    "PreferredDestinations": [ "Mountain", "Forest", "Saloon" ],
-    "PreferredAnimations": [ "robin_laugh", "robin_idle" ]
+    "PreferredDestinations": [
+      "Mountain",
+      "Forest",
+      "Saloon"
+    ],
+    "PreferredAnimations": [
+      "robin_laugh",
+      "robin_idle"
+    ]
   },
   "Sandy": {
     "Opening": {
@@ -1287,16 +1494,16 @@
       "es": "¡No tardes mucho en traerme otra sonrisa bonita pronto!"
     },
     "PersonalQuestion": {
-      "en": "Ooh, sweetie {{playerName}}, tell me: if Oasis bloomed green all day, what would we celebrate?",
-      "es": "Ay, tesoro {{playerName}}, cuéntame: ¿qué celebraríamos hoy con un gran batido helado?"
+      "en": "Tell me, sweetie, what's missing at the Oasis?",
+      "es": "Dime, cariño, ¿qué le falta al Oasis?"
     },
     "PersonalOpt1": {
-      "en": "Fresh sunny starfruit shakes and breezy tunes",
-      "es": "Batidos dulces de carambola y música alegre"
+      "en": "Fruit juices and some music",
+      "es": "Jugos de fruta y un poco de música"
     },
     "PersonalOpt2": {
-      "en": "Just bringing warm city energy to quiet dunes",
-      "es": "Solo disfrutar de charlar sin prisas contigo"
+      "en": "More people like you",
+      "es": "Más gente como tú"
     },
     "PersonalReply1": {
       "en": "Mmm!! Pure desert sunshine inside a frosty glass, honey!",
@@ -1306,8 +1513,14 @@
       "en": "Aww, you always know exactly how to keep a smile blooming!",
       "es": "Ay, siempre sabes cómo sacarme la mejor sonrisa."
     },
-    "PreferredDestinations": [ "Desert", "Beach", "Town" ],
-    "PreferredAnimations": [ "sandy_idle" ]
+    "PreferredDestinations": [
+      "Desert",
+      "Beach",
+      "Town"
+    ],
+    "PreferredAnimations": [
+      "sandy_idle"
+    ]
   },
   "Willy": {
     "Opening": {
@@ -1336,8 +1549,8 @@
       "es": "La emoción cuando pica un pez legendario"
     },
     "PersonalOpt2": {
-      "en": "Watching calm sea fog roll softly at dawn",
-      "es": "Escuchar el ritmo tranquilo del mar abierto"
+      "en": "Watching the fog on the sea in the morning",
+      "es": "Mirar la niebla del mar por la mañana"
     },
     "PersonalReply1": {
       "en": "Hah!! True sea-blood! Keep strong line rigged for the Crimsonfish!",
@@ -1347,8 +1560,14 @@
       "en": "Aye... peaceful tides smooth down every rough corner of a life.",
       "es": "Sí... la brisa salada serena siempre el alma entera."
     },
-    "PreferredDestinations": [ "Beach", "Forest", "Mountain" ],
-    "PreferredAnimations": [ "willy_idle" ]
+    "PreferredDestinations": [
+      "Beach",
+      "Forest",
+      "Mountain"
+    ],
+    "PreferredAnimations": [
+      "willy_idle"
+    ]
   },
   "Wizard": {
     "Opening": {
@@ -1364,35 +1583,42 @@
       "es": "Pocos mortales comprenden el idioma vivo de las raíces bajo sus propios pasos."
     },
     "Romance": {
-      "en": "Few mortals have ever woven their spirit so closely beside mine, {{playerName}}.",
-      "es": "Pocos mortales han entrelazado su espíritu tan cerca del mío, {{playerName}}."
+      "en": "I have lived alone for a very long time, {{playerName}}. I did not expect to need anyone.",
+      "es": "He vivido solo mucho tiempo, {{playerName}}. No esperaba necesitar a nadie."
     },
     "Closing": {
       "en": "Walk wisely, {{playerName}}. The ether remembers every quiet kindness.",
       "es": "Camina con sabiduría, {{playerName}}. El éter recuerda cada gesto sincero."
     },
     "PersonalQuestion": {
-      "en": "Gaze gently past ordinary sight, {{playerName}}: which elemental force echoes clearest inside your soul?",
-      "es": "Mira más allá de lo evidente, {{playerName}}: ¿qué fuerza elemental resuena más fuerte en tu espíritu?"
+      "en": "Tell me, {{playerName}}, which kind of magic calls to you the most?",
+      "es": "Dime, {{playerName}}, ¿qué clase de magia te atrae más?"
     },
     "PersonalOpt1": {
-      "en": "Living green earth and whispering forests",
-      "es": "La tierra viva y el susurro verde del bosque"
+      "en": "The magic of the forest",
+      "es": "La magia del bosque"
     },
     "PersonalOpt2": {
-      "en": "Astral lightning and hidden starlight",
-      "es": "La luz astral y el misterio de las estrellas"
+      "en": "The magic of lightning and the stars",
+      "es": "La magia de los rayos y las estrellas"
     },
     "PersonalReply1": {
-      "en": "Harmonious! No spell surpasses an awakened guardian of living soil.",
-      "es": "¡Armonioso! Ningún conjuro iguala a un guardián verdadero de la tierra."
+      "en": "I thought so. The forest has always liked you.",
+      "es": "Lo imaginaba. Siempre le has caído bien al bosque."
     },
     "PersonalReply2": {
       "en": "Curious spark indeed... the cosmos shines fondly upon bold minds.",
       "es": "Chispa singular... las estrellas observan con agrado tu espíritu curioso."
     },
-    "PreferredDestinations": [ "SecretWoods", "Forest", "Mountain", "ArchaeologyHouse" ],
-    "PreferredAnimations": [ "wizard_idle" ]
+    "PreferredDestinations": [
+      "SecretWoods",
+      "Forest",
+      "Mountain",
+      "ArchaeologyHouse"
+    ],
+    "PreferredAnimations": [
+      "wizard_idle"
+    ]
   },
   "Jas": {
     "Opening": {
@@ -1413,27 +1639,34 @@
       "es": "¡Síí! ¡Gracias por jugar a explorar conmigo hoy!"
     },
     "PersonalQuestion": {
-      "en": "Oooh, pretend fairy secret time, {{playerName}}! What do tiny valley fairies collect first?",
-      "es": "¡Juego secreto de hadas, {{playerName}}! ¿Qué crees que coleccionan primero las hadas del valle?"
+      "en": "I have a secret question, {{playerName}}! What do fairies like to collect?",
+      "es": "¡Tengo una pregunta secreta, {{playerName}}! ¿Qué les gusta juntar a las hadas?"
     },
     "PersonalOpt1": {
-      "en": "Dewdrops inside purple fairy roses",
-      "es": "Gotitas de rocío en rosas mágicas"
+      "en": "Drops of water from the fairy roses",
+      "es": "Gotas de agua de las rosas de hada"
     },
     "PersonalOpt2": {
-      "en": "Tiny smooth rainbow river pebbles",
-      "es": "Piedritas brillantes junto al río"
+      "en": "Little round stones from the river",
+      "es": "Piedritas redondas del río"
     },
     "PersonalReply1": {
-      "en": "Hehe! Yes!! Fairy roses smell like magic lemonade too!",
-      "es": "¡Jeje! ¡Síii!! ¡Y seguro usan los pétalos como camitas!"
+      "en": "Hehe, yes! I think so too! Fairy roses smell the best!",
+      "es": "¡Jiji, sí! ¡Yo también creo eso! ¡Las rosas de hada son las que mejor huelen!"
     },
     "PersonalReply2": {
       "en": "Ooh, shiny treasure collection! Let's search under clover next time!",
       "es": "¡Ooh, tesoros brillantes! ¡Busquemos juntos la próxima vez!"
     },
-    "PreferredDestinations": [ "Forest", "Town", "Beach" ],
-    "PreferredAnimations": [ "jas_laugh", "jas_idle" ]
+    "PreferredDestinations": [
+      "Forest",
+      "Town",
+      "Beach"
+    ],
+    "PreferredAnimations": [
+      "jas_laugh",
+      "jas_idle"
+    ]
   },
   "Leo": {
     "Opening": {
@@ -1454,27 +1687,34 @@
       "es": "¡Pío! ¡Vamos a buscar aves geniales otra vez pronto!"
     },
     "PersonalQuestion": {
-      "en": "Tweet! If our feathered bird flock flew anywhere together right now, {{playerName}}, where first?",
-      "es": "¡Pío! Si voláramos hoy con toda la bandada de pájaros, {{playerName}}, ¿adónde iríamos?"
+      "en": "If we could fly like the birds, {{playerName}}, where would you go first?",
+      "es": "Si pudiéramos volar como los pájaros, {{playerName}}, ¿a dónde irías primero?"
     },
     "PersonalOpt1": {
-      "en": "High above sunny Ginger Island palms",
-      "es": "Sobre las palmeras soleadas de la Isla"
+      "en": "Over the palm trees on Ginger Island",
+      "es": "Sobre las palmeras de la isla Jengibre"
     },
     "PersonalOpt2": {
-      "en": "Over leafy forest treetops around home",
-      "es": "Por encima de los árboles de nuestro hogar"
+      "en": "Over the forest here in the valley",
+      "es": "Sobre el bosque de aquí, del valle"
     },
     "PersonalReply1": {
-      "en": "Squawk-yay! Tropical coconuts and ocean wind forever!",
-      "es": "¡Pío-yuju! ¡Viento salado de palmeras y sol dorado!"
+      "en": "Yes! I'd eat a coconut up there!",
+      "es": "¡Sí! ¡Me comería un coco allá arriba!"
     },
     "PersonalReply2": {
       "en": "Chirp! Cozy nests right here in the valley feel best now!",
       "es": "¡Chii! ¡El nido entre estos amigos del valle es el mejor lugar!"
     },
-    "PreferredDestinations": [ "Forest", "Mountain", "Beach" ],
-    "PreferredAnimations": [ "leo_laugh", "leo_idle" ]
+    "PreferredDestinations": [
+      "Forest",
+      "Mountain",
+      "Beach"
+    ],
+    "PreferredAnimations": [
+      "leo_laugh",
+      "leo_idle"
+    ]
   },
   "Vincent": {
     "Opening": {
@@ -1486,7 +1726,7 @@
       "es": "¡Mamá dice que salir de aventuras con alguien tan genial como tú es súper divertido!"
     },
     "Story2": {
-      "en": "I hid three super smooth skipping stones by the riverbank — nobody beats my throw distance!",
+      "en": "I hid three super smooth skipping stones by the riverbank, nobody beats my throw distance!",
       "es": "¡Escondí tres piedras súper planas cerca del río para hacerlas saltar por el agua!"
     },
     "Romance": {},
@@ -1495,26 +1735,33 @@
       "es": "¡Genial! ¡La próxima vez traemos galletas!"
     },
     "PersonalQuestion": {
-      "en": "Ooh quick adventure scout test, {{playerName}}! What coolest bug creature hides under rocks?",
-      "es": "¡Prueba rápida de explorador, {{playerName}}! ¿Qué bicho más épico vive debajo de las piedras?"
+      "en": "I have a test for you, {{playerName}}! What's the coolest thing that lives under a rock?",
+      "es": "¡Tengo una prueba para ti, {{playerName}}! ¿Qué es lo más genial que vive debajo de una piedra?"
     },
     "PersonalOpt1": {
-      "en": "Armored rainbow beetles with mega horns",
-      "es": "Escarabajos acorazados con cuernos gigantes"
+      "en": "A beetle with giant horns",
+      "es": "Un escarabajo con cuernos gigantes"
     },
     "PersonalOpt2": {
-      "en": "Bouncy green frogs leaping into mud puddles",
-      "es": "Ranas verdes súper rápidas saltando charcos"
+      "en": "A frog that jumps into the mud",
+      "es": "Una rana que salta al barro"
     },
     "PersonalReply1": {
-      "en": "Whoa!! Coolest bug shield ever!! Better than cardboard armor!",
-      "es": "¡¡Guau!! ¡Armadura natural épica! ¡Mucho mejor que las espadas de palo!"
+      "en": "Whoa! I want to find one! Will you help me look?",
+      "es": "¡Guau! ¡Yo quiero encontrar uno! ¿Me ayudas a buscar?"
     },
     "PersonalReply2": {
       "en": "Ribbit-boing!! Haha! Let's race them after snacks!",
       "es": "¡¡Croac-boing!! ¡Jaja! ¡Hagamos carreras con ellas!"
     },
-    "PreferredDestinations": [ "Beach", "Forest", "Town" ],
-    "PreferredAnimations": [ "vincent_laugh", "vincent_idle" ]
+    "PreferredDestinations": [
+      "Beach",
+      "Forest",
+      "Town"
+    ],
+    "PreferredAnimations": [
+      "vincent_laugh",
+      "vincent_idle"
+    ]
   }
 }

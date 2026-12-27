@@ -113,7 +113,11 @@ public static class FarmTaskHelper
         if (item == null)
             return null;
 
+        // as with a pail of the farmer: the quality is the one of the animal, and a golden cracker makes it two
         item.Quality = animal.produceQuality.Value;
+        if (animal.hasEatenAnimalCracker.Value)
+            item.Stack = 2;
+        HarvestRules.MakeBest(item);
         string harvestTool = animal.GetAnimalData()?.HarvestTool ?? string.Empty;
         string sound = (harvestTool.Contains("Shear", StringComparison.OrdinalIgnoreCase) || qid == "(O)440")
             ? "scissors"

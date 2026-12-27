@@ -6,6 +6,7 @@ using StardewModdingAPI;
 using StardewValley;
 using StardewValley.BellsAndWhistles;
 using ValleyBuddies.Systems.Sky;
+using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Systems.Duo;
 
@@ -208,17 +209,17 @@ internal static class DuoInk
     /// </summary>
     internal static int Letters(SpriteBatch? b, string text, int x, int y, float larger, Color tone, Color edge, int shown = 999, string? whole = null)
     {
-        float old = SpriteText.fontPixelZoom;
+        float old = DevicePieces.LetterZoom;
         try
         {
             SpriteText.getWidthOfString("a");       // the letters of the language are ready
-            old = SpriteText.fontPixelZoom;
-            SpriteText.fontPixelZoom = old * larger;
+            old = DevicePieces.LetterZoom;
+            DevicePieces.LetterZoom = old * larger;
             int wide = SpriteText.getWidthOfString(text), rim = Math.Max(2, (int)MathF.Round(2.6f * larger));
             if (b == null)
                 return wide;
             if (HasOwnFont(out float top, out float bottom))
-                y += (int)MathF.Round(Box(top, bottom) / 2f - MiddleOf(whole ?? text, (top + bottom) / 2f) * SpriteText.FontPixelZoom - LineShift());
+                y += (int)MathF.Round(Box(top, bottom) / 2f - MiddleOf(whole ?? text, (top + bottom) / 2f) * DevicePieces.RealLetterZoom - LineShift());
             for (int dy = -1; dy <= 2; dy++)
             {
                 for (int dx = -1; dx <= 1; dx++)
@@ -232,23 +233,23 @@ internal static class DuoInk
         }
         finally
         {
-            SpriteText.fontPixelZoom = old;
+            DevicePieces.LetterZoom = old;
         }
     }
 
     internal static int LettersHeight(string text, float larger)
     {
-        float old = SpriteText.fontPixelZoom;
+        float old = DevicePieces.LetterZoom;
         try
         {
             SpriteText.getWidthOfString("a");
-            old = SpriteText.fontPixelZoom;
-            SpriteText.fontPixelZoom = old * larger;
+            old = DevicePieces.LetterZoom;
+            DevicePieces.LetterZoom = old * larger;
             return HasOwnFont(out float top, out float bottom) ? (int)Box(top, bottom) : SpriteText.getHeightOfString(text);
         }
         finally
         {
-            SpriteText.fontPixelZoom = old;
+            DevicePieces.LetterZoom = old;
         }
     }
 
@@ -264,7 +265,7 @@ internal static class DuoInk
         while (size > 0.4f && !Fits(size))
             size -= 0.05f;
         SpriteText.getWidthOfString("a");
-        float dot = SpriteText.fontPixelZoom, near = MathF.Round(size * dot) / dot;
+        float dot = DevicePieces.LetterZoom, near = MathF.Round(size * dot) / dot;
         if (near > size && (near > size * 1.05f || !Fits(near)))
             near = MathF.Floor(size * dot) / dot;
         return near >= size * 0.74f ? near : size;
@@ -276,7 +277,7 @@ internal static class DuoInk
     private static readonly Dictionary<string, float> Middles = new();
 
     /// <summary>As much air around the letters as the Latin ones have.</summary>
-    private static float Box(float top, float bottom) => (bottom - top) * SpriteText.FontPixelZoom * 1.3f;
+    private static float Box(float top, float bottom) => (bottom - top) * DevicePieces.RealLetterZoom * 1.3f;
 
     /// <summary>The letters of the game's own font. Their class lives in a library that mods do not reference: it is only asked for two numbers.</summary>
     private static System.Collections.IDictionary? OwnLetters => typeof(SpriteText).GetField("characterMap")?.GetValue(null) as System.Collections.IDictionary;
@@ -313,7 +314,7 @@ internal static class DuoInk
     /// <summary>What the game itself moves a line before drawing it, in the languages with a font of their own.</summary>
     private static float LineShift()
     {
-        float slack = (4f - SpriteText.FontPixelZoom) * 4f, down = Math.Max(0f, slack);
+        float slack = (4f - DevicePieces.RealLetterZoom) * 4f, down = Math.Max(0f, slack);
         return LocalizedContentManager.CurrentLanguageCode switch
         {
             LocalizedContentManager.LanguageCode.ko => -8f,
@@ -329,11 +330,11 @@ internal static class DuoInk
     {
         LocalizedContentManager.LanguageCode code = LocalizedContentManager.CurrentLanguageCode;
         (top, bottom) = (0f, 0f);
-        if (LocalizedContentManager.CurrentLanguageLatin || SpriteText.forceEnglishFont || (code == LocalizedContentManager.LanguageCode.ru && !Game1.options.useAlternateFont))
+        if (LocalizedContentManager.CurrentLanguageLatin || DevicePieces.UsesEnglishFont || (code == LocalizedContentManager.LanguageCode.ru && !DevicePieces.UsesOtherFont))
             return false;
-        if (_measured is not { } known || known.Code != code || known.Smooth != Game1.options.useChineseSmoothFont || known.Other != Game1.options.useAlternateFont)
+        if (_measured is not { } known || known.Code != code || known.Smooth != DevicePieces.UsesSmoothChinese || known.Other != DevicePieces.UsesOtherFont)
         {
-            known = (code, Game1.options.useChineseSmoothFont, Game1.options.useAlternateFont, 0f, 0f);
+            known = (code, DevicePieces.UsesSmoothChinese, DevicePieces.UsesOtherFont, 0f, 0f);
             Middles.Clear();
             var tops = new List<int>();
             var bottoms = new List<int>();

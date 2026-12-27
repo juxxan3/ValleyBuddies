@@ -23,7 +23,9 @@ internal abstract partial class PaintedRoom : IClickableMenu, IDisposable
     internal const int Wide = 320, Tall = 180;
     protected const int Nothing = -1;
     private const int PaintLeft = 80, PaintTop = 40;
-    private const double DarkMs = 190;
+
+    /// <summary>How long it takes to close.</summary>
+    protected virtual double DarkMs => 190;
 
     protected static readonly Color Dark = new(20, 8, 22);
 
@@ -53,6 +55,9 @@ internal abstract partial class PaintedRoom : IClickableMenu, IDisposable
     protected static double Now => Game1.currentGameTime?.TotalGameTime.TotalMilliseconds ?? 0;
 
     protected bool IsLeaving => _leavingAt >= 0;
+
+    /// <summary>How much of it has closed, from 0 to 1.</summary>
+    protected float Leaving => !IsLeaving ? 0f : _leavingAt > Age ? 1f : (float)Math.Clamp((Age - _leavingAt) / DarkMs, 0, 1);
 
     protected PaintedRoom() : base(0, 0, Game1.uiViewport.Width, Game1.uiViewport.Height)
     {
@@ -112,8 +117,11 @@ internal abstract partial class PaintedRoom : IClickableMenu, IDisposable
             if (BoxOf(id).Contains(x, y))
                 return id;
         }
-        return Nothing;
+        return Behind(x, y);
     }
+
+    /// <summary>What there is at a point where no thing is: a place without a box of its own.</summary>
+    protected virtual int Behind(int x, int y) => Nothing;
 
     // ------------------------------------------------------------------ the life of the room
     protected float SwellOf(int id) => _swell.GetValueOrDefault(id);
@@ -197,9 +205,7 @@ internal abstract partial class PaintedRoom : IClickableMenu, IDisposable
     /// <summary>The light that comes up when it opens and goes down when it closes: the last thing to be drawn.</summary>
     protected void DrawDark(SpriteBatch b)
     {
-        float dark = IsLeaving ? (float)Math.Clamp((Age - Math.Min(_leavingAt, Age)) / DarkMs, 0, 1) : 1f - (float)Math.Clamp((Age - 30) / DarkMs, 0, 1);
-        if (_leavingAt > Age)
-            dark = 1f;
+        float dark = IsLeaving ? Leaving : 1f - (float)Math.Clamp((Age - 30) / DarkMs, 0, 1);
         if (dark > 0f)
             b.Draw(Game1.staminaRect, new Rectangle(0, 0, width, height), Dark * dark);
     }

@@ -16,7 +16,23 @@ internal static class PlaceNames
     internal static string Name(string place)
     {
         string key = "outing.loc." + SceneOf(place);
-        return I18n.Has(key) ? I18n.Get(key) : NameOfMap(place) ?? place;
+        return I18n.Has(key) ? I18n.Get(key) : NameOfMap(place) ?? NameBeyondDoor(place) ?? place;
+    }
+
+    /// <summary>An inner room has no name to show: it takes the one of the place that its door leads to.</summary>
+    private static string? NameBeyondDoor(string place)
+    {
+        if (Game1.getLocationFromName(place.Trim()) is not { } room)
+            return null;
+        foreach (Warp door in room.warps)
+        {
+            if (door.TargetName == room.Name)
+                continue;
+            string key = "outing.loc." + SceneOf(door.TargetName);
+            if ((I18n.Has(key) ? I18n.Get(key) : NameOfMap(door.TargetName)) is { } name)
+                return name;
+        }
+        return null;
     }
 
     /// <summary>"to the beach".</summary>

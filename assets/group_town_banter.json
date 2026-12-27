@@ -12,8 +12,8 @@
             {
               "speaker": "A",
               "emote": 56,
-              "en": "Okay team, new chorus riff! Faster tempo on the bridge, deal?",
-              "es": "¡Muy bien equipo, nuevo riff para el coro! Ritmo más rápido en el puente, ¿trato?"
+              "en": "Okay, let's try the new song! We'll play the middle part faster. Deal?",
+              "es": "¡A ver, probemos la canción nueva! La parte del medio va más rápido. ¿Trato?"
             },
             {
               "speaker": "B",
@@ -458,8 +458,8 @@
             {
               "speaker": "B",
               "emote": 56,
-              "en": "Fascinating. Structurally sound and aesthetically acceptable.",
-              "es": "Fascinante. Estructuralmente sólido y estéticamente aceptable."
+              "en": "It's an excellent solution. I approve.",
+              "es": "Es una solución excelente. La apruebo."
             }
           ]
         },
@@ -476,8 +476,8 @@
             {
               "speaker": "B",
               "emote": 20,
-              "en": "Wonderful! Tonight's atmospheric clarity should be ideal for observations.",
-              "es": "¡Maravilloso! La claridad atmosférica de esta noche será ideal para observar."
+              "en": "Wonderful! The sky is going to be very clear tonight.",
+              "es": "¡Qué bien! Esta noche el cielo va a estar muy despejado."
             },
             {
               "speaker": "A",
@@ -2721,8 +2721,8 @@
           {
             "speaker": "B",
             "emote": 32,
-            "en": "Nothing tastes better by the pier than crisp air and good company.",
-            "es": "Nada se disfruta mejor en el muelle que el aire fresco y la buena compañía."
+            "en": "I could stay on this pier all day with you two.",
+            "es": "Me quedaría en este muelle todo el día con ustedes dos."
           },
           {
             "speaker": "C",

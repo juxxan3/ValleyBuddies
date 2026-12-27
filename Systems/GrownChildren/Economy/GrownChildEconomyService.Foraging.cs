@@ -118,12 +118,10 @@ public sealed partial class GrownChildEconomyService
                     npc.doEmote(Game1.random.Next(2) == 0 ? 32 : 56);
 
                     string qid = liveObj!.QualifiedItemId;
-                    int quality = Math.Clamp(liveObj.Quality, 0, 4);
                     string itemName = liveObj.DisplayName ?? liveObj.Name ?? qid;
                     loc.objects.Remove(pick.ObjectTile);
                     NpcActionExecutor.InvalidateWalkabilityTile(loc, pick.ObjectTile.ToPoint());
-
-                    profile.ForageBasketIds.Add($"{qid}|{quality}");
+                    KeepForage(profile, liveObj, pick.ObjectTile, loc);
                     // v9.0 Per-item pickups are a burst: coalesced to at most one persist + Co-op sync per second
                     GrownChildRegistryService.Instance.MarkProfileDirtyForCoalescedSave(profile);
                     _activeForagePicks.Remove(profile.ChildNpcId);
@@ -328,13 +326,19 @@ public sealed partial class GrownChildEconomyService
         if (best == null)
             return false;
 
-        string qid = best.QualifiedItemId;
-        int quality = Math.Clamp(best.Quality, 0, 4);
         loc.objects.Remove(bestTile);
         NpcActionExecutor.InvalidateWalkabilityTile(loc, bestTile.ToPoint());
-        profile.ForageBasketIds.Add($"{qid}|{quality}");
+        KeepForage(profile, best, bestTile, loc);
         GrownChildRegistryService.Instance.MarkProfileDirtyForCoalescedSave(profile);
         return true;
+    }
+
+    /// <summary>Into the basket, as good as if the parent had picked it: they were the one who taught the child.</summary>
+    private static void KeepForage(GrownChildProfile profile, StardewValley.Object found, Vector2 tile, GameLocation place)
+    {
+        HarvestRules.Grade(found, tile, place, Game1.GetPlayer(profile.OwnerFarmerId, onlyOnline: false));
+        for (int i = 0; i < found.Stack; i++)
+            profile.ForageBasketIds.Add($"{found.QualifiedItemId}|{Math.Clamp(found.Quality, 0, 4)}");
     }
 
     private bool IsForageTileClaimedByOtherChild(string selfChildNpcId, string locName, Vector2 tile)

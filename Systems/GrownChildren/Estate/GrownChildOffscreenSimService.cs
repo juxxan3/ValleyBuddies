@@ -801,7 +801,8 @@ public sealed class GrownChildOffscreenSimService
                 profile.ChildNpcId, title, body,
                 itemQualifiedId: qid,
                 targetPlayerId: owner.UniqueMultiplayerID,
-                syncService: ModEntry.MultiplayerSync);
+                syncService: ModEntry.MultiplayerSync,
+                itemQuality: quality);
             return;
         }
 

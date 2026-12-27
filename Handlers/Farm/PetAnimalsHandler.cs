@@ -241,6 +241,7 @@ public sealed class PetAnimalsHandler : INpcJobHandler
                 ctx.Navigator.StopCleanly(ctx.Npc);
                 ctx.Npc.faceGeneralDirection(prodTile * 64f);
                 ah.Objects.Remove(prodTile);
+                HarvestRules.Grade(floorProduct.Value, prodTile, ah, player);
                 state.AddPendingItem(floorProduct.Value);
                 state.CollectedProductsCount++;
                 ah.playSound("coin");
@@ -349,6 +350,7 @@ public sealed class PetAnimalsHandler : INpcJobHandler
                 ctx.Navigator.StopCleanly(ctx.Npc);
                 ctx.Npc.faceGeneralDirection(prodTile * 64f);
                 exteriorFarm.Objects.Remove(prodTile);
+                HarvestRules.Grade(extFloorProd.Value, prodTile, exteriorFarm, player);
                 state.AddPendingItem(extFloorProd.Value);
                 state.CollectedProductsCount++;
                 exteriorFarm.playSound("coin");

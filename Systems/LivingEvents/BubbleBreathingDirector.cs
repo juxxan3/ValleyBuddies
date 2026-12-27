@@ -25,12 +25,15 @@ public sealed class BubbleBreathingDirector
     private readonly Dictionary<string, ulong> _npcNextAmbientTick = new(StringComparer.OrdinalIgnoreCase);
     private static bool _loggedBubbleTimerReadFailure;
 
-    public static bool HasActiveBubble(NPC? npc)
+    public static bool HasActiveBubble(NPC? npc) => TimeLeft(npc) > 0;
+
+    /// <summary>How long the words over a head are still going to be there, in milliseconds.</summary>
+    internal static int TimeLeft(NPC? npc)
     {
-        if (npc == null || TextAboveHeadTimerField == null) return false;
+        if (npc == null || TextAboveHeadTimerField == null) return 0;
         try
         {
-            return TextAboveHeadTimerField.GetValue(npc) is int timer && timer > 0;
+            return TextAboveHeadTimerField.GetValue(npc) is int timer ? Math.Max(0, timer) : 0;
         }
         catch (Exception ex)
         {
@@ -42,8 +45,17 @@ public sealed class BubbleBreathingDirector
                     $"[BubbleBreathing] Could not read NPC.textAboveHeadTimer for '{npc.Name}' ({ex.GetType().Name}: {ex.Message}); the overlap guard treats it as 'no visible bubble'.",
                     LogLevel.Trace);
             }
-            return false;
+            return 0;
         }
+    }
+
+    /// <summary>Those words come to their end now, as they do by themselves.</summary>
+    internal static bool LetGo(NPC npc)
+    {
+        if (TextAboveHeadTimerField == null)
+            return false;
+        TextAboveHeadTimerField.SetValue(npc, Clouds.CloudSpeech.FarewellMs);
+        return true;
     }
 
     /// <summary>Read-only probe for `vb_saloon_status`: tick at which this map accepts a new ambient bubble.</summary>
@@ -79,7 +91,7 @@ public sealed class BubbleBreathingDirector
             _ => 1.00
         };
 
-        double effectiveSeconds = Math.Max(5.0, baseSeconds * mult);
+        double effectiveSeconds = Math.Max(5.0, baseSeconds * mult) * Clouds.TalkAmount.GapFactor;
         return (ulong)Math.Round(effectiveSeconds * 60.0);
     }
 
@@ -97,6 +109,9 @@ public sealed class BubbleBreathingDirector
             return false;
 
         if (loc == null || npc == null || string.IsNullOrWhiteSpace(npc.Name))
+            return false;
+
+        if (!Clouds.TalkAmount.LetsStart(loc, isGoingOn: ignoreMapGapForMultiTurnContinuation))
             return false;
 
         // Whoever is playing (v11.0.0) only talks about the game, also right after it, and nobody interrupts a keepsake

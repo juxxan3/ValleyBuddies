@@ -4,6 +4,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewValley;
 using ValleyBuddies.Config;
+using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Systems.Clouds;
 
@@ -126,7 +127,7 @@ internal static class CloudThought
         Vector2 head = CloudSpeech.HeadOf(who);
         float sway = MathF.Sin((float)now * 0.0019f + who.Name.Length) * 3f;
         var middle = new Vector2(MathF.Round(head.X + 26f), MathF.Round(head.Y - 66f + sway));
-        Color paper = (Game1.drawLighting && thought.Mood != CloudMood.Night ? new Color(226, 226, 242) : Color.White) * (opacity * (1f - gone * gone));
+        Color paper = (DevicePieces.IsLit && thought.Mood != CloudMood.Night ? new Color(226, 226, 242) : Color.White) * (opacity * (1f - gone * gone));
         var size = new Vector2(sheet.FrameWidth, sheet.FrameHeight) * CloudSheet.Pixel;
         Vector2 corner = middle - size / 2f;
         corner = new Vector2(MathF.Round(corner.X), MathF.Round(corner.Y));

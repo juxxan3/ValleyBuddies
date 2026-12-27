@@ -5,6 +5,7 @@ using StardewModdingAPI;
 using StardewValley;
 using StardewValley.GameData.Crops;
 using StardewValley.TerrainFeatures;
+using ValleyBuddies.AgencyCore;
 
 namespace ValleyBuddies.Systems.GrownChildren;
 
@@ -224,6 +225,25 @@ internal static class GrownChildHarvestMath
         return 2;
     }
 
+    /// <summary>The dice that the game throws for the crop of a tile on this day: always the same ones, whoever picks it.</summary>
+    internal static Random DiceOf(Vector2 tile) =>
+        Utility.CreateRandom((int)tile.X * 7.0, (int)tile.Y * 11.0, Game1.stats.DaysPlayed, Game1.uniqueIDForThisGame);
+
+    /// <summary>The quality of the first piece of a crop, as <c>Crop.harvest</c> decides it for a level of farming and a fertilizer.</summary>
+    internal static int RollQuality(Random dice, CropData? data, int fertilizer, int level)
+    {
+        double gold = 0.2 * (level / 10.0) + 0.2 * fertilizer * ((level + 2.0) / 12.0) + 0.01, silver = Math.Min(0.75, gold * 2.0);
+        int quality = 0;
+        if (fertilizer >= 3 && dice.NextDouble() < gold / 2.0)
+            quality = 4;
+        else if (dice.NextDouble() < gold)
+            quality = 2;
+        else if (dice.NextDouble() < silver || fertilizer >= 3)
+            quality = 1;
+        int least = data?.HarvestMinQuality ?? 0;
+        return MathHelper.Clamp(quality, least, Math.Max(least, data?.HarvestMaxQuality ?? quality));
+    }
+
     /// <summary>
     /// Replicates vanilla <c>Crop.harvest</c> (SDV 1.6) for a child harvest of a ready crop at <paramref name="tile"/>:
     /// deterministic <c>Utility.CreateRandom(x*7, y*11, DaysPlayed, uniqueID)</c>, real fertilizer of <paramref name="soil"/>,
@@ -248,29 +268,16 @@ internal static class GrownChildHarvestMath
             ModEntry.ModMonitor?.Log($"[GrownChildren][Harvest] Crop data unavailable for '{harvestId}': {ex.Message}", LogLevel.Trace);
         }
 
-        int xTile = (int)tile.X;
-        int yTile = (int)tile.Y;
-        Random r = Utility.CreateRandom(xTile * 7.0, yTile * 11.0, Game1.stats.DaysPlayed, Game1.uniqueIDForThisGame);
+        Random r = DiceOf(tile);
         int fert = 0;
         try { fert = soil?.GetFertilizerQualityBoostLevel() ?? 0; }
         catch (Exception ex)
         {
-            ModEntry.ModMonitor?.Log($"[GrownChildren][Harvest] Fertilizer read failed at {xTile},{yTile}: {ex.Message}", LogLevel.Trace);
+            ModEntry.ModMonitor?.Log($"[GrownChildren][Harvest] Fertilizer read failed at {tile}: {ex.Message}", LogLevel.Trace);
         }
 
-        int level = Math.Clamp(farmingLevel, 0, 10);
-        double chanceGold = 0.2 * (level / 10.0) + 0.2 * fert * ((level + 2.0) / 12.0) + 0.01;
-        double chanceSilver = Math.Min(0.75, chanceGold * 2.0);
-        int quality = 0;
-        if (fert >= 3 && r.NextDouble() < chanceGold / 2.0)
-            quality = 4;
-        else if (r.NextDouble() < chanceGold)
-            quality = 2;
-        else if (r.NextDouble() < chanceSilver || fert >= 3)
-            quality = 1;
-        int minQ = data?.HarvestMinQuality ?? 0;
-        int maxQ = data?.HarvestMaxQuality ?? quality;
-        quality = MathHelper.Clamp(quality, minQ, Math.Max(minQ, maxQ));
+        int level = Math.Max(0, farmingLevel);
+        int quality = HarvestRules.BestOr(RollQuality(r, data, fert, level), data);
 
         int stack = 1;
         if (data != null)
@@ -297,15 +304,15 @@ internal static class GrownChildHarvestMath
 
         output.Add(EncodeEntry(mainQid, quality));
 
-        string extrasQid = mainQid;
+        string extraEntry = EncodeEntry(mainQid, HarvestRules.BestOr(0, data));
         int extras = stack - 1;
         if (harvestId == "421")
         {
-            extrasQid = "(O)431";
+            extraEntry = "(O)431";
             extras = r.Next(1, 4) - 1;
         }
         for (int i = 0; i < extras; i++)
-            output.Add(extrasQid);
+            output.Add(extraEntry);
 
         if (harvestId == "262" && r.NextDouble() < 0.4)
             output.Add("(O)178");

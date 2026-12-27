@@ -341,7 +341,7 @@ public sealed class SpouseCinematicService
             return false;
         if (_playedAnyCutsceneToday || _isStartingFade)
             return false;
-        if (!Context.IsWorldReady || !Context.IsPlayerFree)
+        if (!Context.IsWorldReady || !ValleyBuddies.Utilities.Moment.IsFree)
             return false;
         if (Game1.eventUp || Game1.CurrentEvent != null || Game1.dialogueUp || Game1.activeClickableMenu != null || Game1.fadeToBlack || Game1.globalFade || Game1.isWarping)
             return false;

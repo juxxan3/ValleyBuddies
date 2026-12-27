@@ -1100,7 +1100,7 @@ public sealed partial class NpcActionExecutor
         }
 
         if (owner.UniqueMultiplayerID == Game1.player.UniqueMultiplayerID &&
-            (!StardewModdingAPI.Context.IsPlayerFree || Game1.activeClickableMenu != null || Game1.dialogueUp || Game1.fadeToBlack || Game1.isWarping))
+            (ValleyBuddies.Systems.Clouds.TalkAmount.IsSilent || !ValleyBuddies.Utilities.Moment.IsFree || Game1.activeClickableMenu != null || Game1.dialogueUp || Game1.fadeToBlack || Game1.isWarping))
         {
             return false;
         }

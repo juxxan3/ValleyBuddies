@@ -645,7 +645,7 @@ internal static partial class DuoShow
                 b.Draw(Game1.staminaRect, new Rectangle(eye.X, eye.Bottom - half, eye.Width, half), Color.Black * 0.9f);
             }
             float flash = 1f - Part(age, at + 40, 210);
-            if (age > at + 40 && flash > 0f && Game1.options.screenFlash)
+            if (age > at + 40 && flash > 0f && DevicePieces.HasFlashes)
             {
                 if (blow == 2)
                     b.Draw(Game1.staminaRect, new Rectangle(0, 0, wide, tall), Color.White * (flash * flash * DuoInk.LastBreath));

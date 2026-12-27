@@ -554,6 +554,9 @@ public sealed class ModEntry : Mod
         sb.AppendLine("[NPC PHYSICAL ACTIONS]");
         sb.AppendLine($"Current friendship with {npcName}: {hearts}/10 hearts.");
         sb.AppendLine();
+        string justSaid = Systems.Memories.MemoryTalk.JustSaidBy(npcName);
+        if (justSaid.Length > 0)
+            sb.AppendLine(justSaid);
         sb.AppendLine("You can perform REAL physical actions in the game world by adding an");
         sb.AppendLine("\"npc_action\" field (null or array) to the JSON you already return.");
         sb.AppendLine("Use null when you decide not to do anything physical.");
@@ -611,7 +614,8 @@ public sealed class ModEntry : Mod
             "it" => "Italian (it)",
             "ja" => "Japanese (ja)",
             "ko" => "Korean (ko)",
-            _ => "English (en)"
+            "en" => "English (en)",
+            _ => $"{Utilities.I18n.EnglishNameOf(activeLangCode)} ({activeLangCode})"
         };
 
         sb.AppendLine();
@@ -661,6 +665,13 @@ public sealed class ModEntry : Mod
             foreach (var ev in recentEvents)
                 sb.AppendLine($"  - {ev}");
             sb.AppendLine("You can naturally mention, reminisce, or comment about these shared moments in your dialogue if appropriate!");
+        }
+
+        string scenes = Systems.Memories.MemoryTalk.ScenesOf(npcName);
+        if (scenes.Length > 0)
+        {
+            sb.AppendLine();
+            sb.Append(scenes);
         }
 
         return sb.ToString();
@@ -1063,6 +1074,15 @@ public sealed class ModEntry : Mod
             ValleyBuddies.Systems.EasterEggEngine.NotifyWorldPausedOrEvent(e.Ticks);
             return;
         }
+        // from the ground nobody can talk to whoever is up in the air, invite them or bring them a gift: all that waits for the landing
+        if (!Context.IsMultiplayer && ValleyBuddies.Systems.Air.Flight.FlightHost.HidesMap)
+        {
+            ValleyBuddies.Systems.EasterEggEngine.NotifyWorldPausedOrEvent(e.Ticks);
+            ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.OnUpdateTicked(e.Ticks);
+            ValleyBuddies.Systems.NpcScheduleResumeService.Instance.Update(e.Ticks);
+            NpcActionExecutor.Instance.Tick(e.Ticks);
+            return;
+        }
         ValleyBuddies.Systems.LivingEvents.LivingVisualFxService.Update(e.Ticks);
         ValleyBuddies.Systems.LivingEvents.LivingEventManager.Instance.Update(e.Ticks);
         ValleyBuddies.Systems.LivingEvents.NpcOutingInvitationService.Instance.Update(e.Ticks);
@@ -1154,7 +1174,7 @@ public sealed class ModEntry : Mod
         if (!_active || !Context.IsWorldReady) return;
 
         // Toggle Quiet/Photo Mode even if companion is absent
-        if (Context.IsPlayerFree && Game1.activeClickableMenu == null && _config.QuietPhotoModeKey.JustPressed())
+        if (ValleyBuddies.Utilities.Moment.IsFree && Game1.activeClickableMenu == null && _config.QuietPhotoModeKey.JustPressed())
         {
             Helper.Input.SuppressActiveKeybinds(_config.QuietPhotoModeKey);
             _config.QuietPhotoMode = !_config.QuietPhotoMode;
@@ -1174,7 +1194,7 @@ public sealed class ModEntry : Mod
                 Game1.activeClickableMenu.exitThisMenu();
                 return;
             }
-            if (Context.IsPlayerFree && Game1.activeClickableMenu == null && Game1.player != null)
+            if (ValleyBuddies.Utilities.Moment.IsFree && Game1.activeClickableMenu == null && Game1.player != null)
             {
                 var snap = NpcActionExecutor.Instance.GetCompanionHudSnapshot(Game1.player.UniqueMultiplayerID);
                 if (snap != null)
@@ -1203,7 +1223,7 @@ public sealed class ModEntry : Mod
                 journal.exitThisMenu();
                 return;
             }
-            if (Context.IsPlayerFree && Game1.activeClickableMenu == null && Game1.player != null)
+            if (ValleyBuddies.Utilities.Moment.IsFree && Game1.activeClickableMenu == null && Game1.player != null)
             {
                 Helper.Input.SuppressActiveKeybinds(_config.CompanionJournalKey);
                 var snap = NpcActionExecutor.Instance.GetCompanionHudSnapshot(Game1.player.UniqueMultiplayerID);
@@ -1223,7 +1243,7 @@ public sealed class ModEntry : Mod
                 famHub.exitThisMenu();
                 return;
             }
-            if (Context.IsPlayerFree && Game1.activeClickableMenu == null && Game1.player != null)
+            if (ValleyBuddies.Utilities.Moment.IsFree && Game1.activeClickableMenu == null && Game1.player != null)
             {
                 Helper.Input.SuppressActiveKeybinds(_config.ChildLedgerKey);
                 if (ValleyBuddies.Systems.GrownChildren.GrownChildRegistryService.Instance.IsSystemActive)
@@ -1236,7 +1256,7 @@ public sealed class ModEntry : Mod
         }
 
         // Open Companion Temporary Backpack directly via hotkey
-        if (Context.IsPlayerFree && Game1.activeClickableMenu == null && Game1.player != null && _config.CompanionBackpackKey.JustPressed())
+        if (ValleyBuddies.Utilities.Moment.IsFree && Game1.activeClickableMenu == null && Game1.player != null && _config.CompanionBackpackKey.JustPressed())
         {
             Helper.Input.SuppressActiveKeybinds(_config.CompanionBackpackKey);
             if (_config.EnableCompanionBackpack)
@@ -1254,7 +1274,7 @@ public sealed class ModEntry : Mod
             return;
         }
 
-        if (!Context.IsPlayerFree || Game1.activeClickableMenu != null) return;
+        if (!ValleyBuddies.Utilities.Moment.IsFree || Game1.activeClickableMenu != null) return;
 
         if (_config.RegroupWhistleKey.JustPressed() && Game1.player != null)
         {
@@ -1399,7 +1419,7 @@ public sealed class ModEntry : Mod
             }
         }
 
-        if (!Context.IsPlayerFree || Systems.Games.GameHost.IsOn) return;
+        if (!ValleyBuddies.Utilities.Moment.IsFree || Systems.Games.GameHost.IsOn) return;
 
         // Direct click on Companion Mini-HUD (left click = Quick Bar, right click = Full Action Hub)
         if (e.Button == SButton.MouseLeft)
@@ -1479,7 +1499,7 @@ public sealed class ModEntry : Mod
                 return;
 
             var targetNpc = NpcActionExecutor.Instance.GetActiveFollowerOrVisitor(Game1.currentLocation, e.Cursor.Tile, e.Cursor.GrabTile);
-            if (targetNpc != null)
+            if (targetNpc != null && Systems.Walking.MakeWay.IsFor(targetNpc, e.Cursor))
             {
                 float playerDist = Vector2.Distance(targetNpc.Tile, Game1.player.Tile);
                 if (playerDist <= 3.5f)
@@ -2527,7 +2547,8 @@ public sealed class ModEntry : Mod
         {
             Helper.GameContent.InvalidateCache("Data/Buildings");
             ValleyBuddies.Systems.GrownChildren.GrownChildBuildingCatalogService.Instance.InvalidateBuildingsCache();
-            Helper.GameContent.InvalidateCache("Data/Mail");
+            // The mail is cached under a localized name (Data/mail.es-ES...), which the plain key does not match.
+            Helper.GameContent.InvalidateCache(static asset => asset.NameWithoutLocale.IsEquivalentTo("Data/Mail"));
             Helper.GameContent.InvalidateCache("Data/Characters");
             if (Context.IsWorldReady)
                 ValleyBuddies.Systems.GrownChildren.GrownChildRegistryService.Instance.InvalidateAllGrownChildAssets();
@@ -2727,7 +2748,7 @@ public sealed class ModEntry : Mod
                 },
                 name: () => Utilities.I18n.Get("config.language_override.name"),
                 tooltip: () => Utilities.I18n.Get("config.language_override.desc"),
-                allowedValues: new[] { "auto", "en", "es", "zh", "pt", "ru", "de", "fr", "it", "ja", "ko" },
+                allowedValues: Utilities.I18n.Choices(),
                 formatAllowedValue: v => v switch
                 {
                     "auto" => Utilities.I18n.Get("config.language_override.auto"),
@@ -2741,7 +2762,7 @@ public sealed class ModEntry : Mod
                     "it" => "Italiano",
                     "ja" => "Japanese (JA)",
                     "ko" => "Korean (KO)",
-                    _ => v
+                    _ => $"{Utilities.I18n.EnglishNameOf(v)} ({v.ToUpperInvariant()})"
                 });
             gmcm.AddTextOption(ModManifest,
                 getValue: () => _config.QuickProfilePreset,

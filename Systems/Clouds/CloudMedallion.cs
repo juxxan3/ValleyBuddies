@@ -120,6 +120,10 @@ internal static class CloudMedallion
 
     /// <summary>Only the head, in a small ring of cloud: for a corner where several people have to fit.</summary>
     internal static void DrawSmall(SpriteBatch b, NPC who, int face, SkyKind sky, CloudMood clouds, Vector2 center, float open, float strength, double now, float hop = 0f, float gauge = -1f, float scale = 1f)
+        => DrawSmall(b, who.Portrait, who.Sprite?.Texture, face, sky, clouds, center, open, strength, now, hop, gauge, scale);
+
+    /// <summary>The same with their pictures alone: for the cloud with the hat, that is nobody's neighbor.</summary>
+    internal static void DrawSmall(SpriteBatch b, Texture2D? portrait, Texture2D? body, int face, SkyKind sky, CloudMood clouds, Vector2 center, float open, float strength, double now, float hop = 0f, float gauge = -1f, float scale = 1f)
     {
         if (open <= 0f || strength <= 0f)
             return;
@@ -129,12 +133,12 @@ internal static class CloudMedallion
 
         // the head comes up from below, and what has not come up yet is not drawn
         int down = Math.Clamp((int)MathF.Round((1f - rise) * SmallHead + 1f - hop + MathF.Sin((float)now * 0.0021f) * 0.5f), 0, SmallHead);
-        if (who.Portrait is { } portrait && down < SmallHead)
+        if (portrait != null && down < SmallHead)
         {
             Rectangle source = FaceOf(portrait, face);
             b.Draw(portrait, corner + new Vector2(0f, down * size), new Rectangle(source.X + 9, source.Y + 4, SmallHead, SmallHead - down), white, 0f, Vector2.Zero, size, SpriteEffects.None, 1f);
         }
-        else if (who.Portrait == null && who.Sprite?.Texture is { } body)
+        else if (portrait == null && body != null)
         {
             b.Draw(body, Snap(center + new Vector2(-16f, -26f + down) * size), new Rectangle(0, 0, 16, 24), white * rise, 0f, Vector2.Zero, size * 2f, SpriteEffects.None, 1f);
         }

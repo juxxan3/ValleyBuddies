@@ -75,10 +75,7 @@ public sealed class HarvestForageHandler : INpcJobHandler
             bool storeInChests = ModEntry.Config?.StoreHarvestInChests != false;
             var chest = storeInChests ? ctx.World.FindNearestChest(loc, forageTile, 25) : null;
             var targetFarmer = ctx.Owner ?? Game1.player;
-            if (targetFarmer != null && targetFarmer.professions.Contains(Farmer.botanist))
-            {
-                forage.Quality = StardewValley.Object.bestQuality;
-            }
+            HarvestRules.Grade(forage, forageTile, loc, targetFarmer);
             if (chest != null)
             {
                 if (!ctx.World.AddItemToChest(chest, forage) && targetFarmer != null)

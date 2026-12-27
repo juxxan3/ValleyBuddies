@@ -73,7 +73,7 @@ internal sealed partial class OrderBoard
         DrawStrip(b);
         DrawSparks(b);
         DrawDark(b);
-        drawMouse(b, ignore_transparency: true, _scene == Scene.None && (Over is >= Note and < Note + OrderBook.Most or Sheet || Over == Which && _pieces.Count > 1) ? Game1.cursor_grab : -1);
+        drawMouse(b, ignore_transparency: true, _scene == Scene.None && (Over is >= Note and < Note + OrderBook.Most or Sheet || Over == Which && _pieces.Count > 1) ? DevicePieces.GrabCursor : -1);
     }
 
     // ------------------------------------------------------------------ the wall

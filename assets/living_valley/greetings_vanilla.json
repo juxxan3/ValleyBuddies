@@ -5,8 +5,8 @@
         {
           "id": "v_abigail_birthday_1",
           "emote": 20,
-          "en": "Birthday quartz crunch beats cake any day, {farmer}—okay maybe tied with blackberry cobbler!",
-          "es": "El cuarzo crujiente de cumpleaños le gana al pastel, {farmer}... bueno, empata con tarta de moras!"
+          "en": "You remembered my birthday, {farmer}! If you brought me an amethyst, you're officially my favorite person.",
+          "es": "¡Te acordaste de mi cumpleaños, {farmer}! Si me trajiste una amatista, ya eres mi persona favorita."
         }
       ],
       "green_rain": [
@@ -29,22 +29,16 @@
         {
           "id": "v_abigail_snow_4",
           "emote": 32,
-          "en": "Cold snow makes cave entrances glow eerie blue, {farmer}. Love this weather!",
-          "es": "La nieve hace que las cuevas brillen azuladas, {farmer}. Me encanta este clima!"
+          "en": "I love the snow, {farmer}. The entrance to the mines looks blue when it's covered in it.",
+          "es": "Me encanta la nieve, {farmer}. La entrada de la mina se ve azul cuando está toda cubierta."
         }
       ],
       "rain": [
         {
           "id": "v_abigail_rain_5",
           "emote": 32,
-          "en": "Rainy weather brings frogs right out along town paths, {farmer}! Keep an eye out!",
-          "es": "La lluvia saca ranas justo por los senderos del pueblo, {farmer}! Mira donde pisas!"
-        },
-        {
-          "id": "v64_gr_abigail_rain_3",
-          "emote": 56,
-          "en": "Best weather in the valley, {farmer}! See any cool frogs yet?",
-          "es": "¡El mejor clima del valle, {farmer}! ¿Ya viste alguna rana genial?"
+          "en": "The frogs come out when it rains, {farmer}. Watch where you step!",
+          "es": "Las ranas salen cuando llueve, {farmer}. ¡Mira bien dónde pisas!"
         }
       ],
       "spouse": [
@@ -109,8 +103,8 @@
         {
           "id": "v_abigail_spring_12",
           "emote": 32,
-          "en": "Spring worms and bright amethyst dust—what a season, {farmer}!",
-          "es": "Lombrices de primavera y brillo amatista... vaya estacion, {farmer}!"
+          "en": "Spring is great, {farmer}. The ground is soft, so it's easy to dig for worms and amethysts.",
+          "es": "Me gusta la primavera, {farmer}. La tierra está blanda y es fácil buscar lombrices y amatistas."
         }
       ],
       "summer": [
@@ -133,40 +127,40 @@
         {
           "id": "v_abigail_winter_15",
           "emote": 32,
-          "en": "Winter caves feel extra mysterious while snow piles up outside, {farmer}.",
-          "es": "Las cuevas de invierno se sienten mas misteriosas con nieve afuera, {farmer}."
+          "en": "I like exploring the caves in winter, {farmer}. It feels like nobody else is around.",
+          "es": "Me gusta explorar las cuevas en invierno, {farmer}. Parece que no hay nadie más en el mundo."
         }
       ],
       "morning": [
         {
           "id": "v_abigail_morning_16",
           "emote": 32,
-          "en": "Ugh, mornings came way too early after late arcade high-scores, {farmer}...",
-          "es": "Uf, la mañana llego muy pronto tras jugar hasta tarde, {farmer}..."
+          "en": "I stayed up too late playing video games, {farmer}. Please don't talk too loud.",
+          "es": "Me quedé jugando videojuegos hasta muy tarde, {farmer}. No me hables muy fuerte, por favor."
         }
       ],
       "afternoon": [
         {
           "id": "v_abigail_afternoon_17",
           "emote": 32,
-          "en": "Afternoon break time, {farmer}! Beats sweeping shop shelves by miles!",
-          "es": "Descanso de tarde, {farmer}! Mejor que barrer estantes de tienda mil veces!"
+          "en": "I'm taking a break, {farmer}. If my dad asks, you never saw me.",
+          "es": "Me estoy tomando un descanso, {farmer}. Si mi papá pregunta, no me has visto."
         }
       ],
       "evening": [
         {
           "id": "v_abigail_evening_18",
           "emote": 32,
-          "en": "Bats start swooping near twilight, {farmer}—coolest hour of the day!",
-          "es": "Los murcielagos salen al anochecer, {farmer}... la mejor hora del dia!"
+          "en": "The bats come out around this time, {farmer}. It's my favorite part of the day!",
+          "es": "A esta hora salen los murciélagos, {farmer}. ¡Es mi parte favorita del día!"
         }
       ],
       "night": [
         {
           "id": "v_abigail_night_19",
           "emote": 32,
-          "en": "Graveyard air hits right at night, {farmer}. See any cool glowworms?",
-          "es": "El aire nocturno sienta genial hoy, {farmer}. Viste luciernagas?"
+          "en": "I'm going for a walk by the graveyard, {farmer}. It's nice and quiet at night.",
+          "es": "Voy a dar una vuelta por el cementerio, {farmer}. De noche es muy tranquilo."
         }
       ]
     },
@@ -183,7 +177,7 @@
         {
           "id": "v_alex_green_rain_2",
           "emote": 32,
-          "en": "Whoa, this crazy green drizzle can't stop real cardio, {farmer}! Wait—do spores affect protein shakes?",
+          "en": "Whoa, this crazy green drizzle can't stop real cardio, {farmer}! Wait, do spores affect protein shakes?",
           "es": "Uau, esta lluvia verde rara no frena el cardio, {farmer}! Espera... afecta los batidos?"
         }
       ],
@@ -191,8 +185,8 @@
         {
           "id": "v_alex_storm_3",
           "emote": 32,
-          "en": "Thunder and lightning! Good excuse to lift heavy indoors today, {farmer}!",
-          "es": "Truenos y rayos! Buena excusa para levantar pesas bajo techo hoy, {farmer}!"
+          "en": "There's a lot of thunder today, {farmer}. I think I'll lift weights at home.",
+          "es": "Hoy hay muchos truenos, {farmer}. Creo que voy a levantar pesas en casa."
         }
       ],
       "snow": [
@@ -213,17 +207,11 @@
         {
           "id": "v_alex_rain_5",
           "emote": 32,
-          "en": "Muddy grass makes terrible sprinting ground, {farmer}! Stay sharp out here!",
-          "es": "El pasto embarrado complica correr sprints, {farmer}! Cuidate por ahi!"
+          "en": "The grass is too muddy for running, {farmer}. I almost slipped twice!",
+          "es": "El pasto tiene demasiado barro para correr, {farmer}. ¡Casi me resbalo dos veces!"
         }
       ],
       "spouse": [
-        {
-          "id": "v_alex_spouse_6",
-          "emote": 20,
-          "en": "Hey champ! Looking unstoppable out here today, {farmer}. Race you back to {farm} later!",
-          "es": "Hola campeon! Te ves imparable hoy, {farmer}. Echamos carrera de vuelta a {farm} luego!"
-        },
         {
           "id": "v_alex_spouse_7",
           "emote": 20,
@@ -241,7 +229,7 @@
         {
           "id": "v_alex_dating_8",
           "emote": 20,
-          "en": "Whoa—hey {farmer}! Wait, check the hair... alright, cool. Great running into you!",
+          "en": "Whoa, hey {farmer}! Wait, check the hair... alright, cool. Great running into you!",
           "es": "Uau, hola {farmer}! Espera, el pelo bien... listo. Que bueno toparte!"
         },
         {
@@ -271,40 +259,40 @@
         {
           "id": "v_alex_acquaintance_11",
           "emote": 32,
-          "en": "Oh, hey {farmer}. Lifting heavy crates down at {farm}?",
-          "es": "Oh, hola {farmer}. Cargando cajas pesadas alla en {farm}?"
+          "en": "Oh, hey, {farmer}. All that farm work must be good exercise.",
+          "es": "Ah, hola, {farmer}. Tanto trabajo en la granja debe de ser buen ejercicio."
         }
       ],
       "spring": [
         {
           "id": "v_alex_spring_12",
           "emote": 32,
-          "en": "Warm spring breeze means Gridball tosses back outside, {farmer}!",
-          "es": "Brisa tibia de primavera significa pases de Gridball afuera otra vez, {farmer}!"
+          "en": "It's finally warm enough to play gridball outside, {farmer}!",
+          "es": "¡Por fin hace buen tiempo para jugar al gridball afuera, {farmer}!"
         }
       ],
       "summer": [
         {
           "id": "v_alex_summer_13",
           "emote": 32,
-          "en": "Sunny beach days and strong sprints—summer rules, {farmer}!",
-          "es": "Dias de playa y sprints al sol... el verano manda, {farmer}!"
+          "en": "I love summer, {farmer}. I can train on the beach every day!",
+          "es": "Me encanta el verano, {farmer}. ¡Puedo entrenar en la playa todos los días!"
         }
       ],
       "fall": [
         {
           "id": "v_alex_fall_14",
           "emote": 32,
-          "en": "Crisp autumn air makes deep lunges feel ten times easier, {farmer}!",
-          "es": "El aire fresco de otoño facilita el entrenamiento diez veces mas, {farmer}!"
+          "en": "This weather is perfect for running, {farmer}. It's not too hot and not too cold.",
+          "es": "Este clima es perfecto para correr, {farmer}. No hace ni mucho calor ni mucho frío."
         }
       ],
       "winter": [
         {
           "id": "v_alex_winter_15",
           "emote": 32,
-          "en": "Zero excuses even in December frost, {farmer}! Keep grinding!",
-          "es": "Cero excusas ni con helada de invierno, {farmer}! A darle duro!"
+          "en": "I train in winter too, {farmer}. The cold isn't going to stop me!",
+          "es": "Yo también entreno en invierno, {farmer}. ¡El frío no me va a detener!"
         }
       ],
       "morning": [
@@ -319,24 +307,24 @@
         {
           "id": "v_alex_afternoon_17",
           "emote": 32,
-          "en": "Midday protein fuel check, {farmer}! Eating solid out there?",
-          "es": "Hora de proteina del mediodia, {farmer}! Comiendo bien por ahi?"
+          "en": "Did you eat something good at lunch, {farmer}? You need energy for all that work.",
+          "es": "¿Comiste bien al mediodía, {farmer}? Necesitas energía para tanto trabajo."
         }
       ],
       "evening": [
         {
           "id": "v_alex_evening_18",
           "emote": 32,
-          "en": "Sunset sprints winding down, {farmer}. Catch a breather soon!",
-          "es": "Cerrando entrenos al atardecer, {farmer}. Toma un respiro pronto!"
+          "en": "I just finished my last run of the day, {farmer}. Now I'm starving.",
+          "es": "Acabo de terminar mi última carrera del día, {farmer}. Ahora me muero de hambre."
         }
       ],
       "night": [
         {
           "id": "v_alex_night_19",
           "emote": 32,
-          "en": "Late evening recovery starts with good sleep, {farmer}. Take it easy!",
-          "es": "La recuperacion nocturna pide buen sueño, {farmer}. Descanse bien!"
+          "en": "Get some good sleep, {farmer}. That's when your muscles grow!",
+          "es": "Duerme bien, {farmer}. ¡Es cuando crecen los músculos!"
         }
       ]
     },
@@ -369,8 +357,8 @@
         {
           "id": "v_caroline_snow_4",
           "emote": 32,
-          "en": "Snowflakes look lovely resting atop window boxes, {farmer}. Warm tea awaits!",
-          "es": "Los copos lucen preciosos sobre las jardineras, {farmer}. Un te caliente espera!"
+          "en": "The snow looks lovely on the window boxes, {farmer}. If you get cold, I have hot tea.",
+          "es": "La nieve se ve preciosa en las macetas, {farmer}. Si te da frío, tengo té caliente."
         }
       ],
       "rain": [
@@ -379,20 +367,14 @@
           "emote": 32,
           "en": "This steady rain saves me watering half my sun-room planters, {farmer}!",
           "es": "Esta lluvia constante me ahorra regar media jardinera, {farmer}!"
-        },
-        {
-          "id": "v64_gr_caroline_rain_2",
-          "emote": 20,
-          "en": "Keep warm in this rain, {farmer} - stop by for green tea anytime!",
-          "es": "Abrígate bien bajo esta lluvia, {farmer}; ¡pasa por té verde cuando gustes!"
         }
       ],
       "close_friend": [
         {
           "id": "v_caroline_close_friend_6",
           "emote": 20,
-          "en": "Always soothing catching a glimpse of your friendly face, {farmer}. Come by for tea anytime!",
-          "es": "Siempre reconforta verte pasar con esa amabilidad, {farmer}. Ven a tomar te cuando gustes!"
+          "en": "It always makes me happy to see you, {farmer}. Come by for tea whenever you like!",
+          "es": "Siempre me alegra verte, {farmer}. ¡Ven a tomar el té cuando quieras!"
         }
       ],
       "friend": [
@@ -413,32 +395,32 @@
         {
           "id": "v_caroline_acquaintance_8",
           "emote": 32,
-          "en": "Good day, {farmer}. Settling comfortably into life out at {farm}?",
-          "es": "Buen dia, {farmer}. Acomodandote bien en la vida de {farm}?"
+          "en": "Good day, {farmer}. Are you getting used to life at {farm}?",
+          "es": "Buen día, {farmer}. ¿Ya te vas acostumbrando a la vida en {farm}?"
         }
       ],
       "spring": [
         {
           "id": "v_caroline_spring_9",
           "emote": 32,
-          "en": "Nothing brings joy quite like young spring tea sprouts, {farmer}.",
-          "es": "Nada alegra tanto como brotes tiernos de te primaveral, {farmer}."
+          "en": "My tea plants have new leaves, {farmer}. That's my favorite thing about spring.",
+          "es": "Mis plantas de té tienen hojas nuevas, {farmer}. Es lo que más me gusta de la primavera."
         }
       ],
       "summer": [
         {
           "id": "v_caroline_summer_10",
           "emote": 32,
-          "en": "Sunroom heat peaks around noon—try a cold iced tea today, {farmer}!",
-          "es": "El invernadero arde al mediodia... prueba un te helado hoy, {farmer}!"
+          "en": "My sunroom gets very hot at noon, {farmer}. I've been drinking iced tea all day!",
+          "es": "Mi invernadero se calienta mucho al mediodía, {farmer}. ¡Llevo todo el día tomando té helado!"
         }
       ],
       "fall": [
         {
           "id": "v_caroline_fall_11",
           "emote": 32,
-          "en": "Cranberries and autumn dahlias make every walk colorful, {farmer}.",
-          "es": "Arandanos y dalias de otoño llenan de color cada paseo, {farmer}."
+          "en": "There are so many colors in the fall, {farmer}. I take a longer walk just to see them.",
+          "es": "En otoño hay muchísimos colores, {farmer}. Alargo el paseo solo para verlos."
         }
       ],
       "winter": [
@@ -453,8 +435,8 @@
         {
           "id": "v_caroline_morning_13",
           "emote": 32,
-          "en": "Good morning, {farmer}! Gentle breeze before town gets busy.",
-          "es": "Buenos dias, {farmer}! Brisa amable antes de que el pueblo se llene."
+          "en": "Good morning, {farmer}! I like to walk before the town gets busy.",
+          "es": "¡Buenos días, {farmer}! Me gusta caminar antes de que el pueblo se llene de gente."
         }
       ],
       "afternoon": [
@@ -469,8 +451,8 @@
         {
           "id": "v_caroline_evening_15",
           "emote": 32,
-          "en": "Time to steep evening chamomile soon, {farmer}. Rest nicely tonight!",
-          "es": "Hora de preparar manzanilla nocturna pronto, {farmer}. Que descanses!"
+          "en": "I'm going to make myself some chamomile tea, {farmer}. Have a good rest tonight!",
+          "es": "Voy a prepararme un té de manzanilla, {farmer}. ¡Que descanses esta noche!"
         }
       ],
       "night": [
@@ -487,8 +469,8 @@
         {
           "id": "v_clint_birthday_1",
           "emote": 20,
-          "en": "Heh... thanks for noticing my birthday, {farmer}. Better than staring alone at cold embers!",
-          "es": "Je... gracias por recordar mi cumpleaños, {farmer}. Mejor que mirar solo las brasas frias!"
+          "en": "Heh... thanks for remembering my birthday, {farmer}. I thought nobody would.",
+          "es": "Je... gracias por acordarte de mi cumpleaños, {farmer}. Pensé que nadie se acordaría."
         }
       ],
       "green_rain": [
@@ -525,8 +507,8 @@
         {
           "id": "v_clint_rain_5",
           "emote": 32,
-          "en": "Damp air tries rusting good steel fast, {farmer}. Keep tools oiled down at {farm}!",
-          "es": "La humedad oxida el acero rapido, {farmer}. Aceita bien tus herramientas en {farm}!"
+          "en": "This rain can rust your tools, {farmer}. Dry them well when you get back to {farm}.",
+          "es": "Esta lluvia puede oxidar tus herramientas, {farmer}. Sécalas bien cuando vuelvas a {farm}."
         }
       ],
       "close_friend": [
@@ -563,8 +545,8 @@
         {
           "id": "v_clint_spring_9",
           "emote": 32,
-          "en": "Lots of farmers upgrading hoes right around spring clearing, {farmer}.",
-          "es": "Muchos mejoran azadas justo con la limpieza de primavera, {farmer}."
+          "en": "A lot of people bring me their hoes in spring, {farmer}. If yours needs an upgrade, come early.",
+          "es": "En primavera me traen muchas azadas, {farmer}. Si quieres mejorar la tuya, ven temprano."
         }
       ],
       "summer": [
@@ -587,32 +569,32 @@
         {
           "id": "v_clint_winter_12",
           "emote": 32,
-          "en": "Best season to forge iridium upgrades while soil stays frozen, {farmer}!",
-          "es": "Mejor estacion para forjar mejoras de iridio mientras el suelo hiela, {farmer}!"
+          "en": "Winter is a good time to upgrade your tools, {farmer}. You won't need the watering can for a while.",
+          "es": "El invierno es buen momento para mejorar las herramientas, {farmer}. No vas a necesitar la regadera por un tiempo."
         }
       ],
       "morning": [
         {
           "id": "v_clint_morning_13",
           "emote": 32,
-          "en": "Coal fires lit early today, {farmer}. Slow start, steady sparks.",
-          "es": "Prendi el carbon temprano hoy, {farmer}. Arranque lento pero chispas firmes."
+          "en": "Morning, {farmer}. I just lit the furnace, so give me a while to get going.",
+          "es": "Buenos días, {farmer}. Acabo de encender el horno, así que dame un rato para empezar."
         }
       ],
       "afternoon": [
         {
           "id": "v_clint_afternoon_14",
           "emote": 32,
-          "en": "Phew—dusty apron and soot everywhere. How goes {farm}, {farmer}?",
-          "es": "Uf... delantal lleno de hollin otra vez. Como va {farm}, {farmer}?"
+          "en": "Phew, I've got soot all over me. How are things at {farm}, {farmer}?",
+          "es": "Uf, estoy lleno de hollín. ¿Cómo va todo en {farm}, {farmer}?"
         }
       ],
       "evening": [
         {
           "id": "v_clint_evening_15",
           "emote": 32,
-          "en": "Heading to Gus's place for supper soon, {farmer}. Long shift at the anvil.",
-          "es": "Ya casi voy donde Gus a cenar, {farmer}. Largo turno en el yunque."
+          "en": "I'm done for today, {farmer}. I'm going to have dinner at Gus's place.",
+          "es": "Ya terminé por hoy, {farmer}. Voy a cenar donde Gus."
         }
       ],
       "night": [
@@ -629,46 +611,40 @@
         {
           "id": "v_demetrius_birthday_1",
           "emote": 20,
-          "en": "Another annual orbital milestone complete! Thank you for the greeting, {farmer}.",
-          "es": "Otro hito orbital anual completado! Gracias por el saludo, {farmer}."
+          "en": "Thank you, {farmer}! I have now gone around the sun one more time.",
+          "es": "¡Gracias, {farmer}! Ya le di otra vuelta más al sol."
         }
       ],
       "green_rain": [
         {
           "id": "v_demetrius_green_rain_2",
           "emote": 32,
-          "en": "Fascinating spore density in today's green precipitation, {farmer}! Unprecedented ecological data!",
-          "es": "Fascinante densidad de esporas en esta lluvia verde, {farmer}! Datos ecologicos unicos!"
+          "en": "This green rain is full of spores, {farmer}. I need to collect a sample before it stops!",
+          "es": "Esta lluvia verde está llena de esporas, {farmer}. ¡Tengo que tomar una muestra antes de que pare!"
         }
       ],
       "storm": [
         {
           "id": "v_demetrius_storm_3",
           "emote": 32,
-          "en": "Electromagnetic discharge makes battery collection remarkably efficient today, {farmer}!",
-          "es": "Las descargas electricas vuelven muy eficiente recolectar baterias hoy, {farmer}!"
+          "en": "If you have lightning rods, {farmer}, today they should fill plenty of batteries.",
+          "es": "Si tienes pararrayos, {farmer}, hoy deberían darte muchas baterías."
         }
       ],
       "snow": [
         {
           "id": "v_demetrius_snow_4",
           "emote": 32,
-          "en": "Low winter humidity preserves dormant soil samples nicely, {farmer}.",
-          "es": "La baja humedad invernal conserva muy bien las muestras de suelo, {farmer}."
+          "en": "The cold keeps my soil samples in good condition, {farmer}. I do like working in winter.",
+          "es": "El frío conserva muy bien mis muestras de tierra, {farmer}. Me gusta trabajar en invierno."
         }
       ],
       "rain": [
         {
           "id": "v_demetrius_rain_5",
           "emote": 32,
-          "en": "Noticeable increase in amphibian acoustics after three hours of rainfall, {farmer}!",
-          "es": "Notable aumento de acustica anfibia tras tres horas de lluvia, {farmer}!"
-        },
-        {
-          "id": "v64_gr_demetrius_rain_2",
-          "emote": 20,
-          "en": "Splendid precipitation today, {farmer} - nature's irrigation at peak efficiency!",
-          "es": "¡Espléndida precipitación hoy, {farmer}, riego natural en máxima eficiencia!"
+          "en": "It has rained for three hours, and the frogs are much louder now, {farmer}. I'm counting them!",
+          "es": "Lleva tres horas lloviendo y las ranas cantan mucho más fuerte, {farmer}. ¡Las estoy contando!"
         }
       ],
       "close_friend": [
@@ -713,16 +689,16 @@
         {
           "id": "v_demetrius_summer_10",
           "emote": 32,
-          "en": "High solar irradiance should push tropical fruit yields skyward, {farmer}!",
-          "es": "La alta radiacion solar disparara tus frutas de verano, {farmer}!"
+          "en": "With this much sun, your fruit should grow very well, {farmer}.",
+          "es": "Con tanto sol, tu fruta debería crecer muy bien, {farmer}."
         }
       ],
       "fall": [
         {
           "id": "v_demetrius_fall_11",
           "emote": 32,
-          "en": "Peak fungal diversity along woodland floor logs all autumn, {farmer}!",
-          "es": "Pico de diversidad fungica sobre troncos del bosque todo otoño, {farmer}!"
+          "en": "Fall is the best season to study mushrooms, {farmer}. There are new ones on every log!",
+          "es": "El otoño es la mejor época para estudiar hongos, {farmer}. ¡Hay nuevos en cada tronco!"
         }
       ],
       "winter": [
@@ -753,16 +729,16 @@
         {
           "id": "v_demetrius_evening_15",
           "emote": 32,
-          "en": "Nocturnal firefly rhythms settle into steady patterns at dusk, {farmer}.",
-          "es": "El ritmo nocturno de luciernagas se estabiliza al caer la tarde, {farmer}."
+          "en": "The fireflies always come out at the same time, {farmer}. I've been writing it down for a week.",
+          "es": "Las luciérnagas salen siempre a la misma hora, {farmer}. Llevo una semana anotándolo."
         }
       ],
       "night": [
         {
           "id": "v_demetrius_night_16",
           "emote": 32,
-          "en": "Observing owl calls before logging final lab notes, {farmer}.",
-          "es": "Observando cantos nocturnos antes de cerrar mis notas de laboratorio, {farmer}."
+          "en": "I'm listening for owls, {farmer}. After that I'll finish my notes and go to bed.",
+          "es": "Estoy escuchando a los búhos, {farmer}. Después termino mis notas y me voy a dormir."
         }
       ]
     },
@@ -771,7 +747,7 @@
         {
           "id": "v_dwarf_birthday_1",
           "emote": 20,
-          "en": "Ooh, shiny day! Wait—you surface folks celebrate birthdays too, {farmer}? Yay!",
+          "en": "Ooh, shiny day! Wait, you surface folks celebrate birthdays too, {farmer}? Yay!",
           "es": "Oye, dia brillante! Ustedes los de arriba tambien celebran cumpleaños, {farmer}? Yuju!"
         }
       ],
@@ -779,8 +755,8 @@
         {
           "id": "v_dwarf_green_rain_2",
           "emote": 32,
-          "en": "Surface water smells grassy green dripping through rock cracks today, {farmer}!",
-          "es": "El agua de arriba gotea con olor verde por las grietas hoy, {farmer}!"
+          "en": "The water that drips into my cave smells like grass today, {farmer}! Is that normal?",
+          "es": "¡El agua que gotea en mi cueva huele a pasto hoy, {farmer}! ¿Eso es normal?"
         }
       ],
       "storm": [
@@ -795,25 +771,19 @@
         {
           "id": "v_dwarf_snow_4",
           "emote": 32,
-          "en": "Chilly draft curling down mine steps means fluffy ice on surface roofs, {farmer}!",
-          "es": "Brisa fria bajando las escaleras significa hielo blanco arriba, {farmer}!"
+          "en": "It's cold in the mine today, {farmer}. Is that white stuff on the ground up there again?",
+          "es": "Hoy hace frío en la mina, {farmer}. ¿Allá arriba está otra vez esa cosa blanca en el suelo?"
         }
       ],
       "rain": [
         {
           "id": "v_dwarf_rain_5",
           "emote": 32,
-          "en": "Hear drip-drop echoing inside deep shafts, {farmer}? Sounds peaceful!",
-          "es": "Oyes el goteo resonar por los tuneles hondos, {farmer}? Da mucha paz!"
+          "en": "I can hear the rain dripping deep in the mine, {farmer}. It helps me sleep.",
+          "es": "Oigo gotear la lluvia en lo profundo de la mina, {farmer}. Me ayuda a dormir."
         }
       ],
       "close_friend": [
-        {
-          "id": "v_dwarf_close_friend_6",
-          "emote": 20,
-          "en": "Favorite surface buddy {farmer}! Bring more sparkly dwarf scrolls anytime!",
-          "es": "Mi amigo favorito de arriba, {farmer}! Trae mas pergaminos brillantes cuando quieras!"
-        },
         {
           "id": "v64_gr_dwarf_close_friend_2",
           "emote": 20,
@@ -825,38 +795,32 @@
         {
           "id": "v_dwarf_friend_7",
           "emote": 32,
-          "en": "Hi hi, {farmer}! Still finding tasty quartz crystals at {farm}?",
-          "es": "Hola hola, {farmer}! Sigues hallando ricos cristales de cuarzo en {farm}?"
-        },
-        {
-          "id": "v64_gr_dwarf_friend_1",
-          "emote": 56,
-          "en": "Greetings, surface friend {farmer}! Find any shiny geodes today?",
-          "es": "¡Saludos, amigo de la superficie {farmer}! ¿Encontraste geodas brillantes hoy?"
+          "en": "Hi, {farmer}! Did you find any tasty quartz today?",
+          "es": "¡Hola, {farmer}! ¿Encontraste hoy algún cuarzo sabroso?"
         }
       ],
       "acquaintance": [
         {
           "id": "v_dwarf_acquaintance_8",
           "emote": 32,
-          "en": "Ooh, human visitor! Buying bombs or just browsing shelf shinies, {farmer}?",
-          "es": "Oh, visita humana! Compras bombas o solo miras brillos en venta, {farmer}?"
+          "en": "Ooh, a human! Do you want to buy bombs, {farmer}, or are you just looking?",
+          "es": "¡Oh, un humano! ¿Quieres comprar bombas, {farmer}, o solo estás mirando?"
         }
       ],
       "spring": [
         {
           "id": "v_dwarf_spring_9",
           "emote": 32,
-          "en": "Warm spring soil softens cave roots nicely down here, {farmer}.",
-          "es": "La tierra tibia de primavera suaviza las raices subterraneas, {farmer}."
+          "en": "Little roots are growing through my ceiling, {farmer}. That means it's spring up there!",
+          "es": "Están creciendo raicitas en mi techo, {farmer}. ¡Eso quiere decir que arriba es primavera!"
         }
       ],
       "summer": [
         {
           "id": "v_dwarf_summer_10",
           "emote": 32,
-          "en": "Cool rock walls beat hot surface sunshine tenfold, {farmer}!",
-          "es": "Paredes frescas de piedra le ganan diez veces al sol fuerte de arriba, {farmer}!"
+          "en": "It's always cool down here, {farmer}. You can come and rest when the sun is too hot!",
+          "es": "Aquí abajo siempre está fresco, {farmer}. ¡Puedes venir a descansar cuando haga mucho calor!"
         }
       ],
       "fall": [
@@ -871,16 +835,16 @@
         {
           "id": "v_dwarf_winter_12",
           "emote": 32,
-          "en": "Deep stone temperature barely changes while snow buries {farm}, {farmer}!",
-          "es": "Bajo tierra apenas cambia el clima aunque la nieve cubra {farm}, {farmer}!"
+          "en": "I don't notice the winter, {farmer}. The mine is always the same temperature!",
+          "es": "Yo no noto el invierno, {farmer}. ¡La mina siempre está igual de fresca!"
         }
       ],
       "morning": [
         {
           "id": "v_dwarf_morning_13",
           "emote": 32,
-          "en": "Morning? Night? Deep stones tell time by glowcap mushrooms, {farmer}!",
-          "es": "Mañana? Noche? Aqui abajo medimos el tiempo con setas luminosas, {farmer}!"
+          "en": "Is it morning, {farmer}? I never know. There's no sun down here!",
+          "es": "¿Ya es de mañana, {farmer}? Yo nunca lo sé. ¡Aquí abajo no hay sol!"
         }
       ],
       "afternoon": [
@@ -903,8 +867,8 @@
         {
           "id": "v_dwarf_night_16",
           "emote": 32,
-          "en": "Safe travels up dark ladder steps to {farm}, {farmer}!",
-          "es": "Buen viaje subiendo las escaleras oscuras hacia {farm}, {farmer}!"
+          "en": "Be careful on the ladders in the dark, {farmer}. Come back soon!",
+          "es": "Ten cuidado con las escaleras en la oscuridad, {farmer}. ¡Vuelve pronto!"
         }
       ]
     },
@@ -913,8 +877,8 @@
         {
           "id": "v_elliott_birthday_1",
           "emote": 20,
-          "en": "Another gilded year upon Pelican Shores! Meeting a bright muse like you graces my day, {farmer}.",
-          "es": "Otro año dorado junto a las costas de Pelicano! Encontrar una musa como tu engalana mi dia, {farmer}."
+          "en": "You remembered my birthday, {farmer}! I shall write about this kindness tonight.",
+          "es": "¡Has recordado mi cumpleaños, {farmer}! Esta noche escribiré sobre tu amabilidad."
         }
       ],
       "green_rain": [
@@ -926,12 +890,6 @@
         }
       ],
       "storm": [
-        {
-          "id": "v_elliott_storm_3",
-          "emote": 32,
-          "en": "Majestic thunder crashes like drums over foaming tides! Glorious drama, {farmer}!",
-          "es": "Majestuosos truenos retumban sobre mareas espumosas! Glorioso drama, {farmer}!"
-        },
         {
           "id": "v64_gr_elliott_storm_3",
           "emote": 56,
@@ -965,7 +923,7 @@
         {
           "id": "v_elliott_spouse_7",
           "emote": 20,
-          "en": "Wait—let me admire that radiant stride just a moment longer, darling {farmer}!",
+          "en": "Wait, let me admire that radiant stride just a moment longer, darling {farmer}!",
           "es": "Espera... dejame admirar ese paso radiante un instante mas, mi {farmer}!"
         },
         {
@@ -1009,16 +967,16 @@
         {
           "id": "v_elliott_acquaintance_11",
           "emote": 32,
-          "en": "Fine salutations, {farmer} of {farm}! Delightful weather for rambling thoughts.",
-          "es": "Cordiales saludos, {farmer} de {farm}! Magnifico clima para divagar con estilo."
+          "en": "Good day, {farmer}! I was out walking, hoping to find an idea for my novel.",
+          "es": "¡Buen día, {farmer}! Salí a caminar para ver si encuentro una idea para mi novela."
         }
       ],
       "spring": [
         {
           "id": "v_elliott_spring_12",
           "emote": 32,
-          "en": "Vernal sea breeze smells faintly of salt and budding clover, {farmer}.",
-          "es": "La brisa marina de primavera huele a sal y trebol naciente, {farmer}."
+          "en": "In spring I leave my window open, {farmer}. I write better when I can hear the sea.",
+          "es": "En primavera dejo la ventana abierta, {farmer}. Escribo mejor cuando oigo el mar."
         }
       ],
       "summer": [
@@ -1033,8 +991,8 @@
         {
           "id": "v_elliott_fall_14",
           "emote": 32,
-          "en": "Melancholy crimson leaves turn every lane into golden verse, {farmer}.",
-          "es": "Melancolicas hojas carmesi vuelven cada sendero un poema dorado, {farmer}."
+          "en": "The falling leaves always make me a little sad, {farmer}. It's a good sadness for writing.",
+          "es": "Las hojas que caen siempre me ponen un poco triste, {farmer}. Es una tristeza buena para escribir."
         }
       ],
       "winter": [
@@ -1057,16 +1015,16 @@
         {
           "id": "v_elliott_afternoon_17",
           "emote": 32,
-          "en": "Strolling in search of vivid adjectives, {farmer}! How fares {farm}?",
-          "es": "Paseando en busca de adjetivos vivos, {farmer}! Como marcha {farm}?"
+          "en": "I've been looking for the right word all afternoon, {farmer}. How are things at {farm}?",
+          "es": "Llevo toda la tarde buscando la palabra exacta, {farmer}. ¿Cómo va todo en {farm}?"
         }
       ],
       "evening": [
         {
           "id": "v_elliott_evening_18",
           "emote": 32,
-          "en": "Crimson horizons soften every rough thought before supper, {farmer}.",
-          "es": "Horizontes carmesi suavizan todo pensar agitado antes de cenar, {farmer}."
+          "en": "What a beautiful sunset, {farmer}. I stopped writing just to watch it.",
+          "es": "Qué atardecer tan hermoso, {farmer}. Dejé de escribir solo para verlo."
         }
       ],
       "night": [
@@ -1083,7 +1041,7 @@
         {
           "id": "v_emily_birthday_1",
           "emote": 20,
-          "en": "Whoa—happy solar-return aura to me! Your vibrant colors just lifted my day, {farmer}!",
+          "en": "Whoa, happy solar-return aura to me! Your vibrant colors just lifted my day, {farmer}!",
           "es": "Uau... feliz retorno solar para mi! Tu aura luminosa ya me alegro el dia, {farmer}!"
         }
       ],
@@ -1091,8 +1049,8 @@
         {
           "id": "v_emily_green_rain_2",
           "emote": 32,
-          "en": "Ooh!! Feel that shimmering emerald life energy tingling everywhere, {farmer}? Magical!",
-          "es": "Ooh!! Sientes esa energia esmeralda vibrante por todas partes, {farmer}? Magico!"
+          "en": "Ooh, {farmer}, the whole sky is green! I can feel the energy all the way to my toes!",
+          "es": "¡Oh, {farmer}, todo el cielo está verde! ¡Siento la energía hasta en los dedos de los pies!"
         }
       ],
       "storm": [
@@ -1109,20 +1067,14 @@
           "emote": 32,
           "en": "Sparkling white crystals blanket our worries nice and quiet, {farmer}.",
           "es": "Cristales blancos brillan suavizando toda preocupacion en silencio, {farmer}."
-        },
-        {
-          "id": "v64_gr_emily_snow_3",
-          "emote": 56,
-          "en": "Snowflakes look like tiny crystal sequins today, right {farmer}?",
-          "es": "Los copos parecen lentejuelas de cristal hoy, ¿verdad {farmer}?"
         }
       ],
       "rain": [
         {
           "id": "v_emily_rain_5",
           "emote": 32,
-          "en": "Raindrops sing crystal chimes along cobblestones today, {farmer}!",
-          "es": "Las gotas cantan campanillas de cristal sobre el empedrado hoy, {farmer}!"
+          "en": "If you listen carefully, {farmer}, the rain sounds like little bells!",
+          "es": "Si escuchas con atención, {farmer}, ¡la lluvia suena como campanitas!"
         }
       ],
       "spouse": [
@@ -1135,7 +1087,7 @@
         {
           "id": "v_emily_spouse_7",
           "emote": 20,
-          "en": "See you home soon, love—stitched something bright just thinking of you!",
+          "en": "See you home soon, love, stitched something bright just thinking of you!",
           "es": "Nos vemos pronto en casa, amor... cosi algo colorido pensando en ti!"
         },
         {
@@ -1171,8 +1123,8 @@
         {
           "id": "v_emily_friend_10",
           "emote": 32,
-          "en": "Hey {farmer}! Ready to weave good energy into {farm} today?",
-          "es": "Hola {farmer}! Listo para tejer buena energia por {farm} hoy?"
+          "en": "Hey, {farmer}! You look happy today. Did something good happen at {farm}?",
+          "es": "¡Hola, {farmer}! Hoy se te ve feliz. ¿Pasó algo bueno en {farm}?"
         }
       ],
       "acquaintance": [
@@ -1187,24 +1139,24 @@
         {
           "id": "v_emily_spring_12",
           "emote": 32,
-          "en": "Bright spring turquoise and daffodil yellow—best palette of the year, {farmer}!",
-          "es": "Turquesa brillante de primavera y amarillo narciso... la mejor paleta del año, {farmer}!"
+          "en": "Look at all the colors, {farmer}! I want to sew something with every one of them.",
+          "es": "¡Mira cuántos colores, {farmer}! Quiero coser algo con cada uno de ellos."
         }
       ],
       "summer": [
         {
           "id": "v_emily_summer_13",
           "emote": 32,
-          "en": "Golden summer sunlight begs for airy linen threads, {farmer}!",
-          "es": "El sol dorado de verano pide telas frescas y ligeras, {farmer}!"
+          "en": "I'm sewing with light fabrics this summer, {farmer}. It's too hot for wool!",
+          "es": "Este verano estoy cosiendo con telas ligeras, {farmer}. ¡Hace demasiado calor para la lana!"
         }
       ],
       "fall": [
         {
           "id": "v_emily_fall_14",
           "emote": 32,
-          "en": "Warm rust, plum, and marigold tones paint cozy vibes everywhere, {farmer}!",
-          "es": "Tonos ocres, ciruela y calendula pintan calidez por todos lados, {farmer}!"
+          "en": "I'm dyeing some cloth orange, {farmer}. The leaves gave me the idea!",
+          "es": "Estoy tiñendo una tela de naranja, {farmer}. ¡Las hojas me dieron la idea!"
         }
       ],
       "winter": [
@@ -1219,16 +1171,16 @@
         {
           "id": "v_emily_morning_16",
           "emote": 32,
-          "en": "Bright morning chakras aligned, {farmer}! Say hi to the parrot if you swing by!",
-          "es": "Chakras matutinos alineados, {farmer}! Saluda al loro si pasas por casa!"
+          "en": "Good morning, {farmer}! I already meditated, and my parrot meditated with me!",
+          "es": "¡Buenos días, {farmer}! Ya medité, ¡y mi loro meditó conmigo!"
         }
       ],
       "afternoon": [
         {
           "id": "v_emily_afternoon_17",
           "emote": 32,
-          "en": "Dancing smoothly through afternoon errands, {farmer}! Stay joyful!",
-          "es": "Bailando suave entre recados de la tarde, {farmer}! Sigue alegre!"
+          "en": "I've been dancing while I do my errands, {farmer}. They go much faster that way!",
+          "es": "Voy bailando mientras hago los mandados, {farmer}. ¡Así se pasan mucho más rápido!"
         }
       ],
       "evening": [
@@ -1243,8 +1195,8 @@
         {
           "id": "v_emily_night_19",
           "emote": 32,
-          "en": "Starlight sparkles gently over {farm} tonight, {farmer}!",
-          "es": "Las estrellas centellean suave sobre {farm} esta noche, {farmer}!"
+          "en": "There are so many stars tonight, {farmer}! Look up on your way back to {farm}.",
+          "es": "¡Hay muchísimas estrellas esta noche, {farmer}! Mira hacia arriba cuando vuelvas a {farm}."
         }
       ]
     },
@@ -1321,8 +1273,8 @@
         {
           "id": "v_evelyn_acquaintance_8",
           "emote": 32,
-          "en": "Good day, young {farmer}. Remember to step gently and smell the tulips!",
-          "es": "Buen dia, joven {farmer}. Recuerda caminar sin prisa y oler los tulipanes!"
+          "en": "Good day, {farmer}. Have you seen the tulips in the square? I planted them myself.",
+          "es": "Buen día, {farmer}. ¿Has visto los tulipanes de la plaza? Los planté yo misma."
         }
       ],
       "spring": [
@@ -1337,16 +1289,16 @@
         {
           "id": "v_evelyn_summer_10",
           "emote": 32,
-          "en": "Sweet summer poppies open wide for busy bees today, {farmer}.",
-          "es": "Las amapolas dulces de verano se abren anchas para las abejas hoy, {farmer}."
+          "en": "The bees are very busy with my poppies, {farmer}. I love to watch them.",
+          "es": "Las abejas están muy ocupadas con mis amapolas, {farmer}. Me encanta mirarlas."
         }
       ],
       "fall": [
         {
           "id": "v_evelyn_fall_11",
           "emote": 32,
-          "en": "Nothing comforts cold joints like spiced pumpkin cookies baking in fall, {farmer}!",
-          "es": "Nada reconforta tanto como galletas especiadas de calabaza en otoño, {farmer}!"
+          "en": "I'm baking pumpkin cookies today, {farmer}. Come by later and I'll give you some!",
+          "es": "Hoy voy a hornear galletas de calabaza, {farmer}. ¡Pasa más tarde y te doy unas cuantas!"
         }
       ],
       "winter": [
@@ -1377,16 +1329,16 @@
         {
           "id": "v_evelyn_evening_15",
           "emote": 32,
-          "en": "George and I turn on warm lamps early at dusk, {farmer}. Take care!",
-          "es": "George y yo encendemos lamparas calidas temprano al caer el sol, {farmer}. Cuidate!"
+          "en": "It gets dark so early, {farmer}. George already turned on the lamps. Take care!",
+          "es": "Oscurece muy temprano, {farmer}. George ya encendió las lámparas. ¡Cuídate!"
         }
       ],
       "night": [
         {
           "id": "v_evelyn_night_16",
           "emote": 32,
-          "en": "Run right inside to warmth soon, {farmer}—night air grows chilly!",
-          "es": "Entra pronto al calor de casa, {farmer}... el aire nocturno enfria!"
+          "en": "Don't stay outside too long, {farmer}. The nights are chilly, and I worry about you!",
+          "es": "No te quedes mucho rato afuera, {farmer}. Las noches son frescas y me preocupo por ti."
         }
       ]
     },
@@ -1395,8 +1347,8 @@
         {
           "id": "v_george_birthday_1",
           "emote": 20,
-          "en": "Hmph... yeah, another year piled on. Nice of you not to forget an old timer, {farmer}.",
-          "es": "Hmph... si, otro año encima. Buen detalle no olvidar a este viejo, {farmer}."
+          "en": "Hmph... yes, I'm one year older. It was nice of you to remember, {farmer}.",
+          "es": "Hmph... sí, soy un año más viejo. Fue un lindo detalle que te acordaras, {farmer}."
         }
       ],
       "green_rain": [
@@ -1427,31 +1379,19 @@
         {
           "id": "v_george_rain_5",
           "emote": 32,
-          "en": "Rain again! Good for crops at {farm}, terrible for creaky joints!",
-          "es": "Lluvia otra vez! Buena para {farm}, fatal para mis articulaciones!"
+          "en": "It's raining again! It's good for your crops, {farmer}, but my joints hate it.",
+          "es": "¡Otra vez lloviendo! A tus cultivos les viene bien, {farmer}, pero a mis articulaciones no."
         }
       ],
       "close_friend": [
         {
           "id": "v_george_close_friend_6",
           "emote": 20,
-          "en": "Hmph—alright, you're good company, {farmer}. Keep {farm} sharper than my old legs!",
+          "en": "Hmph, alright, you're good company, {farmer}. Keep {farm} sharper than my old legs!",
           "es": "Hmph... bueno, eres buena compañía, {farmer}. Cuida {farm} mejor que mis viejas piernas!"
-        },
-        {
-          "id": "v64_gr_george_close_friend_2",
-          "emote": 20,
-          "en": "Hey {farmer}! Good seeing somebody around here with real grit.",
-          "es": "¡Oye {farmer}! Da gusto ver por aquí a alguien con verdadero empeño."
         }
       ],
       "friend": [
-        {
-          "id": "v_george_friend_7",
-          "emote": 32,
-          "en": "Hey {farmer}. Not rushing around knocking folks over today, good.",
-          "es": "Hey {farmer}. Sin correr tumbando gente hoy, asi me gusta."
-        },
         {
           "id": "v64_gr_george_friend_1",
           "emote": 32,
@@ -1471,32 +1411,32 @@
         {
           "id": "v_george_spring_9",
           "emote": 32,
-          "en": "Dandelions popping through pavement cracks again already, {farmer}...",
-          "es": "Dientes de leon saliendo por grietas de acera otra vez, {farmer}..."
+          "en": "There are dandelions in the pavement again, {farmer}. Somebody ought to pull them out.",
+          "es": "Otra vez hay dientes de león en el pavimento, {farmer}. Alguien debería arrancarlos."
         }
       ],
       "summer": [
         {
           "id": "v_george_summer_10",
           "emote": 32,
-          "en": "Too darn bright out here, {farmer}! Where's my shade bench?",
-          "es": "Demasiado solazo aqui afuera, {farmer}! Donde quedo mi banco con sombra?"
+          "en": "It's too hot out here, {farmer}! All I want is a chair in the shade.",
+          "es": "¡Aquí hace demasiado calor, {farmer}! Solo quiero una silla en la sombra."
         }
       ],
       "fall": [
         {
           "id": "v_george_fall_11",
           "emote": 32,
-          "en": "Leeks tasted fine in soup yesterday. Cooler weather beats muggy heat, {farmer}.",
-          "es": "El puerro quedo bueno en sopa ayer. Este fresco le gana al bochorno, {farmer}."
+          "en": "Evelyn made leek soup yesterday, {farmer}. I had two bowls. Fall isn't so bad.",
+          "es": "Evelyn hizo sopa de puerros ayer, {farmer}. Me comí dos platos. El otoño no está tan mal."
         }
       ],
       "winter": [
         {
           "id": "v_george_winter_12",
           "emote": 32,
-          "en": "Bah, winter wind bites straight through woolen blankets, {farmer}!",
-          "es": "Bah, el viento invernal muerde hasta detras de la manta, {farmer}!"
+          "en": "Bah! I've got two blankets on and I'm still cold, {farmer}!",
+          "es": "¡Bah! Tengo dos mantas encima y sigo teniendo frío, {farmer}."
         }
       ],
       "morning": [
@@ -1511,16 +1451,16 @@
         {
           "id": "v_george_afternoon_14",
           "emote": 32,
-          "en": "Nice quiet noon pause before evening TV reruns, {farmer}.",
-          "es": "Buen rato tranquilo antes de las repeticiones de la tele, {farmer}."
+          "en": "It's nice and quiet right now, {farmer}. My show doesn't start until later.",
+          "es": "Ahora hay tranquilidad, {farmer}. Mi programa no empieza hasta más tarde."
         }
       ],
       "evening": [
         {
           "id": "v_george_evening_15",
           "emote": 32,
-          "en": "Getting dark fast—better wrap things up at {farm}, {farmer}.",
-          "es": "Oscurece rapido... ve cerrando pendiente en {farm}, {farmer}."
+          "en": "It's getting dark, {farmer}. You should be on your way back to {farm}.",
+          "es": "Se está haciendo de noche, {farmer}. Ya deberías ir volviendo a {farm}."
         }
       ],
       "night": [
@@ -1537,25 +1477,19 @@
         {
           "id": "v_gil_birthday_1",
           "emote": 20,
-          "en": "Hmph! Celebrated eighty winters fighting slimes, {farmer}. Respect a sharp greeting!",
-          "es": "Hmph! Otro cumpleaños de veterano entre monstruos, {farmer}. Se agradece el saludo!"
+          "en": "Hmph! I've had more birthdays than I can count, {farmer}. Thanks for remembering this one.",
+          "es": "¡Hmph! Ya he tenido más cumpleaños de los que puedo contar, {farmer}. Gracias por acordarte de este."
         }
       ],
       "green_rain": [
         {
           "id": "v_gil_green_rain_2",
           "emote": 32,
-          "en": "Weird spores outside? Bah—worse things crawl down floor ninety, {farmer}.",
-          "es": "Esporas raras afuera? Bah... peores cosas caminan en el piso noventa, {farmer}."
+          "en": "So the rain is green. Bah, I've seen stranger things in the mines, {farmer}.",
+          "es": "Así que la lluvia es verde. Bah, he visto cosas más raras en la mina, {farmer}."
         }
       ],
       "storm": [
-        {
-          "id": "v_gil_storm_3",
-          "emote": 32,
-          "en": "Good night for sharpening broadswords by lantern light, {farmer}.",
-          "es": "Buena noche para afilar espadones a luz de farol, {farmer}."
-        },
         {
           "id": "v64_gr_gil_storm_2",
           "emote": 32,
@@ -1613,24 +1547,24 @@
         {
           "id": "v_gil_spring_9",
           "emote": 32,
-          "en": "Slimes get lively once spring thaw hits caves, {farmer}.",
-          "es": "Los slimes se ponen inquietos tras el deshielo primaveral, {farmer}."
+          "en": "The slimes wake up in spring, {farmer}. Take a good sword if you go down there.",
+          "es": "Las babas se despiertan en primavera, {farmer}. Lleva una buena espada si vas a bajar."
         }
       ],
       "summer": [
         {
           "id": "v_gil_summer_10",
           "emote": 32,
-          "en": "Heat never cools down volcanic floors, kid. Drink water.",
-          "es": "El calor nunca baja en pisos profundos. Bebe agua, {farmer}."
+          "en": "The lower floors of the mine are very hot, kid. Take plenty of water.",
+          "es": "Los pisos de más abajo de la mina son muy calientes. Lleva bastante agua."
         }
       ],
       "fall": [
         {
           "id": "v_gil_fall_11",
           "emote": 32,
-          "en": "Crisp air clears the mind before deep mining dives, {farmer}.",
-          "es": "El aire fresco despeja la mente antes de bajar a minas, {farmer}."
+          "en": "Fall was always my favorite season for going down to the mines, {farmer}.",
+          "es": "El otoño siempre fue mi época favorita para bajar a la mina, {farmer}."
         }
       ],
       "winter": [
@@ -1645,8 +1579,8 @@
         {
           "id": "v_gil_morning_13",
           "emote": 32,
-          "en": "Sharp eyes every dawn, {farmer}.",
-          "es": "Ojos atentos cada alba, {farmer}."
+          "en": "You're up early, {farmer}. Good. Half of an adventurer's work is getting out of bed.",
+          "es": "Madrugaste, {farmer}. Bien. La mitad del trabajo de un aventurero es salir de la cama."
         }
       ],
       "afternoon": [
@@ -1661,8 +1595,8 @@
         {
           "id": "v_gil_evening_15",
           "emote": 32,
-          "en": "Shadows lengthen fast near mountain paths, {farmer}.",
-          "es": "Las sombras crecen rapido por la montaña, {farmer}."
+          "en": "It gets dark fast near the mountain, {farmer}. Don't get caught out there without a light.",
+          "es": "Cerca de la montaña oscurece rápido, {farmer}. Que no te agarre la noche sin una luz."
         }
       ],
       "night": [
@@ -1679,8 +1613,8 @@
         {
           "id": "v_gus_birthday_1",
           "emote": 20,
-          "en": "Happy birthday to the valley's favorite chef! Special stew simmering tonight, {farmer}!",
-          "es": "Feliz cumpleaños al cocinero del valle! Hoy hay guiso especial a fuego lento, {farmer}!"
+          "en": "Thank you, {farmer}! I'm making a special stew for my birthday. Come and have some tonight!",
+          "es": "¡Gracias, {farmer}! Voy a hacer un guiso especial por mi cumpleaños. ¡Ven a probarlo esta noche!"
         }
       ],
       "green_rain": [
@@ -1695,8 +1629,8 @@
         {
           "id": "v_gus_storm_3",
           "emote": 32,
-          "en": "Saloon hearth stays roaring bright whenever thunder rolls, {farmer}! Come warm up!",
-          "es": "La chimenea de la taberna arde con ganas cuando truena, {farmer}! Pasa a calentarte!"
+          "en": "The fire is lit at the Saloon, {farmer}! Come in if the storm gets worse.",
+          "es": "¡La chimenea del salón está encendida, {farmer}! Ven si empeora la tormenta."
         }
       ],
       "snow": [
@@ -1711,14 +1645,8 @@
         {
           "id": "v_gus_rain_5",
           "emote": 32,
-          "en": "Rainy afternoons bring folks hungry for fresh pepper poppers, {farmer}!",
-          "es": "Las tardes de lluvia traen hambre de aperitivos recien hechos, {farmer}!"
-        },
-        {
-          "id": "v64_gr_gus_rain_2",
-          "emote": 20,
-          "en": "Rainy days call for hot soup and warm bread, {farmer}!",
-          "es": "¡Los días de lluvia piden sopa caliente y pan recién hecho, {farmer}!"
+          "en": "Everyone orders pepper poppers when it rains, {farmer}. I'd better make a few more!",
+          "es": "Cuando llueve, todos piden pimientos rellenos, {farmer}. ¡Mejor preparo unos cuantos más!"
         }
       ],
       "close_friend": [
@@ -1739,24 +1667,24 @@
         {
           "id": "v_gus_friend_7",
           "emote": 32,
-          "en": "Hey {farmer}! Harvested crisp fresh veggies down at {farm} today?",
-          "es": "Hola {farmer}! Cosechaste buenas verduras frescas en {farm} hoy?"
+          "en": "Hey, {farmer}! Did you pick anything good at {farm} today? I'm always looking for fresh vegetables!",
+          "es": "¡Hola, {farmer}! ¿Cosechaste algo rico hoy en {farm}? ¡Siempre ando buscando verduras frescas!"
         }
       ],
       "acquaintance": [
         {
           "id": "v_gus_acquaintance_8",
           "emote": 32,
-          "en": "Welcome, {farmer}! Saloon doors open warm every noon for good food!",
-          "es": "Bienvenido, {farmer}! Las puertas de la taberna abren cada dia para comer rico!"
+          "en": "Hello, {farmer}! The Saloon opens at noon. Come by and try something!",
+          "es": "¡Hola, {farmer}! El salón abre al mediodía. ¡Ven a probar algo!"
         }
       ],
       "spring": [
         {
           "id": "v_gus_spring_9",
           "emote": 32,
-          "en": "Spring strawberries inspire fresh fruit tarts all month, {farmer}!",
-          "es": "Las fresas de primavera inspiran tartas frescas todo el mes, {farmer}!"
+          "en": "I'm making strawberry tarts this month, {farmer}. I can barely keep up!",
+          "es": "Este mes estoy haciendo tartas de fresa, {farmer}. ¡Casi no doy abasto!"
         }
       ],
       "summer": [
@@ -1779,23 +1707,23 @@
         {
           "id": "v_gus_winter_12",
           "emote": 32,
-          "en": "Roasting chestnuts beside slow simmering stews—winter cooking rules, {farmer}!",
-          "es": "Castanas tostadas junto a guisos lentos... cocinar en invierno encanta, {farmer}!"
+          "en": "I've got a stew on the stove and chestnuts in the oven, {farmer}. I love cooking in winter!",
+          "es": "Tengo un guiso en la estufa y castañas en el horno, {farmer}. ¡Me encanta cocinar en invierno!"
         }
       ],
       "morning": [
         {
           "id": "v_gus_morning_13",
           "emote": 32,
-          "en": "Prep knives humming nicely before lunch rush, {farmer}!",
-          "es": "Afilando cuchillos con ritmo antes del almuerzo, {farmer}!"
+          "en": "Good morning, {farmer}! I'm on my way to chop vegetables for lunch.",
+          "es": "¡Buenos días, {farmer}! Voy a picar las verduras para el almuerzo."
         }
       ],
       "afternoon": [
         {
           "id": "v_gus_afternoon_14",
           "emote": 32,
-          "en": "Smells delicious back in the kitchen—stop by anytime, {farmer}!",
+          "en": "Smells delicious back in the kitchen, stop by anytime, {farmer}!",
           "es": "Huele delicioso en cocina... pasate cuando quieras, {farmer}!"
         }
       ],
@@ -1803,8 +1731,8 @@
         {
           "id": "v_gus_evening_15",
           "emote": 32,
-          "en": "Evening special's sizzling away tonight, {farmer}! Hope you're hungry!",
-          "es": "El especial de la noche ya chisporrotea en sarten, {farmer}! Espero traigas hambre!"
+          "en": "Tonight's special is almost ready, {farmer}! I hope you're hungry!",
+          "es": "¡El plato especial de esta noche está casi listo, {farmer}! ¡Espero que tengas hambre!"
         }
       ],
       "night": [
@@ -1821,7 +1749,7 @@
         {
           "id": "v_haley_birthday_1",
           "emote": 20,
-          "en": "Birthday queen coming through! Wait—doesn't sunset lighting look flawless on me today, {farmer}?",
+          "en": "Birthday queen coming through! Wait, doesn't sunset lighting look flawless on me today, {farmer}?",
           "es": "Reina del cumpleaños pasando! Oye... la luz del atardecer me queda perfecta hoy, {farmer}?"
         }
       ],
@@ -1829,8 +1757,8 @@
         {
           "id": "v_haley_green_rain_2",
           "emote": 32,
-          "en": "Okay, green light ruins my pastel color palette, {farmer}... actually kinda wild for surreal photos though!",
-          "es": "Vale, esta luz verde arruina mis tonos pastel, {farmer}... aunque da fotos surrealistas geniales!"
+          "en": "This green light doesn't go with anything I own, {farmer}. The photos look amazing, though!",
+          "es": "Esta luz verde no combina con nada de lo que tengo, {farmer}. ¡Pero las fotos quedan increíbles!"
         }
       ],
       "storm": [
@@ -1851,12 +1779,6 @@
       ],
       "rain": [
         {
-          "id": "v_haley_rain_5",
-          "emote": 32,
-          "en": "Ugh, mud spots on new boots! Careful stepping around town today, {farmer}.",
-          "es": "Uf, salpicaduras de barro en botas nuevas! Pisa con cuidado hoy, {farmer}."
-        },
-        {
           "id": "v64_gr_haley_rain_3",
           "emote": 32,
           "en": "Good thing we have cute umbrellas today, right {farmer}?",
@@ -1873,7 +1795,7 @@
         {
           "id": "v_haley_spouse_7",
           "emote": 20,
-          "en": "Wait—hold that smile one second for a mental snapshot, sweetheart!",
+          "en": "Wait, hold that smile one second for a mental snapshot, sweetheart!",
           "es": "Espera... guarda esa sonrisa un segundo para mi foto mental, cariño!"
         },
         {
@@ -1884,12 +1806,6 @@
         }
       ],
       "dating": [
-        {
-          "id": "v_haley_dating_8",
-          "emote": 20,
-          "en": "Oh! Hi {farmer}... hey, wanna shoot golden hour photos together behind {farm} sometime?",
-          "es": "Oh! Hola {farmer}... oye, hacemos fotos de hora dorada detras de {farm} algun dia?"
-        },
         {
           "id": "v64_gr_haley_dating_1",
           "emote": 20,
@@ -1909,24 +1825,24 @@
         {
           "id": "v_haley_friend_10",
           "emote": 32,
-          "en": "Oh hey {farmer}! Cute sunflower weather today, right?",
-          "es": "Oh hola {farmer}! Lindo clima de girasoles hoy, verdad?"
+          "en": "Oh, hey, {farmer}! It's so sunny today. I should take my camera out.",
+          "es": "¡Ah, hola, {farmer}! Hoy hay mucho sol. Debería sacar mi cámara."
         }
       ],
       "acquaintance": [
         {
           "id": "v_haley_acquaintance_11",
           "emote": 32,
-          "en": "Hi, {farmer}. Nice shoes... well, sturdy farm ones anyway!",
-          "es": "Hola, {farmer}. Lindos zapatos... digo, practicos para la granja!"
+          "en": "Hi, {farmer}. Your boots are really muddy. I guess that's normal on a farm.",
+          "es": "Hola, {farmer}. Tus botas tienen mucho barro. Supongo que en una granja es normal."
         }
       ],
       "spring": [
         {
           "id": "v_haley_spring_12",
           "emote": 32,
-          "en": "Spring daffodils totally match bright pastel cardigans, {farmer}!",
-          "es": "Los narcisos de primavera combinan genial con tonos pastel, {farmer}!"
+          "en": "The daffodils are the same yellow as my favorite sweater, {farmer}!",
+          "es": "¡Los narcisos son del mismo amarillo que mi suéter favorito, {farmer}!"
         }
       ],
       "summer": [
@@ -1941,48 +1857,48 @@
         {
           "id": "v_haley_fall_14",
           "emote": 32,
-          "en": "Autumn light makes golden hair shine effortlessly, {farmer}!",
-          "es": "La luz de otoño hace brillar todo con tonos dorados, {farmer}!"
+          "en": "My hair looks so good in this light, {farmer}. I love fall!",
+          "es": "Mi pelo se ve muy bien con esta luz, {farmer}. ¡Me encanta el otoño!"
         }
       ],
       "winter": [
         {
           "id": "v_haley_winter_15",
           "emote": 32,
-          "en": "Warm cocoa and fuzzy white scarves save winter completely, {farmer}.",
-          "es": "Chocolate caliente y bufandas mullidas salvan todo el invierno, {farmer}."
+          "en": "I only like two things about winter, {farmer}: hot chocolate and my white scarf.",
+          "es": "Solo me gustan dos cosas del invierno, {farmer}: el chocolate caliente y mi bufanda blanca."
         }
       ],
       "morning": [
         {
           "id": "v_haley_morning_16",
           "emote": 32,
-          "en": "Morning, {farmer}! Still waking up before noon photoshoot.",
-          "es": "Buenos dias, {farmer}! Despertando antes de sacar fotos."
+          "en": "Morning, {farmer}. I'm still half asleep, and I want to take some photos before noon.",
+          "es": "Buenos días, {farmer}. Todavía estoy medio dormida, y quiero tomar unas fotos antes del mediodía."
         }
       ],
       "afternoon": [
         {
           "id": "v_haley_afternoon_17",
           "emote": 32,
-          "en": "Perfect afternoon glare! Catching great candid shots today, {farmer}!",
-          "es": "Luz de tarde perfecta! Sacando fotazas hoy, {farmer}!"
+          "en": "I've taken so many good photos today, {farmer}! I'll show you when they're ready.",
+          "es": "¡Hoy tomé muchísimas fotos buenas, {farmer}! Te las enseño cuando estén listas."
         }
       ],
       "evening": [
         {
           "id": "v_haley_evening_18",
           "emote": 32,
-          "en": "Pink sunset skies never get boring out here, {farmer}.",
-          "es": "Los cielos rosados al atardecer nunca cansan aqui, {farmer}."
+          "en": "The sky is pink again, {farmer}. I never get tired of it.",
+          "es": "El cielo está rosa otra vez, {farmer}. Nunca me canso de verlo."
         }
       ],
       "night": [
         {
           "id": "v_haley_night_19",
           "emote": 32,
-          "en": "Too dark for film—time for skincare and cozy slippers, {farmer}!",
-          "es": "Muy oscuro para camara... hora de cuidarse y pantuflas, {farmer}!"
+          "en": "It's too dark for photos, {farmer}. I'm going home to put on my slippers.",
+          "es": "Está muy oscuro para tomar fotos, {farmer}. Me voy a casa a ponerme las pantuflas."
         }
       ]
     },
@@ -1999,8 +1915,8 @@
         {
           "id": "v_harvey_green_rain_2",
           "emote": 32,
-          "en": "Fascinating pollen particulate count today, {farmer}! Wash hands before snacking back at {farm}!",
-          "es": "Fascinante conteo de esporas hoy, {farmer}! Lavate las manos antes de comer en {farm}!"
+          "en": "I don't know what's in this green rain, {farmer}. Please wash your hands before you eat.",
+          "es": "No sé qué tiene esta lluvia verde, {farmer}. Lávate las manos antes de comer, por favor."
         }
       ],
       "storm": [
@@ -2009,20 +1925,14 @@
           "emote": 32,
           "en": "Please step indoors if thunder gets close over open {farm} fields, {farmer}!",
           "es": "Por favor busca techo si los rayos caen cerca de {farm}, {farmer}!"
-        },
-        {
-          "id": "v64_gr_harvey_storm_3",
-          "emote": 28,
-          "en": "Careful of lightning out here, {farmer}! Safety first!",
-          "es": "¡Cuidado con los rayos aquí afuera, {farmer}! ¡La seguridad es primero!"
         }
       ],
       "snow": [
         {
           "id": "v_harvey_snow_4",
           "emote": 32,
-          "en": "Cold air dries sinuses—stay hydrated and warm today, {farmer}!",
-          "es": "El aire frio reseca... mantente bien hidratado y abrigado hoy, {farmer}!"
+          "en": "Drink water even when it's cold, {farmer}. People forget to do that in winter.",
+          "es": "Toma agua aunque haga frío, {farmer}. En invierno a la gente se le olvida."
         }
       ],
       "rain": [
@@ -2041,12 +1951,6 @@
           "es": "Mi querido {farmer}! Siempre me alivia verte sano y a salvo en tus recorridos!"
         },
         {
-          "id": "v_harvey_spouse_7",
-          "emote": 20,
-          "en": "Remember not to skip lunch at {farm}, love—I care too much!",
-          "es": "Recuerda no saltarte el almuerzo en {farm}, amor... me importas demasiado!"
-        },
-        {
           "id": "v64_gr_harvey_spouse_2",
           "emote": 20,
           "en": "Hello love! Do not skip lunch while working on {farm} today, okay?",
@@ -2057,7 +1961,7 @@
         {
           "id": "v_harvey_dating_8",
           "emote": 20,
-          "en": "Ah—{farmer}! My pulse just spiked slightly... purely benign, I assure you!",
+          "en": "Ah, {farmer}! My pulse just spiked slightly... purely benign, I assure you!",
           "es": "Ah, {farmer}! Mi pulso subio un poco... totalmente benigno, te lo aseguro!"
         },
         {
@@ -2079,8 +1983,8 @@
         {
           "id": "v_harvey_friend_10",
           "emote": 32,
-          "en": "Good day, {farmer}! Remember good posture while swinging heavy tools!",
-          "es": "Buen dia, {farmer}! Recuerda cuidar la postura al usar herramientas pesadas!"
+          "en": "Good day, {farmer}! Bend your knees when you lift something heavy, please.",
+          "es": "¡Buen día, {farmer}! Dobla las rodillas cuando levantes algo pesado, por favor."
         }
       ],
       "acquaintance": [
@@ -2111,8 +2015,8 @@
         {
           "id": "v_harvey_fall_14",
           "emote": 32,
-          "en": "Tuck in extra vitamin greens before chilly winds pick up, {farmer}.",
-          "es": "Suma verduras nutritivas antes que lleguen vientos frios, {farmer}."
+          "en": "Eat plenty of vegetables, {farmer}. Everyone starts catching colds around this time.",
+          "es": "Come muchas verduras, {farmer}. En esta época todos empiezan a resfriarse."
         }
       ],
       "winter": [
@@ -2127,8 +2031,8 @@
         {
           "id": "v_harvey_morning_16",
           "emote": 32,
-          "en": "Good morning, {farmer}! Fresh coffee and morning radio forecasts complete.",
-          "es": "Buenos dias, {farmer}! Cafe listo y reporte de radio revisado."
+          "en": "Good morning, {farmer}! I've had my coffee, so now I can be a doctor.",
+          "es": "¡Buenos días, {farmer}! Ya me tomé el café, así que ahora sí puedo ser médico."
         }
       ],
       "afternoon": [
@@ -2143,8 +2047,8 @@
         {
           "id": "v_harvey_evening_18",
           "emote": 32,
-          "en": "Wind down softly tonight, {farmer}—eight hours sleep heals wonders!",
-          "es": "Relajate con calma esta noche, {farmer}... ocho horas de sueño curan maravillas!"
+          "en": "Try to sleep eight hours, {farmer}. I tell everyone that, and I never do it myself.",
+          "es": "Intenta dormir ocho horas, {farmer}. Se lo digo a todo el mundo y yo nunca lo hago."
         }
       ],
       "night": [
@@ -2161,16 +2065,16 @@
         {
           "id": "v_jas_birthday_1",
           "emote": 20,
-          "en": "Yay!! It's my birthday, {farmer}! Aunt Marnie promised extra chocolate frosting!",
-          "es": "Yuju!! Es mi cumpleaños, {farmer}! Tia Marnie prometio extra betun de chocolate!"
+          "en": "It's my birthday, {farmer}! Aunt Marnie said I can have two pieces of cake!",
+          "es": "¡Es mi cumpleaños, {farmer}! ¡La tía Marnie dijo que puedo comer dos pedazos de pastel!"
         }
       ],
       "green_rain": [
         {
           "id": "v_jas_green_rain_2",
           "emote": 32,
-          "en": "Ooh, green sky rain turns puddle splashes into glowing green sparkles, {farmer}!",
-          "es": "Ooh, la lluvia verde vuelve los charcos chispitas brillantes, {farmer}!"
+          "en": "The puddles are green, {farmer}! Do you think I'll turn green if I jump in one?",
+          "es": "¡Los charcos son verdes, {farmer}! ¿Crees que me pondré verde si salto en uno?"
         }
       ],
       "storm": [
@@ -2199,8 +2103,8 @@
         {
           "id": "v_jas_rain_5",
           "emote": 32,
-          "en": "Raindrops bounce funny off big umbrella rims, {farmer}!",
-          "es": "Las gotas rebotan chistoso en los bordes del paraguas, {farmer}!"
+          "en": "My umbrella makes a funny noise when it rains, {farmer}!",
+          "es": "¡Mi paraguas hace un ruido muy gracioso cuando llueve, {farmer}!"
         }
       ],
       "child": [
@@ -2229,8 +2133,8 @@
         {
           "id": "v_jas_summer_9",
           "emote": 32,
-          "en": "Ice cream cones taste extra awesome beside Marnie's fence, {farmer}!",
-          "es": "Los helados saben mejor junto a la cerca de tia Marnie, {farmer}!"
+          "en": "Aunt Marnie gave me an ice cream, {farmer}! I have to eat it fast before it melts!",
+          "es": "¡La tía Marnie me dio un helado, {farmer}! ¡Tengo que comérmelo rápido antes de que se derrita!"
         }
       ],
       "fall": [
@@ -2245,8 +2149,8 @@
         {
           "id": "v_jas_winter_11",
           "emote": 32,
-          "en": "Snowmen need carrot noses or pebbles for buttons, {farmer}!",
-          "es": "Los munecos de nieve necesitan zanahoria o piedritas de botones, {farmer}!"
+          "en": "We're making a snowman, {farmer}! Do you have a carrot for the nose?",
+          "es": "¡Estamos haciendo un muñeco de nieve, {farmer}! ¿Tienes una zanahoria para la nariz?"
         }
       ],
       "morning": [
@@ -2261,8 +2165,8 @@
         {
           "id": "v_jas_afternoon_13",
           "emote": 32,
-          "en": "Done with afternoon lessons, {farmer}! Playtime!",
-          "es": "Terminamos las clases de la tarde, {farmer}! Hora de jugar!"
+          "en": "I finished my lessons, {farmer}! Now I can play!",
+          "es": "¡Ya terminé mis clases, {farmer}! ¡Ahora puedo jugar!"
         }
       ],
       "evening": [
@@ -2277,8 +2181,8 @@
         {
           "id": "v_jas_night_15",
           "emote": 32,
-          "en": "Moonlight peeking over trees looks super pretty, {farmer}!",
-          "es": "La luna asomando sobre los arboles se ve re bonita, {farmer}!"
+          "en": "The moon is so big tonight, {farmer}! Aunt Marnie let me stay up to see it.",
+          "es": "¡La luna está enorme, {farmer}! La tía Marnie me dejó quedarme despierta para verla."
         }
       ],
       "friend": [
@@ -2295,16 +2199,16 @@
         {
           "id": "v_jodi_birthday_1",
           "emote": 20,
-          "en": "Thank you kindly for waving on my birthday, {farmer}! Hardly feels like another year flew by!",
-          "es": "Gracias por saludar en mi cumpleaños, {farmer}! Casi no senti pasar otro año!"
+          "en": "Thank you for remembering my birthday, {farmer}! I hope somebody else cooks dinner tonight.",
+          "es": "¡Gracias por acordarte de mi cumpleaños, {farmer}! Ojalá esta noche cocine otra persona."
         }
       ],
       "green_rain": [
         {
           "id": "v_jodi_green_rain_2",
           "emote": 32,
-          "en": "Goodness, what an unusual green cloudburst! Look after yourself on {farm}, {farmer}!",
-          "es": "Vaya chubasco verde tan inusual! Cuidate mucho alla en {farm}, {farmer}!"
+          "en": "Goodness, the rain is green! Take care of yourself out at {farm}, {farmer}!",
+          "es": "¡Madre mía, la lluvia es verde! ¡Cuídate mucho en {farm}, {farmer}!"
         }
       ],
       "storm": [
@@ -2327,23 +2231,11 @@
         {
           "id": "v_jodi_rain_5",
           "emote": 32,
-          "en": "Wet weather keeps boys tracking mud straight onto my clean rugs, {farmer}—haha!",
+          "en": "Wet weather keeps boys tracking mud straight onto my clean rugs, {farmer}, haha!",
           "es": "La lluvia hace que mis chicos llenen de barro las alfombras, {farmer}... jaja!"
-        },
-        {
-          "id": "v64_gr_jodi_rain_2",
-          "emote": 20,
-          "en": "What a cozy rain today, {farmer} - perfect excuse for warm tea!",
-          "es": "¡Qué lluvia tan acogedora hoy, {farmer}, excusa perfecta para un té tibio!"
         }
       ],
       "close_friend": [
-        {
-          "id": "v_jodi_close_friend_6",
-          "emote": 20,
-          "en": "Always warm seeing you, {farmer}! Drop by for homemade fish casserole sometime!",
-          "es": "Siempre da gusto verte, {farmer}! Ven a comer cazuela casera algun dia!"
-        },
         {
           "id": "v64_gr_jodi_close_friend_1",
           "emote": 20,
@@ -2355,16 +2247,16 @@
         {
           "id": "v_jodi_friend_7",
           "emote": 32,
-          "en": "Hello {farmer}! Busy stocking up supplies from {farm} today?",
-          "es": "Hola {farmer}! Ocupado surtiendo provisiones desde {farm} hoy?"
+          "en": "Hello, {farmer}! Did you come into town to do some shopping?",
+          "es": "¡Hola, {farmer}! ¿Viniste al pueblo a hacer unas compras?"
         }
       ],
       "acquaintance": [
         {
           "id": "v_jodi_acquaintance_8",
           "emote": 32,
-          "en": "Good day, {farmer}. Glad {farm} has such dependable hands now!",
-          "es": "Buen dia, {farmer}. Que bueno que {farm} tenga manos tan trabajadoras!"
+          "en": "Good day, {farmer}. I'm so glad somebody is living at {farm} again.",
+          "es": "Buen día, {farmer}. Me alegra mucho que alguien viva otra vez en {farm}."
         }
       ],
       "spring": [
@@ -2379,8 +2271,8 @@
         {
           "id": "v_jodi_summer_10",
           "emote": 32,
-          "en": "Fresh garden peas mean crisp summer side dishes tonight, {farmer}.",
-          "es": "Chicharos frescos de huerta aseguran buena guarnicion de verano hoy, {farmer}."
+          "en": "I bought fresh peas for dinner, {farmer}. Now I have to convince Vincent to eat them.",
+          "es": "Compré arvejas frescas para la cena, {farmer}. Ahora tengo que convencer a Vincent de que se las coma."
         }
       ],
       "fall": [
@@ -2395,31 +2287,31 @@
         {
           "id": "v_jodi_winter_12",
           "emote": 32,
-          "en": "Warm wool sweaters keep everyone happy all winter long, {farmer}.",
-          "es": "Sueteres calidos de lana mantienen contento a todo el mundo en invierno, {farmer}."
+          "en": "I'm knitting sweaters for the whole family, {farmer}. Sam says his is itchy.",
+          "es": "Estoy tejiendo suéteres para toda la familia, {farmer}. Sam dice que el suyo pica."
         }
       ],
       "morning": [
         {
           "id": "v_jodi_morning_13",
           "emote": 32,
-          "en": "Morning, {farmer}! Off to market before shelves thin out!",
-          "es": "Buenos dias, {farmer}! Voy al mercado antes de que se vacien estantes!"
+          "en": "Good morning, {farmer}! I want to get to the shop before the good bread is gone.",
+          "es": "¡Buenos días, {farmer}! Quiero llegar a la tienda antes de que se acabe el pan bueno."
         }
       ],
       "afternoon": [
         {
           "id": "v_jodi_afternoon_14",
           "emote": 32,
-          "en": "Checking supper ingredients early saves headaches later, {farmer}.",
-          "es": "Revisar ingredientes temprano ahorra apuros despues, {farmer}."
+          "en": "I'm still deciding what to make for dinner, {farmer}. Any ideas?",
+          "es": "Todavía no sé qué voy a hacer de cena, {farmer}. ¿Se te ocurre algo?"
         }
       ],
       "evening": [
         {
           "id": "v_jodi_evening_15",
           "emote": 32,
-          "en": "Kitchen timer keeps calling me back home, {farmer}—see you around!",
+          "en": "Kitchen timer keeps calling me back home, {farmer}, see you around!",
           "es": "El reloj de cocina ya me llama a casa, {farmer}... nos vemos!"
         }
       ],
@@ -2445,8 +2337,8 @@
         {
           "id": "v_kent_green_rain_2",
           "emote": 32,
-          "en": "Weird hue in the clouds today... stay observant out near ridge paths, {farmer}.",
-          "es": "Color raro en las nubes hoy... mantente atento cerca del sendero, {farmer}."
+          "en": "I don't like the color of those clouds, {farmer}. Be careful out there.",
+          "es": "No me gusta el color de esas nubes, {farmer}. Ten cuidado por ahí."
         }
       ],
       "storm": [
@@ -2469,17 +2361,11 @@
         {
           "id": "v_kent_rain_5",
           "emote": 32,
-          "en": "Quiet rain softens the valley pace nicely, {farmer}.",
-          "es": "Lluvia tranquila suaviza bien el ritmo del valle hoy, {farmer}."
+          "en": "I like it when it rains, {farmer}. The whole town slows down.",
+          "es": "Me gusta cuando llueve, {farmer}. Todo el pueblo va más despacio."
         }
       ],
       "close_friend": [
-        {
-          "id": "v_kent_close_friend_6",
-          "emote": 20,
-          "en": "Good seeing an old friend holding steady, {farmer}. {farm} looks stronger every week.",
-          "es": "Da gusto ver firme a un buen amigo, {farmer}. {farm} luce mas fuerte cada semana."
-        },
         {
           "id": "v64_gr_kent_close_friend_2",
           "emote": 20,
@@ -2505,16 +2391,16 @@
         {
           "id": "v_kent_acquaintance_8",
           "emote": 32,
-          "en": "Hello, {farmer}. Keeping busy down at {farm}?",
-          "es": "Hola, {farmer}. Trabajando firme alla en {farm}?"
+          "en": "Hello, {farmer}. I hear you've been working hard at {farm}.",
+          "es": "Hola, {farmer}. Me han dicho que trabajas mucho en {farm}."
         }
       ],
       "spring": [
         {
           "id": "v_kent_spring_9",
           "emote": 32,
-          "en": "Fresh spring grass smells honest and bright compared to distant lands, {farmer}.",
-          "es": "El pasto de primavera huele limpio y real comparado con tierras lejanas, {farmer}."
+          "en": "I missed the smell of this grass when I was away, {farmer}.",
+          "es": "Cuando estaba lejos extrañaba el olor de este pasto, {farmer}."
         }
       ],
       "summer": [
@@ -2545,32 +2431,32 @@
         {
           "id": "v_kent_morning_13",
           "emote": 32,
-          "en": "Up early watching the square wake gently, {farmer}.",
-          "es": "Despierto temprano viendo despertar la plaza en calma, {farmer}."
+          "en": "I wake up early, {farmer}. I like to see the town before anyone else is out.",
+          "es": "Me despierto temprano, {farmer}. Me gusta ver el pueblo antes de que salga nadie."
         }
       ],
       "afternoon": [
         {
           "id": "v_kent_afternoon_14",
           "emote": 32,
-          "en": "Steady patrol down toward river shade today, {farmer}.",
-          "es": "Paseo tranquilo rumbo a la sombra del rio hoy, {farmer}."
+          "en": "I'm walking down to the river, {farmer}. It's cooler there.",
+          "es": "Voy caminando hacia el río, {farmer}. Allí está más fresco."
         }
       ],
       "evening": [
         {
           "id": "v_kent_evening_15",
           "emote": 32,
-          "en": "Headed back to Jodi and Vincent soon, {farmer}. Good evening.",
-          "es": "Volviendo pronto con Jodi y Vincent, {farmer}. Buenas tardes."
+          "en": "I'm heading home, {farmer}. Jodi doesn't like it when dinner gets cold. Good evening.",
+          "es": "Voy para casa, {farmer}. A Jodi no le gusta que se enfríe la cena. Buenas noches."
         }
       ],
       "night": [
         {
           "id": "v_kent_night_16",
           "emote": 32,
-          "en": "Night watch settles quiet over {farm}, {farmer}. Rest easy.",
-          "es": "La guardia nocturna queda en calma sobre {farm}, {farmer}. Descansa."
+          "en": "I don't sleep much, so I walk, {farmer}. You should get some rest.",
+          "es": "Duermo poco, así que salgo a caminar, {farmer}. Tú deberías descansar."
         }
       ]
     },
@@ -2587,33 +2473,27 @@
         {
           "id": "v_krobus_green_rain_2",
           "emote": 32,
-          "en": "Surface water smells mossy-sweet today, {farmer}! Shadows find it curiously pleasant.",
-          "es": "El agua de arriba huele dulce a musgo hoy, {farmer}! A las sombras les agrada."
+          "en": "The water in the sewer turned green today, {farmer}. It smells like moss. I like it!",
+          "es": "El agua de la alcantarilla se puso verde hoy, {farmer}. Huele a musgo. ¡Me gusta!"
         }
       ],
       "storm": [
         {
           "id": "v_krobus_storm_3",
           "emote": 32,
-          "en": "Upper world thunders boom across stone pipes, {farmer}! Exciting vibrations!",
-          "es": "Truenos de arriba retumban por mis tuberias de piedra, {farmer}! Vibraciones geniales!"
+          "en": "I can hear the thunder through the pipes, {farmer}! It made me jump.",
+          "es": "¡Oigo los truenos por las tuberías, {farmer}! Me hicieron saltar del susto."
         }
       ],
       "snow": [
         {
           "id": "v_krobus_snow_4",
           "emote": 32,
-          "en": "Chilly quiet snow blankets surface roofs nicely, {farmer}.",
-          "es": "Nieve fria y serena cubre suavemente los tejados de arriba, {farmer}."
+          "en": "Everything is so quiet when it snows, {farmer}. I feel safer outside.",
+          "es": "Todo queda muy callado cuando nieva, {farmer}. Me siento más seguro afuera."
         }
       ],
       "rain": [
-        {
-          "id": "v_krobus_rain_5",
-          "emote": 32,
-          "en": "Rainy puddles make damp stone paths feel wonderfully refreshing, {farmer}!",
-          "es": "Los charcos hacen frescos los senderos de piedra, {farmer}!"
-        },
         {
           "id": "v64_gr_krobus_rain_3",
           "emote": 56,
@@ -2643,12 +2523,6 @@
       ],
       "close_friend": [
         {
-          "id": "v_krobus_close_friend_8",
-          "emote": 20,
-          "en": "My kindest surface companion, {farmer}! May dark void shadows always shelter {farm}.",
-          "es": "Mi compañero humano mas amable, {farmer}! Que sombras tranquilas siempre protejan {farm}."
-        },
-        {
           "id": "v64_gr_krobus_close_friend_1",
           "emote": 20,
           "en": "Hello, dear friend {farmer}! I hope the surface sunlight treats you kindly!",
@@ -2667,8 +2541,8 @@
         {
           "id": "v_krobus_acquaintance_10",
           "emote": 32,
-          "en": "Oh—a kindly human visitor! Mind slippery stone tiles, {farmer}.",
-          "es": "Oh... visita humana amable! Cuidado con baldosas resbalosas, {farmer}."
+          "en": "Oh! A human who isn't screaming. Be careful, {farmer}, the floor is slippery.",
+          "es": "¡Oh! Un humano que no grita. Ten cuidado, {farmer}, el piso resbala."
         }
       ],
       "spring": [
@@ -2691,40 +2565,40 @@
         {
           "id": "v_krobus_fall_13",
           "emote": 32,
-          "en": "Crisp breeze makes shadow robes rustle quietly, {farmer}.",
-          "es": "La brisa fresca hace susurrar suavemente mis tunicas de sombra, {farmer}."
+          "en": "I collected some dry leaves today, {farmer}. They make a nice sound when I step on them.",
+          "es": "Hoy junté hojas secas, {farmer}. Hacen un ruido muy bonito cuando las piso."
         }
       ],
       "winter": [
         {
           "id": "v_krobus_winter_14",
           "emote": 32,
-          "en": "Deep pipes remain snug while frost locks lakes overhead, {farmer}.",
-          "es": "Las tuberias hondas siguen tibias mientras hielan lagos arriba, {farmer}."
+          "en": "The sewer stays warm in winter, {farmer}. You can visit me if you get cold.",
+          "es": "La alcantarilla se mantiene tibia en invierno, {farmer}. Puedes visitarme si te da frío."
         }
       ],
       "morning": [
         {
           "id": "v_krobus_morning_15",
           "emote": 32,
-          "en": "Early stillness suits quiet shadow steps, {farmer}.",
-          "es": "La quietud temprana va bien con pasos silenciosos de sombra, {farmer}."
+          "en": "I like the early morning, {farmer}. There's nobody around to be scared of me.",
+          "es": "Me gusta la mañana temprano, {farmer}. No hay nadie que se asuste de mí."
         }
       ],
       "afternoon": [
         {
           "id": "v_krobus_afternoon_16",
           "emote": 32,
-          "en": "Midday calm keeps curious eyes busy elsewhere, {farmer}.",
-          "es": "La calma del mediodia mantiene distraidas miradas curiosas, {farmer}."
+          "en": "Everyone is busy at this hour, {farmer}, so nobody notices me.",
+          "es": "A esta hora todos están ocupados, {farmer}, así que nadie se fija en mí."
         }
       ],
       "evening": [
         {
           "id": "v_krobus_evening_17",
           "emote": 32,
-          "en": "Dusk arrives smoothly... favorite hour for silent whispers, {farmer}.",
-          "es": "El ocaso llega suave... hora favorita para susurros tranquilos, {farmer}."
+          "en": "The sun is going down, {farmer}. I can finally take off my hood!",
+          "es": "Se está poniendo el sol, {farmer}. ¡Por fin puedo quitarme la capucha!"
         }
       ],
       "night": [
@@ -2757,17 +2631,11 @@
         {
           "id": "v_leah_storm_3",
           "emote": 32,
-          "en": "Thunder drives crisp driftwood right onto rocky shore bends, {farmer}!",
-          "es": "La tormenta trae maderas preciosas justo a la orilla, {farmer}!"
+          "en": "After a storm like this there's always driftwood on the beach, {farmer}! I'm going to look tomorrow.",
+          "es": "Después de una tormenta así siempre hay madera en la playa, {farmer}. ¡Mañana voy a buscar!"
         }
       ],
       "snow": [
-        {
-          "id": "v_leah_snow_4",
-          "emote": 32,
-          "en": "Pure white frost highlights dark pine grain wonderfully, {farmer}.",
-          "es": "La escarcha blanca resalta de maravilla la veta oscura del pino, {farmer}."
-        },
         {
           "id": "v64_gr_leah_snow_3",
           "emote": 20,
@@ -2785,15 +2653,9 @@
       ],
       "spouse": [
         {
-          "id": "v_leah_spouse_6",
-          "emote": 20,
-          "en": "Hey love! Spot any photogenic wildflowers near {farm} today? Catch you at home with warm cider!",
-          "es": "Hola amor! Viste flores silvestres bonitas en {farm} hoy? En casa te espera sidra tibia!"
-        },
-        {
           "id": "v_leah_spouse_7",
           "emote": 20,
-          "en": "My inspiration literally just strolled past—looking great, {farmer}!",
+          "en": "My inspiration literally just strolled past, looking great, {farmer}!",
           "es": "Mi inspiracion acaba de pasar por aqui... te ves genial, {farmer}!"
         },
         {
@@ -2821,8 +2683,8 @@
         {
           "id": "v_leah_close_friend_9",
           "emote": 20,
-          "en": "Always refreshing crossing paths with fellow woodland spirit {farmer}!",
-          "es": "Siempre refresca cruzarse con otro espiritu libre del bosque, {farmer}!"
+          "en": "I was hoping I'd run into you today, {farmer}!",
+          "es": "¡Esperaba encontrarme contigo hoy, {farmer}!"
         }
       ],
       "friend": [
@@ -2837,16 +2699,16 @@
         {
           "id": "v_leah_acquaintance_11",
           "emote": 32,
-          "en": "Hi there, {farmer}! Fresh woodland air makes {farm} feel right like art.",
-          "es": "Hola, {farmer}! El aire fresco del bosque hace que {farm} parezca puro arte."
+          "en": "Hi there, {farmer}! I live in the cabin near {farm}, so we're neighbors!",
+          "es": "¡Hola, {farmer}! Vivo en la cabaña cerca de {farm}, ¡así que somos vecinos!"
         }
       ],
       "spring": [
         {
           "id": "v_leah_spring_12",
           "emote": 32,
-          "en": "Spring wild leeks and dandelion greens sprout beside creek trails, {farmer}!",
-          "es": "Puerros silvestres y verdes nacen junto a senderos del arroyo, {farmer}!"
+          "en": "There are wild leeks and dandelions by the river, {farmer}. That's my salad for today!",
+          "es": "Hay puerros silvestres y dientes de león junto al río, {farmer}. ¡Ya tengo ensalada para hoy!"
         }
       ],
       "summer": [
@@ -2861,48 +2723,48 @@
         {
           "id": "v_leah_fall_14",
           "emote": 32,
-          "en": "Ochre and burgundy leaves turn every tree into pure sculpture, {farmer}!",
-          "es": "Hojas ocre y vino convierten cada arbol en escultura viva, {farmer}!"
+          "en": "I can't decide which tree to paint first, {farmer}. They're all beautiful in the fall!",
+          "es": "No sé qué árbol pintar primero, {farmer}. ¡En otoño todos son preciosos!"
         }
       ],
       "winter": [
         {
           "id": "v_leah_winter_15",
           "emote": 32,
-          "en": "Chisel sparks warm cold fingers beside winter hearth fires, {farmer}.",
-          "es": "El cincel calienta manos frias junto al fuego invernal, {farmer}."
+          "en": "I'm carving by the fire these days, {farmer}. My fingers get too cold outside.",
+          "es": "Estos días tallo junto al fuego, {farmer}. Afuera se me congelan los dedos."
         }
       ],
       "morning": [
         {
           "id": "v_leah_morning_16",
           "emote": 32,
-          "en": "Crisp morning light hits forest trunks beautifully right now, {farmer}!",
-          "es": "La luz temprana toca hermoso los troncos del bosque justo ahora, {farmer}!"
+          "en": "The light in the forest is beautiful in the morning, {farmer}. I had to come out and draw it.",
+          "es": "La luz del bosque es preciosa por la mañana, {farmer}. Tuve que salir a dibujarla."
         }
       ],
       "afternoon": [
         {
           "id": "v_leah_afternoon_17",
           "emote": 32,
-          "en": "Out gathering fresh clay and cedar twigs—good afternoon, {farmer}!",
-          "es": "Juntando arcilla fresca y ramas de cedro... buenas tardes, {farmer}!"
+          "en": "Good afternoon, {farmer}! I'm looking for clay by the river. Have you seen any?",
+          "es": "¡Buenas tardes, {farmer}! Estoy buscando arcilla cerca del río. ¿Has visto alguna?"
         }
       ],
       "evening": [
         {
           "id": "v_leah_evening_18",
           "emote": 32,
-          "en": "Evening wine and quiet watercolor time await soon, {farmer}.",
-          "es": "Vino nocturno y acuarela tranquila esperan pronto, {farmer}."
+          "en": "I'm going home to have a glass of wine and paint for a while, {farmer}.",
+          "es": "Me voy a casa a tomar una copa de vino y pintar un rato, {farmer}."
         }
       ],
       "night": [
         {
           "id": "v_leah_night_19",
           "emote": 32,
-          "en": "Moonlight shimmering on forest water feels pure magic, {farmer}.",
-          "es": "Luz de luna sobre agua del bosque se siente pura magia, {farmer}."
+          "en": "Look at the moon on the water, {farmer}. I could stay here for hours.",
+          "es": "Mira la luna en el agua, {farmer}. Podría quedarme aquí durante horas."
         }
       ]
     },
@@ -2911,16 +2773,16 @@
         {
           "id": "v_leo_birthday_1",
           "emote": 20,
-          "en": "Chirp! You remembered my hatch-day count, {farmer}! Golden walnuts feel lucky today!",
-          "es": "Pio! Recordaste mi dia de cumpleaños, {farmer}! Nueces doradas dan suerte hoy!"
+          "en": "You remembered my birthday, {farmer}! The parrots sang to me this morning too!",
+          "es": "¡Te acordaste de mi cumpleaños, {farmer}! ¡Los loros también me cantaron esta mañana!"
         }
       ],
       "green_rain": [
         {
           "id": "v_leo_green_rain_2",
           "emote": 32,
-          "en": "Green rain smells like wild jungle canopies far south, {farmer}!",
-          "es": "La lluvia verde huele a copas selvaticas del sur, {farmer}!"
+          "en": "This green rain smells like the jungle, {farmer}! It smells like home.",
+          "es": "¡Esta lluvia verde huele a selva, {farmer}! Huele a mi casa."
         }
       ],
       "storm": [
@@ -2935,16 +2797,16 @@
         {
           "id": "v_leo_snow_4",
           "emote": 32,
-          "en": "Cold white fluff tickles feathers strange and cool, {farmer}!",
-          "es": "Esta pelusa blanca fria hace cosquillas en las plumas, {farmer}!"
+          "en": "Snow is so strange, {farmer}! We never had it on the island.",
+          "es": "¡La nieve es muy rara, {farmer}! En la isla nunca había."
         }
       ],
       "rain": [
         {
           "id": "v_leo_rain_5",
           "emote": 32,
-          "en": "Parrots shake bright droplets cleanly off wings in weather like this, {farmer}!",
-          "es": "Los loros sacuden gotitas de las alas bajo lluvias asi, {farmer}!"
+          "en": "My parrots hate getting wet, {farmer}. They're all hiding under the leaves!",
+          "es": "A mis loros no les gusta mojarse, {farmer}. ¡Están todos escondidos bajo las hojas!"
         }
       ],
       "child": [
@@ -2953,36 +2815,30 @@
           "emote": 32,
           "en": "Hi friend {farmer}! Did friendly birds nest near tree branches at {farm}?",
           "es": "Hola amigo {farmer}! Anidaron pajaros amigables cerca de {farm}?"
-        },
-        {
-          "id": "v_leo_child_7",
-          "emote": 20,
-          "en": "Squawk-cheer! Looking strong like tall forest oaks today, {farmer}!",
-          "es": "Pio alegre! Luces fuerte como roble alto del bosque hoy, {farmer}!"
         }
       ],
       "spring": [
         {
           "id": "v_leo_spring_8",
           "emote": 32,
-          "en": "Spring winds carry warm songs back from ocean horizons, {farmer}!",
-          "es": "Vientos de primavera traen canciones calidas desde el oceano, {farmer}!"
+          "en": "The birds are coming back from the south, {farmer}! I asked them if they saw my island.",
+          "es": "¡Los pájaros están volviendo del sur, {farmer}! Les pregunté si vieron mi isla."
         }
       ],
       "summer": [
         {
           "id": "v_leo_summer_9",
           "emote": 32,
-          "en": "Tropical island sun visits valley treetops all summer, {farmer}!",
-          "es": "Sol tropical visita las copas de arboles del valle todo verano, {farmer}!"
+          "en": "Summer here is like every day on my island, {farmer}!",
+          "es": "¡El verano aquí es como todos los días en mi isla, {farmer}!"
         }
       ],
       "fall": [
         {
           "id": "v_leo_fall_10",
           "emote": 32,
-          "en": "Dry leaves rustle loud like hidden jungle lizards, {farmer}!",
-          "es": "Hojas secas crujen como lagartijas ocultas en selva, {farmer}!"
+          "en": "The leaves here fall off the trees, {farmer}! The first time I saw it, I thought they were sick.",
+          "es": "¡Aquí las hojas se caen de los árboles, {farmer}! La primera vez pensé que estaban enfermos."
         }
       ],
       "winter": [
@@ -2997,32 +2853,32 @@
         {
           "id": "v_leo_morning_12",
           "emote": 32,
-          "en": "Dawn bird chorus already sang twice today, {farmer}!",
-          "es": "El coro de aves del alba ya canto dos veces hoy, {farmer}!"
+          "en": "The birds woke me up already, {farmer}! They're very loud in the morning.",
+          "es": "¡Los pájaros ya me despertaron, {farmer}! Por la mañana hacen mucho ruido."
         }
       ],
       "afternoon": [
         {
           "id": "v_leo_afternoon_13",
           "emote": 32,
-          "en": "Checking forest squirrels before suppertime, {farmer}!",
-          "es": "Saludando ardillas del bosque antes de cenar, {farmer}!"
+          "en": "I'm feeding the squirrels before dinner, {farmer}! One of them took a nut from my hand!",
+          "es": "¡Estoy dando de comer a las ardillas antes de cenar, {farmer}! ¡Una tomó una nuez de mi mano!"
         }
       ],
       "evening": [
         {
           "id": "v_leo_evening_14",
           "emote": 32,
-          "en": "Flocks fly home above red mountain peaks now, {farmer}.",
-          "es": "Las bandadas vuelven a nidos sobre picos rojos ya, {farmer}."
+          "en": "The birds are going back to their nests, {farmer}. I should go home too.",
+          "es": "Los pájaros están volviendo a sus nidos, {farmer}. Yo también debería irme a casa."
         }
       ],
       "night": [
         {
           "id": "v_leo_night_15",
           "emote": 32,
-          "en": "Owls wake up sharp while trees whisper soft, {farmer}.",
-          "es": "Los buhos despiertan atentos mientras susurran arboles, {farmer}."
+          "en": "Listen, {farmer}, that's an owl! They wake up when we go to sleep.",
+          "es": "¡Escucha, {farmer}, eso es un búho! Se despiertan cuando nosotros nos vamos a dormir."
         }
       ],
       "friend": [
@@ -3047,8 +2903,8 @@
         {
           "id": "v_lewis_birthday_1",
           "emote": 20,
-          "en": "Why thank you kindly, {farmer}! Keeping Pelican Town running well is gift enough!",
-          "es": "Muchisimas gracias, {farmer}! Ver prosperar Pueblo Pelicano ya es bastante regalo!"
+          "en": "Why, thank you, {farmer}! I'll be working today, but a mayor never really rests.",
+          "es": "¡Vaya, gracias, {farmer}! Hoy voy a trabajar, pero un alcalde nunca descansa del todo."
         }
       ],
       "green_rain": [
@@ -3063,30 +2919,24 @@
         {
           "id": "v_lewis_storm_3",
           "emote": 32,
-          "en": "Keep shipping bins bolted shut during lightning squalls at {farm}, {farmer}!",
-          "es": "Manten bien cerrada la caja de envios bajo tormentas en {farm}, {farmer}!"
+          "en": "Close everything up tight at {farm}, {farmer}. This is a strong storm!",
+          "es": "Cierra bien todo en {farm}, {farmer}. ¡Es una tormenta fuerte!"
         }
       ],
       "snow": [
         {
           "id": "v_lewis_snow_4",
           "emote": 32,
-          "en": "Town cobblestone crews salted walkways early today—steady footing, {farmer}!",
-          "es": "Despejamos temprano las calles hoy... pisa seguro, {farmer}!"
-        },
-        {
-          "id": "v64_gr_lewis_snow_2",
-          "emote": 32,
-          "en": "Crisp winter air today, {farmer}! Keeps the whole town wide awake!",
-          "es": "¡Aire fresco de invierno hoy, {farmer}! ¡Mantiene despierto a todo el pueblo!"
+          "en": "I put salt on the paths this morning, {farmer}, but be careful all the same!",
+          "es": "Esta mañana eché sal en los caminos, {farmer}, ¡pero ten cuidado igual!"
         }
       ],
       "rain": [
         {
           "id": "v_lewis_rain_5",
           "emote": 32,
-          "en": "Rain keeps the town wells topped nicely while feeding {farm} fields, {farmer}!",
-          "es": "La lluvia llena pozos del pueblo y riega bien {farm}, {farmer}!"
+          "en": "This rain is good for the wells, {farmer}, and you don't have to water {farm} today!",
+          "es": "Esta lluvia es buena para los pozos, {farmer}, ¡y hoy no tienes que regar en {farm}!"
         }
       ],
       "close_friend": [
@@ -3103,28 +2953,22 @@
           "emote": 32,
           "en": "Fine morning rounds, {farmer}! Empty shipping crates tell a busy story!",
           "es": "Buen dia, {farmer}! Tus cajas de envio llenas hablan de gran esfuerzo!"
-        },
-        {
-          "id": "v64_gr_lewis_friend_1",
-          "emote": 32,
-          "en": "Splendid day to you, {farmer}! Everything blooming nicely on {farm}?",
-          "es": "¡Espléndido día, {farmer}! ¿Todo florece bien en {farm}?"
         }
       ],
       "acquaintance": [
         {
           "id": "v_lewis_acquaintance_8",
           "emote": 32,
-          "en": "Greetings, {farmer}! Settling smoothly into life down at {farm}?",
-          "es": "Saludos, {farmer}! Adaptandote bien a la vida alla en {farm}?"
+          "en": "Hello, {farmer}! If you need anything at {farm}, just come and ask me.",
+          "es": "¡Hola, {farmer}! Si necesitas algo en {farm}, ven y pídemelo."
         }
       ],
       "spring": [
         {
           "id": "v_lewis_spring_9",
           "emote": 32,
-          "en": "Remember Flower Dance rehearsals soon, {farmer}! Fresh grass looks splendid.",
-          "es": "Recuerda el Baile de las Flores pronto, {farmer}! El prado luce esplendido."
+          "en": "The Flower Dance is coming, {farmer}, and I still have a lot to organize!",
+          "es": "Se acerca el Baile de las Flores, {farmer}, ¡y todavía tengo mucho que organizar!"
         }
       ],
       "summer": [
@@ -3139,8 +2983,8 @@
         {
           "id": "v_lewis_fall_11",
           "emote": 32,
-          "en": "Start preparing star grange displays over at {farm}, {farmer}!",
-          "es": "Ve preparando exhibicion estelar en {farm} para la feria, {farmer}!"
+          "en": "Save your best crops for the fair, {farmer}. I want to see a good display from {farm}!",
+          "es": "Guarda tus mejores cosechas para la feria, {farmer}. ¡Quiero ver un buen puesto de {farm}!"
         }
       ],
       "winter": [
@@ -3155,8 +2999,8 @@
         {
           "id": "v_lewis_morning_13",
           "emote": 32,
-          "en": "Good morning, {farmer}! Checking shop ledgers and shipping logs early!",
-          "es": "Buenos dias, {farmer}! Revisando registros de tiendas y envios temprano!"
+          "en": "Good morning, {farmer}! I have a pile of papers to go through today.",
+          "es": "¡Buenos días, {farmer}! Hoy tengo un montón de papeles que revisar."
         }
       ],
       "afternoon": [
@@ -3171,16 +3015,16 @@
         {
           "id": "v_lewis_evening_15",
           "emote": 32,
-          "en": "Making final evening rounds before town lanterns flicker bright, {farmer}.",
-          "es": "Dando ultima ronda antes que enciendan faroles del pueblo, {farmer}."
+          "en": "I'm taking one last walk around town, {farmer}. I like to see that everything's in order.",
+          "es": "Doy una última vuelta por el pueblo, {farmer}. Me gusta ver que todo esté en orden."
         }
       ],
       "night": [
         {
           "id": "v_lewis_night_16",
           "emote": 32,
-          "en": "Shipping truck swings by late tonight, {farmer}—never fear missing sales!",
-          "es": "El camion de envios pasa tarde hoy, {farmer}... tu cosecha esta segura!"
+          "en": "Leave what you want to sell in the shipping bin, {farmer}. I'll pick it up tonight!",
+          "es": "Deja lo que quieras vender en la caja de envíos, {farmer}. ¡Lo recojo esta noche!"
         }
       ]
     },
@@ -3189,25 +3033,19 @@
         {
           "id": "v_linus_birthday_1",
           "emote": 20,
-          "en": "Kind words mean far more than wrapped silver boxes, friend {farmer}. Thank you.",
-          "es": "Palabras amables valen mucho mas que cajas envueltas, amigo {farmer}. Gracias."
+          "en": "You remembered my birthday, {farmer}. That means more to me than any present. Thank you.",
+          "es": "Te acordaste de mi cumpleaños, {farmer}. Eso vale más para mí que cualquier regalo. Gracias."
         }
       ],
       "green_rain": [
         {
           "id": "v_linus_green_rain_2",
           "emote": 32,
-          "en": "Mother valley breathes deep in emerald mist today, {farmer}. Listen closely to the leaves!",
-          "es": "La madre tierra respira profundo entre bruma esmeralda hoy, {farmer}. Escucha las hojas!"
+          "en": "I've only seen rain like this a few times, {farmer}. By tomorrow everything will have grown.",
+          "es": "Solo he visto una lluvia así unas pocas veces, {farmer}. Mañana todo habrá crecido."
         }
       ],
       "storm": [
-        {
-          "id": "v_linus_storm_3",
-          "emote": 32,
-          "en": "Thunder shakes dry branches free for cozy morning kindling, {farmer}!",
-          "es": "Los truenos sueltan ramas secas perfectas para leña, {farmer}!"
-        },
         {
           "id": "v64_gr_linus_storm_2",
           "emote": 32,
@@ -3219,16 +3057,16 @@
         {
           "id": "v_linus_snow_4",
           "emote": 32,
-          "en": "Snowflakes wrap mountain boulders like quiet white wool, {farmer}.",
-          "es": "La nieve envuelve las rocas de montaña como lana blanca serena, {farmer}."
+          "en": "It's very quiet on the mountain when it snows, {farmer}. I like to sit and listen.",
+          "es": "En la montaña hay mucho silencio cuando nieva, {farmer}. Me gusta sentarme a escuchar."
         }
       ],
       "rain": [
         {
           "id": "v_linus_rain_5",
           "emote": 32,
-          "en": "Rain sings softly against canvas roofs—wild berries love days like this, {farmer}!",
-          "es": "La lluvia canta suave sobre mi lona... las bayas silvestres aman dias asi, {farmer}!"
+          "en": "The berries will be good after this rain, {farmer}. I'll show you where I pick them.",
+          "es": "Las bayas estarán ricas después de esta lluvia, {farmer}. Te enseñaré dónde las recojo."
         }
       ],
       "close_friend": [
@@ -3249,72 +3087,72 @@
         {
           "id": "v_linus_friend_7",
           "emote": 32,
-          "en": "Warm greetings, {farmer}! Find sweet wild hazelnuts or clear waters today?",
-          "es": "Calidos saludos, {farmer}! Hallaste avellanas o aguas claras hoy?"
+          "en": "It's good to see you, {farmer}! Did you find anything tasty in the woods today?",
+          "es": "¡Qué bueno verte, {farmer}! ¿Encontraste hoy algo rico en el bosque?"
         }
       ],
       "acquaintance": [
         {
           "id": "v_linus_acquaintance_8",
           "emote": 32,
-          "en": "Oh... hello, {farmer}. Not often townsfolk smile warmly walking by.",
-          "es": "Oh... hola, {farmer}. No todos sonrien con calidez al pasar junto a mi."
+          "en": "Oh... hello, {farmer}. People don't usually stop to talk to me.",
+          "es": "Oh... hola, {farmer}. La gente no suele pararse a hablar conmigo."
         }
       ],
       "spring": [
         {
           "id": "v_linus_spring_9",
           "emote": 32,
-          "en": "Wild horseradish peeks sharply out of thawed mountain mud, {farmer}.",
-          "es": "Rabano silvestre asoma fresco de la tierra deshelada, {farmer}."
+          "en": "The wild horseradish is out, {farmer}. Look for it in the forest.",
+          "es": "Ya salió el rábano picante silvestre, {farmer}. Búscalo en el bosque."
         }
       ],
       "summer": [
         {
           "id": "v_linus_summer_10",
           "emote": 32,
-          "en": "Sweet spice berries glow scarlet beneath pine shade today, {farmer}.",
-          "es": "Bayas dulces brillan rojas bajo sombra de pinos hoy, {farmer}."
+          "en": "There are spice berries near my tent, {farmer}. Take a few if you like.",
+          "es": "Hay bayas picantes cerca de mi tienda, {farmer}. Llévate unas cuantas si quieres."
         }
       ],
       "fall": [
         {
           "id": "v_linus_fall_11",
           "emote": 32,
-          "en": "Hazelnuts, blackberries, wild plums—nature spoils honest hearts in autumn, {farmer}!",
-          "es": "Avellanas, moras y ciruelas... el otoño consiente a corazones sencillos, {farmer}!"
+          "en": "There's food everywhere in the fall, {farmer}: hazelnuts, blackberries, plums. I never go hungry.",
+          "es": "En otoño hay comida por todos lados, {farmer}: avellanas, moras, ciruelas. Nunca paso hambre."
         }
       ],
       "winter": [
         {
           "id": "v_linus_winter_12",
           "emote": 32,
-          "en": "Crystal fruit shines pale blue beside quiet frozen streams, {farmer}.",
-          "es": "La fruta de cristal brilla azul junto a arroyos helados, {farmer}."
+          "en": "You can find crystal fruit in the snow, {farmer}. You just have to look closely.",
+          "es": "En la nieve se encuentra fruta de cristal, {farmer}. Solo hay que mirar bien."
         }
       ],
       "morning": [
         {
           "id": "v_linus_morning_13",
           "emote": 32,
-          "en": "Fresh mountain air tastes crispest right before sunrise, {farmer}.",
-          "es": "El aire de montaña sabe mas limpio justo antes del alba, {farmer}."
+          "en": "Good morning, {farmer}. I watched the sun come up from the mountain today.",
+          "es": "Buenos días, {farmer}. Hoy vi salir el sol desde la montaña."
         }
       ],
       "afternoon": [
         {
           "id": "v_linus_afternoon_14",
           "emote": 32,
-          "en": "Tending quiet campfire embers while hawks circle high, {farmer}.",
-          "es": "Cuidando brasas tranquilas mientras halcones giran arriba, {farmer}."
+          "en": "I'm looking for firewood for tonight, {farmer}. It's a good afternoon for it.",
+          "es": "Estoy buscando leña para esta noche, {farmer}. Es buena tarde para eso."
         }
       ],
       "evening": [
         {
           "id": "v_linus_evening_15",
           "emote": 32,
-          "en": "Crickets open their dusk chorus softly across hillside clover, {farmer}.",
-          "es": "Los grillos abren su coro vespertino entre el trebol, {farmer}."
+          "en": "The crickets just started, {farmer}. That's how I know it's time to light my fire.",
+          "es": "Los grillos acaban de empezar, {farmer}. Así sé que es hora de encender el fuego."
         }
       ],
       "night": [
@@ -3339,24 +3177,24 @@
         {
           "id": "v_marlon_green_rain_2",
           "emote": 32,
-          "en": "Stay sharp out in odd mist today, {farmer}—visibility plays tricks near ridge cliffs.",
-          "es": "Mantente alerta en esta bruma rara hoy, {farmer}... engaña la vista junto al risco."
+          "en": "You can't see far in this green fog, {farmer}. Stay away from the cliffs.",
+          "es": "Con esta niebla verde no se ve lejos, {farmer}. No te acerques a los barrancos."
         }
       ],
       "storm": [
         {
           "id": "v_marlon_storm_3",
           "emote": 32,
-          "en": "Bad lightning for open hills, good sound for watching tunnel entrances, {farmer}.",
-          "es": "Malos rayos en campo abierto, buen momento para vigilar entradas, {farmer}."
+          "en": "Don't stand on the hills in this storm, {farmer}. You're safer in the mines, and that says a lot.",
+          "es": "No te quedes en las colinas con esta tormenta, {farmer}. Hay menos peligro en la mina, y eso ya es mucho decir."
         }
       ],
       "snow": [
         {
           "id": "v_marlon_snow_4",
           "emote": 32,
-          "en": "Frost keeps trackable footprints sharp across mountain snow, {farmer}.",
-          "es": "La nieve muestra huellas limpias y faciles de seguir, {farmer}."
+          "en": "Look at the tracks in the snow, {farmer}. They tell you what walked by last night.",
+          "es": "Fíjate en las huellas de la nieve, {farmer}. Te dicen qué pasó por aquí anoche."
         }
       ],
       "rain": [
@@ -3383,12 +3221,6 @@
       ],
       "friend": [
         {
-          "id": "v_marlon_friend_7",
-          "emote": 32,
-          "en": "Hey {farmer}. Blade sharp and healing tonics packed today?",
-          "es": "Hey {farmer}. Espada afilada y pociones listas hoy?"
-        },
-        {
           "id": "v64_gr_marlon_friend_1",
           "emote": 32,
           "en": "Good day, {farmer}. Stay ready if you head down toward the mines.",
@@ -3407,64 +3239,64 @@
         {
           "id": "v_marlon_spring_9",
           "emote": 32,
-          "en": "Thaw clears upper quarry paths nicely, {farmer}.",
-          "es": "El deshielo despeja bien los senderos altos, {farmer}."
+          "en": "The path to the quarry is clear again, {farmer}. The snow is all gone.",
+          "es": "El camino a la cantera ya está libre, {farmer}. Se derritió toda la nieve."
         }
       ],
       "summer": [
         {
           "id": "v_marlon_summer_10",
           "emote": 32,
-          "en": "Carry cold water down hot lower shafts, {farmer}.",
-          "es": "Lleva agua fresca al bajar por niveles profundos, {farmer}."
+          "en": "It's hot on the lower floors, {farmer}. Take water with you.",
+          "es": "En los pisos de abajo hace calor, {farmer}. Lleva agua."
         }
       ],
       "fall": [
         {
           "id": "v_marlon_fall_11",
           "emote": 32,
-          "en": "Spirit's Eve shadows always test rookie nerves, {farmer}.",
-          "es": "Las sombras de otoño prueban nervios de novatos, {farmer}."
+          "en": "Spirit's Eve scares the new recruits, {farmer}. It scared me too, the first time.",
+          "es": "La Víspera de los Espíritus asusta a los novatos, {farmer}. A mí también me asustó la primera vez."
         }
       ],
       "winter": [
         {
           "id": "v_marlon_winter_12",
           "emote": 32,
-          "en": "Cold keeps surface pests tucked away while cavern beasts pace below, {farmer}.",
-          "es": "El frio guarda bichos de afuera mientras abajo acechan bestias, {farmer}."
+          "en": "It's quiet up here in winter, {farmer}, but the monsters below don't mind the cold.",
+          "es": "En invierno aquí arriba hay calma, {farmer}, pero a los monstruos de abajo no les importa el frío."
         }
       ],
       "morning": [
         {
           "id": "v_marlon_morning_13",
           "emote": 32,
-          "en": "Morning, {farmer}. Sharp eyes catch trouble miles off.",
-          "es": "Buenos dias, {farmer}. Ojos despiertos ven peligros a distancia."
+          "en": "Morning, {farmer}. Is your sword sharp? Check it before you go anywhere.",
+          "es": "Buenos días, {farmer}. ¿Tu espada tiene filo? Revísala antes de ir a ningún lado."
         }
       ],
       "afternoon": [
         {
           "id": "v_marlon_afternoon_14",
           "emote": 32,
-          "en": "Afternoon patrol around lake shores, {farmer}. All quiet here.",
-          "es": "Ronda vespertina por la orilla del lago, {farmer}. Todo en orden."
+          "en": "I walked all the way around the lake, {farmer}. There's nothing to worry about.",
+          "es": "Di toda la vuelta al lago, {farmer}. No hay de qué preocuparse."
         }
       ],
       "evening": [
         {
           "id": "v_marlon_evening_15",
           "emote": 32,
-          "en": "Guild hearth welcomes tired blades after twilight, {farmer}.",
-          "es": "El hogar del Gremio recibe espadas cansadas al caer la tarde, {farmer}."
+          "en": "If you're tired, come to the Guild, {farmer}. We've got a good fire going.",
+          "es": "Si estás sin fuerzas, ven al Gremio, {farmer}. Tenemos un buen fuego encendido."
         }
       ],
       "night": [
         {
           "id": "v_marlon_night_16",
           "emote": 32,
-          "en": "Stay inside warm walls or keep iron close after dark, {farmer}.",
-          "es": "Guarda buen resguardo o acero a mano de noche, {farmer}."
+          "en": "If you have to be out at night, {farmer}, carry a weapon.",
+          "es": "Si tienes que salir de noche, {farmer}, lleva un arma."
         }
       ]
     },
@@ -3481,33 +3313,27 @@
         {
           "id": "v_marnie_green_rain_2",
           "emote": 32,
-          "en": "Every barn door's latched tight against green fog, {farmer}! Animals stay safe inside.",
-          "es": "Todas las puertas del establo estan cerradas ante la niebla verde, {farmer}!"
+          "en": "I locked the barn, {farmer}. I don't want the cows out in that green rain!",
+          "es": "Cerré el establo con llave, {farmer}. ¡No quiero a las vacas afuera con esa lluvia verde!"
         }
       ],
       "storm": [
         {
           "id": "v_marnie_storm_3",
           "emote": 32,
-          "en": "Give extra gentle pats to spooked calves after thunder rolls near {farm}, {farmer}!",
-          "es": "Acaricia suave a los animales si los asustan truenos en {farm}, {farmer}!"
+          "en": "Thunder scares the calves, {farmer}. If you have any at {farm}, give them a few extra pats.",
+          "es": "Los truenos asustan a los terneros, {farmer}. Si tienes alguno en {farm}, dale unas caricias de más."
         }
       ],
       "snow": [
         {
           "id": "v_marnie_snow_4",
           "emote": 32,
-          "en": "Extra warm hay bales keep barn beds toasty in snow, {farmer}!",
-          "es": "Paja extra calida mantiene acogedores los establos con nieve, {farmer}!"
+          "en": "I gave the cows extra hay today, {farmer}. They need it when it's this cold.",
+          "es": "Hoy les di más heno a las vacas, {farmer}. Lo necesitan cuando hace tanto frío."
         }
       ],
       "rain": [
-        {
-          "id": "v_marnie_rain_5",
-          "emote": 32,
-          "en": "Animals cozy indoors on rainy days, sipping warm clover snacks, {farmer}!",
-          "es": "Animales contentos adentro en dias de lluvia masticando heno seco, {farmer}!"
-        },
         {
           "id": "v64_gr_marnie_rain_2",
           "emote": 20,
@@ -3516,12 +3342,6 @@
         }
       ],
       "close_friend": [
-        {
-          "id": "v_marnie_close_friend_6",
-          "emote": 20,
-          "en": "Bless you, {farmer}! Animals practically glow with happiness over at {farm}!",
-          "es": "Bendiciones, {farmer}! Tus animalitos brillan de felicidad alla en {farm}!"
-        },
         {
           "id": "v64_gr_marnie_close_friend_1",
           "emote": 20,
@@ -3533,8 +3353,8 @@
         {
           "id": "v_marnie_friend_7",
           "emote": 32,
-          "en": "Hey {farmer}! Plenty of dry hay stocked nicely for {farm} critters?",
-          "es": "Hola {farmer}! Bien surtido de heno seco para tus animales en {farm}?"
+          "en": "Hey, {farmer}! Do you have enough hay for your animals? I can sell you some.",
+          "es": "¡Hola, {farmer}! ¿Tienes suficiente heno para tus animales? Yo te puedo vender."
         }
       ],
       "acquaintance": [
@@ -3549,56 +3369,56 @@
         {
           "id": "v_marnie_spring_9",
           "emote": 32,
-          "en": "Blue spring grass brings pure joy to happy grazing herds, {farmer}!",
-          "es": "El pasto fresco de primavera vuelve locas de gusto a las vacas, {farmer}!"
+          "en": "The cows are so happy to eat fresh grass again, {farmer}!",
+          "es": "¡Las vacas están felices de comer pasto fresco otra vez, {farmer}!"
         }
       ],
       "summer": [
         {
           "id": "v_marnie_summer_10",
           "emote": 32,
-          "en": "Keep water troughs clear and cool through summer sun, {farmer}.",
-          "es": "Manten frescos y limpios los bebederos bajo sol de verano, {farmer}."
+          "en": "It's very hot, {farmer}. I've filled the animals' water three times today.",
+          "es": "Hace mucho calor, {farmer}. Hoy ya les llené el agua tres veces a los animales."
         }
       ],
       "fall": [
         {
           "id": "v_marnie_fall_11",
           "emote": 32,
-          "en": "Soft truffle noses root through crisp autumn grass beautifully, {farmer}!",
-          "es": "Hocicos contentos buscan trufas felices entre pasto otoñal, {farmer}!"
+          "en": "If you have a pig, {farmer}, let it out this season. They love digging for truffles!",
+          "es": "Si tienes un cerdo, {farmer}, déjalo salir en esta época. ¡Les encanta buscar trufas!"
         }
       ],
       "winter": [
         {
           "id": "v_marnie_winter_12",
           "emote": 32,
-          "en": "Remember barn heaters before snowdrifts pile deep, {farmer}!",
-          "es": "Recuerda calefactores de establo antes de nevadas fuertes, {farmer}!"
+          "en": "Put a heater in your barn, {farmer}. The animals will thank you!",
+          "es": "Pon un calentador en tu establo, {farmer}. ¡Los animales te lo van a agradecer!"
         }
       ],
       "morning": [
         {
           "id": "v_marnie_morning_13",
           "emote": 32,
-          "en": "Morning chores already humming along, {farmer}! Happy clucks and moos!",
-          "es": "Tareas tempranas en marcha, {farmer}! Mugidos y cacareos alegres!"
+          "en": "Good morning, {farmer}! I've been up since five, and the hens still complained.",
+          "es": "¡Buenos días, {farmer}! Llevo despierta desde las cinco, y las gallinas se quejaron igual."
         }
       ],
       "afternoon": [
         {
           "id": "v_marnie_afternoon_14",
           "emote": 32,
-          "en": "Afternoon, {farmer}! Running feed errands around Pelican Town?",
-          "es": "Buenas tardes, {farmer}! Haciendo mandados de forraje por el pueblo?"
+          "en": "Good afternoon, {farmer}! I came into town to order more feed.",
+          "es": "¡Buenas tardes, {farmer}! Vine al pueblo a encargar más comida para los animales."
         }
       ],
       "evening": [
         {
           "id": "v_marnie_evening_15",
           "emote": 32,
-          "en": "Time to tuck chicks safe behind barn latches soon, {farmer}!",
-          "es": "Hora de arropar gallinas bajo cerrojo pronto, {farmer}!"
+          "en": "I have to close the coop before dark, {farmer}. The chicks won't go in by themselves!",
+          "es": "Tengo que cerrar el gallinero antes de que oscurezca, {farmer}. ¡Los pollitos no entran solos!"
         }
       ],
       "night": [
@@ -3615,8 +3435,8 @@
         {
           "id": "v_maru_birthday_1",
           "emote": 20,
-          "en": "Woo! Optimal orbital birthday alignment, {farmer}! Thanks for wishing me bright stars!",
-          "es": "Yuju! Alineacion orbital perfecta de cumpleaños, {farmer}! Gracias por tus buenos deseos!"
+          "en": "Thanks for remembering my birthday, {farmer}! I'm hoping for a clear sky so I can see the stars.",
+          "es": "¡Gracias por acordarte de mi cumpleaños, {farmer}! Ojalá esté despejado para ver las estrellas."
         }
       ],
       "green_rain": [
@@ -3629,12 +3449,6 @@
       ],
       "storm": [
         {
-          "id": "v_maru_storm_3",
-          "emote": 32,
-          "en": "Ooh, peak capacitor storm today! Lightning rods at {farm} must be humming, {farmer}!",
-          "es": "Ooh, tormenta pico para condensadores! Tus pararrayos en {farm} deben zumbar, {farmer}!"
-        },
-        {
           "id": "v64_gr_maru_storm_3",
           "emote": 56,
           "en": "Check out the lightning potential in those clouds, {farmer}! Battery packs ready!",
@@ -3645,8 +3459,8 @@
         {
           "id": "v_maru_snow_4",
           "emote": 32,
-          "en": "Low static humidity helps fine circuit soldering stay ultra crisp, {farmer}!",
-          "es": "Baja humedad estatica ayuda mucho a soldar circuitos finos, {farmer}!"
+          "en": "I stay inside and build things when it snows, {farmer}. I've finished two projects this week!",
+          "es": "Cuando nieva me quedo adentro construyendo cosas, {farmer}. ¡Esta semana ya terminé dos proyectos!"
         }
       ],
       "rain": [
@@ -3658,12 +3472,6 @@
         }
       ],
       "spouse": [
-        {
-          "id": "v_maru_spouse_6",
-          "emote": 20,
-          "en": "Hey love! Want help rigging automatic sprinkler timers later at {farm}, {farmer}?",
-          "es": "Hola amor! Quieres que luego optimicemos aspersores en {farm}, {farmer}?"
-        },
         {
           "id": "v_maru_spouse_7",
           "emote": 20,
@@ -3678,12 +3486,6 @@
         }
       ],
       "dating": [
-        {
-          "id": "v_maru_dating_8",
-          "emote": 20,
-          "en": "Oh, hey {farmer}! My optic sensors detect... roughly one hundred percent cuteness right here!",
-          "es": "Oh, hola {farmer}! Mis sensores detectan cien por ciento de encanto justo aqui!"
-        },
         {
           "id": "v64_gr_maru_dating_1",
           "emote": 20,
@@ -3703,8 +3505,8 @@
         {
           "id": "v_maru_friend_10",
           "emote": 32,
-          "en": "Hey {farmer}! Any neat battery packs or iridium sparks popping up lately?",
-          "es": "Hola {farmer}! Algunas baterias o chispas buenas ultimamente?"
+          "en": "Hey, {farmer}! If you find an extra battery pack, I could really use one.",
+          "es": "¡Hola, {farmer}! Si encuentras una batería de sobra, me vendría muy bien."
         }
       ],
       "acquaintance": [
@@ -3719,8 +3521,8 @@
         {
           "id": "v_maru_spring_12",
           "emote": 32,
-          "en": "Clear spring nights give brilliant telescope lenses, {farmer}!",
-          "es": "Noches limpias de primavera dan vistas nitidas por telescopio, {farmer}!"
+          "en": "The nights are clear in spring, {farmer}. I've been using my telescope a lot!",
+          "es": "En primavera las noches son despejadas, {farmer}. ¡Estoy usando mucho mi telescopio!"
         }
       ],
       "summer": [
@@ -3735,48 +3537,48 @@
         {
           "id": "v_maru_fall_14",
           "emote": 32,
-          "en": "Crisp cool circuits never overheat during autumn tests, {farmer}!",
-          "es": "Circuitos frescos nunca se calientan en pruebas de otoño, {farmer}!"
+          "en": "I like working in the fall, {farmer}. My machines don't overheat!",
+          "es": "Me gusta trabajar en otoño, {farmer}. ¡Mis máquinas no se calientan demasiado!"
         }
       ],
       "winter": [
         {
           "id": "v_maru_winter_15",
           "emote": 32,
-          "en": "Winter night skies reveal razor-sharp star clusters, {farmer}.",
-          "es": "Cielos invernales revelan cumulos de estrellas super nitidos, {farmer}."
+          "en": "Winter is the best time to see the stars, {farmer}. You just need a warm coat.",
+          "es": "El invierno es la mejor época para ver las estrellas, {farmer}. Solo hace falta un buen abrigo."
         }
       ],
       "morning": [
         {
           "id": "v_maru_morning_16",
           "emote": 32,
-          "en": "Morning, {farmer}! Clinic shifts and tinker benches await!",
-          "es": "Buenos dias, {farmer}! Turno en clinica y mesa de inventos esperan!"
+          "en": "Good morning, {farmer}! I work at the clinic today, and then I'm going back to my robot.",
+          "es": "¡Buenos días, {farmer}! Hoy trabajo en la clínica y después vuelvo con mi robot."
         }
       ],
       "afternoon": [
         {
           "id": "v_maru_afternoon_17",
           "emote": 32,
-          "en": "Calibrating robotic servos between errands today, {farmer}!",
-          "es": "Calibrando servomotores entre recados hoy, {farmer}!"
+          "en": "One of my gadgets keeps turning left, {farmer}. I'm trying to work out why.",
+          "es": "Uno de mis aparatos siempre gira a la izquierda, {farmer}. Estoy intentando saber por qué."
         }
       ],
       "evening": [
         {
           "id": "v_maru_evening_18",
           "emote": 32,
-          "en": "Setting up tripod lenses soon—clear sky tonight, {farmer}!",
-          "es": "Montando el tripode pronto... cielo despejado esta noche, {farmer}!"
+          "en": "The sky is going to be clear tonight, {farmer}! I'm getting my telescope ready.",
+          "es": "¡Esta noche el cielo va a estar despejado, {farmer}! Estoy preparando mi telescopio."
         }
       ],
       "night": [
         {
           "id": "v_maru_night_19",
           "emote": 32,
-          "en": "Spot any shooting stars flashing above {farm}, {farmer}?",
-          "es": "Viste estrellas fugaces cruzando sobre {farm}, {farmer}?"
+          "en": "Have you seen any shooting stars over {farm}, {farmer}? I've counted three!",
+          "es": "¿Has visto estrellas fugaces sobre {farm}, {farmer}? ¡Yo ya conté tres!"
         }
       ]
     },
@@ -3785,8 +3587,8 @@
         {
           "id": "v_pam_birthday_1",
           "emote": 20,
-          "en": "Heya kid—thanks for hollerin' happy birthday! First mug tonight's toastin' you, {farmer}!",
-          "es": "Ey joven... gracias por desearme feliz cumple! El primer brindis hoy va por ti, {farmer}!"
+          "en": "Hey, thanks for the birthday wishes, {farmer}! My first drink tonight is in your honor!",
+          "es": "¡Oye, gracias por felicitarme, {farmer}! ¡El primer trago de esta noche va por ti!"
         }
       ],
       "green_rain": [
@@ -3801,25 +3603,19 @@
         {
           "id": "v_pam_storm_3",
           "emote": 32,
-          "en": "Hold onto your hat out there, {farmer}—thunder could rattle bus hubcaps loose!",
-          "es": "Sujetate el sombrero, {farmer}... esos truenos sueltan hasta tapacubos del autobus!"
+          "en": "Hold on to your hat, {farmer}! That thunder shook the whole trailer.",
+          "es": "¡Agárrate el sombrero, {farmer}! Ese trueno hizo temblar todo el remolque."
         }
       ],
       "snow": [
         {
           "id": "v_pam_snow_4",
           "emote": 32,
-          "en": "Nothing thaws chilly hands like strong brew down at Gus's after snow, {farmer}!",
-          "es": "Nada deshiela manos frias como buena bebida donde Gus tras la nieve, {farmer}!"
+          "en": "My hands are frozen, {farmer}. I need something strong from Gus's.",
+          "es": "Tengo las manos congeladas, {farmer}. Necesito algo fuerte del salón de Gus."
         }
       ],
       "rain": [
-        {
-          "id": "v_pam_rain_5",
-          "emote": 32,
-          "en": "Rainy roads call for steady hands on the wheel, {farmer}!",
-          "es": "Carreteras mojadas piden pulso firme al volante, {farmer}!"
-        },
         {
           "id": "v64_gr_pam_rain_2",
           "emote": 28,
@@ -3839,14 +3635,8 @@
         {
           "id": "v_pam_friend_7",
           "emote": 32,
-          "en": "Heya {farmer}! Keepin' pale ales flowing or haulin' crates to town?",
-          "es": "Hola {farmer}! Mandando buenas cosechas o cajas al pueblo?"
-        },
-        {
-          "id": "v64_gr_pam_friend_1",
-          "emote": 32,
-          "en": "Heya {farmer}! Staying busy out on {farm} today?",
-          "es": "¡Qué hay, {farmer}! ¿Ocupado hoy allá en {farm}?"
+          "en": "Hey, {farmer}! Did you make any beer lately? I'm just asking.",
+          "es": "¡Hola, {farmer}! ¿Has hecho cerveza últimamente? Solo pregunto."
         }
       ],
       "acquaintance": [
@@ -3861,31 +3651,31 @@
         {
           "id": "v_pam_spring_9",
           "emote": 32,
-          "en": "Spring sun finally warms old rusty bus seats nicely, {farmer}!",
-          "es": "El sol primaveral al fin calienta los asientos del autobus, {farmer}!"
+          "en": "The seats on the bus are finally warm in the morning, {farmer}!",
+          "es": "¡Los asientos del autobús por fin están tibios por la mañana, {farmer}!"
         }
       ],
       "summer": [
         {
           "id": "v_pam_summer_10",
           "emote": 32,
-          "en": "Cold drinks keep bus shifts bearable in July heat, {farmer}!",
-          "es": "Bebidas bien frias salvan los turnos de calor de verano, {farmer}!"
+          "en": "That bus is like an oven in the summer, {farmer}. I need a cold drink.",
+          "es": "Ese autobús es un horno en verano, {farmer}. Necesito algo frío."
         }
       ],
       "fall": [
         {
           "id": "v_pam_fall_11",
           "emote": 32,
-          "en": "Cool breeze beats sweatin' asphalt any day, {farmer}!",
-          "es": "Brisa fresca le gana a sudar asfalto cualquier dia, {farmer}!"
+          "en": "I like this weather, {farmer}. I can drive with the windows open and not sweat.",
+          "es": "Me gusta este clima, {farmer}. Puedo manejar con las ventanas abiertas y no sudar."
         }
       ],
       "winter": [
         {
           "id": "v_pam_winter_12",
           "emote": 32,
-          "en": "Frosty mornings—blast that bus heater full throttle, {farmer}!",
+          "en": "Frosty mornings, blast that bus heater full throttle, {farmer}!",
           "es": "Mañanas heladas... a darle a toda la calefaccion del bus, {farmer}!"
         }
       ],
@@ -3893,7 +3683,7 @@
         {
           "id": "v_pam_morning_13",
           "emote": 32,
-          "en": "Coffee first, talk second—morning, {farmer}!",
+          "en": "Coffee first, talk second, morning, {farmer}!",
           "es": "Cafe primero, charla despues... buenos dias, {farmer}!"
         }
       ],
@@ -3943,8 +3733,8 @@
         {
           "id": "v_penny_storm_3",
           "emote": 32,
-          "en": "Take shelter soon, {farmer}—thunder rattles even library bookshelves!",
-          "es": "Busca techo pronto, {farmer}... los truenos sacuden hasta estantes de biblioteca!"
+          "en": "You should get inside, {farmer}. The thunder is making the library windows shake!",
+          "es": "Deberías ponerte bajo techo, {farmer}. ¡Los truenos hacen temblar las ventanas de la biblioteca!"
         }
       ],
       "snow": [
@@ -3956,12 +3746,6 @@
         }
       ],
       "rain": [
-        {
-          "id": "v_penny_rain_5",
-          "emote": 32,
-          "en": "Cozy rain tapping glass makes reading sessions twice as peaceful, {farmer}.",
-          "es": "La lluvia suave en cristales hace dos veces mas tranquila la lectura, {farmer}."
-        },
         {
           "id": "v64_gr_penny_rain_3",
           "emote": 20,
@@ -3977,12 +3761,6 @@
           "es": "Mi querido {farmer}! Verte sonreir ilumina hasta mis dias mas callados!"
         },
         {
-          "id": "v_penny_spouse_7",
-          "emote": 20,
-          "en": "Remember not to exhaust yourself at {farm}, sweetheart—come rest beside me tonight!",
-          "es": "No te agotes demasiado en {farm}, cariño... ven a descansar conmigo esta noche!"
-        },
-        {
           "id": "v64_gr_penny_spouse_2",
           "emote": 20,
           "en": "Hello darling! I cannot wait to curl up with a good book beside you at {farm}!",
@@ -3993,7 +3771,7 @@
         {
           "id": "v_penny_dating_8",
           "emote": 20,
-          "en": "Oh—hi {farmer}! My page completely lost its place the moment you walked up...",
+          "en": "Oh, hi {farmer}! My page completely lost its place the moment you walked up...",
           "es": "Oh, hola {farmer}! Perdi la pagina del libro justo cuando pasaste por aqui..."
         },
         {
@@ -4015,8 +3793,8 @@
         {
           "id": "v_penny_friend_10",
           "emote": 32,
-          "en": "Hello, {farmer}! Found any intriguing old lost library volumes around {farm}?",
-          "es": "Hola, {farmer}! Encontraste algun libro perdido interesante por {farm}?"
+          "en": "Hello, {farmer}! If you ever dig up an old book, please bring it to the library.",
+          "es": "¡Hola, {farmer}! Si algún día desentierras un libro antiguo, llévalo a la biblioteca, por favor."
         }
       ],
       "acquaintance": [
@@ -4031,8 +3809,8 @@
         {
           "id": "v_penny_spring_12",
           "emote": 32,
-          "en": "Children learn plant names outdoors beside blooming clover every spring, {farmer}!",
-          "es": "Los niños aprenden nombres de flores entre treboles cada primavera, {farmer}!"
+          "en": "I'm teaching the children the names of the flowers, {farmer}. Vincent invents his own!",
+          "es": "Les estoy enseñando a los niños los nombres de las flores, {farmer}. ¡Vincent se inventa los suyos!"
         }
       ],
       "summer": [
@@ -4047,48 +3825,48 @@
         {
           "id": "v_penny_fall_14",
           "emote": 32,
-          "en": "Golden afternoons call for quiet history essays and warm apple tea, {farmer}.",
-          "es": "Tardes doradas piden historia tranquila y te tibio de manzana, {farmer}."
+          "en": "I love reading outside in the fall, {farmer}. I just need a blanket and some tea.",
+          "es": "Me encanta leer afuera en otoño, {farmer}. Solo necesito una manta y un té."
         }
       ],
       "winter": [
         {
           "id": "v_penny_winter_15",
           "emote": 32,
-          "en": "Reading softly beside warm lamps softens harsh frost outside, {farmer}.",
-          "es": "Leer junto a lamparas tibias suaviza cualquier helada de afuera, {farmer}."
+          "en": "I've read four books since it started snowing, {farmer}!",
+          "es": "¡He leído cuatro libros desde que empezó a nevar, {farmer}!"
         }
       ],
       "morning": [
         {
           "id": "v_penny_morning_16",
           "emote": 32,
-          "en": "Good morning, {farmer}! Off to collect Jas and Vincent for lessons!",
-          "es": "Buenos dias, {farmer}! Voy por Jas y Vincent para las lecciones!"
+          "en": "Good morning, {farmer}! I'm going to get Jas and Vincent for their lessons.",
+          "es": "¡Buenos días, {farmer}! Voy a buscar a Jas y a Vincent para sus clases."
         }
       ],
       "afternoon": [
         {
           "id": "v_penny_afternoon_17",
           "emote": 32,
-          "en": "Good afternoon, {farmer}! Kids behaved wonderfully during lessons today.",
-          "es": "Buenas tardes, {farmer}! Los chicos se portaron de maravilla hoy."
+          "en": "Good afternoon, {farmer}! The children were wonderful today. Vincent even sat still!",
+          "es": "¡Buenas tardes, {farmer}! Los niños se portaron de maravilla. ¡Hasta Vincent se quedó quieto!"
         }
       ],
       "evening": [
         {
           "id": "v_penny_evening_18",
           "emote": 32,
-          "en": "Soft amber light reflects so kindly across town rooftops now, {farmer}.",
-          "es": "Luz ambar se refleja tan dulce sobre tejados ahora, {farmer}."
+          "en": "I like this time of day, {farmer}. The whole town looks golden.",
+          "es": "Me gusta esta hora del día, {farmer}. Todo el pueblo se ve dorado."
         }
       ],
       "night": [
         {
           "id": "v_penny_night_19",
           "emote": 32,
-          "en": "Please walk safely down quiet lanes home to {farm}, {farmer}.",
-          "es": "Camina con cuidado por calles tranquilas rumbo a {farm}, {farmer}."
+          "en": "Please be careful on your way back to {farm}, {farmer}. It's very dark.",
+          "es": "Ten cuidado al volver a {farm}, {farmer}, por favor. Está muy oscuro."
         }
       ]
     },
@@ -4105,41 +3883,35 @@
         {
           "id": "v_pierre_green_rain_2",
           "emote": 32,
-          "en": "Wild weather doesn't stop shoppers hunting crisp greens, {farmer}! Stay dry!",
-          "es": "Ni este clima verde frena clientes buscando verdura fresca, {farmer}! Cuidate!"
+          "en": "The rain is green, but the shop is open, {farmer}! Stay dry!",
+          "es": "La lluvia es verde, ¡pero la tienda está abierta, {farmer}! ¡No te mojes!"
         }
       ],
       "storm": [
         {
           "id": "v_pierre_storm_3",
           "emote": 32,
-          "en": "Check lightning damage before losing star-quality melons at {farm}, {farmer}!",
-          "es": "Revisa rayos antes que afecten tus melones calidad oro en {farm}, {farmer}!"
+          "en": "I hope the lightning doesn't hit your crops, {farmer}. I was hoping to buy some of them!",
+          "es": "Ojalá no caiga un rayo en tus cultivos, {farmer}. ¡Pensaba comprarte unos cuantos!"
         }
       ],
       "snow": [
         {
           "id": "v_pierre_snow_4",
           "emote": 32,
-          "en": "Cold keeps shelves crisp—winter seeds for indoor pots always sell fast, {farmer}!",
-          "es": "El frio conserva bien... macetas de invierno siempre tienen demanda, {farmer}!"
+          "en": "I sell winter seeds too, {farmer}. Don't let the snow stop you!",
+          "es": "También vendo semillas de invierno, {farmer}. ¡Que la nieve no te detenga!"
         }
       ],
       "rain": [
         {
           "id": "v_pierre_rain_5",
           "emote": 32,
-          "en": "Rainy mornings remind folks to buy soup greens early, {farmer}!",
-          "es": "Mañanas lluviosas recuerdan comprar verduras de sopa temprano, {farmer}!"
+          "en": "Everyone wants to make soup when it rains, {farmer}. I've almost run out of leeks!",
+          "es": "Cuando llueve, todos quieren hacer sopa, {farmer}. ¡Ya casi no me quedan puerros!"
         }
       ],
       "close_friend": [
-        {
-          "id": "v_pierre_close_friend_6",
-          "emote": 20,
-          "en": "{farm}'s top harvests practically carry Pelican Town's finest display shelf, {farmer}!",
-          "es": "Las cosechas de {farm} mantienen brillando nuestro mejor mostrador, {farmer}!"
-        },
         {
           "id": "v64_gr_pierre_close_friend_2",
           "emote": 20,
@@ -4148,12 +3920,6 @@
         }
       ],
       "friend": [
-        {
-          "id": "v_pierre_friend_7",
-          "emote": 32,
-          "en": "Good day, {farmer}! Any iridium parsnips or crisp crops heading to shelves soon?",
-          "es": "Buen dia, {farmer}! Traes chirivias o cosechas estelares pronto?"
-        },
         {
           "id": "v64_gr_pierre_friend_1",
           "emote": 32,
@@ -4173,16 +3939,16 @@
         {
           "id": "v_pierre_spring_9",
           "emote": 32,
-          "en": "Cauliflower and strawberry rushes keep spring registers ringing nonstop, {farmer}!",
-          "es": "Fresa y coliflor hacen sonar las cajas sin parar en primavera, {farmer}!"
+          "en": "Everybody wants cauliflower seeds this week, {farmer}. I love spring!",
+          "es": "Todo el mundo quiere semillas de coliflor esta semana, {farmer}. ¡Me encanta la primavera!"
         }
       ],
       "summer": [
         {
           "id": "v_pierre_summer_10",
           "emote": 32,
-          "en": "Stock heavy blueberry and melon seed crates early, {farmer}!",
-          "es": "Surte a tiempo semillas de arandano y melon, {farmer}!"
+          "en": "Buy your melon seeds early, {farmer}! They take a long time to grow.",
+          "es": "¡Compra pronto tus semillas de melón, {farmer}! Tardan mucho en crecer."
         }
       ],
       "fall": [
@@ -4197,32 +3963,32 @@
         {
           "id": "v_pierre_winter_12",
           "emote": 32,
-          "en": "Good winter season to restock fertilizers and organize farm ledgers, {farmer}.",
-          "es": "Buen invierno para surtir abonos y cuadrar cuentas de {farm}, {farmer}."
+          "en": "I count everything in the shop in winter, {farmer}. It takes me three days.",
+          "es": "En invierno cuento todo lo que hay en la tienda, {farmer}. Tardo tres días."
         }
       ],
       "morning": [
         {
           "id": "v_pierre_morning_13",
           "emote": 32,
-          "en": "Doors swinging open sharp at nine, {farmer}! Bright morning!",
-          "es": "Abriendo puertas puntual a las nueve, {farmer}! Gran mañana!"
+          "en": "I open at nine, {farmer}! Not a minute later!",
+          "es": "¡Abro a las nueve, {farmer}! ¡Ni un minuto más tarde!"
         }
       ],
       "afternoon": [
         {
           "id": "v_pierre_afternoon_14",
           "emote": 32,
-          "en": "Peak grocery hour hums right along—hope {farm} blooms nicely!",
-          "es": "Hora pico de tienda a buen ritmo... que florezca {farm}!"
+          "en": "I've had a lot of customers today, {farmer}! I hope business is good at {farm} too.",
+          "es": "¡Hoy he tenido muchos clientes, {farmer}! Espero que en {farm} también te vaya bien."
         }
       ],
       "evening": [
         {
           "id": "v_pierre_evening_15",
           "emote": 32,
-          "en": "Tallying fresh crates before closing up counter soon, {farmer}.",
-          "es": "Contando cajas antes de cerrar mostrador pronto, {farmer}."
+          "en": "I'm about to close, {farmer}. I just have to count the money.",
+          "es": "Estoy por cerrar, {farmer}. Solo me falta contar el dinero."
         }
       ],
       "night": [
@@ -4247,7 +4013,7 @@
         {
           "id": "v_robin_green_rain_2",
           "emote": 32,
-          "en": "Wild moss clinging to cedar shingles in this green drizzle, {farmer}—fascinating grain!",
+          "en": "Wild moss clinging to cedar shingles in this green drizzle, {farmer}, fascinating grain!",
           "es": "Musgo raro pegado a tejas de cedro con esta lluvia verde, {farmer}... que veta curiosa!"
         }
       ],
@@ -4255,17 +4021,11 @@
         {
           "id": "v_robin_storm_3",
           "emote": 32,
-          "en": "Check coop roofs and sturdy fence posts after thunder blows past {farm}, {farmer}!",
-          "es": "Revisa techos de corrales y cercas tras esta tormenta en {farm}, {farmer}!"
+          "en": "Check your fences after this storm, {farmer}. If something breaks at {farm}, call me!",
+          "es": "Revisa tus cercas después de esta tormenta, {farmer}. Si algo se rompe en {farm}, ¡llámame!"
         }
       ],
       "snow": [
-        {
-          "id": "v_robin_snow_4",
-          "emote": 32,
-          "en": "Nothing stays warmer than solid hardwood framing and tight insulation, {farmer}!",
-          "es": "Nada abriga mejor que buen marco de roble y aislamiento firme, {farmer}!"
-        },
         {
           "id": "v64_gr_robin_snow_2",
           "emote": 32,
@@ -4277,22 +4037,16 @@
         {
           "id": "v_robin_rain_5",
           "emote": 32,
-          "en": "Good timber seasons nicely after spring showers wash mountain bark clean, {farmer}!",
-          "es": "Buena madera cura estupendo tras lluvias limpias de montaña, {farmer}!"
+          "en": "I can't work on roofs when it rains, {farmer}, so I'm building furniture today.",
+          "es": "No puedo trabajar en los techos cuando llueve, {farmer}, así que hoy hago muebles."
         }
       ],
       "close_friend": [
         {
           "id": "v_robin_close_friend_6",
           "emote": 20,
-          "en": "Always thrilled building bigger barns for {farm}'s booming herd, {farmer}! You're my best client!",
-          "es": "Siempre encantada ampliando establos en {farm}, {farmer}! Mi cliente estrella!"
-        },
-        {
-          "id": "v64_gr_robin_close_friend_1",
-          "emote": 20,
-          "en": "Hey {farmer}! Got any new building ideas brewing for {farm}?",
-          "es": "¡Hola {farmer}! ¿Tienes alguna nueva idea de construcción para {farm}?"
+          "en": "You're my best client, {farmer}! What are we going to build next at {farm}?",
+          "es": "¡Eres mi mejor cliente, {farmer}! ¿Qué vamos a construir ahora en {farm}?"
         }
       ],
       "friend": [
@@ -4331,23 +4085,23 @@
         {
           "id": "v_robin_fall_11",
           "emote": 32,
-          "en": "Hardwood joints tighten nicely before cold frost creeps in, {farmer}.",
-          "es": "Las uniones de madera noble asientan bien antes del frio, {farmer}."
+          "en": "If you want something built before winter, {farmer}, now is the time to ask me!",
+          "es": "Si quieres que construya algo antes del invierno, {farmer}, ¡este es el momento de pedírmelo!"
         }
       ],
       "winter": [
         {
           "id": "v_robin_winter_12",
           "emote": 32,
-          "en": "Best quiet season to remodel farmhouses while crops nap, {farmer}!",
-          "es": "Mejor estacion para remodelar casas mientras descansan cultivos, {farmer}!"
+          "en": "Winter is a good time to fix up your house, {farmer}. You don't have crops to worry about!",
+          "es": "El invierno es buen momento para arreglar tu casa, {farmer}. ¡No tienes cultivos que cuidar!"
         }
       ],
       "morning": [
         {
           "id": "v_robin_morning_13",
           "emote": 32,
-          "en": "Morning, {farmer}! Measure twice, cut once—bright workday ahead!",
+          "en": "Morning, {farmer}! Measure twice, cut once, bright workday ahead!",
           "es": "Buenos dias, {farmer}! Medir dos veces, cortar una... gran jornada!"
         }
       ],
@@ -4355,8 +4109,8 @@
         {
           "id": "v_robin_afternoon_14",
           "emote": 32,
-          "en": "Sawdust flying steady today! How's {farm} holding up, {farmer}?",
-          "es": "Aserrin volando firme hoy! Como va {farm}, {farmer}?"
+          "en": "I've been sawing boards all day, {farmer}! How are the buildings at {farm} doing?",
+          "es": "¡Llevo todo el día cortando tablas, {farmer}! ¿Cómo están los edificios de {farm}?"
         }
       ],
       "evening": [
@@ -4371,8 +4125,8 @@
         {
           "id": "v_robin_night_16",
           "emote": 32,
-          "en": "Even steady carpenters drop tools when stars come out, {farmer}!",
-          "es": "Hasta una carpintera incansable suelta el martillo bajo estrellas, {farmer}!"
+          "en": "It's late, {farmer}! I put my tools away an hour ago, and you should too.",
+          "es": "¡Ya es tarde, {farmer}! Yo guardé mis herramientas hace una hora, y tú deberías hacer lo mismo."
         }
       ]
     },
@@ -4381,8 +4135,8 @@
         {
           "id": "v_sam_birthday_1",
           "emote": 20,
-          "en": "Sick!! Birthday greetings from my cool buddy {farmer}! Tonight's jam session's gonna rock!",
-          "es": "Genial!! Saludo de cumpleaños de mi gran colega {farmer}! La sesion hoy va a rugir!"
+          "en": "You remembered my birthday, {farmer}! We're playing some music tonight. You should come!",
+          "es": "¡Te acordaste de mi cumpleaños, {farmer}! Esta noche vamos a tocar un poco. ¡Deberías venir!"
         }
       ],
       "green_rain": [
@@ -4397,30 +4151,24 @@
         {
           "id": "v_sam_storm_3",
           "emote": 32,
-          "en": "Boom! Real thunder beats even heavy bass drums today, {farmer}!",
-          "es": "Bum! Truenos reales superan hasta la bateria pesada hoy, {farmer}!"
-        },
-        {
-          "id": "v64_gr_sam_storm_3",
-          "emote": 32,
-          "en": "Whoa, crazy thunder out here, {farmer}! Sounds like a stadium drum solo!",
-          "es": "¡Guau, qué truenos tan locos, {farmer}! ¡Suenan como solo de batería en estadio!"
+          "en": "Did you hear that thunder, {farmer}? I want my drums to sound like that!",
+          "es": "¿Oíste ese trueno, {farmer}? ¡Quiero que mi batería suene así!"
         }
       ],
       "snow": [
         {
           "id": "v_sam_snow_4",
           "emote": 32,
-          "en": "Aw man, icy pavement wrecks kickflips—still cool for snowball wars though, {farmer}!",
-          "es": "Uf, el hielo arruina mis trucos en tabla... aunque sirve para guerra de nieve, {farmer}!"
+          "en": "I can't skate on ice, {farmer}. But I can throw a snowball, so watch out!",
+          "es": "No puedo patinar sobre el hielo, {farmer}. Pero sí puedo tirar bolas de nieve, ¡así que cuidado!"
         }
       ],
       "rain": [
         {
           "id": "v_sam_rain_5",
           "emote": 32,
-          "en": "Rainy days equal full indoor electric guitar riff practice, {farmer}!",
-          "es": "Dias de lluvia son ensayo puro de guitarra electrica bajo techo, {farmer}!"
+          "en": "I'm staying in to play guitar today, {farmer}. My mom is thrilled.",
+          "es": "Hoy me quedo en casa a tocar la guitarra, {farmer}. Mi mamá está encantada."
         }
       ],
       "spouse": [
@@ -4429,25 +4177,13 @@
           "emote": 20,
           "en": "Hey rockstar! You make even everyday errands look effortless, {farmer}! Love ya!",
           "es": "Hola estrella! Haces facil hasta los recados diarios, {farmer}! Te quiero!"
-        },
-        {
-          "id": "v_sam_spouse_7",
-          "emote": 20,
-          "en": "Catch you back at {farm} tonight—wrote two chord riffs for ya, {farmer}!",
-          "es": "Nos vemos en {farm} esta noche... saque dos acordes pensando en ti, {farmer}!"
-        },
-        {
-          "id": "v64_gr_sam_spouse_2",
-          "emote": 20,
-          "en": "Hey babe! Save some energy for jamming back at {farm} tonight!",
-          "es": "¡Hola amor! ¡Guarda energía para tocar música hoy en {farm}!"
         }
       ],
       "dating": [
         {
           "id": "v_sam_dating_8",
           "emote": 20,
-          "en": "Yo {farmer}!! Totally missed a kickflip just looking over when you walked up—haha!",
+          "en": "Yo {farmer}!! Totally missed a kickflip just looking over when you walked up, haha!",
           "es": "Ey {farmer}!! Casi fallo un salto en tabla solo por voltear a verte!"
         },
         {
@@ -4461,88 +4197,88 @@
         {
           "id": "v_sam_close_friend_9",
           "emote": 20,
-          "en": "My number-one fan from {farm}! Keep riding high today, {farmer}!",
-          "es": "Mi fan numero uno de {farm}! Sigue brillando hoy, {farmer}!"
+          "en": "Hey, {farmer}! I was just thinking about you. We should do something later!",
+          "es": "¡Hola, {farmer}! Justo estaba pensando en ti. ¡Deberíamos hacer algo más tarde!"
         }
       ],
       "friend": [
         {
           "id": "v_sam_friend_10",
           "emote": 32,
-          "en": "Yo {farmer}! Wanna hear wild new synth demos someday after chores?",
-          "es": "Ey {farmer}! Te late oir demos nuevos de banda luego de tareas?"
+          "en": "Hey, {farmer}! I wrote a new song. Do you want to hear it when you're free?",
+          "es": "¡Hola, {farmer}! Escribí una canción nueva. ¿Quieres oírla cuando tengas un rato?"
         }
       ],
       "acquaintance": [
         {
           "id": "v_sam_acquaintance_11",
           "emote": 32,
-          "en": "Heya, {farmer}! Cool running into ya between town stops!",
-          "es": "Hola, {farmer}! Que bueno toparte por el pueblo!"
+          "en": "Hey, {farmer}! How's it going? I'm Sam, in case you forgot.",
+          "es": "¡Hola, {farmer}! ¿Cómo va todo? Soy Sam, por si se te olvidó."
         }
       ],
       "spring": [
         {
           "id": "v_sam_spring_12",
           "emote": 32,
-          "en": "Dry spring sidewalks mean skateboard season returns full speed, {farmer}!",
-          "es": "Aceras secas de primavera devuelven la temporada de patineta a tope, {farmer}!"
+          "en": "The streets are finally dry, {farmer}! I can skate again!",
+          "es": "¡Las calles por fin están secas, {farmer}! ¡Ya puedo volver a patinar!"
         }
       ],
       "summer": [
         {
           "id": "v_sam_summer_13",
           "emote": 32,
-          "en": "Warm summer jam nights down by beach waves—total perfection, {farmer}!",
-          "es": "Noches de verano tocando junto al mar... perfeccion pura, {farmer}!"
+          "en": "I want to play a concert on the beach this summer, {farmer}. Would you come?",
+          "es": "Este verano quiero dar un concierto en la playa, {farmer}. ¿Vendrías?"
         }
       ],
       "fall": [
         {
           "id": "v_sam_fall_14",
           "emote": 32,
-          "en": "Cool hoodies and crunchy leaves—top-tier autumn weather, {farmer}!",
-          "es": "Sudaderas comodas y hojas crujientes... clima top de otoño, {farmer}!"
+          "en": "It's hoodie weather, {farmer}! And I love jumping in the leaves.",
+          "es": "¡Ya es época de sudaderas, {farmer}! Y me encanta saltar en las hojas."
         }
       ],
       "winter": [
         {
           "id": "v_sam_winter_15",
           "emote": 32,
-          "en": "Frozen toes mean writing warm keyboard songs indoors, {farmer}!",
-          "es": "Pies helados piden componer canciones calidas adentro, {farmer}!"
+          "en": "It's too cold to skate, {farmer}, so I'm writing songs. I've got two already!",
+          "es": "Hace demasiado frío para patinar, {farmer}, así que estoy escribiendo canciones. ¡Ya tengo dos!"
         }
       ],
       "morning": [
         {
           "id": "v_sam_morning_16",
           "emote": 32,
-          "en": "Morning, {farmer}! Yawn... totally crushed six Joja colas—Wait, kidding, coffee!",
-          "es": "Buenos dias, {farmer}! Bostezo... cafe primero!"
+          "en": "Morning, {farmer}... I went to bed really late. Please don't tell my mom.",
+          "es": "Buenos días, {farmer}... Me acosté tardísimo. No se lo digas a mi mamá, por favor."
         }
       ],
       "afternoon": [
         {
           "id": "v_sam_afternoon_17",
           "emote": 32,
-          "en": "Skating loops past bridge stones before afternoon shift, {farmer}!",
-          "es": "Dando vueltas en tabla junto al puente antes del turno, {farmer}!"
+          "en": "I almost landed a new trick by the bridge, {farmer}! You should have seen it!",
+          "es": "¡Casi me sale un truco nuevo cerca del puente, {farmer}! ¡Tenías que haberlo visto!"
         }
       ],
       "evening": [
         {
           "id": "v_sam_evening_18",
           "emote": 32,
-          "en": "Saloon pool table awaits right after evening practice, {farmer}!",
-          "es": "Mesa de billar espera justo despues del ensayo, {farmer}!"
+          "en": "I'm going to play pool with Sebastian later, {farmer}. I always lose.",
+          "es": "Más tarde voy a jugar al billar con Sebastian, {farmer}. Siempre pierdo."
         }
       ],
       "night": [
         {
           "id": "v_sam_night_19",
           "emote": 32,
-          "en": "Watch your skateboard—err, boots—down dark trails to {farm}, {farmer}!",
-          "es": "Cuida tus pasos por senderos oscuros de vuelta a {farm}, {farmer}!"
+          "en": "It's really dark on the way to {farm}, {farmer}. Watch your step!",
+          "es": "El camino a {farm} está muy oscuro, {farmer}. ¡Fíjate dónde pisas!"
         }
       ]
     },
@@ -4565,24 +4301,24 @@
         {
           "id": "v_sandy_green_rain_3",
           "emote": 32,
-          "en": "Weird shimmer across valley hills today, sugar? Out here skies shimmer bright!",
-          "es": "Dia raro de lluvia verde alla por tu valle, cariño? Aqui todo brilla distinto!"
+          "en": "The sky is green over the valley, {farmer}! I've never seen that in the desert!",
+          "es": "¡El cielo está verde sobre el valle, {farmer}! ¡En el desierto nunca he visto algo así!"
         }
       ],
       "storm": [
         {
           "id": "v_sandy_storm_4",
           "emote": 32,
-          "en": "Heard thunder rumbling clear across canyon cliffs, {farmer}! Keep safe!",
-          "es": "Se oian truenos retumbando hasta el canon hoy, {farmer}! Cuidate mucho!"
+          "en": "What a storm, {farmer}! We hardly ever get thunder in the desert. Be careful!",
+          "es": "¡Qué tormenta, {farmer}! En el desierto casi nunca hay truenos. ¡Ten cuidado!"
         }
       ],
       "snow": [
         {
           "id": "v_sandy_snow_5",
           "emote": 32,
-          "en": "Bet {farm} looks like spun sugar right now while desert sun stays baking, {farmer}!",
-          "es": "Apuesto que {farm} parece nieve de azucar mientras aqui pega el sol, {farmer}!"
+          "en": "I bet {farm} looks lovely with all that snow, {farmer}! We never get any out here.",
+          "es": "¡Seguro que {farm} se ve preciosa con tanta nieve, {farmer}! Aquí nunca nieva."
         }
       ],
       "rain": [
@@ -4594,12 +4330,6 @@
         }
       ],
       "close_friend": [
-        {
-          "id": "v_sandy_close_friend_7",
-          "emote": 20,
-          "en": "My absolute favorite visitor in all Calico! Never stay away long, {farmer}!",
-          "es": "Mi visita favorita de todo Calico! No tardes tanto en volver, {farmer}!"
-        },
         {
           "id": "v64_gr_sandy_close_friend_2",
           "emote": 56,
@@ -4641,56 +4371,56 @@
         {
           "id": "v_sandy_summer_11",
           "emote": 32,
-          "en": "Whoa hot dunes out there—come grab ice-cold starfruit juice, {farmer}!",
-          "es": "Uf que calor en dunas... ven por jugo bien frio de fruta estrella, {farmer}!"
+          "en": "It's so hot in the desert right now, {farmer}! Come and have a cold juice with me!",
+          "es": "¡Ahora mismo hace muchísimo calor en el desierto, {farmer}! ¡Ven a tomar un jugo frío conmigo!"
         }
       ],
       "fall": [
         {
           "id": "v_sandy_fall_12",
           "emote": 32,
-          "en": "Golden desert sunsets turn lavender every calm evening, {farmer}.",
-          "es": "Atardeceres del desierto se vuelven lavanda cada tarde, {farmer}."
+          "en": "The sunsets are purple in the fall, {farmer}. I watch them from the door of my shop.",
+          "es": "En otoño los atardeceres son morados, {farmer}. Los miro desde la puerta de mi tienda."
         }
       ],
       "winter": [
         {
           "id": "v_sandy_winter_13",
           "emote": 32,
-          "en": "Sunny desert warmth beats chilly valley blizzards hands down, {farmer}!",
-          "es": "Calorcito del desierto le gana facil a nevadas del valle, {farmer}!"
+          "en": "It's always warm in the desert, {farmer}! Come and visit if you're tired of the snow.",
+          "es": "¡En el desierto siempre hace calor, {farmer}! Ven a visitarme si te cansas de la nieve."
         }
       ],
       "morning": [
         {
           "id": "v_sandy_morning_14",
           "emote": 32,
-          "en": "Morning, sunshine! Just opened Oasis doors nice and early!",
-          "es": "Buenos dias, rayo de sol! Recien abriendo puertas del Oasis!"
+          "en": "Good morning, sweetie! I just opened the shop!",
+          "es": "¡Buenos días, cariño! ¡Acabo de abrir la tienda!"
         }
       ],
       "afternoon": [
         {
           "id": "v_sandy_afternoon_15",
           "emote": 32,
-          "en": "Lazy quiet afternoon breeze through Calico palms, {farmer}.",
-          "es": "Tarde tranquila entre palmeras de Calico, {farmer}."
+          "en": "It's a slow afternoon, {farmer}. I've been watching the palm trees for an hour.",
+          "es": "Es una tarde tranquila, {farmer}. Llevo una hora mirando las palmeras."
         }
       ],
       "evening": [
         {
           "id": "v_sandy_evening_16",
           "emote": 32,
-          "en": "Amber glow melts across red sandstone dunes right now, {farmer}!",
-          "es": "Brillo ambar derritiendose sobre dunas rojas ahora, {farmer}!"
+          "en": "The sand turns red when the sun goes down, {farmer}. Isn't it beautiful?",
+          "es": "La arena se pone roja cuando baja el sol, {farmer}. ¿No es precioso?"
         }
       ],
       "night": [
         {
           "id": "v_sandy_night_17",
           "emote": 32,
-          "en": "Desert stars look huge enough to pluck right off velvet sky, {farmer}!",
-          "es": "Estrellas del desierto lucen enormes hoy, {farmer}!"
+          "en": "You can see so many stars in the desert, {farmer}! You should stay late one night.",
+          "es": "¡En el desierto se ven muchísimas estrellas, {farmer}! Deberías quedarte hasta tarde alguna noche."
         }
       ]
     },
@@ -4707,33 +4437,27 @@
         {
           "id": "v_sebastian_green_rain_2",
           "emote": 32,
-          "en": "Green rain's weirdly aesthetic, {farmer}. Like stepping straight inside a pixel sci-fi level.",
-          "es": "Esta lluvia verde tiene su estetica rara, {farmer}. Parece nivel de ciencia ficcion."
+          "en": "This green rain is actually cool, {farmer}. It feels like being inside a video game.",
+          "es": "Esta lluvia verde está genial, {farmer}. Es como estar dentro de un videojuego."
         }
       ],
       "storm": [
         {
           "id": "v_sebastian_storm_3",
           "emote": 32,
-          "en": "Thunder and rain pouring down—finally my kind of weather, {farmer}.",
-          "es": "Truenos y lluvia intensa... al fin mi clima favorito, {farmer}."
+          "en": "Finally, some good weather, {farmer}. I could listen to this all day.",
+          "es": "Por fin buen tiempo, {farmer}. Podría escuchar esto todo el día."
         }
       ],
       "snow": [
         {
           "id": "v_sebastian_snow_4",
           "emote": 32,
-          "en": "Quiet snow muffles engine rumble out along mountain curves, {farmer}.",
-          "es": "Nieve silenciosa apaga todo ruido por la carretera de montaña, {farmer}."
+          "en": "I can't take the motorcycle out in the snow, {farmer}. I'm just walking today.",
+          "es": "No puedo sacar la moto con esta nieve, {farmer}. Hoy voy a pie."
         }
       ],
       "rain": [
-        {
-          "id": "v_sebastian_rain_5",
-          "emote": 32,
-          "en": "Cool rain outside feels peaceful... makes frogs happy around {farm}, {farmer}.",
-          "es": "Lluvia fresca afuera da mucha paz... a las ranas cerca de {farm} les encanta, {farmer}."
-        },
         {
           "id": "v64_gr_sebastian_rain_3",
           "emote": 20,
@@ -4751,7 +4475,7 @@
         {
           "id": "v_sebastian_spouse_7",
           "emote": 20,
-          "en": "Thinking of adding an extra frog terrarium corner at {farm}—cool with you, {farmer}?",
+          "en": "Thinking of adding an extra frog terrarium corner at {farm}, cool with you, {farmer}?",
           "es": "Pensaba poner otro terrario de ranas en {farm}... te parece bien, {farmer}?"
         },
         {
@@ -4779,16 +4503,16 @@
         {
           "id": "v_sebastian_close_friend_9",
           "emote": 20,
-          "en": "Hey, {farmer}. Always down for midnight bike rides or coffee away from noisy crowds.",
-          "es": "Hey, {farmer}. Siempre puesto para rodar de noche o cafe lejos de ruidos."
+          "en": "Hey, {farmer}. If you want to go for a ride later, let me know.",
+          "es": "Hola, {farmer}. Si más tarde quieres dar una vuelta en moto, avísame."
         }
       ],
       "friend": [
         {
           "id": "v_sebastian_friend_10",
           "emote": 32,
-          "en": "Oh, hey {farmer}. Getting things done efficiently down at {farm}?",
-          "es": "Oh, hola {farmer}. Sacando tareas rapido alla en {farm}?"
+          "en": "Oh, hey, {farmer}. I'm glad it's you and not somebody who wants to chat about the weather.",
+          "es": "Ah, hola, {farmer}. Menos mal que eres tú y no alguien que quiere hablar del clima."
         }
       ],
       "acquaintance": [
@@ -4803,56 +4527,56 @@
         {
           "id": "v_sebastian_spring_12",
           "emote": 32,
-          "en": "Spring showers wake frogs right around dusk beside mountain water, {farmer}.",
-          "es": "Lluvias de primavera despiertan ranas junto al lago de montaña, {farmer}."
+          "en": "The frogs are back at the lake, {farmer}. You can hear them at night.",
+          "es": "Las ranas volvieron al lago, {farmer}. De noche se oyen."
         }
       ],
       "summer": [
         {
           "id": "v_sebastian_summer_13",
           "emote": 32,
-          "en": "Too bright out here till evening shadows finally cool pavement down, {farmer}.",
-          "es": "Demasiada luz hasta que sombras nocturnas enfrian todo, {farmer}."
+          "en": "I hate how bright it is in summer, {farmer}. I'll be outside again when the sun goes down.",
+          "es": "No soporto tanta luz en verano, {farmer}. Volveré a salir cuando se ponga el sol."
         }
       ],
       "fall": [
         {
           "id": "v_sebastian_fall_14",
           "emote": 32,
-          "en": "Hoodie season hits just right. Quiet twilight walks beat summer glare, {farmer}.",
-          "es": "Temporada de sudadera perfecta. Paseos frescos le ganan al solazo, {farmer}."
+          "en": "I like the fall, {farmer}. I can wear a hoodie and nobody asks if I'm hot.",
+          "es": "Me gusta el otoño, {farmer}. Puedo usar sudadera y nadie me pregunta si tengo calor."
         }
       ],
       "winter": [
         {
           "id": "v_sebastian_winter_15",
           "emote": 32,
-          "en": "Empty winter docks at midnight feel calmer than anywhere else, {farmer}.",
-          "es": "Muelles vacios de invierno a medianoche dan mas calma que nada, {farmer}."
+          "en": "Nobody goes to the beach in winter, {farmer}. That's why I like it.",
+          "es": "Nadie va a la playa en invierno, {farmer}. Por eso me gusta."
         }
       ],
       "morning": [
         {
           "id": "v_sebastian_morning_16",
           "emote": 32,
-          "en": "Barely awake... need triple dark coffee first, {farmer}.",
-          "es": "Apenas despierto... necesito cafe negro triple primero, {farmer}."
+          "en": "I'm barely awake, {farmer}. I need coffee before I can talk.",
+          "es": "Apenas estoy despierto, {farmer}. Necesito un café antes de poder hablar."
         }
       ],
       "afternoon": [
         {
           "id": "v_sebastian_afternoon_17",
           "emote": 32,
-          "en": "Escaped basement monitor glare for fresh air at last, {farmer}.",
-          "es": "Escape al fin de la pantalla del sotano por aire fresco, {farmer}."
+          "en": "I've been at the computer since I woke up, {farmer}. I needed some air.",
+          "es": "Llevo en la computadora desde que me desperté, {farmer}. Necesitaba aire."
         }
       ],
       "evening": [
         {
           "id": "v_sebastian_evening_18",
           "emote": 32,
-          "en": "Now we're talking—sunset cools off whole valley trails, {farmer}.",
-          "es": "Ahora si... el ocaso refresca todo el valle, {farmer}."
+          "en": "It's finally cooling down, {farmer}. This is when I like to go out.",
+          "es": "Por fin está refrescando, {farmer}. A esta hora sí me gusta salir."
         }
       ],
       "night": [
@@ -4869,33 +4593,27 @@
         {
           "id": "v_shane_birthday_1",
           "emote": 20,
-          "en": "Heh... thanks, {farmer}. Honest hello beats fake plastic gifts any birthday.",
-          "es": "Je... gracias, {farmer}. Un saludo sincero supera regalos vacios en cualquier cumpleaños."
+          "en": "Heh... thanks, {farmer}. I didn't expect anyone to remember.",
+          "es": "Je... gracias, {farmer}. No esperaba que nadie se acordara."
         }
       ],
       "green_rain": [
         {
           "id": "v_shane_green_rain_2",
           "emote": 32,
-          "en": "Green sky rain? Even blue chickens blinked sideways stepping near coop door, {farmer}.",
-          "es": "Lluvia verde? Hasta mis gallinas azules miraron raro desde la puerta, {farmer}."
+          "en": "Even Charlie didn't want to go out in this green rain, {farmer}. She's a smart chicken.",
+          "es": "Ni Charlie quiso salir con esta lluvia verde, {farmer}. Es una gallina muy lista."
         }
       ],
       "storm": [
         {
           "id": "v_shane_storm_3",
           "emote": 32,
-          "en": "Storm's rattling barn roofs hard—checked chickens stay cozy inside, {farmer}!",
-          "es": "La tormenta sacude fuerte techos... ya revise que gallinas esten seguras, {farmer}!"
+          "en": "I went to check on the chickens, {farmer}. The storm scares them, but they're fine.",
+          "es": "Fui a ver cómo estaban las gallinas, {farmer}. La tormenta las asusta, pero están bien."
         }
       ],
       "snow": [
-        {
-          "id": "v_shane_snow_4",
-          "emote": 32,
-          "en": "Snowy air clears hangovers quick... mostly warm hot pepper poppers help, {farmer}.",
-          "es": "Aire nevado despeja rapido... y aperitivos picantes ayudan mas, {farmer}."
-        },
         {
           "id": "v64_gr_shane_snow_3",
           "emote": 32,
@@ -4907,8 +4625,8 @@
         {
           "id": "v_shane_rain_5",
           "emote": 32,
-          "en": "Rain keeps folks quiet indoors... honestly works for me, {farmer}.",
-          "es": "La lluvia deja a la gente en paz adentro... por mi perfecto, {farmer}."
+          "en": "Everyone stays inside when it rains, {farmer}. That's fine by me.",
+          "es": "Cuando llueve, todos se quedan en casa, {farmer}. A mí me parece bien."
         }
       ],
       "spouse": [
@@ -4935,7 +4653,7 @@
         {
           "id": "v_shane_dating_8",
           "emote": 20,
-          "en": "Whoa—uh, hey {farmer}. Didn't realize smiling felt this easy lately.",
+          "en": "Whoa, uh, hey {farmer}. Didn't realize smiling felt this easy lately.",
           "es": "Uau... eh, hola {farmer}. No sabia que sonreir salia tan facil ultimamente."
         },
         {
@@ -4949,88 +4667,88 @@
         {
           "id": "v_shane_close_friend_9",
           "emote": 20,
-          "en": "Appreciate having one real pal out here, {farmer}. Give {farm}'s hens a pat for me!",
-          "es": "Agradezco tener un amigo de verdad por aqui, {farmer}. Acaricia tus gallinas de mi parte!"
+          "en": "It's good to have a friend around here, {farmer}. Say hi to your chickens for me.",
+          "es": "Es bueno tener a alguien de confianza por aquí, {farmer}. Salúdame a tus gallinas."
         }
       ],
       "friend": [
         {
           "id": "v_shane_friend_10",
           "emote": 32,
-          "en": "Hey {farmer}. Chickens laying strong over at {farm} today?",
-          "es": "Hola {farmer}. Poniendo bien las gallinas alla en {farm} hoy?"
+          "en": "Hey, {farmer}. Are your chickens laying well?",
+          "es": "Hola, {farmer}. ¿Tus gallinas están poniendo bien?"
         }
       ],
       "acquaintance": [
         {
           "id": "v_shane_acquaintance_11",
           "emote": 32,
-          "en": "Yeah? Hey, {farmer}. Just heading down toward ranch work.",
-          "es": "Si? Hola, {farmer}. Voy camino a tareas del rancho."
+          "en": "Yeah? Oh, hey, {farmer}. I'm on my way to work.",
+          "es": "¿Qué? Ah, hola, {farmer}. Voy camino al trabajo."
         }
       ],
       "spring": [
         {
           "id": "v_shane_spring_12",
           "emote": 32,
-          "en": "Spring grass gets chickens scratching nonstop like tiny feather maniacs, {farmer}.",
-          "es": "El pasto de primavera vuelve locas de alegria a las gallinas, {farmer}."
+          "en": "The chickens go crazy when the grass grows back, {farmer}. It's funny to watch.",
+          "es": "Las gallinas se vuelven locas cuando vuelve a crecer el pasto, {farmer}. Da risa verlas."
         }
       ],
       "summer": [
         {
           "id": "v_shane_summer_13",
           "emote": 32,
-          "en": "Cold sparkling soda beats afternoon sweat out back by far, {farmer}.",
-          "es": "Agua mineral helada le gana al sudor de tarde de calle, {farmer}."
+          "en": "It's really hot today, {farmer}. All I want is a cold soda.",
+          "es": "Hoy hace muchísimo calor, {farmer}. Solo quiero un refresco frío."
         }
       ],
       "fall": [
         {
           "id": "v_shane_fall_14",
           "emote": 32,
-          "en": "Crisp autumn afternoons feel calmer once harvest wraps down, {farmer}.",
-          "es": "Tardes frescas de otoño se sienten tranquilas al bajar ritmo, {farmer}."
+          "en": "I like the fall, {farmer}. There's less work, and it's not so hot.",
+          "es": "Me gusta el otoño, {farmer}. Hay menos trabajo y no hace tanto calor."
         }
       ],
       "winter": [
         {
           "id": "v_shane_winter_15",
           "emote": 32,
-          "en": "Keep hens warm and hay stacked tight all December, {farmer}.",
-          "es": "Manten gallinas calientes y heno firme todo el invierno, {farmer}."
+          "en": "Keep your chickens warm this winter, {farmer}. They won't lay if they're cold.",
+          "es": "Que tus gallinas no pasen frío este invierno, {farmer}. Si tienen frío, no ponen."
         }
       ],
       "morning": [
         {
           "id": "v_shane_morning_16",
           "emote": 32,
-          "en": "Rough morning... fresh air still helps wake legs up, {farmer}.",
-          "es": "Mañana pesada... igual el aire fresco ayuda a despertar, {farmer}."
+          "en": "I didn't sleep well, {farmer}. Walking helps a little.",
+          "es": "No dormí bien, {farmer}. Caminar ayuda un poco."
         }
       ],
       "afternoon": [
         {
           "id": "v_shane_afternoon_17",
           "emote": 32,
-          "en": "Halfway through errands already, {farmer}. Hang tough.",
-          "es": "Mitad del dia hecha ya, {farmer}. Aguanta firme."
+          "en": "I still have a lot to do today, {farmer}. You too, huh?",
+          "es": "Todavía me queda mucho por hacer hoy, {farmer}. A ti también, ¿no?"
         }
       ],
       "evening": [
         {
           "id": "v_shane_evening_18",
           "emote": 32,
-          "en": "Clocking off soon—nothing fancy, quiet supper ahead, {farmer}.",
-          "es": "Cerrando turno pronto... cena tranquila por delante, {farmer}."
+          "en": "I'm almost done for today, {farmer}. I'm just going home to eat.",
+          "es": "Ya casi termino por hoy, {farmer}. Solo voy a ir a casa a comer."
         }
       ],
       "night": [
         {
           "id": "v_shane_night_19",
           "emote": 32,
-          "en": "Dark sky feels calm tonight, {farmer}. Walk steady to {farm}.",
-          "es": "Cielo oscuro tranquilo esta noche, {farmer}. Camina seguro hacia {farm}."
+          "en": "It's a quiet night, {farmer}. Be careful on your way back to {farm}.",
+          "es": "Es una noche tranquila, {farmer}. Ten cuidado al volver a {farm}."
         }
       ]
     },
@@ -5047,8 +4765,8 @@
         {
           "id": "v_vincent_green_rain_2",
           "emote": 32,
-          "en": "Whoa!! Green puddles look like super slime juice everywhere, {farmer}!",
-          "es": "Uau!! Los charcos verdes parecen jugo de slime por todo el suelo, {farmer}!"
+          "en": "The puddles look like slime, {farmer}! I'm going to jump in all of them!",
+          "es": "¡Los charcos parecen baba, {farmer}! ¡Voy a saltar en todos!"
         }
       ],
       "storm": [
@@ -5063,17 +4781,11 @@
         {
           "id": "v_vincent_snow_4",
           "emote": 32,
-          "en": "Snowball fight champion of town square reporting in, {farmer}!",
-          "es": "Campeon de bolas de nieve de la plaza reportandose, {farmer}!"
+          "en": "I won the snowball fight, {farmer}! Do you want to play too?",
+          "es": "¡Gané la guerra de bolas de nieve, {farmer}! ¿Tú también quieres jugar?"
         }
       ],
       "rain": [
-        {
-          "id": "v_vincent_rain_5",
-          "emote": 32,
-          "en": "Worm hunting season after heavy rain—score, {farmer}!",
-          "es": "Temporada de buscar lombrices despues de lluvia... genial, {farmer}!"
-        },
         {
           "id": "v64_gr_vincent_rain_2",
           "emote": 20,
@@ -5099,8 +4811,8 @@
         {
           "id": "v_vincent_spring_8",
           "emote": 32,
-          "en": "Spring bugs wake up everywhere near clover patches, {farmer}!",
-          "es": "Bichos de primavera salen por todo el trebol hoy, {farmer}!"
+          "en": "The bugs are awake, {farmer}! I found five already!",
+          "es": "¡Los bichos ya se despertaron, {farmer}! ¡Ya encontré cinco!"
         }
       ],
       "summer": [
@@ -5115,8 +4827,8 @@
         {
           "id": "v_vincent_fall_10",
           "emote": 32,
-          "en": "Mom made crunchy pumpkin bread yesterday—yum, {farmer}!",
-          "es": "Mama horneo pan rico de calabaza ayer... ñam, {farmer}!"
+          "en": "Mom made pumpkin bread yesterday, {farmer}! I ate almost all of it!",
+          "es": "¡Mamá hizo pan de calabaza ayer, {farmer}! ¡Me lo comí casi todo!"
         }
       ],
       "winter": [
@@ -5147,16 +4859,16 @@
         {
           "id": "v_vincent_evening_14",
           "emote": 32,
-          "en": "Smells like dinner back at Mom's kitchen, {farmer}!",
-          "es": "Huele a cena en la cocina de mama, {farmer}!"
+          "en": "I have to go home for dinner, {farmer}! I hope it isn't fish.",
+          "es": "¡Tengo que ir a casa a cenar, {farmer}! Ojalá no sea pescado."
         }
       ],
       "night": [
         {
           "id": "v_vincent_night_15",
           "emote": 32,
-          "en": "Ooh fireflies or moonbeams—gotta race bed soon, {farmer}!",
-          "es": "Ooh luciérnagas o luna... ya casi toca dormir, {farmer}!"
+          "en": "I'm supposed to be in bed, {farmer}! Don't tell my mom!",
+          "es": "¡Ya debería estar en la cama, {farmer}! ¡No se lo digas a mi mamá!"
         }
       ],
       "friend": [
@@ -5181,33 +4893,27 @@
         {
           "id": "v_willy_green_rain_2",
           "emote": 32,
-          "en": "Strange green tide glowin' out past breakwaters today, {farmer}—never seen fish bite wilder!",
-          "es": "Marea verde extraña brillando mar adentro hoy, {farmer}... nunca picaron mas fuerte los peces!"
+          "en": "The sea has a strange green glow today, {farmer}, and the fish are bitin' like mad!",
+          "es": "Hoy el mar tiene un brillo verde muy raro, {farmer}, ¡y los peces pican como locos!"
         }
       ],
       "storm": [
         {
           "id": "v_willy_storm_3",
           "emote": 32,
-          "en": "Finest catfishin' gale rolls in with thunderclouds, {farmer}! Mind slick planks!",
-          "es": "Tremenda tormenta buena para bagre, {farmer}! Cuida las tablas mojadas del muelle!"
+          "en": "Catfish love a storm like this, {farmer}! Mind the pier, it's slippery.",
+          "es": "¡A los bagres les encanta una tormenta así, {farmer}! Cuidado con el muelle, que resbala."
         }
       ],
       "snow": [
         {
           "id": "v_willy_snow_4",
           "emote": 32,
-          "en": "Harbor mist freezes crisp right onto pier ropes today, {farmer}.",
-          "es": "La bruma del puerto congela las cuerdas del muelle hoy, {farmer}."
+          "en": "It's so cold that the ropes on the pier froze, {farmer}.",
+          "es": "Hace tanto frío que se congelaron las cuerdas del muelle, {farmer}."
         }
       ],
       "rain": [
-        {
-          "id": "v_willy_rain_5",
-          "emote": 32,
-          "en": "Grand rainy fishin' weather, {farmer}—river bass practically leap right to hooks!",
-          "es": "Glorioso clima lluvioso de pesca, {farmer}... casi saltan solos al anzuelo!"
-        },
         {
           "id": "v64_gr_willy_rain_2",
           "emote": 56,
@@ -5216,12 +4922,6 @@
         }
       ],
       "close_friend": [
-        {
-          "id": "v_willy_close_friend_6",
-          "emote": 20,
-          "en": "Best angler mate east o' Ginger Island, {farmer}! Sea treats ye kindly!",
-          "es": "El mejor compañero de pesca del valle, {farmer}! El mar te aprecia bien!"
-        },
         {
           "id": "v64_gr_willy_close_friend_1",
           "emote": 20,
@@ -5233,8 +4933,8 @@
         {
           "id": "v_willy_friend_7",
           "emote": 32,
-          "en": "Ahoy there, {farmer}! Any trophy lunkers bitin' down near {farm} creek?",
-          "es": "Ahoy, {farmer}! Algo grande picando por el arroyo de {farm}?"
+          "en": "Ahoy, {farmer}! Did ye catch anythin' big near {farm}?",
+          "es": "¡Hola, {farmer}! ¿Pescaste algo grande cerca de {farm}?"
         }
       ],
       "acquaintance": [
@@ -5249,64 +4949,64 @@
         {
           "id": "v_willy_spring_9",
           "emote": 32,
-          "en": "Spring eels and river shad swim brisk all twilight long, {farmer}!",
-          "es": "Anguilas de primavera nadan fuertes todo el ocaso, {farmer}!"
+          "en": "Spring is good for eels, {farmer}. Try at night, when it rains!",
+          "es": "La primavera es buena para las anguilas, {farmer}. ¡Prueba de noche, cuando llueva!"
         }
       ],
       "summer": [
         {
           "id": "v_willy_summer_10",
           "emote": 32,
-          "en": "Crimsonfish loves warm pier waters round sunny noons, {farmer}!",
-          "es": "El pez carmesi adora aguas calidas del muelle en verano, {farmer}!"
+          "en": "There's a big red fish near the pier in summer, {farmer}. I still haven't caught it!",
+          "es": "En verano hay un pez rojo enorme cerca del muelle, {farmer}. ¡Todavía no he podido pescarlo!"
         }
       ],
       "fall": [
         {
           "id": "v_willy_fall_11",
           "emote": 32,
-          "en": "Salmon leap fierce upstream every crisp autumn week, {farmer}!",
-          "es": "Salmones saltan rio arriba con fuerza todo otoño, {farmer}!"
+          "en": "The salmon swim up the river in the fall, {farmer}! Get yer rod ready!",
+          "es": "¡En otoño los salmones suben por el río, {farmer}! ¡Prepara tu caña!"
         }
       ],
       "winter": [
         {
           "id": "v_willy_winter_12",
           "emote": 32,
-          "en": "Squid dance glowing beneath icy pier lamps all winter nights, {farmer}.",
-          "es": "Calamares danzan brillando bajo faroles del muelle en invierno, {farmer}."
+          "en": "Ye can catch squid from the pier on winter nights, {farmer}. Dress warm!",
+          "es": "En las noches de invierno se pescan calamares desde el muelle, {farmer}. ¡Abrígate bien!"
         }
       ],
       "morning": [
         {
           "id": "v_willy_morning_13",
           "emote": 32,
-          "en": "Mornin', {farmer}! Early bait casts catch brightest silver!",
-          "es": "Buenos dias, {farmer}! Quien lanza temprano pesca brillante!"
+          "en": "Mornin', {farmer}! The best fish bite early!",
+          "es": "¡Buenos días, {farmer}! ¡Los mejores peces pican temprano!"
         }
       ],
       "afternoon": [
         {
           "id": "v_willy_afternoon_14",
           "emote": 32,
-          "en": "Clean salt breeze keeps harbor gulls chatterin' nicely, {farmer}.",
-          "es": "Brisa limpia de sal mantiene cantando gaviotas del puerto, {farmer}."
+          "en": "The gulls stole me lunch again, {farmer}. They're smarter than they look.",
+          "es": "Las gaviotas me robaron el almuerzo otra vez, {farmer}. Son más listas de lo que parecen."
         }
       ],
       "evening": [
         {
           "id": "v_willy_evening_15",
           "emote": 32,
-          "en": "Lantern glow reflects smooth gold off harbor ripples now, {farmer}.",
-          "es": "El farol refleja oro suave sobre el agua ahora, {farmer}."
+          "en": "I like to watch the sun go down from the pier, {farmer}. Ye should join me some day.",
+          "es": "Me gusta ver la puesta de sol desde el muelle, {farmer}. Deberías acompañarme algún día."
         }
       ],
       "night": [
         {
           "id": "v_willy_night_16",
           "emote": 32,
-          "en": "Tight knots and steady tide till sunrise, friend {farmer}!",
-          "es": "Nudos firmes y marea serena hasta el alba, amigo {farmer}!"
+          "en": "I've tied up the boat for the night, {farmer}. Good night to ye!",
+          "es": "Ya amarré el barco por hoy, {farmer}. ¡Buenas noches!"
         }
       ]
     },
@@ -5329,12 +5029,6 @@
       ],
       "storm": [
         {
-          "id": "v_wizard_storm_3",
-          "emote": 32,
-          "en": "Raw aether surges violently down crackling bolts today, {farmer}—exquisite elemental choir!",
-          "es": "Eter puro desciende con fuerza en cada relampago hoy, {farmer}... exquisito coro elemental!"
-        },
-        {
           "id": "v64_gr_wizard_storm_2",
           "emote": 20,
           "en": "Ah, {farmer}! Feel the arcane charge humming through this tempest!",
@@ -5345,16 +5039,16 @@
         {
           "id": "v_wizard_snow_4",
           "emote": 32,
-          "en": "Crystalline winter air sharpens distant scrying visions remarkably well, {farmer}.",
-          "es": "Aire cristalino invernal afina mis visiones a distancia con notable nitidez, {farmer}."
+          "en": "I can see farther with my magic when the air is this cold, {farmer}.",
+          "es": "Mi magia ve más lejos cuando el aire está así de frío, {farmer}."
         }
       ],
       "rain": [
         {
           "id": "v_wizard_rain_5",
           "emote": 32,
-          "en": "Forest spirits sing gratefully whenever steady clouds quench ancient cedar roots, {farmer}.",
-          "es": "Espiritus del bosque cantan agradecidos cuando la lluvia sacia raices antiguas, {farmer}."
+          "en": "The forest spirits enjoy the rain, {farmer}. I can hear them from my tower.",
+          "es": "A los espíritus del bosque les gusta la lluvia, {farmer}. Los oigo desde mi torre."
         }
       ],
       "close_friend": [
@@ -5375,80 +5069,80 @@
         {
           "id": "v_wizard_friend_7",
           "emote": 32,
-          "en": "Greetings, adept of the soil {farmer}. Strange forest echoes speak fondly of {farm}.",
-          "es": "Saludos, adepto de la tierra {farmer}. Ecos del bosque hablan bien de {farm}."
+          "en": "Greetings, {farmer}. The spirits of the forest have been talking about you.",
+          "es": "Saludos, {farmer}. Los espíritus del bosque han estado hablando de ti."
         }
       ],
       "acquaintance": [
         {
           "id": "v_wizard_acquaintance_8",
           "emote": 32,
-          "en": "Hmm. Step lightly, {farmer} of {farm}. Subtle ley lines cross these very stones.",
-          "es": "Hmm. Camina con atencion, {farmer} de {farm}. Lineas arcanas cruzan justo aqui."
+          "en": "Hmm. So you are {farmer}. There is magic under these stones, though few people feel it.",
+          "es": "Hmm. Así que tú eres {farmer}. Hay magia bajo estas piedras, aunque pocos la sienten."
         }
       ],
       "spring": [
         {
           "id": "v_wizard_spring_9",
           "emote": 32,
-          "en": "Vernal rebirth awakens dormant junimo whispers beneath forest fern, {farmer}.",
-          "es": "El renacer primaveral despierta susurros junimo bajo helechos del bosque, {farmer}."
+          "en": "The Junimos are awake again, {farmer}. They always return in spring.",
+          "es": "Los Junimos han despertado, {farmer}. Siempre vuelven en primavera."
         }
       ],
       "summer": [
         {
           "id": "v_wizard_summer_10",
           "emote": 32,
-          "en": "Solstice fire fuels rare moonlight essence herbs, {farmer}.",
-          "es": "Fuego solsticial nutre raras hierbas de esencia lunar, {farmer}."
+          "en": "Certain magical herbs grow only in the summer, {farmer}. I am out looking for them.",
+          "es": "Ciertas hierbas mágicas solo crecen en verano, {farmer}. He salido a buscarlas."
         }
       ],
       "fall": [
         {
           "id": "v_wizard_fall_11",
           "emote": 32,
-          "en": "Ancient veils grow gossamer thin beneath autumn's fading amber light, {farmer}.",
-          "es": "Velos antiguos se vuelven tenues bajo luz otoñal ambarina, {farmer}."
+          "en": "The spirits come closer to our world in the fall, {farmer}. Do not be afraid of them.",
+          "es": "En otoño los espíritus se acercan más a nuestro mundo, {farmer}. No les tengas miedo."
         }
       ],
       "winter": [
         {
           "id": "v_wizard_winter_12",
           "emote": 32,
-          "en": "Deep stillness reveals hidden runic constellations clear above tower battlements, {farmer}.",
-          "es": "La quietud profunda revela constelaciones runicas limpias sobre mi torre, {farmer}."
+          "en": "I study the stars in winter, {farmer}. The sky is clearer from my tower.",
+          "es": "En invierno estudio las estrellas, {farmer}. El cielo se ve más claro desde mi torre."
         }
       ],
       "morning": [
         {
           "id": "v_wizard_morning_13",
           "emote": 32,
-          "en": "Early mists guard secret forest thresholds well, {farmer}.",
-          "es": "Nieblas tempranas resguardan umbrales secretos del bosque, {farmer}."
+          "en": "I have not slept, {farmer}. My experiment kept me awake all night.",
+          "es": "No he dormido, {farmer}. Mi experimento me tuvo despierto toda la noche."
         }
       ],
       "afternoon": [
         {
           "id": "v_wizard_afternoon_14",
           "emote": 32,
-          "en": "Pondering potion alchemies beyond mundane sight, {farmer}.",
-          "es": "Meditando alquimias mas alla de la vista comun, {farmer}."
+          "en": "I came out to think, {farmer}. My last potion turned into soup.",
+          "es": "Salí a pensar, {farmer}. Mi última poción se convirtió en sopa."
         }
       ],
       "evening": [
         {
           "id": "v_wizard_evening_15",
           "emote": 32,
-          "en": "Violet dusk awakens old woodland glyphs softly, {farmer}.",
-          "es": "El ocaso violeta despierta suaves glifos del bosque, {farmer}."
+          "en": "Some spirits only come out at this hour, {farmer}. I prefer not to disturb them.",
+          "es": "Algunos espíritus solo salen a esta hora, {farmer}. Prefiero no molestarlos."
         }
       ],
       "night": [
         {
           "id": "v_wizard_night_16",
           "emote": 32,
-          "en": "Walk unafraid under cosmic starlight back toward {farm}, {farmer}.",
-          "es": "Camina sin temor bajo luz cosmica de regreso a {farm}, {farmer}."
+          "en": "You may walk home to {farm} without fear, {farmer}. I am watching over the forest.",
+          "es": "Puedes volver a {farm} sin miedo, {farmer}. Yo vigilo el bosque."
         }
       ]
     }

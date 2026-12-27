@@ -115,6 +115,22 @@ internal static class SkyMoments
         }, middle);
     }
 
+    /// <summary>Whether this could become a star for the two of them today: the wish of the day, or something that they have never done.</summary>
+    internal static bool Awaits(Farmer me, NPC who, string kind)
+    {
+        if (!TogetherOptions.Current.Wishes || !SkyKinds.TryGet(kind, out SkyMoment moment))
+            return false;
+        SkyPage page = SkyMemory.Of(me, who.Name);
+        return moment.IsWish ? WishOf(who.Name)?.Key == kind && page.WishDay != Game1.Date.TotalDays : !page.IsFull && !page.Has(kind);
+    }
+
+    /// <summary>The photo for a star, when it was not taken on the map. It waits until what it shows is told.</summary>
+    internal static void Bring(NPC who, string kind, Color[] small)
+    {
+        if (TogetherOptions.Current.StarPhotos)
+            Days.Value.Photos[who.Name + "/" + kind] = SkyShot.Pack(small);
+    }
+
     // ------------------------------------------------------------------ what the player is asked
     /// <summary>The wish of today of a companion, if they have one.</summary>
     internal static SkyMoment? WishOf(string who) =>
@@ -231,7 +247,7 @@ internal static class SkyMoments
             return false;
         if (bond.Wish == null)
         {
-            if (bond.Near >= (page.Has("walk") ? WishAfterMs : FirstWishAfterMs) && Context.IsPlayerFree && Game1.timeOfDay < 2300 && Choose(me, who, page, doing) is { } chosen)
+            if (bond.Near >= (page.Has("walk") ? WishAfterMs : FirstWishAfterMs) && ValleyBuddies.Utilities.Moment.IsFree && Game1.timeOfDay < 2300 && Choose(me, who, page, doing) is { } chosen)
             {
                 bond.Wish = chosen.Key;
                 bond.NextThought = now + FirstDelayMs;
@@ -258,7 +274,7 @@ internal static class SkyMoments
             return true;
         }
 
-        if (now >= bond.NextThought && Context.IsPlayerFree && !CloudSpeech.IsTalking(who))
+        if (now >= bond.NextThought && ValleyBuddies.Utilities.Moment.IsFree && !CloudSpeech.IsTalking(who))
         {
             CloudThought.Show(who, wish.Picture, (int)ThinkMs, wish.Mood);
             bond.NextThought = now + 55000 + Game1.random.Next(35000);
@@ -312,7 +328,7 @@ internal static class SkyMoments
                 SkyMemory.Keep(me, page);
             }
         }
-        if (page.IsFull || !Context.IsPlayerFree || StarBirth.IsBusy)
+        if (page.IsFull || !ValleyBuddies.Utilities.Moment.IsFree || StarBirth.IsBusy)
             return;
 
         me.friendshipData.TryGetValue(who.Name, out Friendship? friendship);
@@ -365,7 +381,7 @@ internal static class SkyMoments
                 Letters.RemoveAt(i);
                 continue;
             }
-            if (letter.Owner != me.UniqueMultiplayerID || !Context.IsPlayerFree || StarBirth.IsBusy)
+            if (letter.Owner != me.UniqueMultiplayerID || !ValleyBuddies.Utilities.Moment.IsFree || StarBirth.IsBusy)
                 continue;
             Letters.RemoveAt(i);
             NPC? who = Game1.getCharacterFromName(letter.Who, mustBeVillager: false);
@@ -418,7 +434,7 @@ internal static class SkyMoments
     /// </summary>
     private static void GiveFrame(Farmer me, NPC who, Bond bond, SkyPage page, double now)
     {
-        if (StarBirth.IsBusy || !Context.IsPlayerFree || CloudSpeech.IsTalking(who))
+        if (StarBirth.IsBusy || !ValleyBuddies.Utilities.Moment.IsFree || CloudSpeech.IsTalking(who))
             return;
         if (bond.FrameAt <= 0)
             bond.FrameAt = now + 900;

@@ -7,6 +7,7 @@ using ValleyBuddies.Systems.Clouds;
 using ValleyBuddies.Systems.Effects;
 using ValleyBuddies.Systems.Sky;
 using ValleyBuddies.Systems.Walking;
+using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Systems.Games;
 
@@ -134,7 +135,7 @@ internal sealed class DuelGame : SeasonGame
     {
         get
         {
-            Vector2 from = MyFeet, to = Game1.wasMouseVisibleThisFrame ? new Vector2(Game1.getMouseX() + Game1.viewport.X, Game1.getMouseY() + Game1.viewport.Y) : TheirFeet + new Vector2(_side * 58f, 0f);
+            Vector2 from = MyFeet, to = DevicePieces.WasMouseVisible ? new Vector2(Game1.getMouseX(ui_scale: false) + Game1.viewport.X, Game1.getMouseY(ui_scale: false) + Game1.viewport.Y) : TheirFeet + new Vector2(_side * 58f, 0f);
             Vector2 way = to - from;
             return way.Length() > Reach ? from + way / way.Length() * Reach : to;
         }

@@ -60,7 +60,7 @@ internal sealed partial class FittingMenu
         float dark = _act == Act.Opening ? 1f - (float)Math.Clamp((_age - 40) / FirstDarkMs, 0, 1) : _act == Act.Leaving ? (float)Math.Clamp((_age - _actSince - CloseMs) / LastDarkMs, 0, 1) : 0f;
         if (dark > 0f)
             b.Draw(Game1.staminaRect, new Rectangle(0, 0, width, height), Dark * dark);
-        drawMouse(b, false, _held != null || _over is >= 0 and < Slot + 4 && _act == Act.Waiting ? Game1.cursor_grab : -1);
+        drawMouse(b, false, _held != null || _over is >= 0 and < Slot + 4 && _act == Act.Waiting ? DevicePieces.GrabCursor : -1);
     }
 
     // ------------------------------------------------------------------ the person

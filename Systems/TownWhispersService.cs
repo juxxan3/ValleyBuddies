@@ -42,7 +42,7 @@ internal static class TownWhispersService
     {
         if (ticks % CheckEveryTicks != 0UL || _saidToday >= MaxPerDay)
             return;
-        if (!Context.IsWorldReady || Game1.IsMultiplayer || Game1.eventUp || Game1.isFestival() || Game1.activeClickableMenu != null
+        if (!Context.IsWorldReady || Game1.IsMultiplayer || Clouds.TalkAmount.IsSilent || Game1.eventUp || Game1.isFestival() || Game1.activeClickableMenu != null
             || Game1.dialogueUp || Game1.currentMinigame != null || Game1.player == null || Game1.currentLocation == null)
             return;
         if (_nextTick == 0UL)

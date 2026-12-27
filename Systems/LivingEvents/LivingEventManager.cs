@@ -147,7 +147,7 @@ public sealed class LivingEventManager
             var npc = Game1.getCharacterFromName(approach.NpcName);
             var owner = Game1.GetPlayer(approach.OwnerFarmerId, onlyOnline: false);
 
-            if (npc == null || owner == null || npc.currentLocation == null || owner.currentLocation == null ||
+            if (npc == null || owner == null || npc.currentLocation == null || owner.currentLocation == null || Air.Flight.FlightHost.IsFlying(owner) ||
                 npc.currentLocation != owner.currentLocation ||
                 !string.Equals(npc.currentLocation.NameOrUniqueName, approach.LocationName, StringComparison.OrdinalIgnoreCase))
             {
@@ -216,7 +216,8 @@ public sealed class LivingEventManager
 
         if (owner.UniqueMultiplayerID == Game1.player.UniqueMultiplayerID)
         {
-            if (Game1.activeClickableMenu != null || Game1.dialogueUp || !Context.IsPlayerFree || Games.GameHost.IsOn)
+            // whoever wants to be the one who begins the talks does not get one that opens by itself
+            if (Clouds.TalkAmount.IsSilent || Game1.activeClickableMenu != null || Game1.dialogueUp || !ValleyBuddies.Utilities.Moment.IsFree || Games.GameHost.IsOn)
             {
                 return false;
             }
@@ -545,6 +546,8 @@ public sealed class LivingEventManager
     public void DisplayPromptOnClient(LivingEventPromptMessage msg)
     {
         if (msg == null) return;
+        // the host does not know how much this player wants to hear: here, a scene that nobody asked for is let go like one that came too late
+        if (Clouds.TalkAmount.IsSilent && (_events.ContainsKey(msg.EventId) || msg.EventId == "favorite_spot_cinematic")) return;
         if (Game1.activeClickableMenu != null || Game1.dialogueUp || Game1.eventUp)
         {
             if (_deferredClientPrompts.Count < 8)

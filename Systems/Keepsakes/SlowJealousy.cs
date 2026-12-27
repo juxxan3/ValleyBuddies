@@ -271,7 +271,7 @@ public static class SlowJealousy
     /// <summary>Once a day, when the partner is near and nothing else is going on, they say what the meter says.</summary>
     private static void OnTimeChanged(object? sender, TimeChangedEventArgs e)
     {
-        if (!Context.IsWorldReady || !Enabled || !Context.IsPlayerFree || Game1.eventUp || Game1.isFestival() || PhotoStudio.Busy)
+        if (!Context.IsWorldReady || !Enabled || !ValleyBuddies.Utilities.Moment.IsFree || Game1.eventUp || Game1.isFestival() || PhotoStudio.Busy)
             return;
         Farmer me = Game1.player;
         if (me?.currentLocation == null || !me.modData.ContainsKey(DataKey))

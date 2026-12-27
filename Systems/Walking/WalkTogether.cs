@@ -121,9 +121,13 @@ internal static class WalkTogether
     /// <summary>The companion comes in a moment later, by the same door: true while it is still outside.</summary>
     internal static bool IsStillAtTheDoor(NPC who, Farmer owner, ulong tick)
     {
-        if (!Enabled)
+        // from a plane the two of them get off at the same time
+        if (!Enabled || Air.Flight.FlightHost.IsFlying(owner))
             return false;
         Trail trail = Trail.Of(owner, tick);
+        // the spot of a player on another computer needs a moment to settle after they change maps
+        if (!owner.IsLocalPlayer && tick < trail.ArrivedAt + 24)
+            return true;
         int row = RowOf(owner, who, tick);
         float gone = Vector2.Distance(trail.Feet, trail.Entrance);
         // as soon as you leave room for them; and if you stay there, once the screen is light again

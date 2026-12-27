@@ -246,7 +246,7 @@ internal sealed partial class ShopRoom
     {
         if (_pet == null)
             return;
-        if (_pet.GetPetData()?.ContentSound is { Length: > 0 } sound && !Game1.options.muteAnimalSounds)
+        if (_pet.GetPetData()?.ContentSound is { Length: > 0 } sound && !DevicePieces.AreAnimalsQuiet)
             HandWork.Say(sound, null, 0.8f);
         Burst(Spot(PetSpot.X, PetSpot.Y - 20f), CloudBit.Heart, 5, 13f);
     }

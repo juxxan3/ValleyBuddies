@@ -172,7 +172,7 @@ internal sealed partial class BoatGame : SeasonGame
         _life += ms;
         if (Age - ms <= 0)
             Speak("start", 3, 3000);
-        Point mouse = Game1.getMousePosition();
+        Point mouse = Game1.getMousePosition(ui_scale: false);
         if (mouse != _mouse)
         {
             if (_mouse != Point.Zero)
@@ -301,7 +301,7 @@ internal sealed partial class BoatGame : SeasonGame
         if (_isPointing)
         {
             if (Game1.input.GetMouseState().LeftButton == ButtonState.Pressed)
-                Aim(new Vector2(Game1.getMouseX() + Game1.viewport.X, Game1.getMouseY() + Game1.viewport.Y));
+                Aim(new Vector2(Game1.getMouseX(ui_scale: false) + Game1.viewport.X, Game1.getMouseY(ui_scale: false) + Game1.viewport.Y));
             else
                 _isPointing = false;
         }

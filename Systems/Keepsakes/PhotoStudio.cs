@@ -673,11 +673,21 @@ public static class PhotoStudio
     /// <summary>Writes the photo in the player's own data and hands over the frame.</summary>
     private static void Keep(Farmer me, List<NPC> group, Color[] wide, int centerX, int centerY, int span)
     {
-        foreach (NPC friend in group)
-            Sky.SkyMoments.Tell(me, friend.Name, "photo");
+        int slot = Save(me, group, wide, new Point(centerX, centerY), span, me.currentLocation.NameOrUniqueName);
+        HandOver(me, group, slot == 0 ? Array.Empty<int>() : new[] { slot });
+    }
+
+    /// <summary>Whether the album has room for one more.</summary>
+    internal static bool HasRoom => FreeSlot() != 0;
+
+    /// <summary>Writes a photo in the player's own data.</summary>
+    /// <param name="middle">Where the people are in it, and <paramref name="span"/> how wide they are together.</param>
+    /// <returns>Its place in the album, or zero when there is no room for it.</returns>
+    internal static int Save(Farmer me, IReadOnlyCollection<NPC> group, Color[] wide, Point middle, int span, string where)
+    {
         int slot = FreeSlot();
         if (slot == 0)
-            return;
+            return 0;
         string png;
         using (var picture = new Texture2D(Game1.graphics.GraphicsDevice, WideWidth, WideHeight))
         using (var stream = new MemoryStream())
@@ -688,15 +698,27 @@ public static class PhotoStudio
         }
 
         string people = string.Join(",", group.Select(npc => npc.Name).Where(name => !name.Contains(',') && !name.Contains('|')));
-        string place = me.currentLocation.NameOrUniqueName.Replace('|', ' ');
-        me.modData[DataKey(slot)] = $"{Game1.Date.TotalDays}|{place}|{people}|{centerX},{centerY},{span}|{png}";
+        string place = where.Replace('|', ' ');
+        me.modData[DataKey(slot)] = $"{Game1.Date.TotalDays}|{place}|{people}|{middle.X},{middle.Y},{span}|{png}";
         Refresh();
-
-        Item frame = ItemRegistry.Create("(F)" + ItemId(slot));
-        if (!me.addItemToInventoryBool(frame))
-            Game1.createItemDebris(frame, me.getStandingPosition(), me.FacingDirection, me.currentLocation);
-        Game1.addHUDMessage(new HudNotice(I18n.Get("keepsake.photo.hud.taken")) { noIcon = true });
         _monitor?.Log($"[Photo] {me.Name} took photo {slot} with [{people}] in {place} ({png.Length} chars)", LogLevel.Trace);
+        return slot;
+    }
+
+    /// <summary>Whoever is in the photos remembers them, and the player gets a frame of each one. For those taken from the air it waits until they are back on the ground.</summary>
+    internal static void HandOver(Farmer me, IReadOnlyCollection<NPC> group, IReadOnlyCollection<int> slots)
+    {
+        foreach (NPC friend in group)
+            Sky.SkyMoments.Tell(me, friend.Name, "photo");
+        if (slots.Count == 0)
+            return;
+        foreach (int slot in slots)
+        {
+            Item frame = ItemRegistry.Create("(F)" + ItemId(slot));
+            if (!me.addItemToInventoryBool(frame))
+                Game1.createItemDebris(frame, me.getStandingPosition(), me.FacingDirection, me.currentLocation);
+        }
+        Game1.addHUDMessage(new HudNotice(I18n.Get("keepsake.photo.hud.taken")) { noIcon = true });
     }
 
     // ------------------------------------------------------------------ the album
@@ -704,7 +726,7 @@ public static class PhotoStudio
     /// <summary>Looking closely at a photo on the wall opens the album on that photo.</summary>
     private static void OnButtonPressed(object? sender, ButtonPressedEventArgs e)
     {
-        if (!Context.IsPlayerFree || !e.Button.IsActionButton() || _helper == null || Current.Value != null)
+        if (!ValleyBuddies.Utilities.Moment.IsFree || !e.Button.IsActionButton() || _helper == null || Current.Value != null)
             return;
         GameLocation place = Game1.player.currentLocation;
         if (place == null)

@@ -69,8 +69,11 @@ internal static class OrderPost
         _helper = helper;
         helper.Events.Content.AssetRequested += OnAssetRequested;
         // the letters of another farm may still be in memory
-        helper.Events.GameLoop.SaveLoaded += (_, _) => helper.GameContent.InvalidateCache("Data/mail");
+        helper.Events.GameLoop.SaveLoaded += static (_, _) => Renew();
     }
+
+    /// <summary>The game asks for its letters again. In every language but English they are kept under a name of their own, which the plain name does not reach.</summary>
+    private static void Renew() => _helper.GameContent.InvalidateCache(static asset => asset.NameWithoutLocale.IsEquivalentTo("Data/mail"));
 
     // ------------------------------------------------------------------ giving it
     /// <summary>One of them, even if there are several together.</summary>
@@ -216,7 +219,7 @@ internal static class OrderPost
         {
             if (!who.IsVillager || who.IsInvisible || who.isSleeping.Value || Vector2.Distance(who.Tile, me.Tile) > Arm)
                 continue;
-            if (Game1.wasMouseVisibleThisFrame && TogetherModule.IsOn(who.Position, world))
+            if (DevicePieces.WasMouseVisible && TogetherModule.IsOn(who.Position, world))
                 return who;
             if (who.Tile == grabTile || who.Tile + new Vector2(0f, -1f) == grabTile)
                 ahead = who;
@@ -249,7 +252,7 @@ internal static class OrderPost
         }
         me.modData[MailKey] = string.Join(';', letters);
         me.mailForTomorrow.Add(id);
-        _helper.GameContent.InvalidateCache("Data/mail");
+        Renew();
     }
 
     private static void OnAssetRequested(object? sender, AssetRequestedEventArgs e)
@@ -362,7 +365,7 @@ internal static class OrderPost
                     here.Benches.Add(thing.Key);
             }
         }
-        if (!Context.IsPlayerFree || Game1.eventUp || Game1.isFestival())
+        if (!ValleyBuddies.Utilities.Moment.IsFree || Game1.eventUp || Game1.isFestival())
             return;
         if (ticks % LookEvery == 0)
         {
@@ -410,6 +413,6 @@ internal static class OrderPost
         Game1.player.modData.Remove(MailKey);
         Game1.player.modData.Remove(TalkKey);
         Forget();
-        _helper.GameContent.InvalidateCache("Data/mail");
+        Renew();
     }
 }

@@ -305,7 +305,8 @@ public sealed partial class NpcActionExecutor
                         DelayedAction.functionAfterDelay(() =>
                         {
                             Game1.addHUDMessage(new Utilities.HudNotice(sleepoverHud, HUDMessage.newQuest_type));
-                            Game1.chatBox?.addMessage($"{guest.displayName}: \"{farewellChat}\"", new Color(255, 182, 193));
+                            if (ModEntry.Config?.EchoNpcConversationsToChat != false && !string.Equals(ModEntry.Config?.BubbleDisplayMode, "OverheadOnly", StringComparison.OrdinalIgnoreCase))
+                                Utilities.NpcChatEcho.Add(guest, guest.displayName, $"\"{farewellChat}\"", new Color(255, 182, 193));
                         }, 2500);
                     }
                     else if (targetFarmer != null && isRemoteInviter && !isInviterOffline)
@@ -414,6 +415,8 @@ public sealed partial class NpcActionExecutor
             if (job.Done) continue;
 
             string npcName = kv.Key;
+            // v12.0.0: en pleno vuelo, o en mitad de un juego, nadie se va a casa: se despide al terminar
+            if (Systems.TogetherModule.Holds(npcName)) continue;
             var npc = FindNpc(npcName);
             if (npc == null) continue;
 
@@ -515,9 +518,10 @@ public sealed partial class NpcActionExecutor
         foreach (var kvp in _companions)
         {
             string compName = kvp.Key;
-            if (_nightPromptedTonight.Contains(compName) 
+            if (_nightPromptedTonight.Contains(compName)
                 || _overnightGuests.ContainsKey(compName)
-                || kvp.Value.EveningResolution != EveningResolutionState.Undecided)
+                || kvp.Value.EveningResolution != EveningResolutionState.Undecided
+                || Systems.TogetherModule.Holds(compName))
                 continue;
 
             var compNpc = FindNpc(compName);

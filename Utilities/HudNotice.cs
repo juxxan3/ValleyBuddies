@@ -43,9 +43,9 @@ internal sealed class HudNotice : HUDMessage
 
     public override void draw(SpriteBatch b, int i, ref int heightUsed)
     {
-        Rectangle screen = Game1.graphics.GraphicsDevice.Viewport.GetTitleSafeArea();
+        Rectangle screen = Game1.graphics.GraphicsDevice.Viewport.Bounds;
         float left = screen.Left + ScreenMargin;
-        if (!noIcon && Game1.isOutdoorMapSmallerThanViewport())
+        if (!noIcon && DevicePieces.IsMapSmall)
             left = Math.Max(left, -Game1.uiViewport.X + ScreenMargin);
 
         float room = screen.Right - ScreenMargin - left;

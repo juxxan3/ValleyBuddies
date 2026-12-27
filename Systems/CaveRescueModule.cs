@@ -83,7 +83,7 @@ public static class CaveRescueModule
     /// <summary>Once a day, when the player is badly hurt, the companion hands over the lunch they had packed.</summary>
     private static void TryShareLunch(Farmer me, GameLocation cave, NPC friend)
     {
-        if (me.health <= 0 || me.health >= me.maxHealth * .3f || !Context.IsPlayerFree
+        if (me.health <= 0 || me.health >= me.maxHealth * .3f || !ValleyBuddies.Utilities.Moment.IsFree
             || Vector2.Distance(friend.Tile, me.Tile) > SnackReach)
             return;
         string today = Game1.Date.TotalDays.ToString();
@@ -161,7 +161,7 @@ public static class CaveRescueModule
             _momentChecks = 0;
             _momentDone = false;
         }
-        if (_momentDone || ++_momentChecks < MomentDelayChecks || !Context.IsPlayerFree)
+        if (_momentDone || ++_momentChecks < MomentDelayChecks || !ValleyBuddies.Utilities.Moment.IsFree)
             return;
         _momentDone = true;
 

@@ -2,6 +2,107 @@
 
 What each version brought, newest first. Versions before 9.4.1 are in the change log of the [Nexus page](https://www.nexusmods.com/stardewvalley/mods/55767?tab=logs).
 
+## 12.1.0 - Who Put Coal In Here? (2026-12-27)
+
+- Your family can tidy your chests now, and everybody in town speaks more clearly.
+
+### New
+- Your spouse and your grown children can tidy your chests. If the chests are a mess, they ask you first: "Do you want me to tidy them up?" You can say yes, see their plan, tell them to do it whenever it is needed, or say no.
+- They really do it. They look inside the chests, decide what goes where, and carry things a few at a time. They put the same things together, sort them by quality and leave a small label on each chest. Tools and weapons get their own chest.
+- You can change the plan. Move a kind of thing to another chest, or put a lock on a chest that nobody should touch.
+- If you drop things on the ground in a hurry, somebody from your family may tell you not to worry, and pick them up for you.
+- Companions who are not family can do it too, but they charge you. Some of them feel shy about looking through your things. You can try to get a lower price, and good friends charge less.
+- In 3D, the kart cuts the weeds that block your way, and you keep what they drop.
+
+### Changed
+- We rewrote more than a thousand lines of dialogue, in English and in Spanish. Greetings, conversations, scenes and menus now sound like normal people talking.
+
+### Fixed
+- Sometimes the screen stayed black after you went through a door, if somebody started talking to you at that very moment.
+- In 3D, houses, fences and trees no longer look wrong or jump in front of others when you turn around.
+- Your spouse no longer interrupts with a prank while somebody in the family is tidying up.
+
+### Notes
+- We changed several parts of the mod that could stop it from loading on phones. We could not test it on a real phone. If it does not load, please send us your SMAPI log.
+- Your save is safe. The new and rewritten lines are in English and Spanish. The other eight languages show them in English for now.
+
+## 12.0.1 - I Learned To Step Aside (2026-12-26)
+
+- This version is for everybody who wrote to me about a problem. Thank you. I read all of it, and then I fixed it.
+
+### Fixed
+- Your companion no longer gets your clicks. When they walk right next to you, a click on a door, a chest, a crop or a machine now goes to that door, chest, crop or machine. Your tools and your sword work too.
+- You no longer give presents by accident. If you click on your companion with something in your hand, they ask first, and a second click gives it to them. In the options you can also choose a single click, a key of its own (G), or never.
+- Your spouse stays asleep at night. They no longer float across the house to bring you things, sleep on the floor, or jump from one place to another. What they gathered during the day still reaches you.
+- Your companions, your spouse and your children now pick crops, forage, truffles, eggs and milk with the quality that you would get. Your level, your professions and your fertilizer count. Before, most of it came without a star.
+- In multiplayer, the companion of a farmhand now stays by their side and finishes the jobs that they are given.
+- The button of the special move now shows the key that you chose. It always said R.
+- In 3D, buildings have all their side walls, gardens no longer float over the ground, and ponds reflect the sky instead of a black mountain.
+
+### New
+- Your neighbors remember. After you live a scene with somebody, from the game or from any other mod, they may bring it up days later, by themselves, and show you a photo of that day. Click on them to answer. You do not need Alive NPCs for this.
+- You choose how much everybody talks: a lot, just right, a little, or only if you talk to them. "Just right" shows three clouds at most and keeps the chat short.
+- If another mod gives you the best quality for everything, choose "Always the best" in "Quality of what they bring you", and your companions will bring you the best too.
+
+### Notes
+- Your save is safe. The new texts are in English and Spanish; the other languages show them in English for now. On Android, clicks work as they did before.
+
+## 12.0.0 - The Valley From The Air (2026-12-26)
+
+- For ten years the valley was flat. I kicked it. Now it stands up.
+
+### New
+- Flying. Robin builds a hangar on your farm (she writes to you when you are rich enough). Six aircraft for the late game, from a wooden stork to a falling star.
+- Every outdoor map stands up in 3D, also the ones from other mods. If you have walked there, you can fly there.
+- Fly with your companion as co-pilot, let them fly, or let them choose the trip. P takes a photo.
+- Ring races in the sky, against neighbors or against your own best lap. R challenges a neighbor in mid-air.
+- Kart races on tracks that appear in the maps of your own game, with surprise clouds. The race karts are free.
+- Your own kart and a garage. Drive around the valley in 3D, from map to map. J whistles for it.
+- The vehicle workshop. 11 drawings, 12 ornaments, 8 trails and 4 pieces that you upgrade by carrying and nailing them yourself. Your trades unlock them.
+- Neighbors fly over the maps on clear days, each in their own plane. Some draw hearts, some land to say hello. Wave at them.
+- Original music for flying, for racing and for driving.
+- Races and duels between players in multiplayer.
+- Any language file placed in the mod's folders now works, and can be chosen in the options.
+- Options to turn flights or the neighbors in the sky off, and to change volume, music, stick and detail.
+
+### Notes
+- Your save is safe. The new texts are in English and Spanish; the other languages show them in English for now.
+
+## 11.0.3 - I learned to say hello (2026-12-25)
+
+- Me again. (Yes, still the mod.) I have been studying. Hallo. Bonjour. Ciao. Olá. Привет. 你好. こんにちは. 안녕하세요. Everything new from version 11 was still in English for half of the valley's visitors, and that is no way to treat a guest. Now I say everything in your language, including the bread jokes.
+
+### New
+- All the newest menus, crafts, wishes, games and letters (987 texts) are now in German, French, Italian, Portuguese, Russian, Chinese, Japanese and Korean.
+- What your neighbors say in their speech clouds (5,309 lines) is now in German, French, Italian, Russian, Japanese and Korean too. Portuguese and Chinese already had it.
+- If something sounds odd in your language, tell me in the posts. I am a cloud. I have never been to school.
+
+### Also in this version, if you come from 11.0.1 or older
+- In any language except English, the letter of an order you sent by post could vanish when you opened the mailbox, together with the gold and the present inside. (Fixed in 11.0.2.)
+- If you change the language of the mod in its options, the letters change with it right away. (11.0.2.)
+- The game could crash with a framed photo on a wall, whenever it loaded its images again. (Fixed in 11.0.1.)
+
+### Notes
+- Your save is safe. Update and play.
+- In English and Spanish not a single text changes. Same options.
+
+## 11.0.2 - The letter finds its way (2026-12-25)
+
+- Me again. (Still the mod.) Your neighbours were writing you lovely thank-you letters, with gold and a present inside, and I was leaving them in the English mailbox. If you play in any other language you opened yours, and out came... nothing. Every language has its own mailbox now. I have apologised to the postman.
+
+### Fixed
+- In any language except English, the letter of an order you sent by post could vanish when you opened the mailbox, together with the gold and the present inside.
+- If you change the language of the mod in its options, the letters change with it right away.
+
+### Also in this version (from 11.0.1)
+- The game could crash with a framed photo on a wall, whenever it loaded its images again: with another mod that empties the texture cache, or with no other mod at all if you went back to the title and loaded a farm again in any language except English.
+
+### Notes
+- Your save is safe. Update and play.
+- Letters you have not opened yet will open as they should. The ones that already vanished can be read in your collection of letters, but their gold does not come back. Sorry about that.
+- Nothing else changes: same texts, same options.
+- Thank you to the player who reported the crash with the exact cause written down.
+
 ## 11.0.1 - The Photo Stays on the Wall (2026-12-25)
 
 - This one was my fault. (I am the mod. Hello again.) I kept your framed photos in my pocket and lent the game the same copy twice. The game tidies up after itself, so it threw that copy away while it was still hanging on your wall, and everything stopped. Now I print a new one every time it asks.

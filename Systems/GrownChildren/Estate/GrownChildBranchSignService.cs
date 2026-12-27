@@ -464,7 +464,7 @@ public sealed class GrownChildBranchSignService
     /// </summary>
     public bool TryHandleSignInteraction(Vector2 grabTile, Vector2 cursorTile)
     {
-        if (!Context.IsWorldReady || !Context.IsPlayerFree || Game1.player == null || Game1.currentLocation == null)
+        if (!Context.IsWorldReady || !ValleyBuddies.Utilities.Moment.IsFree || Game1.player == null || Game1.currentLocation == null)
             return false;
 
         var loc = Game1.currentLocation;

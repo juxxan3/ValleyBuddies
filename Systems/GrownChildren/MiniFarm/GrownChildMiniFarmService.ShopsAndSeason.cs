@@ -1394,8 +1394,8 @@ public sealed partial class GrownChildMiniFarmService
         var mail = DynamicMailService.Instance;
         if (mail == null || profile == null || owner == null)
             return;
-        // v9.3.11 accepts a basket entry "qid|quality" (the mail attachment itself is always quality 0 in vanilla)
-        if (!GrownChildHarvestMath.TryParseEntry(qualifiedCropId, out string parsedQid, out _))
+        // v9.3.11 accepts a basket entry "qid|quality"
+        if (!GrownChildHarvestMath.TryParseEntry(qualifiedCropId, out string parsedQid, out int quality))
             return;
         qualifiedCropId = parsedQid;
 
@@ -1417,8 +1417,8 @@ public sealed partial class GrownChildMiniFarmService
         string bodyText = I18n.Get("grown_child.mail.harvest_body", tokens);
 
         string safeId = new string(profile.ChildNpcId.Where(c => char.IsLetterOrDigit(c) || c == '_').ToArray());
-        string mailId = $"ValleyBuddies_ChildHarvest_{safeId}_Y{Game1.year}_{Game1.currentSeason}_D{Game1.dayOfMonth}_{Game1.random.Next(100, 999)}";
-        // v9.3.11: exactly the 1 real unit taken from the harvest (vanilla mail attachments carry no quality)
+        string mailId = DynamicMailService.WithStar($"ValleyBuddies_ChildHarvest_{safeId}_Y{Game1.year}_{Game1.currentSeason}_D{Game1.dayOfMonth}_{Game1.random.Next(100, 999)}", quality);
+        // v9.3.11: exactly the 1 real unit taken from the harvest
         string fullPayload = $"{bodyText}%item id {qualifiedCropId} 1 %%[#]{title}";
 
         mail.RegisterAndScheduleLetter(mailId, fullPayload, owner.UniqueMultiplayerID, ModEntry.MultiplayerSync);

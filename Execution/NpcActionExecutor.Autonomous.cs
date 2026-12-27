@@ -535,10 +535,7 @@ public sealed partial class NpcActionExecutor
         loc.playSound("pickUpItem");
         npc.doEmote(20);
 
-        if (owner.professions.Contains(Farmer.botanist))
-        {
-            forageObj.Quality = StardewValley.Object.bestQuality;
-        }
+        ValleyBuddies.AgencyCore.HarvestRules.Grade(forageObj, forageTile, loc, owner);
 
         CollectOrDropCaveItem(npc, loc, owner, forageObj, forageTile);
         comp.AutonomousForageTarget = null;

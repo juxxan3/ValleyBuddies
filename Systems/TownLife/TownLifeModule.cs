@@ -527,7 +527,8 @@ internal static partial class TownLifeModule
             return;
         if (line.Toward.Length > 0 && !npc.isMoving() && here.getCharacterFromName(line.Toward) is { } other)
             npc.faceGeneralDirection(other.getStandingPosition());
-        npc.showTextAboveHead(words, duration: line.Duration);
+        if (!Clouds.TalkAmount.IsSilent)
+            npc.showTextAboveHead(words, duration: line.Duration);
         if (line.Emote >= 0 && !npc.isMoving())
             npc.doEmote(line.Emote);
     }

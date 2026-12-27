@@ -707,7 +707,9 @@ public sealed partial class GrownChildRegistryService
         try
         {
             _helper?.GameContent.InvalidateCache("Data/Characters");
-            _helper?.GameContent.InvalidateCache($"Characters/Dialogue/{partnerNpcId}");
+            // The dialogue is cached under a localized name (Characters/Dialogue/X.es-ES...), which the plain key does not match.
+            string dialogueKey = $"Characters/Dialogue/{partnerNpcId}";
+            _helper?.GameContent.InvalidateCache(asset => asset.NameWithoutLocale.IsEquivalentTo(dialogueKey));
         }
         catch (Exception ex) { LogLifecycleWarn("InvalidatePartnerAssets", partnerNpcId, ex); }
 

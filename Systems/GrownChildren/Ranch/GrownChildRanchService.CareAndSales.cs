@@ -1393,12 +1393,25 @@ public sealed partial class GrownChildRanchService
         {
             if (giftDue && sampleQid.Length == 0)
             {
-                sampleQid = product.QualifiedItemId;
+                sampleQid = GrownChildHarvestMath.EncodeEntry(product.QualifiedItemId, product.Quality);
                 return;
             }
             totalCount++;
             totalGold += ComputeProductGold(profile, product.QualifiedItemId, product.Quality);
         }
+
+        // One by one: v9.1.1 (Q07) real ranch produce feeds the child's own artisan machines first (0g, never sold twice)
+        void Keep(Item product)
+        {
+            for (int left = product.Stack; left > 0; left--)
+            {
+                Item one = product.getOne();
+                if (!GrownChildEstateBuilderService.TryDivertRanchProduceToWorkshopPantry(profile, one))
+                    Account(one);
+            }
+        }
+
+        Farmer? parent = Game1.GetPlayer(profile.OwnerFarmerId, onlyOnline: false);
 
         var ownBuildings = new List<Building>();
         TryResolveOwnedRanchBuilding(profile, "Coop", out var coopLoc, out var coop, currentTerritoryOnly: false);
@@ -1422,10 +1435,8 @@ public sealed partial class GrownChildRanchService
             {
                 var item = kv.Value;
                 ah.Objects.Remove(kv.Key);
-                // v9.1.1 (Q07): real ranch produce feeds the child's own artisan machines first (0g, never sold twice)
-                if (GrownChildEstateBuilderService.TryDivertRanchProduceToWorkshopPantry(profile, item))
-                    continue;
-                Account(item);
+                HarvestRules.Grade(item, kv.Key, ah, parent);
+                Keep(item);
             }
 
             // Harvest mature own animals inside AnimalHouse (milk / wool)
@@ -1434,11 +1445,7 @@ public sealed partial class GrownChildRanchService
                 if (!IsOwnedChildAnimal(animal, profile.ChildNpcId))
                     continue;
                 if (FarmTaskHelper.TryHarvestAnimalProduce(animal, ah) is Item prod)
-                {
-                    if (GrownChildEstateBuilderService.TryDivertRanchProduceToWorkshopPantry(profile, prod))
-                        continue;
-                    Account(prod);
-                }
+                    Keep(prod);
             }
         }
 
@@ -1462,11 +1469,7 @@ public sealed partial class GrownChildRanchService
                     list.Add(animal.Tile);
                 }
                 if (FarmTaskHelper.TryHarvestAnimalProduce(animal, loc) is Item prod)
-                {
-                    if (GrownChildEstateBuilderService.TryDivertRanchProduceToWorkshopPantry(profile, prod))
-                        continue;
-                    Account(prod);
-                }
+                    Keep(prod);
             }
         }
 
@@ -1582,9 +1585,8 @@ public sealed partial class GrownChildRanchService
             {
                 var truf = tkv.Value;
                 truffleLoc.objects.Remove(tkv.Key);
-                if (GrownChildEstateBuilderService.TryDivertRanchProduceToWorkshopPantry(profile, truf))
-                    continue;
-                Account(truf);
+                HarvestRules.Grade(truf, tkv.Key, truffleLoc, parent);
+                Keep(truf);
             }
         }
 
@@ -1736,8 +1738,7 @@ public sealed partial class GrownChildRanchService
     private static void TryShareFreshRanchGiftWithParent(GrownChildProfile profile, string sampleQid)
     {
         // v9.3.11 (D8): only the real product reserved today in HarvestOwnRanchProduce, never a virtual Cheese / Mayonnaise / Egg
-        string giftQid = sampleQid;
-        if (DynamicMailService.Instance == null || string.IsNullOrWhiteSpace(giftQid))
+        if (DynamicMailService.Instance == null || !GrownChildHarvestMath.TryParseEntry(sampleQid, out string giftQid, out int quality))
             return;
         if ((Game1.Date.TotalDays - profile.LastHarvestGiftTotalDay) < 3)
             return;
@@ -1756,7 +1757,8 @@ public sealed partial class GrownChildRanchService
             I18n.Get("grown_child.ranch.gift_mail_body", tokens),
             itemQualifiedId: giftQid,
             targetPlayerId: owner?.UniqueMultiplayerID ?? 0L,
-            syncService: ModEntry.MultiplayerSync);
+            syncService: ModEntry.MultiplayerSync,
+            itemQuality: quality);
     }
 
     // ─────────────────────────────────────────────────────────────────────────

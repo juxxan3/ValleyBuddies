@@ -163,7 +163,7 @@ internal sealed partial class ShopRoom
         Rectangle close = BoxOf(Close);
         DrawPiece(b, Game1.mouseCursors, new Rectangle(337, 494, 12, 12), new Vector2(close.Center.X, close.Center.Y), Px * (0.95f + 0.16f * SwellOf(Close)));
         DrawDark(b);
-        drawMouse(b, false, Over is not (Nothing or Close) ? Game1.cursor_grab : -1);
+        drawMouse(b, false, Over is not (Nothing or Close) ? DevicePieces.GrabCursor : -1);
     }
 
     // ------------------------------------------------------------------ the valley through the window

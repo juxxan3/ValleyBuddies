@@ -12,6 +12,9 @@ internal enum CloudBit
 {
     Heart, HeartSmall, Note, NotePair, Z, ZSmall, Sparkle, Star, Drop, Flake, FlakeSmall, Bolt, SunA, SunB, Moon, Leaf, SteamA, SteamB, Rainbow, Petal, Dot, Paw, Check,
 
+    /// <summary>A breath of wind that is kept, the place that it leaves when it is spent, and the flag of a strip.</summary>
+    Puff, PuffHollow, Flag, FlagGold,
+
     /// <summary>The key of a keyboard with a zero on it; the other nine come right after.</summary>
     Key0
 }
@@ -89,6 +92,13 @@ internal static class CloudBits
         Moon();
         Rainbow();
         KeyCaps();
+
+        const string wind = "o5A6088 wFFFFFF sC4DCF6";
+        Rows(CloudBit.Puff, wind, "....ooo....", "..oowwwoo..", ".owwwwwwwo.", "owwwwwwwwwo", "owwwwwwwsso", ".osswwssso.", "..ooooooo..");
+        Rows(CloudBit.PuffHollow, wind, "....ooo....", "..oosssoo..", ".ossssssso.", "ossssssssso", "ossssssssso", ".ossssssso.", "..ooooooo..");
+        string[] flag = { ".o........", "ogo.......", "opooo.....", "oprrwoo...", "oprrwwroo.", "oprrwwrrro", "oprrwwroo.", "oprrwoo...", "opooo.....", "opo.......", ".o........" };
+        Rows(CloudBit.Flag, "o3A224A gFFD868 pE8DCC8 rE24A42 wFFF6E8", flag);
+        Rows(CloudBit.FlagGold, "o3A224A gFFF3B0 pE8DCC8 rFFC83C wFFF6D8", flag);
     }
 
     private static void KeyCaps()

@@ -712,6 +712,8 @@ public sealed partial class NpcActionExecutor
             new Response("fetch_chest", Utilities.I18n.Get("menu.tasks.fetch_chest")),
             new Response("back",        Utilities.I18n.Get("menu.tasks.back"))
         };
+        if (Config.TogetherOptions.Current.TidyChests)
+            workResponses.Insert(workResponses.Count - 1, new Response("tidy_chests", Utilities.I18n.Get("menu.tasks.tidy_chests")));
 
         Game1.currentLocation.afterQuestion = (Farmer who, string answer) =>
         {
@@ -784,6 +786,9 @@ public sealed partial class NpcActionExecutor
                     break;
                 case "fetch_chest":
                     DelayedAction.functionAfterDelay(() => ShowFetchChestSubmenu(npc, farmerId, farmerName), 120);
+                    break;
+                case "tidy_chests":
+                    DelayedAction.functionAfterDelay(() => Systems.Tidy.TidyTalk.Ask(npc), 120);
                     break;
                 case "back":
                     DelayedAction.functionAfterDelay(() => ShowFollowerActionMenu(npc, who), 100);

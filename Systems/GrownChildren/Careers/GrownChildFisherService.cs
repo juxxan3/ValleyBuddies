@@ -919,7 +919,8 @@ public sealed class GrownChildFisherService
                 body,
                 itemQualifiedId: qid,
                 targetPlayerId: owner.UniqueMultiplayerID,
-                syncService: ModEntry.MultiplayerSync);
+                syncService: ModEntry.MultiplayerSync,
+                itemQuality: quality);
             return true;
         }
 

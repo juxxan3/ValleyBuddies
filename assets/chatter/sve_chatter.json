@@ -15,12 +15,6 @@
           "id": "ch_s_alesia_companion_stroll_2"
         },
         {
-          "emote": 32,
-          "en": "Fresh air and good company make any day worth remembering.",
-          "es": "Aire fresco y buena compañía hacen que cualquier día valga la pena.",
-          "id": "ch_s_alesia_companion_stroll_3"
-        },
-        {
           "id": "alesia_v59_2",
           "emote": 20,
           "en": "You move quieter than half our Castle Village recruits, {farmer}.",
@@ -65,19 +59,13 @@
           "en": "The mist over the trees looks lovely in this weather.",
           "es": "La neblina sobre los árboles se ve preciosa con este clima.",
           "id": "ch_s_alesia_rain_7"
-        },
-        {
-          "id": "v64_ch_s_alesia_rain_2",
-          "emote": 32,
-          "en": "Rain keeps most monsters sluggish - decent conditions for a patrol.",
-          "es": "La lluvia vuelve lentos a muchos monstruos; buenas condiciones para patrullar."
         }
       ],
       "snow": [
         {
           "emote": 32,
-          "en": "Winter snow makes everything quiet and still. Quite peaceful, really.",
-          "es": "La nieve vuelve todo silencioso y sereno. Da mucha paz, la verdad.",
+          "en": "I like the snow. It makes everything quiet.",
+          "es": "Me gusta la nieve. Deja todo en silencio.",
           "id": "ch_s_alesia_snow_8"
         }
       ],
@@ -87,12 +75,6 @@
           "en": "The stars come out so bright over this valley at night.",
           "es": "Las estrellas brillan muchísimo sobre este valle por la noche.",
           "id": "ch_s_alesia_evening_9"
-        },
-        {
-          "id": "alesia_v59_3",
-          "emote": 32,
-          "en": "Dusk patrol habits die hard. At least the valley air smells like pine.",
-          "es": "Cuesta soltar las patrullas al ocaso. Al menos aquí huele a pino."
         },
         {
           "id": "v64_ch_s_alesia_evening_3",
@@ -155,12 +137,6 @@
           "en": "You remind me of myself back when I first started working the soil!",
           "es": "¡Me recuerdas a mí cuando empecé a trabajar la tierra!",
           "id": "ch_s_andy_companion_stroll_2"
-        },
-        {
-          "emote": 32,
-          "en": "Good day to be outside instead of sitting around doing nothing.",
-          "es": "Buen día para estar afuera en lugar de quedarse encerrado.",
-          "id": "ch_s_andy_companion_stroll_3"
         },
         {
           "id": "andy_v59_2",
@@ -245,12 +221,6 @@
           "id": "ch_s_andy_farm_10"
         },
         {
-          "id": "andy_v59_3",
-          "emote": 20,
-          "en": "Rich dirt, sturdy fences, honest sweat. That is a real farm right there.",
-          "es": "Tierra fértil, cercas firmes y sudor honesto. Esto sí es una granja."
-        },
-        {
           "id": "v64_ch_s_andy_farm_3",
           "emote": 20,
           "en": "Gotta hand it to ya, {farmer} - {farm} is looking sharper every season!",
@@ -315,12 +285,6 @@
       ],
       "town_solo": [
         {
-          "emote": 32,
-          "en": "Human towns have so many shiny windows and nice smells!",
-          "es": "¡Los pueblos humanos tienen muchas ventanas brillantes y olores ricos!",
-          "id": "ch_s_apples_town_solo_4"
-        },
-        {
           "emote": 20,
           "en": "Apples hopes everyone in the valley has a sweet, starfruit-sized smile today!",
           "es": "¡Apples espera que todos en el valle tengan una gran sonrisa hoy!",
@@ -334,12 +298,6 @@
         }
       ],
       "rain": [
-        {
-          "emote": 20,
-          "en": "Plip, plop! Raindrops feel like tiny forest songs!",
-          "es": "¡Plip, plop! ¡Las gotitas de lluvia suenan como canciones del bosque!",
-          "id": "ch_s_apples_rain_6"
-        },
         {
           "emote": 32,
           "en": "Splashy puddles everywhere! Junimos love rainy days!",
@@ -376,18 +334,6 @@
         }
       ],
       "farm": [
-        {
-          "emote": 20,
-          "en": "{farm} smells like happy plants and warm sunshine! Apples loves it here!",
-          "es": "¡{farm} huele a plantitas felices y sol tibio! ¡A Apples le encanta!",
-          "id": "ch_s_apples_farm_10"
-        },
-        {
-          "id": "apples_v59_3",
-          "emote": 20,
-          "en": "So many happy green sprouts! My Junimo cousins would dance all day here!",
-          "es": "¡Cuántos brotes verdes felices! ¡Mis primos Junimo bailarían todo el día aquí!"
-        },
         {
           "id": "v64_ch_s_apples_farm_3",
           "emote": 20,
@@ -465,12 +411,6 @@
           "en": "I should drop by Rasmodius's tower later for tea and conversation.",
           "es": "Luego debería pasar por la torre de Rasmodius a tomar té y charlar.",
           "id": "ch_s_camilla_town_solo_5"
-        },
-        {
-          "id": "camilla_v59_1",
-          "emote": 32,
-          "en": "Mortal towns are so charmingly loud... yet Rasmodius somehow gets work done here.",
-          "es": "Los pueblos mortales son tan ruidosos... y aún así Rasmodius logra concentrarse aquí."
         }
       ],
       "rain": [
@@ -549,8 +489,8 @@
         {
           "id": "camilla_v59_4",
           "emote": 32,
-          "en": "Volcanic fire and ancient ocean tides... deliciously potent reagents everywhere.",
-          "es": "Fuego volcánico y mareas antiguas... ingredientes deliciosamente potentes por doquier."
+          "en": "This island has both fire and sea. I could make wonderful potions here.",
+          "es": "Esta isla tiene fuego y mar. Aquí podría preparar pociones maravillosas."
         }
       ],
       "desert": [
@@ -607,12 +547,6 @@
           "en": "I have been practicing my lines in my head all morning... maybe one day I will get back on stage.",
           "es": "Llevo toda la mañana repasando mis líneas en la cabeza... ojalá algún día vuelva al teatro.",
           "id": "ch_s_claire_town_solo_5"
-        },
-        {
-          "id": "claire_v59_1",
-          "emote": 28,
-          "en": "No fluorescent Joja lights buzzing overhead today... I can finally hear myself think.",
-          "es": "Sin luces fluorescentes de Joja zumbando hoy... al fin escucho mis pensamientos."
         }
       ],
       "rain": [
@@ -717,12 +651,6 @@
           "id": "ch_s_gunthersilvian_companion_stroll_2"
         },
         {
-          "emote": 32,
-          "en": "Thanks for inviting me along - museum curators need fresh air too.",
-          "es": "Gracias por invitarme; los encargados del museo también necesitamos aire fresco.",
-          "id": "ch_s_gunthersilvian_companion_stroll_3"
-        },
-        {
           "id": "gunthersilvian_v59_2",
           "emote": 20,
           "en": "Every artifact you bring turns my quiet library into a living storybook, {farmer}.",
@@ -749,12 +677,6 @@
           "id": "ch_s_gunthersilvian_town_solo_5"
         },
         {
-          "id": "gunthersilvian_v59_1",
-          "emote": 32,
-          "en": "Three hundred years of valley history and folks still mistake pottery shards for rocks.",
-          "es": "Trescientos años de historia y aún confunden ceramica antigua con piedras."
-        },
-        {
           "id": "v64_ch_s_gunthersilvian_town_solo_3",
           "emote": 32,
           "en": "I really should polish the amethyst display case before tomorrow's visitors arrive.",
@@ -779,12 +701,6 @@
           "emote": 20,
           "en": "Rainy days keep humidity high, so I double-check the parchment cases before tea.",
           "es": "La lluvia sube la humedad, así que reviso las vitrinas antes de mi té."
-        },
-        {
-          "id": "v64_ch_s_gunthersilvian_rain_2",
-          "emote": 20,
-          "en": "Rain often loosens old relics along riverbanks - keep a keen eye out!",
-          "es": "La lluvia suele descubrir reliquias antiguas junto a los ríos; ¡mantén los ojos abiertos!"
         }
       ],
       "snow": [
@@ -831,16 +747,16 @@
         {
           "id": "gunthersilvian_v59_3",
           "emote": 32,
-          "en": "Ancient relics buried beneath Calico dunes... my archaeological gloves are tingling!",
-          "es": "Reliquias antiguas bajo las dunas de Calico... ¡mis guantes de arqueologo ya pican!"
+          "en": "There must be so many old things buried under this sand! Where is my shovel?",
+          "es": "¡Debe de haber muchísimas cosas antiguas enterradas en esta arena! ¿Dónde está mi pala?"
         }
       ],
       "island": [
         {
           "id": "gunthersilvian_v59_4",
           "emote": 32,
-          "en": "Fossilized spines and island bones! Professor Snail is not the only one excited here.",
-          "es": "¡Fosiles y huesos isleños! El profesor Caracol no es el único emocionado aquí."
+          "en": "There are fossils all over this island! I feel like a child in a candy store.",
+          "es": "¡Hay fósiles por toda la isla! Me siento como un niño en una dulcería."
         }
       ]
     },
@@ -878,12 +794,6 @@
         }
       ],
       "town_solo": [
-        {
-          "emote": 32,
-          "en": "Pelican Town stays calm and orderly - just the way I like it.",
-          "es": "Pueblo Pelícano se mantiene tranquilo y en orden, justo como me gusta.",
-          "id": "ch_s_isaac_town_solo_4"
-        },
         {
           "emote": 20,
           "en": "I should spar with Marlon again soon so I do not get rusty.",
@@ -927,12 +837,6 @@
       ],
       "evening": [
         {
-          "emote": 20,
-          "en": "Evening watch is quiet tonight. Good sign for everyone in town.",
-          "es": "La tarde está tranquila hoy. Buena señal para todo el pueblo.",
-          "id": "ch_s_isaac_evening_9"
-        },
-        {
           "id": "isaac_v59_5",
           "emote": 20,
           "en": "A quiet sky and warm lanterns... reminds me what we stand guard to protect.",
@@ -948,8 +852,8 @@
       "farm": [
         {
           "emote": 20,
-          "en": "Solid work out here on {farm}, {farmer}. Everything looks well tended.",
-          "es": "Buen trabajo aquí en {farm}, {farmer}. Todo se ve muy bien cuidado.",
+          "en": "{farm} looks very well cared for, {farmer}. Good work.",
+          "es": "{farm} se ve muy bien cuidada, {farmer}. Buen trabajo.",
           "id": "ch_s_isaac_farm_10"
         }
       ],
@@ -979,8 +883,8 @@
         {
           "id": "isaac_v59_4",
           "emote": 32,
-          "en": "Wide open sightlines out in the desert. Nowhere for shadow brutes to hide.",
-          "es": "Líneas de vision abiertas en el desierto. Sin escondites para bestias."
+          "en": "You can see for miles in the desert. No monster can surprise me here.",
+          "es": "En el desierto se ve a kilómetros. Aquí ningún monstruo me puede sorprender."
         }
       ]
     },
@@ -1147,12 +1051,6 @@
           "id": "ch_s_marlonfay_companion_stroll_3"
         },
         {
-          "id": "marlonfay_v59_2",
-          "emote": 32,
-          "en": "Steady hand and clear eyes, {farmer}. You honor the Guild every time you head out.",
-          "es": "Mano firme y vista clara, {farmer}. Honras al Gremio cada vez que sales."
-        },
-        {
           "id": "v64_ch_s_marlonfay_companion_stroll_1",
           "emote": 32,
           "en": "Good to patrol the valley roads alongside a capable adventurer, {farmer}.",
@@ -1219,12 +1117,6 @@
           "emote": 28,
           "en": "Old scars ache when the fog rolls off the lake. Nothing a warm fire cannot fix.",
           "es": "Las viejas cicatrices duelen con la niebla del lago. Nada que un fuego no cure."
-        },
-        {
-          "id": "v64_ch_s_marlonfay_evening_3",
-          "emote": 20,
-          "en": "Peaceful dusk over Pelican Town - let us keep it that way.",
-          "es": "Atardecer tranquilo sobre Pueblo Pelícano; encarguémonos de mantenerlo así."
         }
       ],
       "farm": [
@@ -1255,8 +1147,8 @@
         {
           "id": "marlonfay_v59_4",
           "emote": 32,
-          "en": "Calico's cavern tests every ounce of nerve. Never rush past a staircase.",
-          "es": "La caverna de Calico prueba cada nervio. Nunca ignores una escalera."
+          "en": "If you find stairs in that cavern, take them. Don't stay to look around.",
+          "es": "Si encuentras una escalera en esa caverna, úsala. No te quedes a mirar."
         }
       ],
       "island": [
@@ -1333,12 +1225,6 @@
           "en": "I love reading by the library window when it rains like this.",
           "es": "Me encanta leer junto a la ventana de la biblioteca cuando llueve así.",
           "id": "ch_s_martin_rain_6"
-        },
-        {
-          "emote": 32,
-          "en": "At least the rain cools everything down nicely!",
-          "es": "¡Al menos la lluvia refresca bastante el ambiente!",
-          "id": "ch_s_martin_rain_7"
         },
         {
           "id": "martin_v59_5",
@@ -1443,12 +1329,6 @@
       ],
       "town_solo": [
         {
-          "emote": 32,
-          "en": "Master Rasmodius says practice takes patience... though I still want to learn cool spells faster!",
-          "es": "El maestro Rasmodius dice que la práctica requiere paciencia... ¡pero yo quiero aprender hechizos rápidos!",
-          "id": "ch_s_morgan_town_solo_4"
-        },
-        {
           "emote": 20,
           "en": "People in Pelican Town are actually pretty nice once you get to know them.",
           "es": "La gente de Pueblo Pelícano es muy simpática cuando la conoces bien.",
@@ -1543,8 +1423,8 @@
         {
           "id": "morgan_v59_4",
           "emote": 32,
-          "en": "Parrots that talk back! Way cooler than reading dusty spellbooks all afternoon!",
-          "es": "¡Loros que te responden! ¡Mucho más genial que leer libros polvorientos!"
+          "en": "The parrots here talk! This is so much better than studying!",
+          "es": "¡Aquí los loros hablan! ¡Esto es mucho mejor que estudiar!"
         }
       ]
     },
@@ -1567,12 +1447,6 @@
           "en": "A brisk walk clears the mind better than any spreadsheet.",
           "es": "Una buena caminata despeja la mente mejor que cualquier informe.",
           "id": "ch_s_morristod_companion_stroll_3"
-        },
-        {
-          "id": "morristod_v59_2",
-          "emote": 32,
-          "en": "Impressive logistics on your farm, {farmer}. Joja's regional board would take notes.",
-          "es": "Logística impresionante en tu granja, {farmer}. La junta de Joja tomaria nota."
         },
         {
           "id": "v64_ch_s_morristod_companion_stroll_1",
@@ -1613,29 +1487,17 @@
           "en": "Hope my suit stays dry in this drizzle.",
           "es": "Espero que mi traje no se moje demasiado con esta llovizna.",
           "id": "ch_s_morristod_rain_7"
-        },
-        {
-          "id": "v64_ch_s_morristod_rain_2",
-          "emote": 28,
-          "en": "Rain threatens to ruin a crisp lapel! Thank goodness for reliable umbrellas.",
-          "es": "¡La lluvia amenaza con arruinar una solapa impecable! Menos mal existen buenos paraguas."
         }
       ],
       "snow": [
         {
           "emote": 32,
-          "en": "Cold weather out here, yet the town keeps running smoothly.",
-          "es": "Hace bastante frío hoy, pero el pueblo sigue funcionando sin problemas.",
+          "en": "It's cold today, but the town is as busy as ever.",
+          "es": "Hoy hace frío, pero el pueblo sigue tan ocupado como siempre.",
           "id": "ch_s_morristod_snow_8"
         }
       ],
       "evening": [
-        {
-          "emote": 20,
-          "en": "Another productive day wrapping up. Good time to review tomorrow's plans.",
-          "es": "Termina otro día productivo. Buena hora para repasar los planes de mañana.",
-          "id": "ch_s_morristod_evening_9"
-        },
         {
           "id": "morristod_v59_3",
           "emote": 28,
@@ -1644,12 +1506,6 @@
         }
       ],
       "farm": [
-        {
-          "emote": 20,
-          "en": "Impressive output here at {farm}, {farmer}. Very well organized indeed.",
-          "es": "Impresionante rendimiento aquí en {farm}, {farmer}. Muy bien organizado.",
-          "id": "ch_s_morristod_farm_10"
-        },
         {
           "id": "v64_ch_s_morristod_farm_3",
           "emote": 32,
@@ -1683,8 +1539,8 @@
         {
           "id": "morristod_v59_4",
           "emote": 32,
-          "en": "Prime beachfront real estate untouched by franchises... fascinating, yet oddly peaceful.",
-          "es": "Terreno costero virgen sin franquicias... fascinante, y extrañamente tranquilo."
+          "en": "There isn't a single store on this beach. It's strange, but I like it.",
+          "es": "No hay ni una tienda en esta playa. Es raro, pero me gusta."
         }
       ]
     },
@@ -1775,12 +1631,6 @@
           "en": "What a refined, peaceful evening... you can actually see the stars out here.",
           "es": "Qué tarde tan tranquila... aquí sí se pueden ver de verdad las estrellas.",
           "id": "ch_s_olivia_evening_9"
-        },
-        {
-          "id": "olivia_v59_5",
-          "emote": 20,
-          "en": "Candlelight, crisp mountain air, and a quiet porch. We truly chose well.",
-          "es": "Luz de velas, aire fresco y un porche tranquilo. De verdad elegimos bien."
         }
       ],
       "farm": [
@@ -1873,12 +1723,6 @@
           "en": "Maybe I will pick up a little souvenir from town before heading back.",
           "es": "Igual compro un recuerdito del pueblo antes de regresar.",
           "id": "ch_s_scarlett_town_solo_5"
-        },
-        {
-          "id": "scarlett_v59_1",
-          "emote": 32,
-          "en": "Helping Sophia sort grape crates builds way better arm strength than any gym.",
-          "es": "Ayudar a Sophia con cajas de uva da más fuerza que cualquier gimnasio."
         }
       ],
       "rain": [
@@ -1925,18 +1769,6 @@
       ],
       "farm": [
         {
-          "emote": 20,
-          "en": "Your farm {farm} is seriously amazing, {farmer}! So much space and charm.",
-          "es": "¡Tu granja {farm} es increíble, {farmer}! Qué lugar tan bonito.",
-          "id": "ch_s_scarlett_farm_10"
-        },
-        {
-          "id": "scarlett_v59_3",
-          "emote": 20,
-          "en": "Love the energy on your fields! Everything looks ready to burst with flavor.",
-          "es": "¡Me encanta la energía de tus campos! Todo se ve listo para estallar de sabor."
-        },
-        {
           "id": "v64_ch_s_scarlett_farm_3",
           "emote": 20,
           "en": "Sophia wasn't kidding - {farm} really is cozy and inspiring, {farmer}!",
@@ -1963,8 +1795,8 @@
         {
           "id": "scarlett_v59_4",
           "emote": 20,
-          "en": "Tropical sun, bright flowers, and zero heavy crates to haul... count me in!",
-          "es": "Sol tropical, flores brillantes y cero cajas pesadas... ¡cuenten conmigo!"
+          "en": "There's sun, there are flowers, and I don't have to carry any boxes. I'm staying!",
+          "es": "Hay sol, hay flores y no tengo que cargar cajas. ¡Me quedo!"
         }
       ]
     },
@@ -2035,12 +1867,6 @@
           "id": "ch_s_sophia_rain_7"
         },
         {
-          "id": "sophia_v59_5",
-          "emote": 28,
-          "en": "Rainy days make the vineyard quiet... good excuse for hot cocoa and manga.",
-          "es": "La lluvia vuelve silencioso el viñedo... buena excusa para chocolate y manga."
-        },
-        {
           "id": "v64_ch_s_sophia_rain_2",
           "emote": 20,
           "en": "My pink umbrella keeps the raindrops off while the vineyard grapes get a nice drink!",
@@ -2064,12 +1890,6 @@
         }
       ],
       "farm": [
-        {
-          "emote": 20,
-          "en": "{farm} always looks so full of life! You take such good care of everything, {farmer}.",
-          "es": "¡{farm} siempre se ve tan llena de vida! Cuidas todo con muchísimo cariño, {farmer}.",
-          "id": "ch_s_sophia_farm_10"
-        },
         {
           "id": "sophia_v59_3",
           "emote": 20,
@@ -2133,12 +1953,6 @@
           "emote": 20,
           "en": "Good honest pace, {farmer}. My joints stay happy when I keep moving.",
           "es": "Buen paso honesto, {farmer}. Mis articulaciones estan felices cuando camino."
-        },
-        {
-          "id": "v64_ch_s_susan_companion_stroll_1",
-          "emote": 20,
-          "en": "Fresh railroad breeze and good conversation - hard to beat a walk with you, {farmer}!",
-          "es": "¡Brisa fresca y buena charla: difícil superar una caminata contigo, {farmer}!"
         }
       ],
       "town_solo": [
@@ -2211,12 +2025,6 @@
           "id": "ch_s_susan_farm_10"
         },
         {
-          "id": "susan_v59_3",
-          "emote": 20,
-          "en": "Proper soil rotation and clean rows... you know your craft, {farmer}.",
-          "es": "Buena rotación de suelo y surcos limpios... conoces bien tu oficio, {farmer}."
-        },
-        {
           "id": "v64_ch_s_susan_farm_3",
           "emote": 32,
           "en": "Your craft stations and crop beds on {farm} are super tidy, {farmer}!",
@@ -2261,12 +2069,6 @@
           "en": "I always get my best bridge-design ideas when I am just walking around the valley.",
           "es": "Siempre se me ocurren las mejores ideas de ingeniería cuando camino por el valle.",
           "id": "ch_s_victor_companion_stroll_2"
-        },
-        {
-          "emote": 32,
-          "en": "Spending time out here beats stressing over job applications any day.",
-          "es": "Pasar tiempo aquí afuera le gana mil veces a estresarme pensando en el futuro.",
-          "id": "ch_s_victor_companion_stroll_3"
         },
         {
           "id": "victor_v59_2",
@@ -2331,12 +2133,6 @@
       ],
       "evening": [
         {
-          "emote": 20,
-          "en": "Pelican Town feels so cozy once the streetlights come on at dusk.",
-          "es": "Pueblo Pelícano se siente muy acogedor cuando se encienden los faroles al caer la tarde.",
-          "id": "ch_s_victor_evening_9"
-        },
-        {
           "id": "victor_v59_3",
           "emote": 20,
           "en": "Bridge reflections look like ink paintings right before the streetlamps blink on.",
@@ -2363,12 +2159,6 @@
           "en": "A game of pool and a cold drink at the saloon is hard to beat.",
           "es": "Una partida de billar y algo frío en el Salón nunca fallan.",
           "id": "ch_s_victor_saloon_11"
-        },
-        {
-          "id": "victor_v59_5",
-          "emote": 32,
-          "en": "A cold cider and a quiet corner table. Much nicer than fancy city banquets.",
-          "es": "Una sidra fría y una mesa tranquila. Mucho mejor que banquetes de la ciudad."
         }
       ],
       "beach": [

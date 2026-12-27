@@ -376,7 +376,7 @@ internal sealed class DanceGame : SeasonGame
 
     private void Listen()
     {
-        Point mouse = Game1.getMousePosition();
+        Point mouse = Game1.getMousePosition(ui_scale: false);
         if (mouse != _mouse)
         {
             if (_mouse != Point.Zero)

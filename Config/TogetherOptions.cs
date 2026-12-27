@@ -28,9 +28,27 @@ public sealed class TogetherOptions
     public bool CuriousSteps { get; set; } = true;
     public bool Footprints { get; set; } = true;
 
+    // how much everybody talks by themselves, and whether they remember what they lived with you
+    public string Chatter { get; set; } = TalkNormal;
+    public bool Memories { get; set; } = true;
+
     // the wishes and the sky they fill with stars
     public bool Wishes { get; set; } = true;
     public bool StarPhotos { get; set; } = true;
+
+    /// <summary>What a click on a companion does with the thing that you have in your hand.</summary>
+    public string CompanionGifts { get; set; } = GiftsTwice;
+
+    /// <summary>With this one the thing in your hand is given, when a click does not give it.</summary>
+    public KeybindList GiftKey { get; set; } = KeybindList.Parse("G");
+
+    /// <summary>How good is what the family and the companions pick for you.</summary>
+    public string HarvestQuality { get; set; } = QualityMine;
+
+    // somebody who puts your chests in order, whether they offer it by themselves, and the tag that says what each chest is for
+    public bool TidyChests { get; set; } = true;
+    public bool TidyOffers { get; set; } = true;
+    public bool ChestLabels { get; set; } = true;
 
     // striking together
     public bool DuoStrikes { get; set; } = true;
@@ -49,7 +67,24 @@ public sealed class TogetherOptions
     public bool Orders { get; set; } = true;
     public bool NeighborsWearYours { get; set; } = true;
 
+    // the valley from the air
+    public bool Flights { get; set; } = true;
+    public bool SkyNeighbors { get; set; } = true;
+    public bool FlightInverted { get; set; }
+    public bool FlightMusic { get; set; } = true;
+    public int FlightEngineVolume { get; set; } = 70;
+
+    /// <summary>How small the dots of the sky are: fine for almost everybody, big for a slow computer, tiny for a very fast one.</summary>
+    public string FlightDetail { get; set; } = DetailFine;
+
+    /// <summary>With this one whistles for the kart.</summary>
+    public KeybindList KartKey { get; set; } = KeybindList.Parse("J");
+
     public const string SceneWhole = "Whole", SceneShort = "Short", SceneOff = "Off";
+    public const string DetailBig = "Big", DetailFine = "Fine", DetailTiny = "Tiny";
+    public const string TalkLots = "Lots", TalkNormal = "Normal", TalkLittle = "Little", TalkOff = "Off";
+    public const string GiftsTwice = "Twice", GiftsClick = "Click", GiftsKey = "Key", GiftsOff = "Off";
+    public const string QualityMine = "Mine", QualityBest = "Best";
 
     private static IModHelper? _helper;
     private static IMonitor? _monitor;
@@ -76,8 +111,19 @@ public sealed class TogetherOptions
         }
         Current.CloudVoiceVolume = Math.Clamp(Current.CloudVoiceVolume, 0, 100);
         Current.DuoKey ??= new TogetherOptions().DuoKey;
+        Current.KartKey ??= new TogetherOptions().KartKey;
+        Current.GiftKey ??= new TogetherOptions().GiftKey;
         if (Current.DuoScene is not (SceneWhole or SceneShort or SceneOff))
             Current.DuoScene = SceneWhole;
+        if (Current.Chatter is not (TalkLots or TalkNormal or TalkLittle or TalkOff))
+            Current.Chatter = TalkNormal;
+        if (Current.CompanionGifts is not (GiftsTwice or GiftsClick or GiftsKey or GiftsOff))
+            Current.CompanionGifts = GiftsTwice;
+        if (Current.HarvestQuality is not (QualityMine or QualityBest))
+            Current.HarvestQuality = QualityMine;
+        Current.FlightEngineVolume = Math.Clamp(Current.FlightEngineVolume, 0, 100);
+        if (Current.FlightDetail is not (DetailBig or DetailFine or DetailTiny))
+            Current.FlightDetail = DetailFine;
     }
 
     public static void Save()

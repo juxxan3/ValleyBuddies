@@ -125,6 +125,12 @@ public sealed class SpouseHomeState
     public Point? BedSlideOutTargetTile { get; set; } = null;
     public Vector2? BedSlideOutTargetPixel { get; set; } = null;
     public int BedSlideOutTicksRemaining { get; set; } = 0;
+    /// <summary>The edge of the bed they are walking to.</summary>
+    public Point? BedEdge { get; set; } = null;
+    /// <summary>Where they lay down tonight: they do not move from there until somebody wakes them up.</summary>
+    public Vector2? AsleepAt { get; set; } = null;
+    /// <summary>The harvest of the day went to the fridge, and the player does not know it yet.</summary>
+    public bool IsBasketInFridge { get; set; } = false;
     public bool WokeUpByPlayerTonight { get; set; } = false;
     public bool HasGoneOutToday { get; set; } = false;
     public bool HasCompletedChoresToday { get; set; } = false;
@@ -259,6 +265,9 @@ public sealed partial class NpcActionExecutor
             s.BedSlideOutTargetTile = null;
             s.BedSlideOutTargetPixel = null;
             s.BedSlideOutTicksRemaining = 0;
+            s.BedEdge = null;
+            s.AsleepAt = null;
+            s.IsBasketInFridge = false;
             s.WokeUpByPlayerTonight = false;
         }
         _spouseNavJobs.Clear();

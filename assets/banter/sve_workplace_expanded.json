@@ -11,14 +11,14 @@
             {
               "speaker": "A",
               "emote": 32,
-              "en": "Two more crates of sparkling soda on aisle two and break bell rings, Shane!",
-              "es": "Dos cajas mas en pasillo dos y suena la campana de descanso, Shane!"
+              "en": "We have two more boxes of soda to put away, and then it's break time, Shane!",
+              "es": "¡Nos quedan dos cajas de refrescos por acomodar y después toca descanso, Shane!"
             },
             {
               "speaker": "B",
               "emote": 20,
-              "en": "Counting down every ticking second, Claire. Frozen pizza awaits at home!",
-              "es": "Contando cada segundo, Claire. Pizza congelada espera en casa!"
+              "en": "I'm counting the seconds, Claire. I've got a frozen pizza at home.",
+              "es": "Estoy contando los segundos, Claire. Tengo una pizza congelada en casa."
             }
           ],
           "locations": [
@@ -38,14 +38,14 @@
             {
               "speaker": "A",
               "emote": 32,
-              "en": "Registers balanced down to every crisp bronze coin today, Morris!",
-              "es": "Cajas cuadradas hasta la ultima moneda de bronce hoy, Morris!"
+              "en": "I counted the money twice, Mr. Morris! Everything matches.",
+              "es": "¡Conté el dinero dos veces, señor Morris! Todo cuadra."
             },
             {
               "speaker": "B",
               "emote": 20,
-              "en": "Impeccable diligence as always, Claire! Exemplary front-counter form.",
-              "es": "Diligencia impecable como siempre, Claire! Gran ejemplo en mostrador."
+              "en": "Good work, as always, Claire. You may go home on time today.",
+              "es": "Buen trabajo, como siempre, Claire. Hoy puede irse a su hora."
             }
           ],
           "locations": [
@@ -92,14 +92,14 @@
             {
               "speaker": "A",
               "emote": 32,
-              "en": "Stock shelves neatly rotated oldest forward, Mr. Morris!",
-              "es": "Estantes rotados con cuidado dejando fechas anteriores al frente, Sr. Morris!"
+              "en": "I put the oldest cans at the front, Mr. Morris, just like you asked!",
+              "es": "¡Puse las latas más viejas adelante, señor Morris, como me pidió!"
             },
             {
               "speaker": "B",
               "emote": 20,
-              "en": "Splendid shelf symmetry, Martin! Keep studying cleanly past clock-out.",
-              "es": "Simetria esplendida, Martin! Sigue estudiando firme al salir."
+              "en": "Very good, Martin. These shelves look perfect.",
+              "es": "Muy bien, Martin. Estos estantes están perfectos."
             }
           ],
           "locations": [
@@ -119,14 +119,14 @@
             {
               "speaker": "A",
               "emote": 20,
-              "en": "Wait—let's mix sweet fairy-rose pigment with crushed grape skins on canvas, Scarlett!",
+              "en": "Wait, let's mix sweet fairy-rose pigment with crushed grape skins on canvas, Scarlett!",
               "es": "Oye... mezclemos pigmento de rosa hada con piel de uva en lienzo, Scarlett!"
             },
             {
               "speaker": "B",
               "emote": 20,
-              "en": "Ooh genius!! Deep violet twilight shades straight off Blue Moon hills!",
-              "es": "Ooh genial!! Tonos violeta profundos directo de colinas de Luna Azul!"
+              "en": "Ooh, great idea! It's the same purple as the sky over Blue Moon!",
+              "es": "¡Oh, qué buena idea! ¡Es el mismo morado del cielo de Blue Moon!"
             }
           ],
           "locations": [
@@ -148,14 +148,14 @@
             {
               "speaker": "A",
               "emote": 32,
-              "en": "Never underestimate silent shadow lurkers inside Castle ruins, Isaac.",
-              "es": "Jamas subestimes sombras silenciosas dentro de ruinas del Castillo, Isaac."
+              "en": "Be careful with the shadow creatures in the castle ruins, Isaac.",
+              "es": "Ten cuidado con las criaturas de sombra en las ruinas del castillo, Isaac."
             },
             {
               "speaker": "B",
               "emote": 32,
-              "en": "Vigilance never sleeps beside steady Guild brothers, Marlon!",
-              "es": "La vigilancia nunca duerme junto a hermanos firmes del Gremio, Marlon!"
+              "en": "I will, Marlon! I never go in there without my shield.",
+              "es": "¡Lo tendré, Marlon! Nunca entro ahí sin mi escudo."
             }
           ],
           "locations": [
@@ -176,14 +176,14 @@
             {
               "speaker": "A",
               "emote": 32,
-              "en": "Atmospheric resonance swells keenly across valley fog today, Razmodius.",
-              "es": "La resonancia atmosferica crece fuerte entre brumas hoy, Razmodius."
+              "en": "There is a lot of magic in this fog, Razmodius. Can you feel it?",
+              "es": "Hay mucha magia en esta niebla, Razmodius. ¿La sientes?"
             },
             {
               "speaker": "B",
               "emote": 32,
-              "en": "Observe storm borders attentively, Camilla—rare reagents ripen swiftly tonight.",
-              "es": "Observa los lindes de tormenta, Camilla... raros reactivos maduran hoy."
+              "en": "I can. Look for rare herbs tonight, Camilla. They will be out.",
+              "es": "La siento. Busca hierbas raras esta noche, Camilla. Seguro que las hay."
             }
           ],
           "weather": [
@@ -203,14 +203,14 @@
           {
             "speaker": "A",
             "emote": 32,
-            "en": "Claire and Martin somehow keep even huge chain aisles welcoming!",
-            "es": "Claire y Martin logran hacer acogedor hasta un supermercado grande!"
+            "en": "Claire and Martin are so nice that I almost enjoy shopping at Joja!",
+            "es": "¡Claire y Martin son tan amables que casi me gusta comprar en Joja!"
           },
           {
             "speaker": "B",
             "emote": 20,
-            "en": "Friendly valley smiles brighten fluorescent aisles effortlessly!",
-            "es": "Sonrisas locales iluminan cualquier pasillo comercial al instante!"
+            "en": "Thank you! That's the best thing I've heard all day!",
+            "es": "¡Gracias! ¡Es lo mejor que he oído en todo el día!"
           }
         ],
         "locations": [

@@ -105,7 +105,7 @@ internal static class HudCorner
     /// </summary>
     public static int BelowGameSigns(int y)
     {
-        bool taken = Game1.specialCurrencyDisplay?.displayedCurrencies.Count > 0 || Game1.currentLocation switch
+        bool taken = DevicePieces.CurrenciesShown > 0 || Game1.currentLocation switch
         {
             StardewValley.Locations.Club or StardewValley.Locations.DesertFestival => true,
             StardewValley.Locations.Beach => Game1.IsWinter && Game1.dayOfMonth is 12 or 13,

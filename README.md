@@ -1,6 +1,6 @@
-# Valley Buddies 11.0.1
+# Valley Buddies 12.1.0
 
-**Spend the day with almost anybody in Pelican Town.** Invite them and they walk beside you, fish, help on the farm, fight in the mines, dance, row a boat and stay for coffee. Your children grow up, learn a trade and build a business. And the town notices all of it.
+**Spend the day with almost anybody in Pelican Town.** Invite them and they walk beside you, fish, help on the farm, fight in the mines, dance, row a boat and stay for coffee. You can fly over the valley together, race karts and drive around in 3D. Your children grow up, learn a trade and build a business. And the town notices all of it.
 
 A SMAPI mod for Stardew Valley 1.6 (`Juxxan.ValleyBuddies`).
 
@@ -11,6 +11,26 @@ A SMAPI mod for Stardew Valley 1.6 (`Juxxan.ValleyBuddies`).
 - **License:** [MIT](LICENSE)
 
 ---
+
+## You can use this
+
+This code is free, and I mean it. Read it, learn from it, and take what helps you for your own mod. You don't have to ask me first. You can use my music, my sounds and my art too. I only ask you to credit me and to keep the [MIT license](LICENSE) with the parts that you copy.
+
+The only things I can't give away are the ones that aren't mine. The original art and music of Stardew Valley belong to ConcernedApe, and each translation belongs to the person who wrote it.
+
+If you are making your first mod and you are stuck, write to me on [Discord](https://discord.gg/gcvYVnprx). I will help you if I can. And if you make something with a little piece of this inside, please show me.
+
+---
+
+## Version 12: The Valley From The Air
+
+- **Your family can tidy your chests (12.1).** If your chests are a mess, your spouse or your grown children ask if you want help. They look inside, make a plan, and carry things a few at a time to the right chest, sorted by kind and quality. Companions can do it too, but they charge you.
+- **Dialogue that sounds like people (12.1).** We rewrote more than a thousand lines in English and Spanish.
+- **Flying.** Robin builds a hangar on your farm, and there are six aircraft. Every outdoor map stands up in 3D, also the ones from other mods.
+- **Races.** Ring races in the sky, and kart races on the maps of your own game.
+- **Your own kart.** Drive around the valley in 3D, from map to map. It cuts the weeds that block your way.
+- **The vehicle workshop.** Drawings, ornaments, trails and pieces for your plane and your kart.
+- **Neighbors in the sky.** On clear days they fly over the maps, each in their own plane.
 
 ## Version 11: The Chair Is Taken
 
@@ -23,8 +43,6 @@ A SMAPI mod for Stardew Valley 1.6 (`Juxxan.ValleyBuddies`).
 - **The Workshop.** Ten painted tables, ten jobs done with your own hands, the Book of Trades, 70 orders from 34 neighbours, a kitchen with 24 dishes and a counter to sell your best work.
 - **They wear what you sew.** Hats, shirts, trousers and shoes, with a fitting room.
 - **Options that answer back.** Every big feature has its own switch, and the old bubbles, menu and card are still there.
-
-**11.0.1** fixes a crash with framed photos on a wall ([issue 1](https://github.com/juxxan3/ValleyBuddies/issues/1)).
 
 ## What else is inside
 
@@ -39,9 +57,9 @@ A SMAPI mod for Stardew Valley 1.6 (`Juxxan.ValleyBuddies`).
 - Stardew Valley 1.6 or later and SMAPI 4.0 or later.
 - Recommended: [Generic Mod Config Menu](https://www.nexusmods.com/stardewvalley/mods/5098), for the options.
 
-**Languages:** English and Spanish are complete. In German, French, Italian, Portuguese, Russian, Chinese, Japanese and Korean the older texts are translated, and the newest rooms and games still speak English for now.
+**Languages:** English and Spanish are complete. In German, French, Italian, Portuguese, Russian, Chinese, Japanese and Korean the older texts are translated, and the texts that are new or rewritten since version 12 are in English for now.
 
-**Tested on:** PC with mouse and keyboard, alone and with two players. The new rooms of version 11 have not been tried with a gamepad or on a phone yet.
+**Tested on:** PC with mouse and keyboard, alone and with two players. It has not been tested on a real phone. The newest features have not been tried with a gamepad, or with three or more players.
 
 ---
 
@@ -84,6 +102,8 @@ The project file looks for the game in the default Steam folder on Windows. If y
 | `Systems/Clouds`, `Systems/Card` | Speech clouds, the Cloud Wheel and the Living Card |
 | `Systems/Walking`, `Systems/Duo`, `Systems/Games`, `Systems/Sky` | Walking together, the duo strike, the games and the wishes |
 | `Systems/Crafts`, `Systems/Wardrobe` | The Workshop, the kitchen, the orders and the fitting room |
+| `Systems/Air` | Flying, karts, races, the 3D view and the vehicle workshop |
+| `Systems/Tidy` | Tidying the chests: how they look, plan and carry |
 | `Systems/GrownChildren` | Growing up, careers, buildings, weddings and trips |
 | `Systems/Keepsakes` | Photos, the album and the companion's satchel |
 | `Systems/TownLife`, `Systems/LivingEvents`, `Systems/Saloon` | The town when it does not depend on you |

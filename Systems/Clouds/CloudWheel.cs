@@ -7,6 +7,8 @@ using StardewValley;
 using StardewValley.Menus;
 using ValleyBuddies.Config;
 using ValleyBuddies.Execution;
+using ValleyBuddies.Systems.Air.Drives;
+using ValleyBuddies.Systems.Air.Races;
 using ValleyBuddies.Systems.Games;
 using ValleyBuddies.Systems.Sky;
 using ValleyBuddies.Systems.Wardrobe;
@@ -47,7 +49,7 @@ internal static class CloudWheel
             return;
         if (Game1.activeClickableMenu is not DialogueBox box || box.GetType() != typeof(DialogueBox) || !box.isQuestion || box.characterDialogue != null)
             return;
-        if (box.responses is not { Length: > 1 } answers)
+        if (DevicePieces.AnswersOf(box) is not { Length: > 1 } answers)
             return;
         List<(string Key, string Whole, Action Do)> extras = first ? Extras(who, answers) : new();
         if (!CloudWheelMenu.Fits(answers.Length + extras.Count))
@@ -58,7 +60,7 @@ internal static class CloudWheel
             before = leaving.Menu;
         Left.Value = null;
 
-        var menu = new CloudWheelMenu(who, box.getCurrentString(), answers, everyAnswer, extras, first ? Friends(who) : Array.Empty<NPC>(), before);
+        var menu = new CloudWheelMenu(who, DevicePieces.WordsOf(box), answers, everyAnswer, extras, first ? Friends(who) : Array.Empty<NPC>(), before);
         Game1.dialogueUp = false;                   // or the game draws its old box behind
         Game1.activeClickableMenu = menu;
         if (Game1.displayHUD)
@@ -88,6 +90,10 @@ internal static class CloudWheel
             if (game != GameKind.Stones || !asksForStones)
                 extras.Add(("game_" + SeasonGame.KeyOf(game), I18n.Get("game.menu." + SeasonGame.KeyOf(game)), () => GameHost.Ask(game, who)));
         }
+        if (RaceHost.CanStart(Game1.currentLocation))
+            extras.Add(("race", I18n.Get("air.race.menu"), static () => DelayedAction.functionAfterDelay(static () => RaceHost.Start(), 90)));
+        if (OwnKart.Of(Game1.player) != null && DriveHost.CanStart(Game1.currentLocation))
+            extras.Add(("kart", I18n.Get("air.drive.menu"), static () => DelayedAction.functionAfterDelay(static () => Parking.Whistle(), 90)));
         return extras;
     }
 
@@ -140,7 +146,8 @@ internal static class CloudWheel
     }
 
     /// <summary>The options that open another wheel: the person in the middle stays between one and the next.</summary>
-    internal static bool OpensAnother(string key) => key is "work_submenu" or "activities_submenu" or "night_activities_submenu" or "invite_date" or "cave_tactics" or "chop_trees" or "fetch_chest";
+    internal static bool OpensAnother(string key) => key is "work_submenu" or "activities_submenu" or "night_activities_submenu" or "invite_date" or "cave_tactics" or "chop_trees" or "fetch_chest"
+        or "tidy_chests" or "vb_tidy_chests" or "tidy_less" or "tidy_other";
 
     // ------------------------------------------------------------------ closing
     internal static void Leave(CloudWheelMenu menu)

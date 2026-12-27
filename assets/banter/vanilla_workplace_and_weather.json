@@ -11,8 +11,8 @@
             {
               "speaker": "A",
               "emote": 32,
-              "en": "Seed packets lined up razor straight—ready before Pelican Town's morning rush!",
-              "es": "Sobres de semillas alineados al milimetro... listos antes de la prisa!"
+              "en": "All the seed packets are in order. Now I'm ready to open!",
+              "es": "Todos los paquetes de semillas están en orden. ¡Ahora sí puedo abrir!"
             },
             {
               "speaker": "B",
@@ -44,8 +44,8 @@
             {
               "speaker": "A",
               "emote": 32,
-              "en": "Amazing botanical surge! Shop windows gleam bright emerald all day long.",
-              "es": "Asombroso brote botanico! Las vitrinas brillan color esmeralda todo el dia."
+              "en": "Yes! Everything grew overnight! Even the shop looks green.",
+              "es": "¡Sí! ¡Todo creció en una noche! Hasta la tienda se ve verde."
             }
           ],
           "weather": [
@@ -65,14 +65,14 @@
             {
               "speaker": "A",
               "emote": 28,
-              "en": "Phew—anvils heat up fast polishing refined geodes and pickaxes all morning.",
-              "es": "Uf... el yunque arde puliendo geodas y picos toda la mañana."
+              "en": "Phew! I've been working at the forge all morning, and I'm melting.",
+              "es": "¡Uf! Llevo toda la mañana en la forja y me estoy derritiendo."
             },
             {
               "speaker": "B",
               "emote": 20,
-              "en": "Still, gold sparks dance prettier than fireworks against dark stone, Clint!",
-              "es": "Aun asi las chispas doradas bailan mas bonito que fuegos artificiales, Clint!"
+              "en": "But the sparks are so pretty, Clint! They look like tiny fireworks!",
+              "es": "¡Pero las chispas son muy bonitas, Clint! ¡Parecen fuegos artificiales chiquitos!"
             },
             {
               "speaker": "A",
@@ -99,14 +99,14 @@
             {
               "speaker": "A",
               "emote": 32,
-              "en": "Barometric drop explains three headaches this morning—inventory bandages look full, Maru?",
-              "es": "Baja de presion explica jaquecas hoy... quedan suficientes vendas, Maru?"
+              "en": "Three people came in with headaches this morning. Do we have enough bandages, Maru?",
+              "es": "Esta mañana vinieron tres personas con dolor de cabeza. ¿Tenemos suficientes vendas, Maru?"
             },
             {
               "speaker": "B",
               "emote": 20,
-              "en": "All sterilized and stacked neatly! Plus an emergency mug of roasted decaf beside your clipboard!",
-              "es": "Todo esteril y apilado! Mas una taza de cafe junto a tu tabla!"
+              "en": "Yes, Doctor, everything is ready! And I left a coffee next to your papers.",
+              "es": "¡Sí, doctor, todo está listo! Y le dejé un café junto a sus papeles."
             },
             {
               "speaker": "A",
@@ -126,8 +126,8 @@
             {
               "speaker": "A",
               "emote": 28,
-              "en": "Thunder rattles clinic glass frames whenever gusts roll off Cindersap woods!",
-              "es": "Los truenos sacuden los marcos cuando sopla viento del bosque!"
+              "en": "The thunder makes all the windows in the clinic shake!",
+              "es": "¡Los truenos hacen temblar todas las ventanas de la clínica!"
             },
             {
               "speaker": "B",
@@ -154,14 +154,14 @@
             {
               "speaker": "A",
               "emote": 32,
-              "en": "Hardwood joints swell half a millimeter on humid rain afternoons—smart builders allow clearance!",
+              "en": "Hardwood joints swell half a millimeter on humid rain afternoons, smart builders allow clearance!",
               "es": "Juntas de roble dilatan medio milimetro bajo lluvia... hay que prever holgura!"
             },
             {
               "speaker": "B",
               "emote": 20,
-              "en": "Moisture absorption physics meets seasoned carpenter intuition—magnificent combination!",
-              "es": "Fisica de humedad unida a intuicion de carpintera... combinacion magnifica!"
+              "en": "My wife knows more about humidity than I do, and I'm the scientist!",
+              "es": "Mi esposa sabe más de humedad que yo, ¡y el científico soy yo!"
             }
           ],
           "locations": [
@@ -187,7 +187,7 @@
             {
               "speaker": "B",
               "emote": 20,
-              "en": "You know the secret route straight past cranky Joja shifts, Gus—appreciated.",
+              "en": "You know the secret route straight past cranky Joja shifts, Gus, appreciated.",
               "es": "Conoces el remedio exacto tras turnos pesados, Gus... se agradece."
             }
           ],
@@ -214,8 +214,8 @@
             {
               "speaker": "B",
               "emote": 32,
-              "en": "Magnificent tempest music! Seafoam practically writes epic chapters by itself today!",
-              "es": "Musica tempestuosa magnifica! La espuma casi escribe capitulos sola hoy!"
+              "en": "I've written four pages because of this storm! It's magnificent!",
+              "es": "¡Esta tormenta me hizo escribir cuatro páginas! ¡Es magnífica!"
             }
           ],
           "locations": [
@@ -239,14 +239,14 @@
             {
               "speaker": "A",
               "emote": 32,
-              "en": "Sky lightning inscribes ancient luminous glyphs above mountain ridges tonight, Linus.",
-              "es": "Los relampagos trazan glifos antiguos sobre cumbres esta noche, Linus."
+              "en": "There is old magic in tonight's lightning, Linus.",
+              "es": "Hay magia antigua en los rayos de esta noche, Linus."
             },
             {
               "speaker": "B",
               "emote": 32,
-              "en": "And warm tent embers shelter grateful wildlife quietly below pines, Razmodius.",
-              "es": "Y brasas tibias protegen seres del bosque bajo los pinos, Razmodius."
+              "en": "I felt it too. I let two foxes sleep next to my fire.",
+              "es": "Yo también la sentí. Dejé que dos zorros durmieran junto a mi fuego."
             }
           ],
           "locations": [
@@ -271,14 +271,14 @@
           {
             "speaker": "A",
             "emote": 28,
-            "en": "Fluorescent lights buzz softly above endless neatly stacked soda rows.",
-            "es": "Luces fluorescentes zumban suave sobre filas interminables de refrescos."
+            "en": "These lights never stop buzzing. I hear them in my dreams.",
+            "es": "Estas luces no dejan de zumbar. Las oigo hasta en sueños."
           },
           {
             "speaker": "B",
             "emote": 32,
-            "en": "Still appreciate grabbing rare staples fast before heading back toward chores.",
-            "es": "Al menos conviene tomar basicos rapido antes de seguir con tareas."
+            "en": "At least you can find everything here. I'll be quick.",
+            "es": "Al menos aquí se encuentra de todo. No me tardo."
           }
         ],
         "locations": [
@@ -292,14 +292,14 @@
           {
             "speaker": "A",
             "emote": 32,
-            "en": "Careful stepping past freshly mopped aisle four—super slick today.",
-            "es": "Cuidado al pisar el pasillo cuatro recien trapeado... muy resbaloso hoy."
+            "en": "Be careful in aisle four. I just mopped, and it's slippery.",
+            "es": "Cuidado en el pasillo cuatro. Acabo de trapear y resbala."
           },
           {
             "speaker": "B",
             "emote": 20,
-            "en": "Good looking out! Almost skated straight into fifty percent off Joja Cola!",
-            "es": "Buen aviso! Casi patino directo contra refrescos en oferta!"
+            "en": "Thanks! I almost fell on top of the Joja Cola!",
+            "es": "¡Gracias! ¡Casi me caigo encima de la Joja Cola!"
           }
         ],
         "locations": [
@@ -321,8 +321,8 @@
           {
             "speaker": "B",
             "emote": 20,
-            "en": "Doctor Harvey always insists peaceful air speeds up recovery nicely!",
-            "es": "El Doctor Harvey siempre insiste que calma el alma acelera la cura!"
+            "en": "Doctor Harvey says that patients get better faster when they're calm.",
+            "es": "El doctor Harvey dice que los pacientes mejoran más rápido cuando están tranquilos."
           }
         ],
         "locations": [
@@ -336,8 +336,8 @@
           {
             "speaker": "A",
             "emote": 32,
-            "en": "Better resting for checkups early than limping down mines with zero food!",
-            "es": "Mejor revisarse a tiempo que bajar a minas sin comida ni energia!"
+            "en": "I'd rather see you for a checkup than carry you out of the mines!",
+            "es": "¡Prefiero verte en una revisión que sacarte cargando de la mina!"
           },
           {
             "speaker": "B",
@@ -359,14 +359,14 @@
           {
             "speaker": "A",
             "emote": 32,
-            "en": "Hear crisp hammer chimes echo against glowing coal embers!",
-            "es": "Oye resonar el martillo limpio sobre brasas vivas!"
+            "en": "I love the sound of that hammer, Clint!",
+            "es": "¡Me encanta cómo suena ese martillo, Clint!"
           },
           {
             "speaker": "B",
             "emote": 20,
-            "en": "Nothing shapes dull iron like honest sweat and good ore!",
-            "es": "Nada moldea hierro opaco como sudor honesto y buen mineral!"
+            "en": "Thanks. It's a lot of work, but I like how the iron changes.",
+            "es": "Gracias. Es mucho trabajo, pero me gusta ver cómo cambia el hierro."
           }
         ],
         "locations": [
@@ -380,14 +380,14 @@
           {
             "speaker": "A",
             "emote": 32,
-            "en": "Cracking dusty mystery geodes feels like unwrapping ancient shiny surprises!",
-            "es": "Abrir geodas polvosas se siente como destapar sorpresas antiguas brillantes!"
+            "en": "Opening a geode is like opening a present. You never know what's inside!",
+            "es": "Abrir una geoda es como abrir un regalo. ¡Nunca sabes qué hay adentro!"
           },
           {
             "speaker": "B",
             "emote": 20,
-            "en": "Crossing fingers for diamonds or pristine iridium sparkles today!",
-            "es": "Cruzando dedos por diamantes o destellos de iridio hoy!"
+            "en": "I hope there's a diamond in this one!",
+            "es": "¡Ojalá en esta haya un diamante!"
           }
         ],
         "locations": [
@@ -426,14 +426,14 @@
           {
             "speaker": "A",
             "emote": 16,
-            "en": "Whoa—did lightning just flash straight across mountain pine ridges?!",
+            "en": "Whoa, did lightning just flash straight across mountain pine ridges?!",
             "es": "Uau... un rayo acaba de cruzar directo sobre pinos de la cumbre?!"
           },
           {
             "speaker": "B",
             "emote": 32,
-            "en": "Counted three seconds before thunder boomed! Stay clear of tall copper rods!",
-            "es": "Conte tres segundos antes del trueno! Lejos de postes metalicos!"
+            "en": "The thunder came three seconds later! Stay away from anything made of metal!",
+            "es": "¡El trueno llegó tres segundos después! ¡No te acerques a nada de metal!"
           }
         ],
         "weather": [
@@ -447,14 +447,14 @@
           {
             "speaker": "A",
             "emote": 28,
-            "en": "Fierce storm gusts shake shutters hard today—least fields soak plenty water!",
-            "es": "Rachas fuertes sacuden ventanas hoy... al menos campos beben agua!"
+            "en": "The wind is really strong today! At least the crops are getting water.",
+            "es": "¡Hoy hay muchísimo viento! Al menos los cultivos reciben agua."
           },
           {
             "speaker": "B",
             "emote": 20,
-            "en": "Plus lightning rods turn fierce tempest bolts straight into gold battery packs!",
-            "es": "Y pararrayos convierten rayos bravos directo en baterias valiosas!"
+            "en": "And if you have a lightning rod, you get free batteries!",
+            "es": "Y si tienes un pararrayos, ¡te salen baterías gratis!"
           }
         ],
         "weather": [

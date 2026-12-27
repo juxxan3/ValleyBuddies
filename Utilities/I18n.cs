@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -29,17 +31,57 @@ public static class I18n
     private static Dictionary<string, string>? _defaultDict;
     private static readonly Dictionary<string, Dictionary<string, string>?> _localeCache = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Every language with a file in the folders of the mod, also the ones that players translate and put there themselves.</summary>
+    private static HashSet<string> _inFolders = new(StringComparer.Ordinal);
+
     public static void Configure(IModHelper helper, Func<string?>? languageOverrideGetter = null)
     {
         _helper = helper;
         _translations = helper?.Translation;
         _overrideGetter = languageOverrideGetter;
+        _inFolders = FindInFolders(helper?.DirectoryPath);
         lock (SyncLock)
         {
             _loadedOverrideLang = null;
             _overrideDict = null;
             _defaultDict = null;
             _localeCache.Clear();
+        }
+    }
+
+    private static HashSet<string> FindInFolders(string? modDir)
+    {
+        var found = new HashSet<string>(StringComparer.Ordinal);
+        if (string.IsNullOrEmpty(modDir))
+            return found;
+        foreach (string folder in new[] { Path.Combine(modDir, "i18n"), Path.Combine(modDir, "assets", "locales") })
+        {
+            if (!Directory.Exists(folder))
+                continue;
+            foreach (string file in Directory.EnumerateFiles(folder, "*.json"))
+                found.Add(Path.GetFileNameWithoutExtension(file));
+        }
+        found.Remove("default");
+        return found;
+    }
+
+    /// <summary>What can be chosen in the options: the languages that come with the mod, and after them whatever others are in its folders.</summary>
+    public static string[] Choices()
+    {
+        string[] own = { "auto", "en", "es", "zh", "pt", "ru", "de", "fr", "it", "ja", "ko" };
+        return own.Concat(_inFolders.Except(own).Where(static code => NormalizeLanguageCode(code) == code).OrderBy(static code => code, StringComparer.Ordinal)).ToArray();
+    }
+
+    /// <summary>The English name of a language, for whoever has to be told which one to speak.</summary>
+    public static string EnglishNameOf(string langCode)
+    {
+        try
+        {
+            return CultureInfo.GetCultureInfo(langCode).EnglishName;
+        }
+        catch (CultureNotFoundException)
+        {
+            return langCode;
         }
     }
 
@@ -79,6 +121,7 @@ public static class I18n
         return baseLang switch
         {
             "en" or "es" or "zh" or "pt" or "ru" or "de" or "fr" or "it" or "ja" or "ko" => baseLang,
+            _ when _inFolders.Contains(baseLang) => baseLang,
             _ => allowAuto ? "auto" : "en"
         };
     }
@@ -227,9 +270,28 @@ public static class I18n
         string text = TokenPattern.Replace(TextAgreement.Articles(template, lang, lookup), match =>
         {
             string propName = match.Groups[1].Value;
-            return lookup.TryGetValue(propName, out string? val) ? val : match.Value;
+            return lookup.TryGetValue(propName, out string? val) ? InsideSentence(val, template, match.Index, lang) : match.Value;
         });
         return TextAgreement.Finish(text, lang);
+    }
+
+    private static readonly ConcurrentDictionary<string, string[]> ParentTitles = new(StringComparer.Ordinal);
+
+    /// <summary>"Oye, papa": in these languages the word that a child uses for its parents has a capital only where a sentence starts.</summary>
+    private static string InsideSentence(string value, string template, int at, string lang)
+    {
+        if (value.Length == 0 || lang is not ("es" or "pt" or "fr" or "it"))
+            return value;
+        string[] titles = ParentTitles.GetOrAdd(lang, static code => new[] { "dad", "mom", "neutral" }
+            .Select(who => LookupCachedLocaleRaw(code, "grown_child.parent_title." + who) ?? string.Empty).ToArray());
+        if (Array.IndexOf(titles, value) < 0)
+            return value;
+
+        int before = at - 1;
+        while (before >= 0 && (template[before] is ' ' or '"' or '\'' or '(' or '\u00a1' or '\u00bf' or '\u00ab'))
+            before--;
+        bool starts = before < 0 || template[before] is '.' or '!' or '?' or '\u2026' or '#' or '^' or '\n' or ':';
+        return starts ? value : char.ToLowerInvariant(value[0]) + value[1..];
     }
 
     /// <summary>The text of a key. The clouds are told what was asked for: that is how a line knows its own mood in any language.</summary>

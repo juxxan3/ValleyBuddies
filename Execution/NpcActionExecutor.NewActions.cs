@@ -102,6 +102,7 @@ public sealed partial class NpcActionExecutor
         {
             var item = pair.Value;
             loc.Objects.Remove(pair.Key);
+            ValleyBuddies.AgencyCore.HarvestRules.Grade(item, pair.Key, loc, player);
             GiveItemToFarmerDirectly(player, item);
             collected++;
         }

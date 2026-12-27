@@ -142,17 +142,7 @@ public sealed partial class NpcActionExecutor
         {
             // Caso A — Está dentro de FarmHouse / Cabin
             if (loc is FarmHouse fh)
-            {
-                Point entry = fh.getEntryLocation();
-                if (spouse.TilePoint.Y >= entry.Y - 1)
-                {
-                    Point safeInside = new Point(entry.X, Math.Max(4, entry.Y - 2));
-                    if (IsBedPerimeterTileWalkable(fh, safeInside, spouse))
-                    {
-                        spouse.setTilePosition(safeInside);
-                    }
-                }
-            }
+                StepOffTheDoormat(spouse, state, fh);
 
             if (Game1.timeOfDay >= 2230 && !state.WokeUpByPlayerTonight)
             {
@@ -393,7 +383,8 @@ public sealed partial class NpcActionExecutor
     {
         if (!StardewModdingAPI.Context.IsMainPlayer) return;
         if (_config?.EnableSpouseLivingHome == false) return;
-        if (Utility.isFestivalDay() || Game1.weddingToday) return;
+        // (between one day and the next nobody goes back to the bed they were just taken out of to save the game)
+        if (Game1.newDay || Utility.isFestivalDay() || Game1.weddingToday) return;
 
         foreach (var farmer in Game1.getAllFarmers())
         {
@@ -426,22 +417,22 @@ public sealed partial class NpcActionExecutor
             {
                 StepNpcControllerIfLocationUnattended(spouse, spouse.currentLocation);
             }
+            else if (spouse.currentLocation is FarmHouse)
+            {
+                // con alguien mirando, por casa se anda como fuera: en diagonal y sin ir baldosa a baldosa
+                Systems.Walking.SmoothSteps.Upgrade(spouse);
+            }
 
             // Guardia anti-vacío: impedir que el cónyuge quede atrapado sobre la pared norte (Y < 4) en FarmHouse
-            if (spouse.currentLocation is FarmHouse fh && !spouse.isSleeping.Value && spouse.TilePoint.Y < 4)
+            // (solo si de verdad está en la pared: en las casas de otros mods ahí puede haber suelo)
+            if (spouse.currentLocation is FarmHouse fh && !spouse.isSleeping.Value && spouse.TilePoint.Y < 4 && state.BedSlideOutTargetPixel == null
+                && !IsBedPerimeterTileWalkable(fh, spouse.TilePoint, spouse) && !IsNpcInsideBedFootprint(spouse, fh, out _))
             {
-                if (!IsNpcInsideBedFootprint(spouse, fh, out _))
+                Point safeStand = FindBestWalkableIndoorStandTile(fh, new Point(spouse.TilePoint.X, 5), 4);
+                if (safeStand != Point.Zero && safeStand.Y >= 4)
                 {
-                    Point safeStand = FindBestWalkableIndoorStandTile(fh, new Point(spouse.TilePoint.X, 5), 4);
-                    if (safeStand != Point.Zero && safeStand.Y >= 4)
-                    {
-                        spouse.Position = new Vector2(safeStand.X * 64f, safeStand.Y * 64f);
-                        spouse.Halt();
-                        spouse.controller = null;
-                        state.CurrentNavTarget = null;
-                        state.CurrentWaypoint = null;
-                        ModEntry.ModMonitor?.Log($"[SpouseHome] Rescued {spouse.Name} from north wall boundary Y={spouse.TilePoint.Y} to safe indoor stand tile {safeStand}", LogLevel.Debug);
-                    }
+                    ModEntry.ModMonitor?.Log($"[SpouseHome] Taking {spouse.Name} from north wall boundary Y={spouse.TilePoint.Y} to safe indoor stand tile {safeStand}", LogLevel.Debug);
+                    SlideTo(spouse, state, safeStand.ToVector2() * 64f);
                 }
             }
 
@@ -484,6 +475,22 @@ public sealed partial class NpcActionExecutor
             if (TickBedSlideOut(spouse, null, state))
             {
                 continue;
+            }
+
+            // Quien duerme no se levanta para nada: ni para entregar la cesta, ni porque el juego la mande a su lado de la cama
+            if (spouse.isSleeping.Value)
+            {
+                TickSpouseAsleep(farmer, spouse, state, gameTick);
+                continue;
+            }
+
+            // Desde las 22:00 el juego acuesta al cónyuge por su cuenta cada media hora. Aquí la hora de dormir tiene su propia rutina
+            // (menos cuando el jugador lo despertó: entonces sí vuelve a la cama por ese camino)
+            if (Game1.timeOfDay >= 2200 && !state.WokeUpByPlayerTonight && spouse.currentLocation is FarmHouse && spouse.controller?.endBehaviorFunction != null)
+            {
+                spouse.controller = null;
+                state.CurrentNavTarget = null;
+                state.CurrentWaypoint = null;
             }
 
             // Sub-handler: Entregar cosecha retenida si el jugador dueño entra a la misma localización
@@ -1339,17 +1346,9 @@ public sealed partial class NpcActionExecutor
         spouse.speed = 2;
         spouse.addedSpeed = 0;
 
-        Point entry = house.getEntryLocation();
-
-        // Protección anti-atasco en nicho de puerta: Si el cónyuge está parado en el umbral, mover inmediatamente hacia el interior
-        if (spouse.TilePoint.Y >= entry.Y - 1)
-        {
-            Point safeSpot = new Point(entry.X, Math.Max(4, entry.Y - 2));
-            if (IsBedPerimeterTileWalkable(house, safeSpot, spouse))
-            {
-                spouse.setTilePosition(safeSpot);
-            }
-        }
+        // Protección anti-atasco en nicho de puerta: Si el cónyuge está parado en el umbral, dos pasos hacia el interior
+        if (StepOffTheDoormat(spouse, state, house))
+            return;
 
         // Acariciar mascota dentro de FarmHouse si está presente y no ha sido acariciada hoy
         var indoorPet = house.characters.OfType<Pet>().FirstOrDefault(p => p != null && !state.PettedPetNamesToday.Contains(p.Name));
@@ -1516,25 +1515,10 @@ public sealed partial class NpcActionExecutor
     private void TickSpouseBed(Farmer owner, NPC spouse, SpouseHomeState state, ulong gameTick)
     {
         var house = GetOwnerHouse(owner);
-        if (house == null || spouse.currentLocation != house) return;
+        if (house == null || spouse.currentLocation != house || state.WokeUpByPlayerTonight || gameTick < state.NextActionTick) return;
 
         spouse.speed = 2;
         spouse.addedSpeed = 0;
-
-        // Si ya está durmiendo en la cama
-        if (spouse.isSleeping.Value)
-        {
-            if (gameTick % 240 == 0 && !spouse.IsEmoting)
-            {
-                spouse.doEmote(24);
-            }
-            return;
-        }
-
-        if (state.WokeUpByPlayerTonight)
-        {
-            return;
-        }
 
         // Buscar cama doble (o individual como respaldo)
         var beds = house.furniture?.OfType<BedFurniture>().ToList() ?? new List<BedFurniture>();
@@ -1573,57 +1557,39 @@ public sealed partial class NpcActionExecutor
             }
         }
 
-        // Obtener perímetro caminable real alrededor de doubleBed (filtrando Y >= 4 y aceptando alfombras)
-        var perimeter = GetBedPerimeterCandidates(house, doubleBed, spouse)
-            .Where(p => p.Y >= 4)
-            .ToList();
-
-        float distToBed = Vector2.Distance(spouse.TilePoint.ToVector2(), targetSpot.ToVector2());
-
-        // Si ya está en o muy cerca del perímetro o de targetSpot (<= 2.6f), acostarse
-        if (distToBed <= 2.6f || (perimeter.Count > 0 && perimeter.Any(p => Vector2.Distance(spouse.TilePoint.ToVector2(), p.ToVector2()) <= 1.6f)))
+        // Ya sobre la almohada: a dormir
+        Vector2 pillow = targetSpot.ToVector2();
+        if (Vector2.DistanceSquared(spouse.Position, pillow * 64f) <= 24f * 24f)
         {
-            EnterSleepingInBed(spouse, null, doubleBed, targetSpot);
-            ModEntry.ModMonitor?.Log($"[SpouseHome] {spouse.Name} arrived at bed perimeter and went to sleep in double bed at {targetSpot}", LogLevel.Debug);
+            LieDown(owner, spouse, state, doubleBed, targetSpot);
             return;
         }
 
-        // Caminar físicamente hacia el candidato más cercano del perímetro
-        WalkResult res = WalkResult.Unreachable;
-        if (perimeter.Count > 0)
+        // Borde de la cama junto a su almohada; si no hay camino hasta ahí (una pared, un armario), el que sí lo tenga
+        if (state.BedEdge is not { } edge || !IsBedPerimeterTileWalkable(house, edge, spouse))
         {
-            Point bestSpot = perimeter[0];
-            res = WalkPhysicallyTo(spouse, house, bestSpot, state, gameTick, 1.6f);
-            if (res == WalkResult.Unreachable && perimeter.Count > 1)
-            {
-                bestSpot = perimeter[1];
-                res = WalkPhysicallyTo(spouse, house, bestSpot, state, gameTick, 1.6f);
-            }
-        }
-        else
-        {
-            Point card = FindClosestWalkableCardinalNeighbor(house, targetSpot, spouse);
-            if (card != Point.Zero && card.Y >= 4)
-            {
-                res = WalkPhysicallyTo(spouse, house, card, state, gameTick, 1.6f);
-            }
+            edge = GetBedPerimeterCandidates(house, doubleBed, spouse)
+                .Where(static p => p.Y >= 4)
+                .OrderBy(p => Vector2.DistanceSquared(p.ToVector2(), pillow))
+                .ThenBy(p => Vector2.DistanceSquared(p.ToVector2(), spouse.Tile))
+                .FirstOrDefault(p => p == spouse.TilePoint || FindCustomPath(house, spouse.TilePoint, p, spouse, 4500, false) is { Count: > 0 });
+            if (edge == Point.Zero)
+                edge = FindClosestWalkableCardinalNeighbor(house, targetSpot, spouse);
+            state.BedEdge = edge;
         }
 
+        WalkResult res = edge == Point.Zero ? WalkResult.Unreachable : WalkPhysicallyTo(spouse, house, edge, state, gameTick, 1.5f);
         if (res == WalkResult.Walking) return;
 
-        if (res == WalkResult.Arrived || distToBed <= 2.6f)
+        // Sin camino hasta la cama (muebles de por medio) se acuesta igual si está al lado o si no hay nadie en casa.
+        // Si no, espera y vuelve a intentarlo: nadie cruza la casa de un salto delante del jugador
+        if (res == WalkResult.Arrived || house.farmers.Count == 0 || Vector2.Distance(spouse.Tile, pillow) <= 3.5f)
         {
-            EnterSleepingInBed(spouse, null, doubleBed, targetSpot);
-            ModEntry.ModMonitor?.Log($"[SpouseHome] {spouse.Name} went to sleep in double bed at {targetSpot}", LogLevel.Debug);
+            LieDown(owner, spouse, state, doubleBed, targetSpot);
             return;
         }
-
-        // Si resultó Unreachable por timeout pero ya está dentro del dormitorio (dist <= 6.5f), acostarse por fallback
-        if (res == WalkResult.Unreachable && distToBed <= 6.5f)
-        {
-            EnterSleepingInBed(spouse, null, doubleBed, targetSpot);
-            ModEntry.ModMonitor?.Log($"[SpouseHome] {spouse.Name} used bed fallback at {targetSpot} (dist was {distToBed:F1})", LogLevel.Debug);
-        }
+        state.BedEdge = null;
+        state.NextActionTick = gameTick + 600;
     }
 
     // ─────────────────────────────────────────────────────────────────────────

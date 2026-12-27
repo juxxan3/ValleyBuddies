@@ -78,7 +78,7 @@ internal sealed partial class KitchenRoom
         if (isWorking && Worker is { HidesHand: true })
             return;
         bool canGrab = isWorking ? Worker is { CanGrab: true } : Over is not (Nothing or Close or Hands);
-        drawMouse(b, false, canGrab || _grabbed != Nothing ? Game1.cursor_grab : -1);
+        drawMouse(b, false, canGrab || _grabbed != Nothing ? DevicePieces.GrabCursor : -1);
     }
 
     // ------------------------------------------------------------------ the valley through the windows

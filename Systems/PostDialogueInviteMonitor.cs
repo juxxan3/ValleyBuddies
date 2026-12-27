@@ -220,7 +220,7 @@ public static class PostDialogueInviteMonitor
 
         // Stage 3: Real-time verification
         if (Game1.activeClickableMenu != null) return;
-        if (!Context.IsPlayerFree) return;
+        if (!ValleyBuddies.Utilities.Moment.IsFree) return;
         if (Game1.eventUp || Game1.CurrentEvent != null || Game1.isFestival() || Utility.isFestivalDay()) return;
 
         var loc = Game1.player.currentLocation;
@@ -263,6 +263,10 @@ public static class PostDialogueInviteMonitor
         {
             responses.Add(new Response("vb_spouse_family_hub", I18n.Get("menu.hub.spouse_family_hub")));
         }
+        if (Tidy.TidyTalk.CanBeAsked(npc, who))
+        {
+            responses.Add(new Response("vb_tidy_chests", I18n.Get("menu.tasks.tidy_chests")));
+        }
         responses.Add(new Response("vb_offline_invite_no", I18n.Get("offline.invite.no")));
 
         NpcActionExecutor.MarkVbDialogueOpened();
@@ -282,6 +286,10 @@ public static class PostDialogueInviteMonitor
                         NpcActionExecutor.PrepareTransitionFromQuestionDialogue(f, Game1.currentLocation);
                         Game1.activeClickableMenu = new ValleyBuddies.Systems.GrownChildren.GrownChildFamilyHubMenu(f);
                     }, 60);
+                }
+                else if (answer == "vb_tidy_chests")
+                {
+                    DelayedAction.functionAfterDelay(() => Tidy.TidyTalk.Ask(npc), 120);
                 }
             }
         );

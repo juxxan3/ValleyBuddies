@@ -668,7 +668,7 @@ public sealed class NpcOutingInvitationService
             if (owner.currentLocation is Farm && Vector2.Distance(npc.Tile, owner.Tile) <= 4.5f && !session.QuestionShown)
             {
                 if (owner.UniqueMultiplayerID == Game1.player.UniqueMultiplayerID &&
-                    (!Context.IsPlayerFree || Game1.activeClickableMenu != null || Game1.dialogueUp || Game1.eventUp || Game1.fadeToBlack || Game1.isWarping))
+                    (!ValleyBuddies.Utilities.Moment.IsFree || Game1.activeClickableMenu != null || Game1.dialogueUp || Game1.eventUp || Game1.fadeToBlack || Game1.isWarping))
                 {
                     return;
                 }
@@ -955,7 +955,7 @@ public sealed class NpcOutingInvitationService
             return false;
 
         if (farmerId == Game1.player.UniqueMultiplayerID &&
-            (!Context.IsPlayerFree || Game1.activeClickableMenu != null || Game1.dialogueUp || Game1.eventUp || Game1.fadeToBlack || Game1.isWarping))
+            (!ValleyBuddies.Utilities.Moment.IsFree || Game1.activeClickableMenu != null || Game1.dialogueUp || Game1.eventUp || Game1.fadeToBlack || Game1.isWarping))
         {
             return false;
         }

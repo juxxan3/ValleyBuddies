@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewValley;
+using ValleyBuddies.Systems.Air.Craft;
 using ValleyBuddies.Systems.Crafts;
 using ValleyBuddies.Systems.Keepsakes;
 
@@ -66,6 +67,29 @@ internal static class CloudIcons
         ["game_kites"] = new("kites", "own:kite", CloudMood.Breeze),
         ["game_dance"] = new("dance", "own:couple", CloudMood.Music),
         ["game_boat"] = new("boat", "own:boat", CloudMood.Shiny),
+        ["race"] = new("race", "kart", CloudMood.Breeze),
+        ["past_always"] = new("", "own:heart", CloudMood.Love, Love),
+        ["past_good"] = new("", "own:hand", CloudMood.Sunny),
+        ["past_tell"] = new("", "own:talk", CloudMood.Shiny, Special),
+
+        // somebody who puts your chests in order, and what you answer
+        ["tidy_chests"] = new("tidy", "own:crate", CloudMood.Sunny),
+        ["vb_tidy_chests"] = new("tidy", "own:crate", CloudMood.Sunny),
+        ["tidy_yes"] = new("", "own:crate", CloudMood.Sunny),
+        ["tidy_plan"] = new("", "(O)Book_Friendship", CloudMood.Shiny),
+        ["tidy_always"] = new("", "own:heart", CloudMood.Love, Love),
+        ["tidy_onlyasked"] = new("", "own:talk", CloudMood.Day, Neutral),
+        ["tidy_later"] = new("", "own:moon", CloudMood.Day, Neutral),
+        ["tidy_never"] = new("", "chest", CloudMood.Sad, Sad),
+        ["tidy_go"] = new("", "own:crate", CloudMood.Sunny),
+        ["tidy_stop"] = new("", "own:hand", CloudMood.Day, Neutral),
+        ["tidy_other"] = new("", "own:talk", CloudMood.Sunny),
+        ["tidy_all"] = new("", "own:crate", CloudMood.Shiny),
+        ["tidy_place_0"] = new("", "chest", CloudMood.Sunny),
+        ["tidy_place_1"] = new("", "chest", CloudMood.Sunny),
+        ["tidy_place_2"] = new("", "chest", CloudMood.Sunny),
+        ["tidy_less"] = new("", "cursors:193,373,9,9", CloudMood.Breeze, Special),
+        ["tidy_no"] = new("", "own:hand", CloudMood.Day, Neutral),
 
         // chores
         ["debris"] = new("debris", "(O)771", CloudMood.Breeze),
@@ -131,6 +155,12 @@ internal static class CloudIcons
             texture = OwnSheet;
             return !source.IsEmpty;
         }
+        if (picture == "kart")
+        {
+            texture = Karts.Portrait;
+            source = texture.Bounds;
+            return true;
+        }
         if (picture.StartsWith("cursors:", StringComparison.Ordinal))
         {
             string[] part = picture[8..].Split(',');
@@ -169,7 +199,7 @@ internal static class CloudIcons
 
     // ------------------------------------------------------------------ the few that are drawn here
     private const int Cell = 16;
-    private static readonly string[] OwnNames = { "talk", "hand", "heart", "moon", "chicken", "umbrella", "sunset", "snowman", "parasol", "tree", "peak", "pond", "horse", "steps", "snowball", "balloon", "leaf", "kite", "shirt", "couple", "boat", "camera", "letter", "quill" };
+    private static readonly string[] OwnNames = { "talk", "hand", "heart", "moon", "chicken", "umbrella", "sunset", "snowman", "parasol", "tree", "peak", "pond", "horse", "steps", "snowball", "balloon", "leaf", "kite", "shirt", "couple", "boat", "camera", "letter", "quill", "plane", "wind", "lever", "crate" };
     private static Texture2D? _own;
 
     private static Texture2D OwnSheet
@@ -601,6 +631,75 @@ internal static class CloudIcons
             "..on....iiiIii..",
             ".ii.iiiii...iii.",
             "..iii...........");
+        Put(24, "o3A2432 rC8393F Rf0705A dF2E2BC DFFF8E2 s9C8468 w8A5A34 g5E6478 Gb4bccc bA8D4F0",
+            "................",
+            "...oooooooooo...",
+            "..oRRRrDrRRRRo..",
+            "..orrrrdrrrrro..",
+            "...ooosossooo...",
+            ".oo...o..o......",
+            "orro.oo..ooooo..",
+            "orRooDDooDDDDoo.",
+            "orrrdDDDDDDDDogo",
+            ".oddddddddddddog",
+            "..oosssdddddddog",
+            "...orrrrrrsssogo",
+            "....ooooooooooo.",
+            "......os..so....",
+            ".....ogGoogGo...",
+            "......oo..oo....");
+        Put(25, "o5C7CB4 wFFFFFF bD2E4F8 dA8C6EA",
+            "................",
+            "......oooo......",
+            ".....owwwwo.....",
+            "....owboobwo....",
+            "....obo..owo....",
+            ".....o...owo.oo.",
+            ".ooooooooowooowo",
+            "owwwwwwwwwboobwo",
+            "obbbbbbbbbo..oo.",
+            ".ooooooooooo....",
+            "...owwwwwwwwo...",
+            "...obbbbbbbwbo..",
+            "....oooooooowbo.",
+            ".........oo.owo.",
+            ".........obwwbo.",
+            "..........oooo..");
+        Put(26, "o2E2438 rD8443E RFF9A84 k4A4660 K6E6A88 m9C98B8 MD0D0E6 w7A4C2C WA87042",
+            ".....oooo.......",
+            "....orRRro......",
+            "....orRrro......",
+            "....orrrro......",
+            ".....oooo.......",
+            "......omo.......",
+            "......omo.......",
+            ".......omo......",
+            ".......omo......",
+            ".......omMo.....",
+            "....oooomMooo...",
+            "...oKKKkooKKKo..",
+            "...okkkkkkkkko..",
+            "..oWWWWWWWWWWWo.",
+            "..owwwwwwwwwwwo.",
+            "...ooooooooooo..");
+        // a crate of boards with a carrot, a blue bottle and something red peeking out
+        Put(27, "o4A2618 lE8AE72 mC4864A sA06434 n8A4A26 cF08A32 CFFB868 g58A83C b4C8CD8 B9CD0F8 rD84A4A RFF8C80",
+            "......g.........",
+            ".....gog...oo...",
+            "....oggo..oBbo..",
+            "...oCcco..obbo..",
+            "..oorrooo.obbo..",
+            "..oRrrocCoBbbbo.",
+            "..orrrocccobbbo.",
+            ".oooooooooooooo.",
+            ".ollllllllllllo.",
+            ".ommmmmmmmmmmso.",
+            ".oooooooooooooo.",
+            ".olnlllllllnllo.",
+            ".omsmmmmmmmsmmo.",
+            ".oooooooooooooo.",
+            ".ommmmmmmmmmsso.",
+            "..oooooooooooo..");
     }
 
     private static void Put(int at, string palette, params string[] rows)

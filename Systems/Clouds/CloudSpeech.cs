@@ -69,6 +69,12 @@ internal static class CloudSpeech
     {
         if (string.IsNullOrWhiteSpace(rawText))
             return;
+        if (!TalkAmount.LetsBegin(speaker))
+        {
+            speaker.clearTextAboveHead();
+            NpcChatEcho.Hush(speaker);
+            return;
+        }
         Began[speaker] = (rawText, CloudMoods.Read(speaker, rawText));
         if (LivesPerScreen.Value.TryGetValue(speaker, out Life? life))
             life.Text = string.Empty;       // the same words again are a new cloud
@@ -195,16 +201,16 @@ internal static class CloudSpeech
         if (!Game1.displayHUD || Game1.eventUp || Game1.game1.takingMapScreenshot)
             return Rectangle.Empty;
         float tall = 256f + (Game1.player.MaxStamina - 270) * 0.625f;
-        if (Game1.showingHealthBar)
+        if (DevicePieces.ShowsHealth)
             tall = Math.Max(tall, 256f + Game1.player.maxHealth - 100);
-        int width = (int)((Game1.showingHealthBar ? 128 : 72) * scale), height = (int)(tall * scale);
+        int width = (int)((DevicePieces.ShowsHealth ? 128 : 72) * scale), height = (int)(tall * scale);
         return new Rectangle(viewWidth - width, viewHeight - height, width, height);
     }
 
     /// <summary>The pictures of what the farmer has eaten, drunk or been blessed with, in rows of five at the left of the clock.</summary>
     internal static Rectangle BuffsArea(int viewWidth, float scale)
     {
-        int many = Game1.displayHUD && !Game1.eventUp && !Game1.game1.takingMapScreenshot ? Game1.buffsDisplay?.getNumBuffs() ?? 0 : 0;
+        int many = Game1.displayHUD && !Game1.eventUp && !Game1.game1.takingMapScreenshot ? DevicePieces.BuffsShown : 0;
         if (many == 0)
             return Rectangle.Empty;
         int width = (int)(Math.Min(5, many) * 72 * scale);
@@ -338,7 +344,7 @@ internal static class CloudSpeech
         opacity *= life.Sight;
 
         Rectangle box = Place(speaker, SizeFor(textSize.X, textSize.Y), head, viewWidth, viewHeight);
-        Color paper = Game1.drawLighting && life.Mood != CloudMood.Night ? new Color(226, 226, 242) : Color.White;
+        Color paper = DevicePieces.IsLit && life.Mood != CloudMood.Night ? new Color(226, 226, 242) : Color.White;
         CloudSheet sheet = life.Sheet!;
         double now = Now;
         float past = (float)Math.Clamp(now - life.LastDrawn, 0, 60);

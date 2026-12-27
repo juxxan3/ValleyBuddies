@@ -377,7 +377,7 @@ public sealed class SpouseEmotionalMomentsService
         {
             if (farmer == null || (!farmer.IsMainPlayer && !Game1.IsMultiplayer))
                 continue;
-            if (farmer.currentLocation == null)
+            if (farmer.currentLocation == null || Air.Flight.FlightHost.IsFlying(farmer))
                 continue;
 
             string curLocName = farmer.currentLocation.NameOrUniqueName ?? farmer.currentLocation.Name ?? string.Empty;
@@ -606,7 +606,7 @@ public sealed class SpouseEmotionalMomentsService
             return false;
 
         bool isLocal = farmer.UniqueMultiplayerID == Game1.player?.UniqueMultiplayerID;
-        if (isLocal && (!Context.IsPlayerFree || Game1.dialogueUp || Game1.activeClickableMenu != null))
+        if (isLocal && (!ValleyBuddies.Utilities.Moment.IsFree || Game1.dialogueUp || Game1.activeClickableMenu != null))
             return false;
 
         int years = Math.Max(1, Game1.year - wd.Year);

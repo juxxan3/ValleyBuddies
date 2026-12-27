@@ -50,7 +50,9 @@ public sealed partial class GrownChildMiniFarmService
         if (hd?.crop == null || profile == null)
             return entries;
 
-        GrownChildHarvestMath.RollVanillaHarvest(hd.crop, hd, tile, GrownChildHarvestMath.GetChildFarmingLevelEquivalent(profile), entries);
+        // what the child has learned alone, or what they have seen at home when it is more
+        int learned = Math.Max(GrownChildHarvestMath.GetChildFarmingLevelEquivalent(profile), Game1.GetPlayer(profile.OwnerFarmerId, onlyOnline: false)?.FarmingLevel ?? 0);
+        GrownChildHarvestMath.RollVanillaHarvest(hd.crop, hd, tile, learned, entries);
         if (hd.crop.RegrowsAfterHarvest() && !forceRemove)
         {
             int regrowDays = hd.crop.GetData()?.RegrowDays ?? 4;

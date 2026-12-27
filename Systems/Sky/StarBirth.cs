@@ -172,7 +172,7 @@ internal static class StarBirth
     /// <summary>The new star lights the place while it is born: in the night, everything around shows its colors again.</summary>
     internal static void Tick()
     {
-        if (Waiting.Value.Count > 0 && !IsShining && Context.IsPlayerFree)
+        if (Waiting.Value.Count > 0 && !IsShining && ValleyBuddies.Utilities.Moment.IsFree)
         {
             Birth next = Waiting.Value.Dequeue();
             if (ReferenceEquals(next.Who.currentLocation, Game1.currentLocation))
@@ -413,7 +413,7 @@ internal static class StarBirth
         // a small hand taps beside the last line: the sign can be touched
         float tap = MathF.Max(0f, MathF.Sin((float)now * 0.006f)) * 3f;
         birth.Count.Draw(b, new Vector2(center - 20f, at + birth.Count.Height / 2f), ink * 0.75f);
-        b.Draw(Game1.mouseCursors, new Vector2(MathF.Round(center + birth.Count.Width / 2f - 8f), MathF.Round(at + birth.Count.Height / 2f - 16f - tap)), new Rectangle(Game1.cursor_grab * 16, 0, 16, 16), Color.White, 0f, Vector2.Zero, 2f, SpriteEffects.None, 1f);
+        b.Draw(Game1.mouseCursors, new Vector2(MathF.Round(center + birth.Count.Width / 2f - 8f), MathF.Round(at + birth.Count.Height / 2f - 16f - tap)), new Rectangle(DevicePieces.GrabCursor * 16, 0, 16, 16), Color.White, 0f, Vector2.Zero, 2f, SpriteEffects.None, 1f);
     }
 
     private static Vector2 Spot(Birth birth, int star) => new(MathF.Round(birth.Figure.Stars[star].X * Unit), MathF.Round(birth.Figure.Stars[star].Y * Unit));

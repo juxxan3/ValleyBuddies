@@ -8,6 +8,7 @@ using StardewValley.ItemTypeDefinitions;
 using StardewValley.Monsters;
 using ValleyBuddies.Systems.Effects;
 using ValleyBuddies.Systems.Sky;
+using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Systems.Duo;
 
@@ -450,7 +451,7 @@ internal static partial class DuoShow
 
         // the last blow lights everything for an instant
         float flash = age >= s.Three ? 1f - Part(age, s.Three, 230) : 0f;
-        if (flash > 0f && Game1.options.screenFlash)
+        if (flash > 0f && DevicePieces.HasFlashes)
             b.Draw(Game1.staminaRect, view, Color.Lerp(s.Art.Light, Color.White, 0.7f) * (flash * flash * DuoInk.LastBreath));
     }
 

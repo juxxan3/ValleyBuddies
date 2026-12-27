@@ -4,7 +4,9 @@ using System.Linq;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
 using StardewValley;
+using StardewValley.Menus;
 using ValleyBuddies.Multiplayer;
+using ValleyBuddies.Systems.GrownChildren;
 using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Systems;
@@ -47,6 +49,27 @@ public sealed class DynamicMailService
     {
         _helper = helper;
         Instance = this;
+        helper.Events.Display.MenuChanged += OnMenuChanged;
+    }
+
+    /// <summary>The text of a letter cannot tell how good its gift is, so the name of the letter does.</summary>
+    private const string StarMark = "_Star";
+
+    internal static string WithStar(string mailId, int quality) => quality > 0 ? mailId + StarMark + quality.ToString(System.Globalization.CultureInfo.InvariantCulture) : mailId;
+
+    /// <summary>A letter of the mod is opened: its gift gets the star that it had when they picked it.</summary>
+    private static void OnMenuChanged(object? sender, MenuChangedEventArgs e)
+    {
+        if (e.NewMenu is not LetterViewerMenu letter || DevicePieces.NameOf(letter) is not { } name || !name.StartsWith("ValleyBuddies_", StringComparison.Ordinal))
+            return;
+        int mark = name.LastIndexOf(StarMark, StringComparison.Ordinal);
+        if (mark < 0 || !int.TryParse(name.AsSpan(mark + StarMark.Length), out int quality))
+            return;
+        foreach (ClickableComponent gift in DevicePieces.GiftsOf(letter))
+        {
+            if (gift.item is StardewValley.Object thing)
+                thing.Quality = GrownChildHarvestMath.NormalizeQuality(quality);
+        }
     }
 
     public void ClearState()
@@ -194,7 +217,7 @@ public sealed class DynamicMailService
             Game1.player.mailForTomorrow.Add(mailId);
     }
 
-    public void QueueLetter(string npcName, string title, string message, string? itemQualifiedId = null, long targetPlayerId = 0, MultiplayerSyncService? syncService = null)
+    public void QueueLetter(string npcName, string title, string message, string? itemQualifiedId = null, long targetPlayerId = 0, MultiplayerSyncService? syncService = null, int itemQuality = 0)
     {
         string safeNpc = SanitizeId(npcName);
         string safeTitle = SanitizeLetterText(title, allowParagraphBreaks: false);
@@ -209,6 +232,7 @@ public sealed class DynamicMailService
         if (TrySanitizeMailAttachmentId(itemQualifiedId, out string safeItemId))
         {
             body += $"%item id {safeItemId} 1 %%";
+            mailId = WithStar(mailId, itemQuality);
         }
         body += $"[#]{safeTitle}";
         RegisterAndScheduleLetter(mailId, body, targetPlayerId != 0 ? targetPlayerId : Game1.player.UniqueMultiplayerID, syncService);

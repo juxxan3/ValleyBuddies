@@ -20,7 +20,8 @@ public enum CompanionHudActivityIcon
     Fishing,
     Animals,
     Harvesting,
-    Chores
+    Chores,
+    Tidying
 }
 
 public readonly record struct CompanionHudSnapshot(
@@ -174,7 +175,8 @@ public sealed class CompanionMiniHudService
             DrawMiniHudCard(b, snapshots);
         }
 
-        if (showRadar)
+        // whoever goes along in a plane or in a kart is right there: nobody has to be told where to look
+        if (showRadar && !Air.Flight.FlightHost.HidesMap)
         {
             int drawnRadars = 0;
             for (int i = 0; i < snapshots.Count && drawnRadars < MaxRadarArrows; i++)
@@ -415,6 +417,11 @@ public sealed class CompanionMiniHudService
             case CompanionHudActivityIcon.Harvesting:
                 // Scythe / crop star icon from mouseCursors
                 b.Draw(Game1.mouseCursors, new Rectangle(x, y + 1, 15, 15), new Rectangle(346, 392, 8, 8), Color.White);
+                break;
+            case CompanionHudActivityIcon.Tidying:
+                var chestData = ItemRegistry.GetDataOrErrorItem("(BC)130");
+                if (chestData != null)
+                    b.Draw(chestData.GetTexture(), new Rectangle(x + 4, y, 8, 16), chestData.GetSourceRect(), Color.White);
                 break;
             default:
                 // Star/chores icon from mouseCursors

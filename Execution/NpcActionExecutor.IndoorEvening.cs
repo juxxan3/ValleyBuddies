@@ -256,6 +256,9 @@ public sealed partial class NpcActionExecutor
         {
             Instance._companions.TryGetValue(npc.Name, out comp);
         }
+        SpouseHomeState? sState = null;
+        if (Instance?.TryGetSpouseHomeState(npc.Name, out sState) == true && sState != null)
+            sState.AsleepAt = null;
 
         if (comp != null)
         {
@@ -304,18 +307,18 @@ public sealed partial class NpcActionExecutor
                 {
                     comp.BedSlideOutTargetTile = bestTile;
                     comp.BedSlideOutTargetPixel = targetPixel;
-                    comp.BedSlideOutTicksRemaining = 75; // ~1.25s
+                    comp.BedSlideOutTicksRemaining = SlideTime(npc.Position, targetPixel);
                 }
-                SpouseHomeState? sState = null;
-                if (Instance != null && Instance.TryGetSpouseHomeState(npc.Name, out sState))
+                if (sState != null)
                 {
                     sState.BedSlideOutTargetTile = bestTile;
                     sState.BedSlideOutTargetPixel = targetPixel;
-                    sState.BedSlideOutTicksRemaining = 75;
+                    sState.BedSlideOutTicksRemaining = SlideTime(npc.Position, targetPixel);
                 }
 
+                // (from one side of the bed to the other it is up to six steps: they are taken one by one)
                 float distPx = Vector2.Distance(npc.Position, targetPixel);
-                if (distPx > 192f)
+                if (distPx > 448f)
                 {
                     npc.setTilePosition(bestTile);
                     npc.Position = targetPixel;
@@ -373,8 +376,7 @@ public sealed partial class NpcActionExecutor
         }
 
         diff.Normalize();
-        float step = 2.5f;
-        npc.Position += diff * step;
+        npc.Position += diff * Math.Min(SlideStep, dist);
 
         if (comp != null) comp.BedSlideOutTicksRemaining = Math.Max(0, ticksRemaining - 1);
         if (sState != null) sState.BedSlideOutTicksRemaining = Math.Max(0, ticksRemaining - 1);
@@ -721,7 +723,9 @@ public sealed partial class NpcActionExecutor
 
         if (arrived)
         {
-            EnterSleepingInBed(npc, comp, targetBed, targetBedSpot);
+            // (los últimos pasos, sobre el colchón y andando: antes aparecía acostado de golpe)
+            if (ReachPillow(npc, comp, targetBedSpot))
+                EnterSleepingInBed(npc, comp, targetBed, targetBedSpot);
             return;
         }
 
@@ -748,7 +752,8 @@ public sealed partial class NpcActionExecutor
                 // realizar transición directa y limpia al targetBedSpot
                 if (totalStuckPeriods >= 4 && distTileToSpot <= 7.0f)
                 {
-                    EnterSleepingInBed(npc, comp, targetBed, targetBedSpot);
+                    if (ReachPillow(npc, comp, targetBedSpot))
+                        EnterSleepingInBed(npc, comp, targetBed, targetBedSpot);
                     return;
                 }
 

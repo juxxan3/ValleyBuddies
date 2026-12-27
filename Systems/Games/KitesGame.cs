@@ -8,6 +8,7 @@ using StardewValley.Characters;
 using ValleyBuddies.Systems.Clouds;
 using ValleyBuddies.Systems.Effects;
 using ValleyBuddies.Systems.Sky;
+using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Systems.Games;
 
@@ -203,7 +204,7 @@ internal sealed class KitesGame : SeasonGame
     /// <summary>The kite of the farmer goes after the pointer; without a mouse, the keys or the stick push it.</summary>
     private void Steer(double ms)
     {
-        var mouse = new Vector2(Game1.getMouseX(), Game1.getMouseY());
+        var mouse = new Vector2(Game1.getMouseX(ui_scale: false), Game1.getMouseY(ui_scale: false));
         bool moved = !float.IsNaN(_mouse.X) && mouse != _mouse;
         _mouse = mouse;
         var push = Vector2.Zero;
@@ -630,7 +631,7 @@ internal sealed class KitesGame : SeasonGame
     /// <summary>Where the pointer asks the kite to go.</summary>
     internal override void DrawSigns(SpriteBatch b, double now)
     {
-        if (IsOver || !Game1.wasMouseVisibleThisFrame)
+        if (IsOver || !DevicePieces.WasMouseVisible)
             return;
         var at = new Vector2(Game1.getMouseX(ui_scale: true), Game1.getMouseY(ui_scale: true));
         float beat = 0.7f + 0.3f * MathF.Sin((float)now * 0.007f);

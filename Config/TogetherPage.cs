@@ -36,7 +36,14 @@ internal static class TogetherPage
     private const int RowTall = CloudMedallion.Height + 8;
     private const double BirthMs = 460, NextMs = 170, SettleMs = 260;
 
+    /// <summary>The name, among the neighbors, of the cloud with the straw hat.</summary>
+    private const string Cloud = "HatCloud";
+
     private static readonly string[] Scenes = { TogetherOptions.SceneWhole, TogetherOptions.SceneShort, TogetherOptions.SceneOff };
+    private static readonly string[] Details = { TogetherOptions.DetailBig, TogetherOptions.DetailFine, TogetherOptions.DetailTiny };
+    private static readonly string[] Talks = { TogetherOptions.TalkLots, TogetherOptions.TalkNormal, TogetherOptions.TalkLittle, TogetherOptions.TalkOff };
+    private static readonly string[] Gifts = { TogetherOptions.GiftsTwice, TogetherOptions.GiftsClick, TogetherOptions.GiftsKey, TogetherOptions.GiftsOff };
+    private static readonly string[] Qualities = { TogetherOptions.QualityMine, TogetherOptions.QualityBest };
 
     /// <summary>The sky and the face somebody says something with.</summary>
     private readonly record struct Look(CloudMood Mood, int Face);
@@ -45,6 +52,9 @@ internal static class TogetherPage
     private sealed record Choice(string Name, string Picture, Look Yes, Look No, Func<TogetherOptions, object> Get, Action<TogetherOptions, object> Set)
     {
         public string Key => "config.together." + Name;
+
+        /// <summary>What can be chosen, when it is one of several things.</summary>
+        public string[] Values { get; init; } = Scenes;
     }
 
     /// <summary>A neighbor who looks after some options, and what they are saying now.</summary>
@@ -68,7 +78,7 @@ internal static class TogetherPage
             Key = key;
             Name = name;
             Picture = picture;
-            Voice = new CloudVoice.Voice(name, NPC.adult, gender);
+            Voice = new CloudVoice.Voice(name, name == Cloud ? NPC.child : NPC.adult, gender);
             Choices = choices;
             ComeIn();
         }
@@ -92,6 +102,8 @@ internal static class TogetherPage
     private static readonly Host[] Hosts =
     {
         new("clouds", "Elliott", Gender.Male, "own:talk",
+            new Choice(nameof(TogetherOptions.Chatter), "own:hand", new(CloudMood.Sunny, CloudIcons.Happy), new(CloudMood.Sleepy, CloudIcons.Sad),
+                static o => o.Chatter, static (o, v) => o.Chatter = (string)v) { Values = Talks },
             Flag(nameof(TogetherOptions.LivingClouds), "own:talk", new(CloudMood.Shiny, CloudIcons.Happy), new(CloudMood.Day, CloudIcons.Sad),
                 static o => o.LivingClouds, static (o, v) => o.LivingClouds = v),
             Flag(nameof(TogetherOptions.CloudSkies), "own:sunset", new(CloudMood.Sad, CloudIcons.Special), new(CloudMood.Day, CloudIcons.Sad),
@@ -114,7 +126,24 @@ internal static class TogetherPage
                 static o => o.CuriousSteps, static (o, v) => o.CuriousSteps = v),
             Flag(nameof(TogetherOptions.Footprints), "(B)504", new(CloudMood.Snow, CloudIcons.Happy), new(CloudMood.Night, CloudIcons.Special),
                 static o => o.Footprints, static (o, v) => o.Footprints = v)),
+        new("gifts", "Evelyn", Gender.Female, "cursors:229,410,14,14",
+            new Choice(nameof(TogetherOptions.CompanionGifts), "cursors:229,410,14,14", new(CloudMood.Love, CloudIcons.Happy), new(CloudMood.Day, CloudIcons.Neutral),
+                static o => o.CompanionGifts, static (o, v) => o.CompanionGifts = (string)v) { Values = Gifts },
+            new Choice(nameof(TogetherOptions.GiftKey), string.Empty, new(CloudMood.Sunny, CloudIcons.Happy), new(CloudMood.Day, CloudIcons.Neutral),
+                static o => o.GiftKey, static (o, v) => o.GiftKey = (KeybindList)v)),
+        new("harvest", "Pierre", Gender.Male, "(O)24",
+            new Choice(nameof(TogetherOptions.HarvestQuality), "cursors:346,392,8,8", new(CloudMood.Shiny, CloudIcons.Happy), new(CloudMood.Day, CloudIcons.Neutral),
+                static o => o.HarvestQuality, static (o, v) => o.HarvestQuality = (string)v) { Values = Qualities }),
+        new("chests", "Robin", Gender.Female, "chest",
+            Flag(nameof(TogetherOptions.TidyChests), "own:crate", new(CloudMood.Sunny, CloudIcons.Happy), new(CloudMood.Day, CloudIcons.Neutral),
+                static o => o.TidyChests, static (o, v) => o.TidyChests = v),
+            Flag(nameof(TogetherOptions.TidyOffers), "own:talk", new(CloudMood.Sunny, CloudIcons.Happy), new(CloudMood.Day, CloudIcons.Neutral),
+                static o => o.TidyOffers, static (o, v) => o.TidyOffers = v),
+            Flag(nameof(TogetherOptions.ChestLabels), "chest", new(CloudMood.Shiny, CloudIcons.Happy), new(CloudMood.Day, CloudIcons.Neutral),
+                static o => o.ChestLabels, static (o, v) => o.ChestLabels = v)),
         new("wishes", "Maru", Gender.Female, "keep:star_chart",
+            Flag(nameof(TogetherOptions.Memories), "own:talk", new(CloudMood.Shiny, CloudIcons.Happy), new(CloudMood.Day, CloudIcons.Special),
+                static o => o.Memories, static (o, v) => o.Memories = v),
             Flag(nameof(TogetherOptions.Wishes), "keep:star_chart", new(CloudMood.Night, CloudIcons.Happy), new(CloudMood.Sad, CloudIcons.Sad),
                 static o => o.Wishes, static (o, v) => o.Wishes = v),
             Flag(nameof(TogetherOptions.StarPhotos), "own:camera", new(CloudMood.Shiny, CloudIcons.Happy), new(CloudMood.Day, CloudIcons.Special),
@@ -135,7 +164,22 @@ internal static class TogetherPage
             Flag(nameof(TogetherOptions.Orders), "own:letter", new(CloudMood.Sunny, CloudIcons.Happy), new(CloudMood.Sad, CloudIcons.Neutral),
                 static o => o.Orders, static (o, v) => o.Orders = v),
             Flag(nameof(TogetherOptions.NeighborsWearYours), "(H)1", new(CloudMood.Shiny, CloudIcons.Love), new(CloudMood.Sleepy, CloudIcons.Neutral),
-                static o => o.NeighborsWearYours, static (o, v) => o.NeighborsWearYours = v))
+                static o => o.NeighborsWearYours, static (o, v) => o.NeighborsWearYours = v)),
+        new("air", Cloud, Gender.Undefined, "own:plane",
+            Flag(nameof(TogetherOptions.Flights), "own:plane", new(CloudMood.Sunny, CloudIcons.Happy), new(CloudMood.Sad, CloudIcons.Sad),
+                static o => o.Flights, static (o, v) => o.Flights = v),
+            Flag(nameof(TogetherOptions.SkyNeighbors), "own:hand", new(CloudMood.Sunny, CloudIcons.Love), new(CloudMood.Day, CloudIcons.Neutral),
+                static o => o.SkyNeighbors, static (o, v) => o.SkyNeighbors = v),
+            Flag(nameof(TogetherOptions.FlightInverted), "own:lever", new(CloudMood.Breeze, CloudIcons.Special), new(CloudMood.Day, CloudIcons.Neutral),
+                static o => o.FlightInverted, static (o, v) => o.FlightInverted = v),
+            Flag(nameof(TogetherOptions.FlightMusic), "cursors:516,1916,7,10", new(CloudMood.Music, CloudIcons.Love), new(CloudMood.Breeze, CloudIcons.Neutral),
+                static o => o.FlightMusic, static (o, v) => o.FlightMusic = v),
+            new Choice(nameof(TogetherOptions.FlightEngineVolume), "own:wind", new(CloudMood.Shiny, CloudIcons.Happy), new(CloudMood.Sleepy, CloudIcons.Neutral),
+                static o => o.FlightEngineVolume, static (o, v) => o.FlightEngineVolume = (int)v),
+            new Choice(nameof(TogetherOptions.FlightDetail), "own:sunset", new(CloudMood.Shiny, CloudIcons.Special), new(CloudMood.Day, CloudIcons.Neutral),
+                static o => o.FlightDetail, static (o, v) => o.FlightDetail = (string)v) { Values = Details },
+            new Choice(nameof(TogetherOptions.KartKey), string.Empty, new(CloudMood.Sunny, CloudIcons.Happy), new(CloudMood.Rain, CloudIcons.Neutral),
+                static o => o.KartKey, static (o, v) => o.KartKey = (KeybindList)v))
     };
 
     // ------------------------------------------------------------------ telling the menu
@@ -171,7 +215,7 @@ internal static class TogetherPage
                 break;
             case string:
                 menu.AddTextOption(mod, () => (string)choice.Get(TogetherOptions.Current), value => choice.Set(TogetherOptions.Current, value), name, tip,
-                    Scenes, value => I18n.Get($"{key}.{value}"), field);
+                    choice.Values, value => I18n.Get($"{key}.{value}"), field);
                 break;
             case KeybindList:
                 menu.AddKeybindList(mod, () => (KeybindList)choice.Get(TogetherOptions.Current), value => choice.Set(TogetherOptions.Current, value), name, tip, field);
@@ -331,7 +375,7 @@ internal static class TogetherPage
             host.Note ??= new CloudNote(null, host.Words, Draft.CloudSkies ? host.Look.Mood : CloudMood.Day, widest, px: px)
             {
                 Voice = host.IsHeard ? host.Voice : null,
-                Frame = Utility.ScissorEnabled
+                Frame = ValleyBuddies.Utilities.DevicePieces.Clipped
             };
             host.Note.Draw(b, new Vector2(start + host.Note.Width / 2f, y), middle + new Vector2(24f, 2f) * times, now);
             end = start + host.Note.Width;
@@ -345,6 +389,8 @@ internal static class TogetherPage
 
     private static Texture2D? PortraitOf(string name)
     {
+        if (name == Cloud)
+            return HatCloud.Portrait;
         string sheet = "Portraits\\" + NPC.getTextureNameForCharacter(name);
         return Game1.content.DoesAssetExist<Texture2D>(sheet) ? Game1.content.Load<Texture2D>(sheet) : null;
     }
@@ -352,7 +398,7 @@ internal static class TogetherPage
     /// <summary>The name, on the bank of cloud they lean on, or on a cloud of its own when it does not fit there.</summary>
     private static void DrawName(SpriteBatch b, Host host, CloudMood clouds, Vector2 at, int px, double now)
     {
-        CloudText name = host.NameTag ??= CloudText.InRoom(NPC.GetDisplayName(host.Name), 2000, px);
+        CloudText name = host.NameTag ??= CloudText.InRoom(host.Name == Cloud ? I18n.Get("config.host.air.name") : NPC.GetDisplayName(host.Name), 2000, px);
         if (name.Width > CloudMedallion.Bank.Width * Times - 14)
         {
             float pixel = Times;
@@ -386,9 +432,9 @@ internal static class TogetherPage
             CloudIcons.Draw(b, host.Picture, at, 48 * times, Color.White, swell);
             return;
         }
-        if (about.Picture.Length == 0)
+        if (about.Get(TogetherOptions.Current) is KeybindList keys)
         {
-            DuoModule.DrawKey(b, at, swell, 1f);
+            DuoModule.DrawCap(b, KeyLabel.Of(keys), at, swell, 1f);
             return;
         }
         if (!host.IsOn)

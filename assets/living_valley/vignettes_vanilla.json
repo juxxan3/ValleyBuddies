@@ -22,7 +22,7 @@
           "speaker": "B",
           "delayTicks": 200,
           "emote": 32,
-          "en": "Got it cleanly by the handle! Deep breath, Pierre—all produce intact.",
+          "en": "Got it cleanly by the handle! Deep breath, Pierre, all produce intact.",
           "es": "La atrape del asa! Respira, Pierre... ninguna verdura sufrio.",
           "otherEmote": 20,
           "sound": "dwop",
@@ -46,8 +46,8 @@
           "speaker": "A",
           "delayTicks": 0,
           "emote": 28,
-          "en": "Ouch! Hot forge tongs slid straight onto copper scrap—",
-          "es": "Ay! Las tenazas calientes resbalaron sobre cobre...",
+          "en": "Ouch! I burned my hand on the hot iron!",
+          "es": "¡Ay! ¡Me quemé la mano con el hierro caliente!",
           "otherEmote": 16,
           "sound": "clank",
           "fx": "dust"
@@ -56,8 +56,8 @@
           "speaker": "B",
           "delayTicks": 200,
           "emote": 20,
-          "en": "Hold still, Clint! Cool aloe rag right there—good thing no gloves burned!",
-          "es": "Quietito, Clint! Paño fresco de sabila... suerte que no quemo!",
+          "en": "Hold still, Clint! I have something for burns right here.",
+          "es": "¡No te muevas, Clint! Aquí mismo tengo algo para las quemaduras.",
           "otherEmote": 52,
           "sound": "healSound",
           "fx": "sparkle"
@@ -89,8 +89,8 @@
           "speaker": "B",
           "delayTicks": 190,
           "emote": 20,
-          "en": "Caught both trays in one spin! Saloon spices remain undefeated!",
-          "es": "Atrape ambas bandejas! Las especias siguen intactas!",
+          "en": "I caught both trays! That was close, Gus!",
+          "es": "¡Atrapé las dos bandejas! ¡Por poco, Gus!",
           "otherEmote": 32,
           "sound": "shiny4",
           "fx": "sparkle"
@@ -112,7 +112,7 @@
           "speaker": "A",
           "delayTicks": 0,
           "emote": 28,
-          "en": "Gah—sawdust blew right across my silo angle measurements!",
+          "en": "Gah, sawdust blew right across my silo angle measurements!",
           "es": "Bah... el aserrin tapo todas mis medidas del silo!",
           "sound": "dustMeep",
           "fx": "dust"
@@ -144,7 +144,7 @@
           "speaker": "A",
           "delayTicks": 0,
           "emote": 28,
-          "en": "Goodness—patient immunization charts slid loose down the tray!",
+          "en": "Goodness, patient immunization charts slid loose down the tray!",
           "es": "Cielos... las carpetas de vacunas resbalaron de la bandeja!",
           "otherEmote": 16,
           "sound": "leafrustle"
@@ -176,16 +176,16 @@
           "speaker": "A",
           "delayTicks": 0,
           "emote": 28,
-          "en": "Blast these crab-pot knots... stubborn salt rope jammed tight!",
-          "es": "Maldita soga salada... se atoro todo el nudo de nasas!",
+          "en": "This rope is all knotted, and I can't get it open!",
+          "es": "¡Esta cuerda está llena de nudos y no la puedo soltar!",
           "sound": "thudStep"
         },
         {
           "speaker": "B",
           "delayTicks": 210,
           "emote": 32,
-          "en": "Two pairs of hands make swift poetry out of tangled twine, Willy!",
-          "es": "Cuatro manos vuelven facil hasta cuerdas rebeldes, Willy!",
+          "en": "Let me help you, Willy. Four hands are better than two!",
+          "es": "Déjame ayudarte, Willy. ¡Cuatro manos son mejor que dos!",
           "otherEmote": 20,
           "sound": "dwop"
         }
@@ -273,15 +273,15 @@
           "speaker": "A",
           "delayTicks": 0,
           "emote": 16,
-          "en": "Oops! Smooth driftwood shavings and acorns rolled everywhere!",
-          "es": "Ups! Rodaron mis bellotas y tallas por el suelo!",
+          "en": "Oh no! I dropped all my wood and my acorns!",
+          "es": "¡Ay, no! ¡Se me cayó toda la madera y las bellotas!",
           "sound": "leafrustle"
         },
         {
           "speaker": "B",
           "delayTicks": 195,
           "emote": 32,
-          "en": "Cool pocket acorns! Here—and look, a little shiny quartz chip stuck to one!",
+          "en": "Cool pocket acorns! Here, and look, a little shiny quartz chip stuck to one!",
           "es": "Buenas bellotas! Toma... y hasta venia un cuarzo brillante!",
           "otherEmote": 20,
           "sound": "shiny4",
@@ -314,8 +314,8 @@
           "speaker": "B",
           "delayTicks": 200,
           "emote": 32,
-          "en": "Knotted it double tight, Aunt Marnie. No stray chicks pecking dust!",
-          "es": "Ya quedo con nudo doble, tia Marnie. Ni una paja suelta!",
+          "en": "I tied it with two knots, Aunt Marnie. It won't come loose now.",
+          "es": "Le hice dos nudos, tía Marnie. Ya no se va a soltar.",
           "otherEmote": 20,
           "sound": "dwop"
         }
@@ -346,8 +346,8 @@
           "speaker": "B",
           "delayTicks": 195,
           "emote": 32,
-          "en": "Pinned down under my carpenter boot nicely, Mayor—every sheet safe!",
-          "es": "Sujetados a tiempo bajo mi bota, alcalde... todos a salvo!",
+          "en": "I stepped on them before they flew away, Mayor! They're all here.",
+          "es": "¡Las pisé antes de que salieran volando, alcalde! Están todas.",
           "otherEmote": 20,
           "sound": "dwop"
         }
@@ -375,8 +375,8 @@
           "speaker": "B",
           "delayTicks": 210,
           "emote": 20,
-          "en": "Credit goes straight to honest soil work—and keep tea samples stocked, dear!",
-          "es": "Merito del campo... y recuerda surtir bien nuestras muestras de te!",
+          "en": "That's because {farmer} works so hard, dear. Everything they grow is beautiful!",
+          "es": "Es que {farmer} trabaja muchísimo, cariño. ¡Todo lo que cultiva es precioso!",
           "sound": "dwop",
           "fx": "sparkle"
         }
@@ -397,7 +397,7 @@
           "speaker": "A",
           "delayTicks": 0,
           "emote": 32,
-          "en": "Extra crispy pepper poppers just slid off the grill, Shane—try not burning tongues!",
+          "en": "Extra crispy pepper poppers just slid off the grill, Shane, try not burning tongues!",
           "es": "Aperitivos extra picantes recien salidos, Shane... cuida la lengua!",
           "sound": "shiny4"
         },
@@ -457,8 +457,8 @@
           "speaker": "A",
           "delayTicks": 0,
           "emote": 32,
-          "en": "Polished fresh amethyst shards for town commissions today—shines decent, right?",
-          "es": "Puli amatistas frescas hoy... agarraron buen brillo, no?",
+          "en": "I polished some amethysts today. They came out pretty well, didn't they?",
+          "es": "Hoy pulí unas amatistas. Quedaron bastante bien, ¿no?",
           "sound": "clank",
           "fx": "sparkle"
         },
@@ -466,8 +466,8 @@
           "speaker": "B",
           "delayTicks": 210,
           "emote": 20,
-          "en": "Gorgeous deep lavender clarity, Clint! Your craftsmanship truly hums!",
-          "es": "Claridad lavanda preciosa, Clint! Tu oficio brilla de verdad!",
+          "en": "They're gorgeous, Clint! Purple is my favorite color!",
+          "es": "¡Son preciosas, Clint! ¡El morado es uno de mis colores favoritos!",
           "otherEmote": 52,
           "sound": "shiny4"
         }
@@ -489,7 +489,7 @@
           "speaker": "A",
           "delayTicks": 0,
           "emote": 32,
-          "en": "Measured zero warps across those new oak loft joists—cleanest cut all month!",
+          "en": "Measured zero warps across those new oak loft joists, cleanest cut all month!",
           "es": "Cero desviacion en vigas de roble nuevas... corte perfecto del mes!",
           "sound": "clank"
         },
@@ -497,8 +497,8 @@
           "speaker": "B",
           "delayTicks": 205,
           "emote": 20,
-          "en": "Dry winter air stabilizes hardwood cell alignment remarkably well, dear.",
-          "es": "La madera cura esplendida asi... excelente mano, cariño.",
+          "en": "The dry air helps, dear. Wood doesn't bend as much in winter.",
+          "es": "El aire seco ayuda, querida. En invierno la madera se dobla menos.",
           "otherEmote": 20
         }
       ],
@@ -518,8 +518,8 @@
           "speaker": "A",
           "delayTicks": 0,
           "emote": 32,
-          "en": "Dust sprite tallies keep climbing since {farmer} cleared lower frost floors.",
-          "es": "Sube la cuenta de duendes desde que {farmer} limpio pisos helados."
+          "en": "There are fewer dust sprites in the mines since {farmer} started going down there.",
+          "es": "Hay menos duendes de polvo en la mina desde que {farmer} empezó a bajar."
         },
         {
           "speaker": "B",
@@ -546,7 +546,7 @@
           "speaker": "A",
           "delayTicks": 0,
           "emote": 32,
-          "en": "Pfft—your bangs literally turned into dripping ink waterfalls, Seb!",
+          "en": "Pfft, your bangs literally turned into dripping ink waterfalls, Seb!",
           "es": "Jaja... tu flequillo literalmente parece cascada oscura, Seb!",
           "otherEmote": 32,
           "sound": "dwop",
@@ -556,7 +556,7 @@
           "speaker": "B",
           "delayTicks": 200,
           "emote": 20,
-          "en": "Hey, you're one to talk—that hair dye ribbon survived by sheer willpower!",
+          "en": "Hey, you're one to talk, that hair dye ribbon survived by sheer willpower!",
           "es": "Habla quien trae el liston empapado resistiendo por pura terquedad!",
           "sound": "leafrustle"
         }
@@ -587,7 +587,7 @@
           "speaker": "B",
           "delayTicks": 200,
           "emote": 20,
-          "en": "Hahaha, quick stand under my shoulder awning—look at how fast puddles splash!",
+          "en": "Hahaha, quick stand under my shoulder awning, look at how fast puddles splash!",
           "es": "Jajaja, ven bajo el alero... mira que chistosos saltan los charcos!",
           "otherEmote": 20
         }
@@ -680,8 +680,8 @@
           "speaker": "B",
           "delayTicks": 200,
           "emote": 32,
-          "en": "Ideal pollination humidity and pure postcard magic right in one afternoon!",
-          "es": "Humedad ideal y postal pura de primavera en una sola tarde!",
+          "en": "It's beautiful! And it's very good for the flowers, too!",
+          "es": "¡Es precioso! ¡Y además les hace muy bien a las flores!",
           "otherEmote": 20,
           "fx": "sparkle"
         }
@@ -702,15 +702,15 @@
           "speaker": "A",
           "delayTicks": 0,
           "emote": 20,
-          "en": "Summer heat turns valley wildflowers glowing neon gold around dusk!",
-          "es": "El verano enciende las flores silvestres color oro vibrante!",
+          "en": "The flowers look golden when the sun goes down in summer!",
+          "es": "¡En verano las flores se ven doradas cuando baja el sol!",
           "fx": "sparkle"
         },
         {
           "speaker": "B",
           "delayTicks": 200,
           "emote": 32,
-          "en": "Wait—stay still by that sunlight beam! Perfect golden snapshot!",
+          "en": "Wait, stay still by that sunlight beam! Perfect golden snapshot!",
           "es": "Espera... quedate bajo ese rayo dorado! Foto perfecta!",
           "otherEmote": 20,
           "sound": "cameraNoise"
@@ -732,7 +732,7 @@
           "speaker": "A",
           "delayTicks": 0,
           "emote": 20,
-          "en": "One, two, three—JUMP into the crunchy red oak leaf mountain!!",
+          "en": "One, two, three. JUMP into the crunchy red oak leaf mountain!!",
           "es": "Uno, dos, tres... SALTO a la montaña de hojas rojas crujientes!!",
           "otherEmote": 20,
           "sound": "leafrustle",
@@ -763,16 +763,16 @@
           "speaker": "A",
           "delayTicks": 0,
           "emote": 32,
-          "en": "Clear December chill lets constellations sparkle clear above mountain ridge lines.",
-          "es": "El frio limpio de diciembre deja ver constelaciones nitidas arriba.",
+          "en": "The sky is so clear in winter! I can see twice as many stars.",
+          "es": "¡En invierno el cielo está clarísimo! Veo el doble de estrellas.",
           "fx": "sparkle"
         },
         {
           "speaker": "B",
           "delayTicks": 200,
           "emote": 20,
-          "en": "Spot Orion's belt glowing right above {farm}'s chimney, Seb!",
-          "es": "Mira el cinturon de Orion brillando sobre la chimenea de {farm}, Seb!",
+          "en": "Look, Seb! Orion is right above {farm}!",
+          "es": "¡Mira, Seb! ¡Orión está justo encima de {farm}!",
           "sound": "wand"
         }
       ],
@@ -801,8 +801,8 @@
           "speaker": "B",
           "delayTicks": 210,
           "emote": 20,
-          "en": "The whole forest hums grateful melodies today, Razmodius. Breathe slowly.",
-          "es": "Todo el bosque tararea agradecido hoy, Razmodius. Respira sereno.",
+          "en": "The forest is happy today, Razmodius. I can hear it growing.",
+          "es": "Hoy el bosque está contento, Razmodius. Lo oigo crecer.",
           "otherEmote": 32,
           "sound": "yoba"
         }
@@ -823,8 +823,8 @@
           "speaker": "A",
           "delayTicks": 0,
           "emote": 56,
-          "en": "Check out this acoustic chord turnaround—think Pelican Town vibes cleanly!",
-          "es": "Escucha esta progresion acustica... suena puro ritmo del valle!",
+          "en": "Listen to this new song! What do you think?",
+          "es": "¡Escucha esta canción nueva! ¿Qué te parece?",
           "otherEmote": 56,
           "sound": "flute",
           "fx": "music"
@@ -833,8 +833,8 @@
           "speaker": "B",
           "delayTicks": 205,
           "emote": 20,
-          "en": "Ooh, add sharp flute harmony right past measure four—sounds awesome!!",
-          "es": "Ooh, mete armonia aguda en el compas cuatro... suena genial!!",
+          "en": "I love it! Let me play the flute after the first part!",
+          "es": "¡Me encanta! ¡Déjame tocar la flauta después de la primera parte!",
           "sound": "dwop",
           "fx": "sparkle"
         }
@@ -857,8 +857,8 @@
           "speaker": "A",
           "delayTicks": 0,
           "emote": 56,
-          "en": "Listen how soft coastal whistles carry bright echoes down stone steps!",
-          "es": "Oye como viajan suaves silbidos marinos por la plaza!",
+          "en": "If you whistle here, the sound comes back from the stairs. Listen!",
+          "es": "Si silbas aquí, el sonido vuelve desde las escaleras. ¡Escucha!",
           "sound": "flute",
           "fx": "music"
         },
@@ -866,7 +866,7 @@
           "speaker": "B",
           "delayTicks": 200,
           "emote": 20,
-          "en": "Wait—my toes can't stop tapping along!! Encore, maestro!!",
+          "en": "Wait, my toes can't stop tapping along!! Encore, maestro!!",
           "es": "Espera... mis botas ya bailan solas!! Otra vez, maestro!!",
           "otherEmote": 20,
           "sound": "shiny4",
@@ -923,8 +923,8 @@
           "speaker": "B",
           "delayTicks": 205,
           "emote": 20,
-          "en": "Pelican Town thrives tenfold thanks to {farm}'s tireless energy!",
-          "es": "Pueblo Pelicano prospera diez veces mas gracias a {farm}!",
+          "en": "{farm} has been very good for this town!",
+          "es": "¡{farm} le ha hecho mucho bien a este pueblo!",
           "sound": "dwop"
         }
       ],
@@ -945,15 +945,15 @@
           "speaker": "A",
           "delayTicks": 0,
           "emote": 20,
-          "en": "Animals over at {farm} literally prance around happy whenever {farmer} walks out!",
-          "es": "Los animalitos en {farm} literalmente saltan felices viendo a {farmer}!",
+          "en": "The animals at {farm} get so excited when {farmer} comes out!",
+          "es": "¡Los animales de {farm} se alegran muchísimo cuando sale {farmer}!",
           "fx": "hearts"
         },
         {
           "speaker": "B",
           "delayTicks": 205,
           "emote": 20,
-          "en": "And those sturdy timber coops keep spotless inside and out—pride of the valley!",
+          "en": "And those sturdy timber coops keep spotless inside and out, pride of the valley!",
           "es": "Y esos corrales impecables dan orgullo al todo valle!",
           "otherEmote": 20,
           "sound": "dwop"
@@ -977,16 +977,16 @@
           "speaker": "A",
           "delayTicks": 0,
           "emote": 20,
-          "en": "Wait till folks taste tonight's stew simmered fresh from {farm}'s crops, Willy!",
-          "es": "Cuando prueben el guiso de hoy con cosecha fresca de {farm}, Willy!",
+          "en": "I made tonight's stew with vegetables from {farm}, Willy! You have to try it!",
+          "es": "¡Hice el guiso de hoy con verduras de {farm}, Willy! ¡Tienes que probarlo!",
           "sound": "dwop"
         },
         {
           "speaker": "B",
           "delayTicks": 200,
           "emote": 32,
-          "en": "Aye—fine fish and honest harvests from {farmer} keep every hearth warm!",
-          "es": "Aye... buen pez y honesta tierra de {farmer} abrigan cada mesa!",
+          "en": "Save me a bowl, Gus! I'll bring the fish.",
+          "es": "¡Guárdame un plato, Gus! Yo llevo el pescado.",
           "otherEmote": 20,
           "fx": "sparkle"
         }
@@ -1061,7 +1061,7 @@
           "speaker": "A",
           "delayTicks": 0,
           "emote": 20,
-          "en": "Pspsps, hey {pet}!! You're the best furry farm guardian ever—here's behind-ear scritches!",
+          "en": "Pspsps, hey {pet}!! You're the best furry farm guardian ever, here's behind-ear scritches!",
           "es": "Psps, hola {pet}!! Eres el mejor guardian peludo de la granja!",
           "sound": "dwop",
           "fx": "hearts"
@@ -1084,8 +1084,8 @@
           "speaker": "A",
           "delayTicks": 0,
           "emote": 20,
-          "en": "Heh... hey {pet}. Good buddy watching over {farm} while {farmer} works hard.",
-          "es": "Je... hola {pet}. Buen compañero cuidando {farm} mientras trabaja {farmer}.",
+          "en": "Heh... hey, {pet}. You look after {farm} while {farmer} works, don't you?",
+          "es": "Je... hola, {pet}. Tú cuidas {farm} mientras {farmer} trabaja, ¿verdad?",
           "sound": "dwop",
           "fx": "hearts"
         }
@@ -1107,7 +1107,7 @@
           "speaker": "A",
           "delayTicks": 0,
           "emote": 20,
-          "en": "Look at big ol' Dusty tail-wagging behind his fence—hey boy!! Who wants bone snacks?!",
+          "en": "Look at big ol' Dusty tail-wagging behind his fence, hey boy!! Who wants bone snacks?!",
           "es": "Mira a Dusty moviendo la cola tras la cerca... hola campeon!! Quieres premio?!",
           "sound": "dog_bark",
           "fx": "hearts"
@@ -1146,8 +1146,8 @@
           "speaker": "B",
           "delayTicks": 195,
           "emote": 32,
-          "en": "Wait—{farmer}'s {farm} critters probably bounce twice as fast! Super cute!",
-          "es": "Seguro los animalitos de {farmer} en {farm} saltan el doble! Re lindos!",
+          "en": "I wonder if {farmer} has rabbits at {farm}. I want to pet one!",
+          "es": "¿Tendrá conejos {farmer} en {farm}? ¡Yo quiero acariciar uno!",
           "sound": "dwop"
         }
       ],

@@ -54,6 +54,7 @@ public sealed partial class NpcActionExecutor
         _jobHandlers.Register(new ChopWoodHandler());
         _jobHandlers.Register(new ChopTreesHandler());
         _jobHandlers.Register(new FetchFromChestHandler());
+        _jobHandlers.Register(new TidyChestsHandler());
 
         _jobHandlers.Register(new GuardHereHandler());
         _jobHandlers.Register(new TakeBreakHandler());
@@ -383,6 +384,9 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
     }
 
     public bool HasActiveJob(string name) => _active.ContainsKey(name);
+
+    /// <summary>Whether this very job is what somebody has in hand, and not another one that came after it.</summary>
+    internal bool IsDoing(NpcJob job) => !job.Done && (_active.TryGetValue(job.NpcName, out var now) && ReferenceEquals(now, job));
 
     public bool IsIntentionalWarpAllowed(string name)
     {
@@ -1311,6 +1315,7 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
             case JobKind.CollectMachines:
             case JobKind.RepairFences:
             case JobKind.WaterPetBowl:
+            case JobKind.TidyChests:
                 RecordDailyCompanionActivity(job.NpcName, "farming");
                 break;
             case JobKind.HangOut:
@@ -1429,7 +1434,8 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
                 or JobKind.Picnic
                 or JobKind.TakePhoto
                 or JobKind.TakeBreak
-                or JobKind.EscortHome)
+                or JobKind.EscortHome
+                or JobKind.TidyChests)          // they have their own things to say about your chests
             {
                 return false;
             }
@@ -1510,6 +1516,8 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
                 case JobKind.CollectMachines:
                 case JobKind.RepairFences:
                     return ("hud.status.chores", ValleyBuddies.Systems.CompanionHudActivityIcon.Chores);
+                case JobKind.TidyChests:
+                    return ("hud.status.tidying", ValleyBuddies.Systems.CompanionHudActivityIcon.Tidying);
                 case JobKind.SitOrRest:
                     return ("hud.status.waiting", ValleyBuddies.Systems.CompanionHudActivityIcon.Waiting);
             }

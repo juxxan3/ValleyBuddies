@@ -62,7 +62,7 @@ public static class CraftPlay
     /// <summary>Poking a soft toy: it squeaks with its own voice and a little heart comes out. The toy stays where it is.</summary>
     private static void OnButtonPressed(object? sender, ButtonPressedEventArgs e)
     {
-        if (!Context.IsPlayerFree || !e.Button.IsActionButton() || _registry == null || Game1.player.ActiveObject != null && Game1.player.ActiveObject is Furniture)
+        if (!ValleyBuddies.Utilities.Moment.IsFree || !e.Button.IsActionButton() || _registry == null || Game1.player.ActiveObject != null && Game1.player.ActiveObject is Furniture)
             return;
         foreach (Vector2 tile in new[] { e.Cursor.GrabTile, Game1.player.GetGrabTile() })
         {

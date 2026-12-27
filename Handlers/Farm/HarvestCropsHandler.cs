@@ -421,83 +421,18 @@ public sealed class HarvestCropsHandler : INpcJobHandler
                 state.WorkTimer -= 15;
                 if (state.WorkTimer > 0) return;
 
-                var crop = hoeDirt.crop;
-                if (crop != null && hoeDirt.readyForHarvest())
+                if (hoeDirt.crop != null && hoeDirt.readyForHarvest())
                 {
-                    var cropData = crop.GetData();
-                    string? harvestId;
-                    if (crop.forageCrop.Value)
-                    {
-                        harvestId = crop.whichForageCrop.Value switch
-                        {
-                            "1" => "(O)399", // Spring Onion
-                            "2" => "(O)829", // Ginger
-                            _ => crop.indexOfHarvest.Value
-                        };
-                    }
-                    else if (crop.isWildSeedCrop())
-                    {
-                        harvestId = !string.IsNullOrWhiteSpace(crop.indexOfHarvest.Value)
-                            ? crop.indexOfHarvest.Value
-                            : crop.getRandomWildCropForSeason();
-                    }
-                    else
-                    {
-                        harvestId = !string.IsNullOrWhiteSpace(cropData?.HarvestItemId)
-                            ? cropData.HarvestItemId
-                            : crop.indexOfHarvest.Value;
-                    }
-                    if (string.IsNullOrWhiteSpace(harvestId))
-                        harvestId = crop.indexOfHarvest.Value;
-                    if (string.IsNullOrWhiteSpace(harvestId))
+                    var picked = HarvestRules.Pick(hoeDirt, cropPos, workLoc, player ?? Game1.player);
+                    if (picked.Count == 0)
                     {
                         if (!state.FailedCrops.Contains(cropPos))
                             state.FailedCrops.Add(cropPos);
                         state.WorkTimer = 0;
                         return;
                     }
-
-                    int minStack = cropData?.HarvestMinStack ?? 1;
-                    int maxStack = cropData?.HarvestMaxStack ?? 1;
-                    int stackToGive = minStack;
-                    if (maxStack > minStack)
-                    {
-                        stackToGive = Game1.random.Next(minStack, maxStack + 1);
-                    }
-                    if (cropData?.ExtraHarvestChance > 0 && Game1.random.NextDouble() < cropData.ExtraHarvestChance)
-                    {
-                        stackToGive++;
-                    }
-
-                    string qid = harvestId.StartsWith("(") ? harvestId : $"(O){harvestId}";
-                    var harvestItemData = ItemRegistry.GetData(qid);
-                    bool isColoredFlower = crop.programColored.Value
-                        && crop.tintColor.Value != Color.White
-                        && crop.tintColor.Value != Color.Transparent
-                        && harvestItemData?.Category == StardewValley.Object.flowersCategory;
-
-                    if (isColoredFlower)
-                    {
-                        string rawFlowerId = harvestItemData?.ItemId ?? (harvestId.StartsWith("(O)", StringComparison.OrdinalIgnoreCase) ? harvestId.Substring(3) : harvestId);
-                        state.AddPendingItem(new StardewValley.Objects.ColoredObject(rawFlowerId, stackToGive, crop.tintColor.Value));
-                    }
-                    else
-                    {
-                        int curStack = state.PendingItemsByQid.TryGetValue(qid, out var cs) ? cs : 0;
-                        state.PendingItemsByQid[qid] = curStack + stackToGive;
-                    }
-
-                    int regrowDays = cropData?.RegrowDays ?? -1;
-                    if (regrowDays > 0)
-                    {
-                        crop.fullyGrown.Value = true;
-                        crop.dayOfCurrentPhase.Value = regrowDays;
-                        crop.updateDrawMath(cropPos);
-                    }
-                    else
-                    {
-                        hoeDirt.crop = null;
-                    }
+                    foreach (var item in picked)
+                        state.AddPendingItem(item);
 
                     if (hoeDirt.readyForHarvest() && !state.FailedCrops.Contains(cropPos))
                     {
