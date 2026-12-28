@@ -255,8 +255,7 @@ public static class PhotoStudio
             string png = photo.Raw[(photo.Raw.LastIndexOf('|') + 1)..];
             using var stream = new MemoryStream(Convert.FromBase64String(png));
             Texture2D wide = Texture2D.FromStream(Game1.graphics.GraphicsDevice, stream);
-            var pixels = new Color[wide.Width * wide.Height];
-            wide.GetData(pixels);
+            Color[] pixels = Utilities.Pixels.Read<Color>(wide);
             Pictures[photo.Slot] = new Built { Raw = photo.Raw, Wide = wide };
             Frames[photo.Slot] = PaintFrame(photo.Slot, pixels, wide.Width, wide.Height, photo.CenterX, photo.CenterY, photo.Span);
         }

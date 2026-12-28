@@ -58,9 +58,8 @@ internal sealed partial class TradesBook : PaintedRoom
     /// <summary>The sound of paper, a little higher or lower each time.</summary>
     private static void PlayPage(float pitch)
     {
-        if (Game1.soundBank?.Exists(PageCue) == true && Game1.playSound(PageCue, out ICue sound))
-            sound.Pitch = Math.Clamp(pitch + (float)(Game1.random.NextDouble() - 0.5) * 0.16f, -1f, 1f);
-        else
+        float tone = Math.Clamp(pitch + (float)(Game1.random.NextDouble() - 0.5) * 0.16f, -1f, 1f);
+        if (!LiveSound.Once(PageCue, tone: tone))
             Game1.playSound("shwip");
     }
 

@@ -4,6 +4,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewValley;
 using ValleyBuddies.Systems.Clouds;
+using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Systems.Crafts.Workshop;
 
@@ -23,7 +24,7 @@ internal sealed class SewingWork : HandWork
     private readonly Color _thread;
     private readonly int _wide, _from;
     private float _at = -18f, _speed, _stuck, _needle, _wheel, _over = -1f;
-    private ICue? _motor;
+    private LiveSound? _motor;
 
     internal SewingWork(Bench bench) : base(bench)
     {

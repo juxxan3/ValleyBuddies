@@ -2,6 +2,27 @@
 
 What each version brought, newest first. Versions before 9.4.1 are in the change log of the [Nexus page](https://www.nexusmods.com/stardewvalley/mods/55767?tab=logs).
 
+## 12.1.2 - Better on Phones (2026-12-27)
+
+- Mostly for people who play on Android. It also fixes a sound problem on computers.
+
+### Fixed
+- On Android, flying could fail before the plane even took off. Phones keep some pictures of the game in a different size, and the mod did not expect that (`Utilities/Pixels.cs`).
+- On Android, engines, wind and music always played at full volume. Now they follow the volume that you choose in the options, and songs fade out instead of stopping suddenly (`Utilities/LiveSound.cs`).
+- If you spent a few minutes baking or cooking in the workshop, the whole game could lose its sound until you closed it.
+- You can now hear the fire in the workshop oven. It was always silent before.
+
+### Changed
+- If one part of the mod fails when the game starts, the other parts keep working, and the SMAPI log says which part failed (`Utilities/Parts.cs`, `Utilities/GamePatch.cs`).
+
+### Notes
+- We do not have a phone, so we tested the Android fixes on a computer that imitates one. If something still goes wrong, please send us a new SMAPI log.
+
+## 12.1.1 - Hello Again, Android (2026-12-27)
+
+### Fixed
+- On Android, SMAPI refused to load the mod because of the way it opened its songs. On Android, the game now loads the music by itself.
+
 ## 12.1.0 - Who Put Coal In Here? (2026-12-27)
 
 - Your family can tidy your chests now, and everybody in town speaks more clearly.

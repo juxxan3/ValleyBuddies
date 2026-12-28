@@ -2,6 +2,7 @@ using System;
 using Microsoft.Xna.Framework;
 using StardewValley;
 using ValleyBuddies.Config;
+using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Systems.Clouds;
 
@@ -31,8 +32,7 @@ internal static class CloudVoice
             return;
 
         _lastNote = now;
-        if (Game1.playSound("dialogueCharacter", Pitch(Voice.Of(speaker), letter), out ICue cue))
-            cue.Volume = Math.Clamp(loud * (1f - far / Reach * 0.75f), 0f, 1f);
+        LiveSound.Once("dialogueCharacter", Math.Clamp(loud * (1f - far / Reach * 0.75f), 0f, 1f), Pitch(Voice.Of(speaker), letter));
     }
 
     /// <summary>What has to be known of somebody to hear them, also where no neighbor has been born yet.</summary>
@@ -52,8 +52,7 @@ internal static class CloudVoice
         if (loud <= 0f || letter % LettersPerNote != 1 || letter / LettersPerNote >= MostNotes || now - _lastNote < 45)
             return;
         _lastNote = now;
-        if (Game1.playSound("dialogueCharacter", Pitch(speaker, letter), out ICue cue))
-            cue.Volume = Math.Clamp(loud, 0f, 1f);
+        LiveSound.Once("dialogueCharacter", Math.Clamp(loud, 0f, 1f), Pitch(speaker, letter));
     }
 
     /// <summary>The game's pitches go from 0 to 2400, and 1200 is the sound as it was recorded.</summary>

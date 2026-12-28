@@ -5,6 +5,7 @@ using StardewModdingAPI;
 using StardewValley;
 using StardewValley.Objects;
 using StardewValley.TerrainFeatures;
+using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Bridge;
 
@@ -19,49 +20,19 @@ public static class PreventObjectDestructionPatches
     public static void Apply(Harmony harmony, IMonitor monitor)
     {
         _monitor = monitor;
-        try
-        {
-            var destroyMethod = AccessTools.Method(
-                typeof(GameLocation),
-                nameof(GameLocation.characterDestroyObjectWithinRectangle),
-                new[] { typeof(Rectangle), typeof(bool) }
-            );
-
-            if (destroyMethod != null)
-            {
-                harmony.Patch(
-                    destroyMethod,
-                    prefix: new HarmonyMethod(typeof(PreventObjectDestructionPatches), nameof(CharacterDestroyObjectWithinRectangle_Prefix))
-                );
-                _monitor.Log("PreventObjectDestructionPatches applied: player chests, machines, torches, campfires, fences, and crops protected from destruction.", LogLevel.Debug);
-            }
-
-            var trampleMethod = AccessTools.Method(
-                typeof(GameLocation),
-                nameof(GameLocation.characterTrampleTile),
-                new[] { typeof(Vector2) }
-            );
-
-            if (trampleMethod != null)
-            {
-                harmony.Patch(
-                    trampleMethod,
-                    prefix: new HarmonyMethod(typeof(PreventObjectDestructionPatches), nameof(CharacterTrampleTile_Prefix))
-                );
-                _monitor.Log("PreventObjectDestructionPatches applied: characterTrampleTile protected.", LogLevel.Debug);
-            }
-        }
-        catch (Exception ex)
-        {
-            _monitor.Log($"PreventObjectDestructionPatches failed to apply: {ex.Message}", LogLevel.Error);
-        }
+        var put = new GamePatch(harmony, typeof(PreventObjectDestructionPatches), monitor);
+        put.On("GameLocation.characterDestroyObjectWithinRectangle", static () => AccessTools.Method(typeof(GameLocation), nameof(GameLocation.characterDestroyObjectWithinRectangle), new[] { typeof(Rectangle), typeof(bool) }),
+            prefix: nameof(CharacterDestroyObjectWithinRectangle_Prefix));
+        put.On("GameLocation.characterTrampleTile", static () => AccessTools.Method(typeof(GameLocation), nameof(GameLocation.characterTrampleTile), new[] { typeof(Vector2) }),
+            prefix: nameof(CharacterTrampleTile_Prefix));
+        put.Tell();
     }
 
     /// <summary>
     /// Protects all player-placed items (chests, craftables, machines, sprinklers, torches, campfires, fences, crops, tents)
     /// while allowing ordinary path clearance for harmless wild weeds/debris so NPC movement stays fluid.
     /// </summary>
-    public static bool CharacterDestroyObjectWithinRectangle_Prefix(GameLocation __instance, Rectangle rect, bool showDestroyedObject, ref bool __result)
+    public static bool CharacterDestroyObjectWithinRectangle_Prefix(GameLocation __instance, [HarmonyArgument(0)] Rectangle rect, [HarmonyArgument(1)] bool showDestroyedObject, ref bool __result)
     {
         if (__instance == null) return true;
 
@@ -119,7 +90,7 @@ public static class PreventObjectDestructionPatches
     /// <summary>
     /// Prevents NPCs from instantly destroying young trees, crops, and tents when stepping on tiles.
     /// </summary>
-    public static bool CharacterTrampleTile_Prefix(GameLocation __instance, Vector2 tile)
+    public static bool CharacterTrampleTile_Prefix(GameLocation __instance, [HarmonyArgument(0)] Vector2 tile)
     {
         if (__instance != null && __instance.terrainFeatures.TryGetValue(tile, out var tf) && tf != null)
         {

@@ -117,9 +117,8 @@ internal sealed partial class OrderBoard : PaintedRoom
     /// <summary>One of our recordings, or something like it if it could not be loaded.</summary>
     private static void Play(string cue, string otherwise, float pitch = 0f, float volume = 1f)
     {
-        if (Game1.soundBank?.Exists(cue) == true && Game1.playSound(cue, out ICue sound))
-            (sound.Pitch, sound.Volume) = (Math.Clamp(pitch + (float)(Game1.random.NextDouble() - 0.5) * 0.12f, -1f, 1f), volume);
-        else if (otherwise.Length > 0)
+        float tone = Math.Clamp(pitch + (float)(Game1.random.NextDouble() - 0.5) * 0.12f, -1f, 1f);
+        if (!LiveSound.Once(cue, volume, tone: tone) && otherwise.Length > 0)
             HandWork.Say(otherwise, null, volume);
     }
 

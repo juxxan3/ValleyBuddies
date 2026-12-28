@@ -165,7 +165,6 @@ internal sealed class StringWork : HandWork
         if (_done < _pegs.Count)
             return;
         _over = Age;
-        Say("wind", null, 0.6f);
         Say("leafrustle");
     }
 

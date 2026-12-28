@@ -239,8 +239,7 @@ public sealed class GrownChildPortraitBankService
     private static Texture2D NormalizePortraitTo128x192(Texture2D source, string debugName)
     {
         // Premultiply loaded FromStream PNG (Texture2D.FromStream yields non-premultiplied RGBA)
-        Color[] srcPixels = new Color[source.Width * source.Height];
-        source.GetData(srcPixels);
+        Color[] srcPixels = Utilities.Pixels.Read<Color>(source);
         for (int i = 0; i < srcPixels.Length; i++)
         {
             Color c = srcPixels[i];

@@ -334,11 +334,7 @@ internal sealed class CloudWheelMenu : IClickableMenu
     }
 
     /// <summary>A quiet sound at a pitch of its own, 1200 being the sound as it was recorded.</summary>
-    private static void Sound(string cue, int pitch, float volume)
-    {
-        if (Game1.playSound(cue, Math.Clamp(pitch, 0, 2400), out ICue played))
-            played.Volume = volume;
-    }
+    private static void Sound(string cue, int pitch, float volume) => LiveSound.Once(cue, volume, Math.Clamp(pitch, 0, 2400));
 
     private int At(int x, int y)
     {

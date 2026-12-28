@@ -1,4 +1,4 @@
-# Valley Buddies 12.1.0
+# Valley Buddies 12.1.2
 
 **Spend the day with almost anybody in Pelican Town.** Invite them and they walk beside you, fish, help on the farm, fight in the mines, dance, row a boat and stay for coffee. You can fly over the valley together, race karts and drive around in 3D. Your children grow up, learn a trade and build a business. And the town notices all of it.
 

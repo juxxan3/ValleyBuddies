@@ -10,6 +10,7 @@ using StardewValley.Menus;
 using StardewValley.Quests;
 using ValleyBuddies.Execution;
 using ValleyBuddies.Systems;
+using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Bridge;
 
@@ -91,16 +92,10 @@ public static class DialogueBypassPatches
         try
         {
             // 1. Always active patch on NPC.checkAction for dual mode
-            var checkAction = AccessTools.Method(typeof(NPC), nameof(NPC.checkAction), new[] { typeof(Farmer), typeof(GameLocation) });
-            if (checkAction != null)
-            {
-                harmony.Patch(
-                    original: checkAction,
-                    prefix: new HarmonyMethod(typeof(DialogueBypassPatches), nameof(CheckAction_Prefix)),
-                    postfix: new HarmonyMethod(typeof(DialogueBypassPatches), nameof(CheckAction_Postfix))
-                );
-                _monitor.Log("DialogueBypassPatches applied: NPC.checkAction dual-mode handler active.", LogLevel.Debug);
-            }
+            var put = new GamePatch(harmony, typeof(DialogueBypassPatches), monitor);
+            put.On("NPC.checkAction", static () => AccessTools.Method(typeof(NPC), nameof(NPC.checkAction), new[] { typeof(Farmer), typeof(GameLocation) }),
+                prefix: nameof(CheckAction_Prefix), postfix: nameof(CheckAction_Postfix));
+            put.Tell();
 
             // 2. AliveNpcs specific patches (if AliveNpcs is present) — isolated try/catch per patch so one failure never aborts the rest
             Type? dialoguePatchesType = AccessTools.TypeByName("AliveNpcs.Patches.DialoguePatches");
@@ -166,7 +161,7 @@ public static class DialogueBypassPatches
         }
     }
 
-    public static bool CheckAction_Prefix(NPC __instance, Farmer who, GameLocation l, ref bool __result)
+    public static bool CheckAction_Prefix(NPC __instance, [HarmonyArgument(0)] Farmer who, [HarmonyArgument(1)] GameLocation l, ref bool __result)
     {
         try
         {
@@ -267,7 +262,7 @@ public static class DialogueBypassPatches
         _lastQuestProgress.Value = who != null && npc != null ? CaptureQuestProgress(who, npc) : 0;
     }
 
-    public static void CheckAction_Postfix(NPC __instance, Farmer who, GameLocation l, ref bool __result)
+    public static void CheckAction_Postfix(NPC __instance, [HarmonyArgument(0)] Farmer who, [HarmonyArgument(1)] GameLocation l, ref bool __result)
     {
         try
         {

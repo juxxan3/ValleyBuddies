@@ -65,11 +65,7 @@ internal sealed class DuoCutIn : IClickableMenu
         return letters.ToArray();
     }
 
-    private static void Say(string cue, int pitch, float volume)
-    {
-        if (Game1.soundBank?.Exists(cue) == true && Game1.playSound(cue, pitch, out ICue sound))
-            sound.Volume = volume;
-    }
+    private static void Say(string cue, int pitch, float volume) => LiveSound.Once(cue, volume, pitch);
 
     // ------------------------------------------------------------------ time
     public override void update(GameTime time)

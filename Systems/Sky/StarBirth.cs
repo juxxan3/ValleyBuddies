@@ -100,8 +100,7 @@ internal static class StarBirth
         if (_pool == null || _pool.IsDisposed)
             _pool = PaintPool();
         Now.Value = birth;
-        if (Game1.soundBank?.Exists("healSound") == true && Game1.playSound("healSound", 1500, out ICue cue))
-            cue.Volume = 0.35f;
+        LiveSound.Once("healSound", 0.35f, 1500);
     }
 
     internal static void Forget()

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ValleyBuddies.Systems.Clouds;
+using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Systems.Crafts.Workshop;
 
@@ -30,7 +31,8 @@ internal sealed class BakingWork : HandWork
     private readonly float[] _iceAt;
     private readonly int _cells;
     private readonly float _bakeMs;
-    private float _bake, _outAt = -1f, _thirdSince, _spill, _again, _smoke, _crackle, _over = -1f;
+    private float _bake, _outAt = -1f, _thirdSince, _spill, _again, _smoke, _over = -1f;
+    private LiveSound? _fire;
     private Vector2 _lastHand;
     private int _covered, _third;
 
@@ -97,12 +99,7 @@ internal sealed class BakingWork : HandWork
     {
         if (_outAt < 0f)
         {
-            _crackle -= past;
-            if (_crackle < 0f)
-            {
-                _crackle = 900f + Dice.Next(700);
-                Say("cracklingFire", null, 0.5f);
-            }
+            _fire ??= Hum("cracklingFire", 0.4f);
             if (Age > 450f)
                 _bake += past / _bakeMs;
             _smoke -= past;
@@ -233,6 +230,7 @@ internal sealed class BakingWork : HandWork
     private void TakeOut()
     {
         _outAt = Age;
+        Hush(ref _fire);
         Say("furnace", 1200, 0.5f);
         Say("openBox");
         Mark(Near(_bake - Golden, 0.055f, 0.36f), new Vector2(143f, 84f));
@@ -320,5 +318,11 @@ internal sealed class BakingWork : HandWork
             return;
         float beat = 0.5f + 0.5f * MathF.Sin(Age * 0.006f);
         Ring(b, new Vector2(TableX + 64f, TableY + 70f), 24f + 4f * beat, Gold * (0.8f - 0.4f * beat));
+    }
+
+    public override void Dispose()
+    {
+        Hush(ref _fire);
+        base.Dispose();
     }
 }

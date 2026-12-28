@@ -10,6 +10,7 @@ using StardewValley.Locations;
 using StardewValley.Objects;
 using StardewValley.Pathfinding;
 using ValleyBuddies.Execution;
+using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Bridge;
 
@@ -58,154 +59,67 @@ public static class PathfindingSafetyPatches
     public static void Apply(Harmony harmony, IMonitor? monitor = null)
     {
         _monitor = monitor;
-        try
-        {
-            var handleWarps = AccessTools.Method(typeof(PathFindController), "handleWarps", new[] { typeof(Rectangle) });
-            if (handleWarps != null)
-            {
-                harmony.Patch(
-                    original: handleWarps,
-                    prefix: new HarmonyMethod(typeof(PathfindingSafetyPatches), nameof(Prefix_HandleWarps))
-                );
-            }
+        var put = new GamePatch(harmony, typeof(PathfindingSafetyPatches), monitor);
 
-            // Patch: PathFindController.isPlayerPresent() Postfix
-            // Devuelve true para NPCs gestionados o en rutina de cónyuge, evitando que SDV 1.6 ejecute
-            // el teletransporte a endPoint (línea 154) y permitiendo que caminen normalmente off-screen.
-            var isPlayerPresentMethod = AccessTools.Method(typeof(PathFindController), nameof(PathFindController.isPlayerPresent));
-            if (isPlayerPresentMethod != null)
-            {
-                harmony.Patch(
-                    original: isPlayerPresentMethod,
-                    postfix: new HarmonyMethod(typeof(PathfindingSafetyPatches), nameof(Postfix_IsPlayerPresent))
-                );
-            }
+        put.On("PathFindController.handleWarps", static () => AccessTools.Method(typeof(PathFindController), "handleWarps", new[] { typeof(Rectangle) }),
+            prefix: nameof(Prefix_HandleWarps));
 
-            var checkSchedule = AccessTools.Method(typeof(NPC), nameof(NPC.checkSchedule), new[] { typeof(int) });
-            if (checkSchedule != null)
-            {
-                harmony.Patch(
-                    original: checkSchedule,
-                    prefix: new HarmonyMethod(typeof(PathfindingSafetyPatches), nameof(CheckSchedule_Prefix))
-                );
-            }
+        // Devuelve true para NPCs gestionados o en rutina de cónyuge, evitando que SDV 1.6 ejecute
+        // el teletransporte a endPoint (línea 154) y permitiendo que caminen normalmente off-screen.
+        put.On("PathFindController.isPlayerPresent", static () => AccessTools.Method(typeof(PathFindController), nameof(PathFindController.isPlayerPresent)),
+            postfix: nameof(Postfix_IsPlayerPresent));
 
-            // Patch 3: GameLocation.isCollidingPosition (10 parameters)
-            // Bypasses NPCBarrier collision in Farm north entrance corridor (Y=4..6) during collision checks for managed companions
-            // and allows BedExitNoClip over BedFurniture in FarmHouse / Cabin without clipping into north walls.
-            var isColliding = AccessTools.Method(
-                typeof(GameLocation),
-                nameof(GameLocation.isCollidingPosition),
-                new[] {
-                    typeof(Rectangle),
-                    typeof(xTile.Dimensions.Rectangle),
-                    typeof(bool),
-                    typeof(int),
-                    typeof(bool),
-                    typeof(Character),
-                    typeof(bool),
-                    typeof(bool),
-                    typeof(bool),
-                    typeof(bool)
-                }
-            );
-            if (isColliding != null)
-            {
-                harmony.Patch(
-                    original: isColliding,
-                    prefix: new HarmonyMethod(typeof(PathfindingSafetyPatches), nameof(IsCollidingPosition_Prefix)),
-                    postfix: new HarmonyMethod(typeof(PathfindingSafetyPatches), nameof(IsCollidingPosition_Postfix)),
-                    finalizer: new HarmonyMethod(typeof(PathfindingSafetyPatches), nameof(IsCollidingPosition_Finalizer))
-                );
-            }
+        put.On("NPC.checkSchedule", static () => AccessTools.Method(typeof(NPC), nameof(NPC.checkSchedule), new[] { typeof(int) }),
+            prefix: nameof(CheckSchedule_Prefix));
 
-            // Patch: NPC.returnHomeFromFarmPosition(Farm) Prefix
-            // Blocks vanilla spouse-recall warps while VB manages an NPC as a companion, in home routine, or on an active outing.
-            var returnHomeFromFarm = AccessTools.Method(typeof(NPC), "returnHomeFromFarmPosition", new[] { typeof(Farm) });
-            if (returnHomeFromFarm != null)
+        // Bypasses NPCBarrier collision in Farm north entrance corridor (Y=4..6) during collision checks for managed companions
+        // and allows BedExitNoClip over BedFurniture in FarmHouse / Cabin without clipping into north walls.
+        put.On("GameLocation.isCollidingPosition", static () => AccessTools.Method(typeof(GameLocation), nameof(GameLocation.isCollidingPosition), new[]
             {
-                harmony.Patch(
-                    original: returnHomeFromFarm,
-                    prefix: new HarmonyMethod(typeof(PathfindingSafetyPatches), nameof(ReturnHomeFromFarm_Prefix))
-                );
-            }
+                typeof(Rectangle),
+                typeof(xTile.Dimensions.Rectangle),
+                typeof(bool),
+                typeof(int),
+                typeof(bool),
+                typeof(Character),
+                typeof(bool),
+                typeof(bool),
+                typeof(bool),
+                typeof(bool)
+            }),
+            prefix: nameof(IsCollidingPosition_Prefix), postfix: nameof(IsCollidingPosition_Postfix), finalizer: nameof(IsCollidingPosition_Finalizer));
 
-            // Patch: NPC.shouldCollideWithBuildingLayer(GameLocation) Postfix
-            // Aligns married spouses following an A* path on Farm with non-married NPCs to avoid 1-2px snags at stair/cliff edges.
-            var shouldCollideBuildingLayer = AccessTools.Method(typeof(NPC), nameof(NPC.shouldCollideWithBuildingLayer), new[] { typeof(GameLocation) });
-            if (shouldCollideBuildingLayer != null)
-            {
-                harmony.Patch(
-                    original: shouldCollideBuildingLayer,
-                    postfix: new HarmonyMethod(typeof(PathfindingSafetyPatches), nameof(ShouldCollideWithBuildingLayer_Postfix))
-                );
-            }
+        // Blocks vanilla spouse-recall warps while VB manages an NPC as a companion, in home routine, or on an active outing.
+        put.On("NPC.returnHomeFromFarmPosition", static () => AccessTools.Method(typeof(NPC), "returnHomeFromFarmPosition", new[] { typeof(Farm) }),
+            prefix: nameof(ReturnHomeFromFarm_Prefix));
 
-            // Patch 4: NPC.wearNormalClothes
-            // Prevents vanilla SDV 1.6 InValleyContext() from stripping beach outfit 1 second after entering Beach
-            var wearNormalClothes = AccessTools.Method(typeof(NPC), nameof(NPC.wearNormalClothes));
-            if (wearNormalClothes != null)
-            {
-                harmony.Patch(
-                    original: wearNormalClothes,
-                    prefix: new HarmonyMethod(typeof(PathfindingSafetyPatches), nameof(WearNormalClothes_Prefix))
-                );
-            }
+        // Aligns married spouses following an A* path on Farm with non-married NPCs to avoid 1-2px snags at stair/cliff edges.
+        put.On("NPC.shouldCollideWithBuildingLayer", static () => AccessTools.Method(typeof(NPC), nameof(NPC.shouldCollideWithBuildingLayer), new[] { typeof(GameLocation) }),
+            postfix: nameof(ShouldCollideWithBuildingLayer_Postfix));
 
-            // Patch 5: NPC.ChooseAppearance
-            // Prevents vanilla SDV 1.6 from overwriting active beach outfit with default attire
-            var chooseAppearance = AccessTools.Method(typeof(NPC), nameof(NPC.ChooseAppearance), new[] { typeof(LocalizedContentManager) });
-            if (chooseAppearance != null)
-            {
-                harmony.Patch(
-                    original: chooseAppearance,
-                    prefix: new HarmonyMethod(typeof(PathfindingSafetyPatches), nameof(ChooseAppearance_Prefix))
-                );
-            }
+        // Prevents vanilla SDV 1.6 InValleyContext() from stripping beach outfit 1 second after entering Beach
+        put.On("NPC.wearNormalClothes", static () => AccessTools.Method(typeof(NPC), nameof(NPC.wearNormalClothes)),
+            prefix: nameof(WearNormalClothes_Prefix));
 
-            // Patch 6: Fence.toggleGate
-            // Prevents redundant gate toggling and rapid open/close sound spam by NPCs crossing gates
-            var toggleGate = AccessTools.Method(typeof(Fence), nameof(Fence.toggleGate), new[] { typeof(bool), typeof(bool), typeof(Farmer) });
-            if (toggleGate != null)
-            {
-                harmony.Patch(
-                    original: toggleGate,
-                    prefix: new HarmonyMethod(typeof(PathfindingSafetyPatches), nameof(ToggleGate_Prefix))
-                );
-            }
+        // Prevents vanilla SDV 1.6 from overwriting active beach outfit with default attire
+        put.On("NPC.ChooseAppearance", static () => AccessTools.Method(typeof(NPC), nameof(NPC.ChooseAppearance), new[] { typeof(LocalizedContentManager) }),
+            prefix: nameof(ChooseAppearance_Prefix));
 
-            // Patch 7: NPC.draw(SpriteBatch, float) Prefix + Postfix
-            // Visually immerses NPCs in BathHouse_Pool by cropping sprite to torso/head with gentle water bobbing
-            try
-            {
-                var drawNpc = AccessTools.Method(typeof(NPC), nameof(NPC.draw), new[] { typeof(SpriteBatch), typeof(float) });
-                if (drawNpc != null && drawNpc.DeclaringType == typeof(NPC))
-                {
-                    harmony.Patch(
-                        original: drawNpc,
-                        prefix: new HarmonyMethod(typeof(PathfindingSafetyPatches), nameof(DrawNpc_Prefix)),
-                        postfix: new HarmonyMethod(typeof(PathfindingSafetyPatches), nameof(DrawNpc_Postfix)),
-                        finalizer: new HarmonyMethod(typeof(PathfindingSafetyPatches), nameof(DrawNpc_Finalizer))
-                    );
-                }
-            }
-            catch (Exception ex)
-            {
-                _monitor?.Log($"Failed to patch NPC.draw: {ex}", LogLevel.Warn);
-            }
+        // Prevents redundant gate toggling and rapid open/close sound spam by NPCs crossing gates
+        put.On("Fence.toggleGate", static () => AccessTools.Method(typeof(Fence), nameof(Fence.toggleGate), new[] { typeof(bool), typeof(bool), typeof(Farmer) }),
+            prefix: nameof(ToggleGate_Prefix));
 
-            _monitor?.Log("PathfindingSafetyPatches applied: handleWarps, ReturnHomeFromFarm, CheckSchedule, isCollidingPosition (NPCBarrier + BedExitNoClip), Beach outfit, Fence.toggleGate, and NPC.draw (Spa Submerge) protected.", LogLevel.Debug);
-        }
-        catch (Exception ex)
-        {
-            _monitor?.Log($"Error applying PathfindingSafetyPatches: {ex}", LogLevel.Error);
-        }
+        // Visually immerses NPCs in BathHouse_Pool by cropping sprite to torso/head with gentle water bobbing
+        put.On("NPC.draw", static () => AccessTools.Method(typeof(NPC), nameof(NPC.draw), new[] { typeof(SpriteBatch), typeof(float) }) is { } drawNpc && drawNpc.DeclaringType == typeof(NPC) ? drawNpc : null,
+            prefix: nameof(DrawNpc_Prefix), postfix: nameof(DrawNpc_Postfix), finalizer: nameof(DrawNpc_Finalizer));
+
+        put.Tell();
     }
 
     internal static void IsCollidingPosition_Prefix(
         GameLocation __instance,
-        Rectangle position,
-        Character? character,
+        [HarmonyArgument(0)] Rectangle position,
+        [HarmonyArgument(5)] Character? character,
         ref (bool wasEventActor, bool wasFarmerPasses, bool isManagedOrSpouse, bool hasActiveOuting, bool isHomeResident) __state)
     {
         __state = (false, false, false, false, false);
@@ -266,7 +180,7 @@ public static class PathfindingSafetyPatches
     }
 
     internal static void IsCollidingPosition_Finalizer(
-        Character? character,
+        [HarmonyArgument(5)] Character? character,
         (bool wasEventActor, bool wasFarmerPasses, bool isManagedOrSpouse, bool hasActiveOuting, bool isHomeResident) __state)
     {
         if (character == null) return;
@@ -278,8 +192,8 @@ public static class PathfindingSafetyPatches
 
     internal static void IsCollidingPosition_Postfix(
         GameLocation __instance,
-        Rectangle position,
-        Character? character,
+        [HarmonyArgument(0)] Rectangle position,
+        [HarmonyArgument(5)] Character? character,
         (bool wasEventActor, bool wasFarmerPasses, bool isManagedOrSpouse, bool hasActiveOuting, bool isHomeResident) __state,
         ref bool __result)
     {
@@ -806,7 +720,7 @@ public static class PathfindingSafetyPatches
         return false;
     }
 
-    internal static void ShouldCollideWithBuildingLayer_Postfix(NPC __instance, GameLocation? location, ref bool __result)
+    internal static void ShouldCollideWithBuildingLayer_Postfix(NPC __instance, [HarmonyArgument(0)] GameLocation? location, ref bool __result)
     {
         try
         {
@@ -904,7 +818,7 @@ public static class PathfindingSafetyPatches
         }
     }
 
-    internal static bool ToggleGate_Prefix(Fence __instance, bool open, bool is_toggling_counterpart, Farmer? who)
+    internal static bool ToggleGate_Prefix(Fence __instance, [HarmonyArgument(0)] bool open, [HarmonyArgument(1)] bool is_toggling_counterpart, [HarmonyArgument(2)] Farmer? who)
     {
         try
         {
@@ -1010,7 +924,7 @@ public static class PathfindingSafetyPatches
         }
     }
 
-    internal static void DrawNpc_Postfix(NPC __instance, SpriteBatch b, (bool applied, Rectangle origRect, Vector2 origOffset) __state)
+    internal static void DrawNpc_Postfix(NPC __instance, [HarmonyArgument(0)] SpriteBatch b, (bool applied, Rectangle origRect, Vector2 origOffset) __state)
     {
         try
         {

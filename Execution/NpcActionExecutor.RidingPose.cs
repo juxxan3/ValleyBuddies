@@ -59,8 +59,7 @@ public sealed partial class NpcActionExecutor
         if (wide < PoseFrameWide * 4 || tall < PoseFrameTall * 3 || wide > 512 || tall > 2048)
             return null;
 
-        var pixels = new Color[wide * tall];
-        source.GetData(pixels);
+        Color[] pixels = Utilities.Pixels.Read<Color>(source);
         var frame = new Color[PoseFrameWide * PoseFrameTall];
         var seated = new Color[PoseFrameWide * PoseFrameTall];
         int rows = Math.Min(4, tall / PoseFrameTall);

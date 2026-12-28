@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ValleyBuddies.Systems.Air.Engine;
+using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Systems.Air.Land;
 
@@ -26,9 +27,7 @@ internal static class Dots
             return new Sheet(Array.Empty<uint>(), 1);
         if (Read.TryGetValue(texture, out Sheet known))
             return known;
-        var art = new uint[texture.Width * texture.Height];
-        texture.GetData(art);
-        return Read[texture] = new Sheet(art, texture.Width);
+        return Read[texture] = new Sheet(Pixels.Read<uint>(texture), texture.Width);
     }
 
     /// <summary>A piece of a sheet, dyed if it has to be.</summary>

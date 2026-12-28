@@ -5,6 +5,7 @@ using StardewModdingAPI;
 using StardewValley;
 using StardewValley.GameData.Shirts;
 using StardewValley.Objects;
+using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Systems.Crafts;
 
@@ -104,8 +105,7 @@ public sealed class TailorShirtTrade : ICraftTrade
         if (_sheet == null)
         {
             Texture2D sheet = _helper.GameContent.Load<Texture2D>(ShirtSheet);
-            _sheet = new Color[sheet.Width * sheet.Height];
-            sheet.GetData(_sheet);
+            _sheet = Pixels.Read<Color>(sheet);
             _sheetWidth = sheet.Width;
         }
 

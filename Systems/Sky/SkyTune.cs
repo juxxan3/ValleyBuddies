@@ -1,9 +1,13 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
 using Microsoft.Xna.Framework.Audio;
 using StardewModdingAPI;
+using StardewModdingAPI.Events;
 using StardewValley;
 using StardewValley.GameData;
+using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Systems.Sky;
 
@@ -26,6 +30,15 @@ internal static class SkyTune
     private static readonly int[][] Homes = { new[] { 15, 14, 11, 12 }, new[] { 17, 15, 14, 12 }, new[] { 7, 10, 14, 12 }, new[] { 19, 15, 14, 12 }, new[] { 8, 7, 10, 12 }, new[] { 15, 17, 14, 15 } };
 
     private static bool _music;
+
+    /// <summary>How a computer opens a song that is read while it sounds. The phone does it in another way, so it is looked for by name:
+    /// SMAPI does not load a mod that names a piece of the game that is missing.</summary>
+    private static readonly ConstructorInfo? SongReader =
+        typeof(SoundEffect).Assembly.GetType("Microsoft.Xna.Framework.Audio.OggStreamSoundEffect")?.GetConstructor(new[] { typeof(string) });
+
+    /// <summary>On the phone, the game itself loads the recordings of the mods, from its list of sounds.</summary>
+    private static readonly bool GameLoadsThem = Constants.TargetPlatform == GamePlatform.Android;
+    private static readonly Dictionary<string, AudioCueData> ForTheGame = new();
 
     /// <summary>Hands the recordings of the mod to the game, once, when it has started.</summary>
     internal static void Register(IModHelper helper, IMonitor monitor)
@@ -60,6 +73,23 @@ internal static class SkyTune
         Add(helper, monitor, Air.Races.RaceTune.HomeCue, "race_home", "Music");
         Add(helper, monitor, Air.Races.RaceTune.RoadCue, "road_song", "Music", isSong: true, loops: true);
         Add(helper, monitor, Air.Races.RaceTune.RoadHomeCue, "road_home", "Music");
+
+        if (ForTheGame.Count == 0)
+            return;
+        helper.Events.Content.AssetRequested += OnAssetRequested;
+        helper.GameContent.InvalidateCache("Data/AudioChanges");
+    }
+
+    private static void OnAssetRequested(object? sender, AssetRequestedEventArgs e)
+    {
+        if (!e.NameWithoutLocale.IsEquivalentTo("Data/AudioChanges"))
+            return;
+        e.Edit(static asset =>
+        {
+            IDictionary<string, AudioCueData> sounds = asset.AsDictionary<string, AudioCueData>().Data;
+            foreach ((string cue, AudioCueData sound) in ForTheGame)
+                sounds[cue] = sound;
+        });
     }
 
     private static void Add(IModHelper helper, IMonitor monitor, string cue, string file, string category, bool isSong = false, bool loops = false)
@@ -67,7 +97,14 @@ internal static class SkyTune
         try
         {
             string path = Path.Combine(helper.DirectoryPath, "assets", "sounds", file + ".ogg");
-            if (!File.Exists(path) || Game1.soundBank is null || Game1.audioEngine is null)
+            if (!File.Exists(path))
+                return;
+            if (GameLoadsThem)
+            {
+                ForTheGame[cue] = new AudioCueData { Id = cue, Category = category, FilePaths = new List<string> { path }, StreamedVorbis = isSong, Looped = loops };
+                return;
+            }
+            if (Game1.soundBank is null || Game1.audioEngine is null)
                 return;
             SoundEffect sound = isSong ? Song(path, monitor) : Whole(path);
             Game1.soundBank.AddCue(new CueDefinition(cue, sound, Game1.audioEngine.GetCategoryIndex(category), loop: loops));
@@ -89,17 +126,15 @@ internal static class SkyTune
     {
         try
         {
-            return Streamed(path);
+            if (SongReader?.Invoke(new object[] { path }) is SoundEffect song)
+                return song;
         }
-        catch (Exception ex) when (ex is TypeLoadException or MissingMethodException or IOException)
+        catch (TargetInvocationException ex)
         {
-            monitor.Log($"[Sky] '{Path.GetFileName(path)}' is loaded whole: {ex.Message}", LogLevel.Trace);
-            return Whole(path);
+            monitor.Log($"[Sky] '{Path.GetFileName(path)}' is loaded whole: {ex.InnerException?.Message}", LogLevel.Trace);
         }
+        return Whole(path);
     }
-
-    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-    private static SoundEffect Streamed(string path) => new OggStreamSoundEffect(path);
 
     /// <summary>The note of a star of this figure, in semitones from the recording.</summary>
     internal static int NoteOf(SkyFigure figure, int star)
@@ -126,18 +161,9 @@ internal static class SkyTune
     /// <summary>The bell of a star, so many semitones above or below its recording: an octave each way.</summary>
     internal static void Sing(int semitones, float volume = 1f)
     {
-        if (Game1.soundBank == null)
-            return;
         semitones = Math.Clamp(semitones, -12, 12);
-        if (Game1.soundBank.Exists(StarCue) && Game1.playSound(StarCue, out ICue note))
-        {
-            note.Pitch = semitones / 12f;
-            note.Volume = volume;
-        }
-        else if (Game1.playSound("toyPiano", Math.Clamp(1200 + semitones * 100, 0, 2400), out ICue piano))
-        {
-            piano.Volume = volume * 0.6f;
-        }
+        if (!LiveSound.Once(StarCue, volume, tone: semitones / 12f))
+            LiveSound.Once("toyPiano", volume * 0.6f, 1200 + semitones * 100);
     }
 
     // ------------------------------------------------------------------ the music of the sky

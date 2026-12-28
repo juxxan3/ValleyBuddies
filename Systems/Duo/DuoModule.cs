@@ -247,8 +247,7 @@ internal static class DuoModule
     {
         gauge.Filled = 1f;
         gauge.Ready = gauge.Changed = Now;
-        if (Game1.soundBank?.Exists("yoba") == true && Game1.playSound("yoba", 1500, out ICue cue))
-            cue.Volume = 0.7f;
+        LiveSound.Once("yoba", 0.7f, 1500);
         Line(who, "ready", 6, 3200);
     }
 

@@ -6,6 +6,7 @@ using StardewValley;
 using ValleyBuddies.Systems.Clouds;
 using ValleyBuddies.Systems.Effects;
 using ValleyBuddies.Systems.Walking;
+using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Systems.Games;
 
@@ -220,11 +221,7 @@ internal abstract class SeasonGame
     }
 
     /// <summary>A sound, if this game has it.</summary>
-    internal static void Say(string cue, int pitch = 1200, float volume = 1f)
-    {
-        if (Game1.soundBank?.Exists(cue) == true && Game1.playSound(cue, pitch, out ICue sound))
-            sound.Volume = volume;
-    }
+    internal static void Say(string cue, int pitch = 1200, float volume = 1f) => LiveSound.Once(cue, volume, pitch);
 
     /// <summary>The companion says one of the lines of this kind.</summary>
     protected void Line(string kind, int many, int ms = 2200) => GameHost.Line(Who, Me, kind, many, ms);

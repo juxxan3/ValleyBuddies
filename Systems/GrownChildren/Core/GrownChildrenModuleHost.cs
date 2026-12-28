@@ -5,6 +5,7 @@ using StardewValley;
 using StardewValley.Menus;
 using StardewValley.TerrainFeatures;
 using ValleyBuddies.Config;
+using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Systems.GrownChildren;
 
@@ -24,11 +25,11 @@ public sealed class GrownChildrenModuleHost
 
     public void Initialize(IModHelper helper, IMonitor monitor)
     {
-        GrownChildRegistryService.Instance.Initialize(helper, monitor);
-        GrownChildBuildingCatalogService.Instance.Initialize(helper, monitor);
-        GrownChildTravelService.Instance.Initialize(helper, monitor);
+        Parts.Do("GrownChildRegistryService", () => GrownChildRegistryService.Instance.Initialize(helper, monitor));
+        Parts.Do("GrownChildBuildingCatalogService", () => GrownChildBuildingCatalogService.Instance.Initialize(helper, monitor));
+        Parts.Do("GrownChildTravelService", () => GrownChildTravelService.Instance.Initialize(helper, monitor));
         if (helper != null)
-            GrownChildFamilyStatusService.Instance.DetectCompanionInventoryButtons(helper.ModRegistry);
+            Parts.Do("GrownChildFamilyStatusService", () => GrownChildFamilyStatusService.Instance.DetectCompanionInventoryButtons(helper.ModRegistry));
 
         if (!_externalTerritoryHooksRegistered && helper != null)
         {
@@ -54,9 +55,9 @@ public sealed class GrownChildrenModuleHost
 
     private static void OnRawUpdateTicked(object? sender, UpdateTickedEventArgs e)
     {
-        GrownChildMenuLauncher.OnUpdateTicked(e.Ticks);
+        Parts.Do("GrownChildMenuLauncher", static now => GrownChildMenuLauncher.OnUpdateTicked(now), e.Ticks);
         // v9.4.1 The main module tick is paused during events, and festivals are events
-        GrownChildFestivalService.Instance.Update(e.Ticks);
+        Parts.Do("GrownChildFestivalService", static now => GrownChildFestivalService.Instance.Update(now), e.Ticks);
     }
 
     private static void OnMenuChanged(object? sender, MenuChangedEventArgs e)
@@ -110,9 +111,9 @@ public sealed class GrownChildrenModuleHost
 
     public void OnAssetRequested(AssetRequestedEventArgs e)
     {
-        GrownChildRegistryService.Instance.OnAssetRequested(e);
-        GrownChildBuildingCatalogService.Instance.OnAssetRequested(e);
-        GrownChildTravelService.Instance.OnAssetRequested(e);
+        Parts.Do("GrownChildRegistryService", static what => GrownChildRegistryService.Instance.OnAssetRequested(what), e);
+        Parts.Do("GrownChildBuildingCatalogService", static what => GrownChildBuildingCatalogService.Instance.OnAssetRequested(what), e);
+        Parts.Do("GrownChildTravelService", static what => GrownChildTravelService.Instance.OnAssetRequested(what), e);
     }
 
     public void OnReturnedToTitle()
@@ -123,41 +124,41 @@ public sealed class GrownChildrenModuleHost
     private void ResetModuleState(bool preserveClientSyncedRegistry)
     {
         // v9.0 Coalesced save: settle any pending dirty marks first (dropped safely when no world is loaded)
-        GrownChildRegistryService.Instance.FlushDirtyProfilesIfNeeded(force: true);
-        GrownChildAerialCameraSession.ResetOnReturnToTitle();
-        GrownChildMenuLauncher.ClearAll();
+        Parts.Do("GrownChildRegistryService", static () => GrownChildRegistryService.Instance.FlushDirtyProfilesIfNeeded(force: true));
+        Parts.Do("GrownChildAerialCameraSession", static () => GrownChildAerialCameraSession.ResetOnReturnToTitle());
+        Parts.Do("GrownChildMenuLauncher", static () => GrownChildMenuLauncher.ClearAll());
         if (!preserveClientSyncedRegistry)
-            GrownChildRegistryService.Instance.OnReturnedToTitle();
-        GrownChildGrowthTriggerService.Instance.OnReturnedToTitle();
-        GrownChildHouseholdRoutineService.Instance.OnReturnedToTitle();
-        GrownChildIndependenceService.Instance.OnReturnedToTitle();
-        GrownChildMiniFarmService.Instance.OnReturnedToTitle();
-        GrownChildEconomyService.Instance.OnReturnedToTitle();
-        GrownChildRanchService.Instance.OnReturnedToTitle();
-        GrownChildMarriageService.Instance.OnReturnedToTitle();
-        GrownChildSiblingService.Instance.OnReturnedToTitle();
-        GrownChildFamilyPortraitService.Instance.OnReturnedToTitle();
-        GrownChildApproachService.Instance.OnReturnedToTitle();
-        GrownChildHomeDecorService.Instance.OnReturnedToTitle();
-        GrownChildFamilyStatusService.Instance.OnReturnedToTitle();
-        GrownChildFamilyBondService.Instance.OnReturnedToTitle();
-        GrownChildLettersService.Instance.OnReturnedToTitle();
-        GrownChildParentHelpReactionService.Instance.OnReturnedToTitle();
-        GrownChildCelebrationsService.Instance.OnReturnedToTitle();
-        GrownChildFisherService.Instance.OnReturnedToTitle();
-        GrownChildExpansionService.Instance.OnReturnedToTitle();
-        GrownChildTerritoryWorkDirector.Instance.OnReturnedToTitle();
-        GrownChildResourceGatheringService.Instance.OnReturnedToTitle();
-        GrownChildOffscreenSimService.Instance.OnReturnedToTitle();
-        GrownChildEstateBuilderService.Instance.OnReturnedToTitle();
-        GrownChildBranchSignService.Instance.OnReturnedToTitle();
-        GrownChildTravelService.Instance.OnReturnedToTitle();
-        GrownChildNavigationService.Instance.Reset();
-        GrownChildBootstrapGoals.ClearCache();
-        GrownChildTerritoryHelper.ClearAllStaticCaches();
-        GrownChildFamilyHubMenu.ClearStaticTextCaches();
-        GrownChildFarmZoneMenu.ClearStaticTextCaches();
-        GrownChildLedgerMenu.ClearStaticTextCaches();
+            Parts.Do("GrownChildRegistryService", static () => GrownChildRegistryService.Instance.OnReturnedToTitle());
+        Parts.Do("GrownChildGrowthTriggerService", static () => GrownChildGrowthTriggerService.Instance.OnReturnedToTitle());
+        Parts.Do("GrownChildHouseholdRoutineService", static () => GrownChildHouseholdRoutineService.Instance.OnReturnedToTitle());
+        Parts.Do("GrownChildIndependenceService", static () => GrownChildIndependenceService.Instance.OnReturnedToTitle());
+        Parts.Do("GrownChildMiniFarmService", static () => GrownChildMiniFarmService.Instance.OnReturnedToTitle());
+        Parts.Do("GrownChildEconomyService", static () => GrownChildEconomyService.Instance.OnReturnedToTitle());
+        Parts.Do("GrownChildRanchService", static () => GrownChildRanchService.Instance.OnReturnedToTitle());
+        Parts.Do("GrownChildMarriageService", static () => GrownChildMarriageService.Instance.OnReturnedToTitle());
+        Parts.Do("GrownChildSiblingService", static () => GrownChildSiblingService.Instance.OnReturnedToTitle());
+        Parts.Do("GrownChildFamilyPortraitService", static () => GrownChildFamilyPortraitService.Instance.OnReturnedToTitle());
+        Parts.Do("GrownChildApproachService", static () => GrownChildApproachService.Instance.OnReturnedToTitle());
+        Parts.Do("GrownChildHomeDecorService", static () => GrownChildHomeDecorService.Instance.OnReturnedToTitle());
+        Parts.Do("GrownChildFamilyStatusService", static () => GrownChildFamilyStatusService.Instance.OnReturnedToTitle());
+        Parts.Do("GrownChildFamilyBondService", static () => GrownChildFamilyBondService.Instance.OnReturnedToTitle());
+        Parts.Do("GrownChildLettersService", static () => GrownChildLettersService.Instance.OnReturnedToTitle());
+        Parts.Do("GrownChildParentHelpReactionService", static () => GrownChildParentHelpReactionService.Instance.OnReturnedToTitle());
+        Parts.Do("GrownChildCelebrationsService", static () => GrownChildCelebrationsService.Instance.OnReturnedToTitle());
+        Parts.Do("GrownChildFisherService", static () => GrownChildFisherService.Instance.OnReturnedToTitle());
+        Parts.Do("GrownChildExpansionService", static () => GrownChildExpansionService.Instance.OnReturnedToTitle());
+        Parts.Do("GrownChildTerritoryWorkDirector", static () => GrownChildTerritoryWorkDirector.Instance.OnReturnedToTitle());
+        Parts.Do("GrownChildResourceGatheringService", static () => GrownChildResourceGatheringService.Instance.OnReturnedToTitle());
+        Parts.Do("GrownChildOffscreenSimService", static () => GrownChildOffscreenSimService.Instance.OnReturnedToTitle());
+        Parts.Do("GrownChildEstateBuilderService", static () => GrownChildEstateBuilderService.Instance.OnReturnedToTitle());
+        Parts.Do("GrownChildBranchSignService", static () => GrownChildBranchSignService.Instance.OnReturnedToTitle());
+        Parts.Do("GrownChildTravelService", static () => GrownChildTravelService.Instance.OnReturnedToTitle());
+        Parts.Do("GrownChildNavigationService", static () => GrownChildNavigationService.Instance.Reset());
+        Parts.Do("GrownChildBootstrapGoals", static () => GrownChildBootstrapGoals.ClearCache());
+        Parts.Do("GrownChildTerritoryHelper", static () => GrownChildTerritoryHelper.ClearAllStaticCaches());
+        Parts.Do("GrownChildFamilyHubMenu", static () => GrownChildFamilyHubMenu.ClearStaticTextCaches());
+        Parts.Do("GrownChildFarmZoneMenu", static () => GrownChildFarmZoneMenu.ClearStaticTextCaches());
+        Parts.Do("GrownChildLedgerMenu", static () => GrownChildLedgerMenu.ClearStaticTextCaches());
     }
 
     public void OnSaveLoaded(Farmer? localPlayer)
@@ -171,130 +172,130 @@ public sealed class GrownChildrenModuleHost
         ResetModuleState(preserveClientSyncedRegistry: preserveClientSynced);
 
         // v9.5.0 Before the registry: a child on the road must not be placed in the world
-        GrownChildTravelService.Instance.OnSaveLoaded();
-        GrownChildRegistryService.Instance.OnSaveLoaded();
-        GrownChildHouseholdRoutineService.Instance.OnSaveLoaded();
-        GrownChildIndependenceService.Instance.OnSaveLoaded();
-        GrownChildEconomyService.Instance.OnSaveLoaded();
-        GrownChildRanchService.Instance.OnSaveLoaded();
-        GrownChildMarriageService.Instance.OnSaveLoaded();
-        GrownChildCelebrationsService.Instance.OnSaveLoaded();
-        GrownChildFisherService.Instance.OnSaveLoaded();
-        GrownChildExpansionService.Instance.OnSaveLoaded();
-        GrownChildTerritoryWorkDirector.Instance.OnSaveLoaded();
-        GrownChildResourceGatheringService.Instance.OnSaveLoaded();
-        GrownChildOffscreenSimService.Instance.OnSaveLoaded();
-        GrownChildEstateBuilderService.Instance.OnSaveLoaded();
-        GrownChildBranchSignService.Instance.OnSaveLoaded();
+        Parts.Do("GrownChildTravelService", static () => GrownChildTravelService.Instance.OnSaveLoaded());
+        Parts.Do("GrownChildRegistryService", static () => GrownChildRegistryService.Instance.OnSaveLoaded());
+        Parts.Do("GrownChildHouseholdRoutineService", static () => GrownChildHouseholdRoutineService.Instance.OnSaveLoaded());
+        Parts.Do("GrownChildIndependenceService", static () => GrownChildIndependenceService.Instance.OnSaveLoaded());
+        Parts.Do("GrownChildEconomyService", static () => GrownChildEconomyService.Instance.OnSaveLoaded());
+        Parts.Do("GrownChildRanchService", static () => GrownChildRanchService.Instance.OnSaveLoaded());
+        Parts.Do("GrownChildMarriageService", static () => GrownChildMarriageService.Instance.OnSaveLoaded());
+        Parts.Do("GrownChildCelebrationsService", static () => GrownChildCelebrationsService.Instance.OnSaveLoaded());
+        Parts.Do("GrownChildFisherService", static () => GrownChildFisherService.Instance.OnSaveLoaded());
+        Parts.Do("GrownChildExpansionService", static () => GrownChildExpansionService.Instance.OnSaveLoaded());
+        Parts.Do("GrownChildTerritoryWorkDirector", static () => GrownChildTerritoryWorkDirector.Instance.OnSaveLoaded());
+        Parts.Do("GrownChildResourceGatheringService", static () => GrownChildResourceGatheringService.Instance.OnSaveLoaded());
+        Parts.Do("GrownChildOffscreenSimService", static () => GrownChildOffscreenSimService.Instance.OnSaveLoaded());
+        Parts.Do("GrownChildEstateBuilderService", static () => GrownChildEstateBuilderService.Instance.OnSaveLoaded());
+        Parts.Do("GrownChildBranchSignService", static () => GrownChildBranchSignService.Instance.OnSaveLoaded());
     }
 
     public void OnDayStarted()
     {
-        GrownChildLiveQaService.Instance.PrepareMorningBeforeServices();
-        GrownChildNavigationService.Instance.Reset();
-        GrownChildTerritoryHelper.InvalidateReachabilityCache();
-        GrownChildApproachService.Instance.OnDayStarted();
-        GrownChildIndependenceService.Instance.OnDayStarted();
-        GrownChildRegistryService.Instance.OnDayStarted();
-        GrownChildGrowthTriggerService.Instance.OnDayStarted();
-        GrownChildHouseholdRoutineService.Instance.OnDayStarted();
-        GrownChildMiniFarmService.Instance.OnDayStarted();
-        GrownChildEconomyService.Instance.OnDayStarted();
-        GrownChildHomeDecorService.Instance.OnDayStarted();
-        GrownChildRanchService.Instance.OnDayStarted();
-        GrownChildMarriageService.Instance.OnDayStarted();
-        GrownChildSiblingService.Instance.OnDayStarted();
-        GrownChildFamilyPortraitService.Instance.OnDayStarted();
-        GrownChildFamilyBondService.Instance.OnDayStarted();
-        GrownChildLettersService.Instance.OnDayStarted();
-        GrownChildParentHelpReactionService.Instance.OnDayStarted();
-        GrownChildCelebrationsService.Instance.OnDayStarted();
-        GrownChildFisherService.Instance.OnDayStarted();
-        GrownChildExpansionService.Instance.OnDayStarted();
-        GrownChildTerritoryWorkDirector.Instance.OnDayStarted();
-        GrownChildResourceGatheringService.Instance.OnDayStarted();
-        GrownChildOffscreenSimService.Instance.OnDayStarted();
-        GrownChildEstateBuilderService.Instance.OnDayStarted();
-        GrownChildBranchSignService.Instance.OnDayStarted();
-        GrownChildTravelService.Instance.OnDayStarted();
-        GrownChildLiveQaService.Instance.OnDayStartedAfterServices();
-        GrownChildFamilyStatusService.Instance.OnDayStarted();
+        Parts.Do("GrownChildLiveQaService", static () => GrownChildLiveQaService.Instance.PrepareMorningBeforeServices());
+        Parts.Do("GrownChildNavigationService", static () => GrownChildNavigationService.Instance.Reset());
+        Parts.Do("GrownChildTerritoryHelper", static () => GrownChildTerritoryHelper.InvalidateReachabilityCache());
+        Parts.Do("GrownChildApproachService", static () => GrownChildApproachService.Instance.OnDayStarted());
+        Parts.Do("GrownChildIndependenceService", static () => GrownChildIndependenceService.Instance.OnDayStarted());
+        Parts.Do("GrownChildRegistryService", static () => GrownChildRegistryService.Instance.OnDayStarted());
+        Parts.Do("GrownChildGrowthTriggerService", static () => GrownChildGrowthTriggerService.Instance.OnDayStarted());
+        Parts.Do("GrownChildHouseholdRoutineService", static () => GrownChildHouseholdRoutineService.Instance.OnDayStarted());
+        Parts.Do("GrownChildMiniFarmService", static () => GrownChildMiniFarmService.Instance.OnDayStarted());
+        Parts.Do("GrownChildEconomyService", static () => GrownChildEconomyService.Instance.OnDayStarted());
+        Parts.Do("GrownChildHomeDecorService", static () => GrownChildHomeDecorService.Instance.OnDayStarted());
+        Parts.Do("GrownChildRanchService", static () => GrownChildRanchService.Instance.OnDayStarted());
+        Parts.Do("GrownChildMarriageService", static () => GrownChildMarriageService.Instance.OnDayStarted());
+        Parts.Do("GrownChildSiblingService", static () => GrownChildSiblingService.Instance.OnDayStarted());
+        Parts.Do("GrownChildFamilyPortraitService", static () => GrownChildFamilyPortraitService.Instance.OnDayStarted());
+        Parts.Do("GrownChildFamilyBondService", static () => GrownChildFamilyBondService.Instance.OnDayStarted());
+        Parts.Do("GrownChildLettersService", static () => GrownChildLettersService.Instance.OnDayStarted());
+        Parts.Do("GrownChildParentHelpReactionService", static () => GrownChildParentHelpReactionService.Instance.OnDayStarted());
+        Parts.Do("GrownChildCelebrationsService", static () => GrownChildCelebrationsService.Instance.OnDayStarted());
+        Parts.Do("GrownChildFisherService", static () => GrownChildFisherService.Instance.OnDayStarted());
+        Parts.Do("GrownChildExpansionService", static () => GrownChildExpansionService.Instance.OnDayStarted());
+        Parts.Do("GrownChildTerritoryWorkDirector", static () => GrownChildTerritoryWorkDirector.Instance.OnDayStarted());
+        Parts.Do("GrownChildResourceGatheringService", static () => GrownChildResourceGatheringService.Instance.OnDayStarted());
+        Parts.Do("GrownChildOffscreenSimService", static () => GrownChildOffscreenSimService.Instance.OnDayStarted());
+        Parts.Do("GrownChildEstateBuilderService", static () => GrownChildEstateBuilderService.Instance.OnDayStarted());
+        Parts.Do("GrownChildBranchSignService", static () => GrownChildBranchSignService.Instance.OnDayStarted());
+        Parts.Do("GrownChildTravelService", static () => GrownChildTravelService.Instance.OnDayStarted());
+        Parts.Do("GrownChildLiveQaService", static () => GrownChildLiveQaService.Instance.OnDayStartedAfterServices());
+        Parts.Do("GrownChildFamilyStatusService", static () => GrownChildFamilyStatusService.Instance.OnDayStarted());
     }
 
     public void OnDayEnding()
     {
         // v9.0 Coalesced save: persist pending burst mutations before the end-of-day flows run
-        GrownChildRegistryService.Instance.FlushDirtyProfilesIfNeeded(force: true);
-        GrownChildHouseholdRoutineService.Instance.ProcessPendingRobinErrandsBeforeSleep();
-        GrownChildHouseholdRoutineService.Instance.OnDayEnding();
-        GrownChildMiniFarmService.Instance.FlushAllPendingBinSalesBeforeSleep();
-        GrownChildRanchService.Instance.FlushAllPendingBinSalesBeforeSleep();
-        GrownChildFisherService.Instance.FlushAllPendingBinSalesBeforeSleep();
-        GrownChildExpansionService.Instance.OnDayEnding();
-        GrownChildTerritoryWorkDirector.Instance.OnDayEnding();
-        GrownChildResourceGatheringService.Instance.OnDayEnding();
-        GrownChildOffscreenSimService.Instance.OnDayEnding();
-        GrownChildEstateBuilderService.Instance.OnDayEnding();
-        GrownChildBranchSignService.Instance.OnDayEnding();
-        GrownChildFamilyPortraitService.Instance.OnDayEnding();
-        GrownChildTravelService.Instance.OnDayEnding();
-        GrownChildNavigationService.Instance.Reset();
-        GrownChildMenuLauncher.ClearAll();
-        GrownChildTerritoryHelper.InvalidateReachabilityCache();
+        Parts.Do("GrownChildRegistryService", static () => GrownChildRegistryService.Instance.FlushDirtyProfilesIfNeeded(force: true));
+        Parts.Do("GrownChildHouseholdRoutineService", static () => GrownChildHouseholdRoutineService.Instance.ProcessPendingRobinErrandsBeforeSleep());
+        Parts.Do("GrownChildHouseholdRoutineService", static () => GrownChildHouseholdRoutineService.Instance.OnDayEnding());
+        Parts.Do("GrownChildMiniFarmService", static () => GrownChildMiniFarmService.Instance.FlushAllPendingBinSalesBeforeSleep());
+        Parts.Do("GrownChildRanchService", static () => GrownChildRanchService.Instance.FlushAllPendingBinSalesBeforeSleep());
+        Parts.Do("GrownChildFisherService", static () => GrownChildFisherService.Instance.FlushAllPendingBinSalesBeforeSleep());
+        Parts.Do("GrownChildExpansionService", static () => GrownChildExpansionService.Instance.OnDayEnding());
+        Parts.Do("GrownChildTerritoryWorkDirector", static () => GrownChildTerritoryWorkDirector.Instance.OnDayEnding());
+        Parts.Do("GrownChildResourceGatheringService", static () => GrownChildResourceGatheringService.Instance.OnDayEnding());
+        Parts.Do("GrownChildOffscreenSimService", static () => GrownChildOffscreenSimService.Instance.OnDayEnding());
+        Parts.Do("GrownChildEstateBuilderService", static () => GrownChildEstateBuilderService.Instance.OnDayEnding());
+        Parts.Do("GrownChildBranchSignService", static () => GrownChildBranchSignService.Instance.OnDayEnding());
+        Parts.Do("GrownChildFamilyPortraitService", static () => GrownChildFamilyPortraitService.Instance.OnDayEnding());
+        Parts.Do("GrownChildTravelService", static () => GrownChildTravelService.Instance.OnDayEnding());
+        Parts.Do("GrownChildNavigationService", static () => GrownChildNavigationService.Instance.Reset());
+        Parts.Do("GrownChildMenuLauncher", static () => GrownChildMenuLauncher.ClearAll());
+        Parts.Do("GrownChildTerritoryHelper", static () => GrownChildTerritoryHelper.InvalidateReachabilityCache());
     }
 
     public void OnSaving()
     {
         // v9.0 Coalesced save: 100% save-safety, every dirty profile is written before the game saves
-        GrownChildRegistryService.Instance.FlushDirtyProfilesIfNeeded(force: true);
-        GrownChildMarriageService.Instance.RestoreAllPartnerScheduleFlagsBeforeSave();
-        GrownChildTravelService.Instance.OnSaving();
-        GrownChildRegistryService.Instance.OnSaving();
+        Parts.Do("GrownChildRegistryService", static () => GrownChildRegistryService.Instance.FlushDirtyProfilesIfNeeded(force: true));
+        Parts.Do("GrownChildMarriageService", static () => GrownChildMarriageService.Instance.RestoreAllPartnerScheduleFlagsBeforeSave());
+        Parts.Do("GrownChildTravelService", static () => GrownChildTravelService.Instance.OnSaving());
+        Parts.Do("GrownChildRegistryService", static () => GrownChildRegistryService.Instance.OnSaving());
     }
 
     public void OnSaved()
     {
-        GrownChildRegistryService.Instance.OnSaved();
-        GrownChildMarriageService.Instance.OnSaved();
-        GrownChildTravelService.Instance.OnSaved();
+        Parts.Do("GrownChildRegistryService", static () => GrownChildRegistryService.Instance.OnSaved());
+        Parts.Do("GrownChildMarriageService", static () => GrownChildMarriageService.Instance.OnSaved());
+        Parts.Do("GrownChildTravelService", static () => GrownChildTravelService.Instance.OnSaved());
     }
 
     public void OnTimeChanged(int newTime)
     {
-        GrownChildRegistryService.Instance.OnTimeChanged();
-        GrownChildOffscreenSimService.Instance.OnTimeChanged(newTime);
+        Parts.Do("GrownChildRegistryService", static () => GrownChildRegistryService.Instance.OnTimeChanged());
+        Parts.Do("GrownChildOffscreenSimService", () => GrownChildOffscreenSimService.Instance.OnTimeChanged(newTime));
     }
 
     public void OnUpdateTicked(ulong ticks)
     {
-        GrownChildNavigationService.Instance.TickExpirations(ticks);
-        GrownChildApproachService.Instance.Update(ticks);
-        GrownChildGrowthTriggerService.Instance.Update(ticks);
-        GrownChildHouseholdRoutineService.Instance.Update(ticks);
-        GrownChildIndependenceService.Instance.Update(ticks);
-        GrownChildMiniFarmService.Instance.Update(ticks);
-        GrownChildEconomyService.Instance.Update(ticks);
-        GrownChildRanchService.Instance.Update(ticks);
-        GrownChildMarriageService.Instance.Update(ticks);
-        GrownChildSiblingService.Instance.Update(ticks);
-        GrownChildFamilyPortraitService.Instance.Update(ticks);
-        GrownChildFamilyStatusService.Instance.Update(ticks);
-        GrownChildFamilyBondService.Instance.Update(ticks);
-        GrownChildParentHelpReactionService.Instance.Update(ticks);
-        GrownChildCelebrationsService.Instance.Update(ticks);
-        GrownChildFisherService.Instance.Update(ticks);
-        GrownChildExpansionService.Instance.Update(ticks);
-        GrownChildTerritoryWorkDirector.Instance.Update(ticks);
-        GrownChildResourceGatheringService.Instance.Update(ticks);
-        GrownChildTravelService.Instance.Update(ticks);
+        Parts.Do("GrownChildNavigationService", static now => GrownChildNavigationService.Instance.TickExpirations(now), ticks);
+        Parts.Do("GrownChildApproachService", static now => GrownChildApproachService.Instance.Update(now), ticks);
+        Parts.Do("GrownChildGrowthTriggerService", static now => GrownChildGrowthTriggerService.Instance.Update(now), ticks);
+        Parts.Do("GrownChildHouseholdRoutineService", static now => GrownChildHouseholdRoutineService.Instance.Update(now), ticks);
+        Parts.Do("GrownChildIndependenceService", static now => GrownChildIndependenceService.Instance.Update(now), ticks);
+        Parts.Do("GrownChildMiniFarmService", static now => GrownChildMiniFarmService.Instance.Update(now), ticks);
+        Parts.Do("GrownChildEconomyService", static now => GrownChildEconomyService.Instance.Update(now), ticks);
+        Parts.Do("GrownChildRanchService", static now => GrownChildRanchService.Instance.Update(now), ticks);
+        Parts.Do("GrownChildMarriageService", static now => GrownChildMarriageService.Instance.Update(now), ticks);
+        Parts.Do("GrownChildSiblingService", static now => GrownChildSiblingService.Instance.Update(now), ticks);
+        Parts.Do("GrownChildFamilyPortraitService", static now => GrownChildFamilyPortraitService.Instance.Update(now), ticks);
+        Parts.Do("GrownChildFamilyStatusService", static now => GrownChildFamilyStatusService.Instance.Update(now), ticks);
+        Parts.Do("GrownChildFamilyBondService", static now => GrownChildFamilyBondService.Instance.Update(now), ticks);
+        Parts.Do("GrownChildParentHelpReactionService", static now => GrownChildParentHelpReactionService.Instance.Update(now), ticks);
+        Parts.Do("GrownChildCelebrationsService", static now => GrownChildCelebrationsService.Instance.Update(now), ticks);
+        Parts.Do("GrownChildFisherService", static now => GrownChildFisherService.Instance.Update(now), ticks);
+        Parts.Do("GrownChildExpansionService", static now => GrownChildExpansionService.Instance.Update(now), ticks);
+        Parts.Do("GrownChildTerritoryWorkDirector", static now => GrownChildTerritoryWorkDirector.Instance.Update(now), ticks);
+        Parts.Do("GrownChildResourceGatheringService", static now => GrownChildResourceGatheringService.Instance.Update(now), ticks);
+        Parts.Do("GrownChildTravelService", static now => GrownChildTravelService.Instance.Update(now), ticks);
         // v9.0 Coalesced save: at most one persist + Co-op broadcast per second for burst mutations
-        GrownChildRegistryService.Instance.FlushDirtyProfilesIfNeeded(force: false);
+        Parts.Do("GrownChildRegistryService", static () => GrownChildRegistryService.Instance.FlushDirtyProfilesIfNeeded(force: false));
     }
 
     public void OnPlayerWarped(GameLocation? newLocation)
     {
-        GrownChildRegistryService.Instance.OnPlayerWarped(newLocation);
-        GrownChildCelebrationsService.Instance.OnPlayerWarped(newLocation);
+        Parts.Do("GrownChildRegistryService", () => GrownChildRegistryService.Instance.OnPlayerWarped(newLocation));
+        Parts.Do("GrownChildCelebrationsService", () => GrownChildCelebrationsService.Instance.OnPlayerWarped(newLocation));
     }
 
     public void OnFarmObjectAdded(Farm farm, Vector2 tile, StardewValley.Object obj)
@@ -309,45 +310,45 @@ public sealed class GrownChildrenModuleHost
 
     public void OnBuildingListChanged(BuildingListChangedEventArgs e)
     {
-        GrownChildTerritoryHelper.InvalidateReachabilityCache(e.Location?.NameOrUniqueName);
-        GrownChildIndependenceService.Instance.OnBuildingListChanged(e);
-        GrownChildRanchService.Instance.OnBuildingListChanged(e);
-        GrownChildEstateBuilderService.Instance.OnBuildingListChanged(e);
+        Parts.Do("GrownChildTerritoryHelper", () => GrownChildTerritoryHelper.InvalidateReachabilityCache(e.Location?.NameOrUniqueName));
+        Parts.Do("GrownChildIndependenceService", static what => GrownChildIndependenceService.Instance.OnBuildingListChanged(what), e);
+        Parts.Do("GrownChildRanchService", static what => GrownChildRanchService.Instance.OnBuildingListChanged(what), e);
+        Parts.Do("GrownChildEstateBuilderService", static what => GrownChildEstateBuilderService.Instance.OnBuildingListChanged(what), e);
     }
 
     public void CancelIfDisabled(ActionsConfig? cfg)
     {
         if (cfg == null || !cfg.EnableMod || !cfg.EnableGrownChildren)
         {
-            GrownChildNavigationService.Instance.Reset();
+            Parts.Do("GrownChildNavigationService", static () => GrownChildNavigationService.Instance.Reset());
         }
         if (cfg != null)
         {
-            GrownChildRegistryService.Instance.CancelIfDisabled(cfg);
+            Parts.Do("GrownChildRegistryService", static now => GrownChildRegistryService.Instance.CancelIfDisabled(now), cfg);
         }
-        GrownChildGrowthTriggerService.Instance.CancelIfDisabled(cfg);
-        GrownChildHouseholdRoutineService.Instance.CancelIfDisabled(cfg);
-        GrownChildIndependenceService.Instance.CancelIfDisabled(cfg);
-        GrownChildMiniFarmService.Instance.CancelIfDisabled(cfg);
-        GrownChildEconomyService.Instance.CancelIfDisabled(cfg);
-        GrownChildRanchService.Instance.CancelIfDisabled(cfg);
-        GrownChildMarriageService.Instance.CancelIfDisabled(cfg);
-        GrownChildSiblingService.Instance.CancelIfDisabled(cfg);
-        GrownChildFamilyPortraitService.Instance.CancelIfDisabled(cfg);
-        GrownChildApproachService.Instance.CancelIfDisabled(cfg);
-        GrownChildHomeDecorService.Instance.CancelIfDisabled(cfg);
-        GrownChildFamilyStatusService.Instance.CancelIfDisabled(cfg);
-        GrownChildFamilyBondService.Instance.CancelIfDisabled(cfg);
-        GrownChildLettersService.Instance.CancelIfDisabled(cfg);
-        GrownChildParentHelpReactionService.Instance.CancelIfDisabled(cfg);
-        GrownChildCelebrationsService.Instance.CancelIfDisabled(cfg);
-        GrownChildFisherService.Instance.CancelIfDisabled(cfg);
-        GrownChildExpansionService.Instance.CancelIfDisabled(cfg);
-        GrownChildTerritoryWorkDirector.Instance.CancelIfDisabled(cfg);
-        GrownChildResourceGatheringService.Instance.CancelIfDisabled(cfg);
-        GrownChildOffscreenSimService.Instance.CancelIfDisabled(cfg);
-        GrownChildEstateBuilderService.Instance.CancelIfDisabled(cfg);
-        GrownChildTravelService.Instance.CancelIfDisabled(cfg);
+        Parts.Do("GrownChildGrowthTriggerService", static now => GrownChildGrowthTriggerService.Instance.CancelIfDisabled(now), cfg);
+        Parts.Do("GrownChildHouseholdRoutineService", static now => GrownChildHouseholdRoutineService.Instance.CancelIfDisabled(now), cfg);
+        Parts.Do("GrownChildIndependenceService", static now => GrownChildIndependenceService.Instance.CancelIfDisabled(now), cfg);
+        Parts.Do("GrownChildMiniFarmService", static now => GrownChildMiniFarmService.Instance.CancelIfDisabled(now), cfg);
+        Parts.Do("GrownChildEconomyService", static now => GrownChildEconomyService.Instance.CancelIfDisabled(now), cfg);
+        Parts.Do("GrownChildRanchService", static now => GrownChildRanchService.Instance.CancelIfDisabled(now), cfg);
+        Parts.Do("GrownChildMarriageService", static now => GrownChildMarriageService.Instance.CancelIfDisabled(now), cfg);
+        Parts.Do("GrownChildSiblingService", static now => GrownChildSiblingService.Instance.CancelIfDisabled(now), cfg);
+        Parts.Do("GrownChildFamilyPortraitService", static now => GrownChildFamilyPortraitService.Instance.CancelIfDisabled(now), cfg);
+        Parts.Do("GrownChildApproachService", static now => GrownChildApproachService.Instance.CancelIfDisabled(now), cfg);
+        Parts.Do("GrownChildHomeDecorService", static now => GrownChildHomeDecorService.Instance.CancelIfDisabled(now), cfg);
+        Parts.Do("GrownChildFamilyStatusService", static now => GrownChildFamilyStatusService.Instance.CancelIfDisabled(now), cfg);
+        Parts.Do("GrownChildFamilyBondService", static now => GrownChildFamilyBondService.Instance.CancelIfDisabled(now), cfg);
+        Parts.Do("GrownChildLettersService", static now => GrownChildLettersService.Instance.CancelIfDisabled(now), cfg);
+        Parts.Do("GrownChildParentHelpReactionService", static now => GrownChildParentHelpReactionService.Instance.CancelIfDisabled(now), cfg);
+        Parts.Do("GrownChildCelebrationsService", static now => GrownChildCelebrationsService.Instance.CancelIfDisabled(now), cfg);
+        Parts.Do("GrownChildFisherService", static now => GrownChildFisherService.Instance.CancelIfDisabled(now), cfg);
+        Parts.Do("GrownChildExpansionService", static now => GrownChildExpansionService.Instance.CancelIfDisabled(now), cfg);
+        Parts.Do("GrownChildTerritoryWorkDirector", static now => GrownChildTerritoryWorkDirector.Instance.CancelIfDisabled(now), cfg);
+        Parts.Do("GrownChildResourceGatheringService", static now => GrownChildResourceGatheringService.Instance.CancelIfDisabled(now), cfg);
+        Parts.Do("GrownChildOffscreenSimService", static now => GrownChildOffscreenSimService.Instance.CancelIfDisabled(now), cfg);
+        Parts.Do("GrownChildEstateBuilderService", static now => GrownChildEstateBuilderService.Instance.CancelIfDisabled(now), cfg);
+        Parts.Do("GrownChildTravelService", static now => GrownChildTravelService.Instance.CancelIfDisabled(now), cfg);
     }
 
     public bool IsGrownChildCustomMenu(IClickableMenu? menu)

@@ -9,6 +9,7 @@ using ValleyBuddies.Config;
 using ValleyBuddies.Execution;
 using ValleyBuddies.Memory;
 using ValleyBuddies.Systems;
+using Parts = ValleyBuddies.Utilities.Parts;
 using HarmonyLib;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
@@ -66,20 +67,25 @@ public sealed class ModEntry : Mod
         _instance = this;
         _staticHelper = helper;
         _staticManifest = ModManifest;
-        ValleyBuddies.Systems.EasterEggEngine.InitializeFourthWall(helper);
+        Parts.Do("EasterEggEngine", () => ValleyBuddies.Systems.EasterEggEngine.InitializeFourthWall(helper));
 
-        _config = helper.ReadConfig<ActionsConfig>();
+        if (!Parts.Do("config.json", () => _config = helper.ReadConfig<ActionsConfig>()))
+            _config = new ActionsConfig();
         _memory = new ActionMemory(helper, Monitor);
         _registry = new ActionRegistry();
         _context = new ActionContext(_config, Monitor, _memory, helper);
         _mailService = new DynamicMailService(helper);
 
-        Utilities.I18n.Configure(helper, () => _config?.LanguageOverride);
-        Utilities.I18n.SetLanguageOverride(_config.LanguageOverride);
-        Utilities.AssetLocalizationService.Initialize(helper, Monitor);
-        ValleyBuddies.Systems.TogetherModule.Initialize(helper, Monitor);
-        ShopDutyDetector.Initialize(helper, Monitor);
-        PostDialogueInviteMonitor.Initialize(helper, Monitor, _config);
+        // each part starts by itself: if one cannot, the others do not notice
+        Parts.Do("I18n", () =>
+        {
+            Utilities.I18n.Configure(helper, () => _config?.LanguageOverride);
+            Utilities.I18n.SetLanguageOverride(_config.LanguageOverride);
+        });
+        Parts.Do("AssetLocalizationService", () => Utilities.AssetLocalizationService.Initialize(helper, Monitor));
+        Parts.Do("TogetherModule", () => ValleyBuddies.Systems.TogetherModule.Initialize(helper, Monitor));
+        Parts.Do("ShopDutyDetector", () => ShopDutyDetector.Initialize(helper, Monitor));
+        Parts.Do("PostDialogueInviteMonitor", () => PostDialogueInviteMonitor.Initialize(helper, Monitor, _config));
         _multiplayerSync = new Multiplayer.MultiplayerSyncService(
             helper,
             ModManifest,
@@ -195,13 +201,16 @@ public sealed class ModEntry : Mod
                 }
             }
         );
-        NpcActionExecutor.Instance.Configure(Monitor, _memory, _config);
-        NpcActionExecutor.Instance.SetMultiplayerSync(_multiplayerSync);
-        NpcActionExecutor.Instance.SetMailService(_mailService);
-        ReactionInterceptor.MultiplayerSync = _multiplayerSync;
+        Parts.Do("NpcActionExecutor", () =>
+        {
+            NpcActionExecutor.Instance.Configure(Monitor, _memory, _config);
+            NpcActionExecutor.Instance.SetMultiplayerSync(_multiplayerSync);
+            NpcActionExecutor.Instance.SetMailService(_mailService);
+            ReactionInterceptor.MultiplayerSync = _multiplayerSync;
+        });
 
         // Register all actions
-        RegisterActions();
+        Parts.Do("RegisterActions", RegisterActions);
 
         // Wire SMAPI events
         helper.Events.GameLoop.GameLaunched += OnGameLaunched;
@@ -294,20 +303,20 @@ public sealed class ModEntry : Mod
             ValleyBuddies.Systems.SpouseEmotionalMomentsService.Instance.OnFurnitureListChanged(e);
         };
 
-        ValleyBuddies.Systems.LivingEvents.ValleyPacingDirector.Instance.Initialize(helper);
-        ValleyBuddies.Systems.LivingEvents.NpcOutingInvitationService.Instance.Initialize(helper);
-        ValleyBuddies.Systems.PlayerBirthdayService.Instance.Initialize(helper, Monitor);
-        ValleyBuddies.Systems.MissingMuseumGiftService.Instance.Initialize(helper, Monitor);
-        ValleyBuddies.Systems.SpouseEmotionalMomentsService.Instance.Initialize(helper, Monitor);
-        ValleyBuddies.Systems.SpousePlayfulLifeService.Instance.Initialize(helper, Monitor);
-        ValleyBuddies.Systems.SpouseCinematicService.Instance.Initialize(helper, Monitor);
-        ValleyBuddies.Systems.SpouseJealousyService.Instance.Initialize(helper, Monitor);
-        ValleyBuddies.Systems.ValleyGossipService.Instance.Initialize(helper, Monitor);
-        ValleyBuddies.Systems.SharedHouseholdService.Instance.Initialize(helper, Monitor);
-        ValleyBuddies.Systems.SocialCircleIntelligenceService.Instance.Initialize(helper, Monitor);
-        ValleyBuddies.Systems.SpontaneousLetterService.Instance.Initialize(helper, Monitor);
-        ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.Initialize(helper, Monitor);
-        RegisterConsoleCommands(helper);
+        Parts.Do("ValleyPacingDirector", () => ValleyBuddies.Systems.LivingEvents.ValleyPacingDirector.Instance.Initialize(helper));
+        Parts.Do("NpcOutingInvitationService", () => ValleyBuddies.Systems.LivingEvents.NpcOutingInvitationService.Instance.Initialize(helper));
+        Parts.Do("PlayerBirthdayService", () => ValleyBuddies.Systems.PlayerBirthdayService.Instance.Initialize(helper, Monitor));
+        Parts.Do("MissingMuseumGiftService", () => ValleyBuddies.Systems.MissingMuseumGiftService.Instance.Initialize(helper, Monitor));
+        Parts.Do("SpouseEmotionalMomentsService", () => ValleyBuddies.Systems.SpouseEmotionalMomentsService.Instance.Initialize(helper, Monitor));
+        Parts.Do("SpousePlayfulLifeService", () => ValleyBuddies.Systems.SpousePlayfulLifeService.Instance.Initialize(helper, Monitor));
+        Parts.Do("SpouseCinematicService", () => ValleyBuddies.Systems.SpouseCinematicService.Instance.Initialize(helper, Monitor));
+        Parts.Do("SpouseJealousyService", () => ValleyBuddies.Systems.SpouseJealousyService.Instance.Initialize(helper, Monitor));
+        Parts.Do("ValleyGossipService", () => ValleyBuddies.Systems.ValleyGossipService.Instance.Initialize(helper, Monitor));
+        Parts.Do("SharedHouseholdService", () => ValleyBuddies.Systems.SharedHouseholdService.Instance.Initialize(helper, Monitor));
+        Parts.Do("SocialCircleIntelligenceService", () => ValleyBuddies.Systems.SocialCircleIntelligenceService.Instance.Initialize(helper, Monitor));
+        Parts.Do("SpontaneousLetterService", () => ValleyBuddies.Systems.SpontaneousLetterService.Instance.Initialize(helper, Monitor));
+        Parts.Do("GrownChildrenModuleHost", () => ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.Initialize(helper, Monitor));
+        Parts.Do("RegisterConsoleCommands", () => RegisterConsoleCommands(helper));
     }
 
     // ─────────────────────────── Setup ────────────────────────────
@@ -368,9 +377,9 @@ public sealed class ModEntry : Mod
 
     private void OnGameLaunched(object? sender, GameLaunchedEventArgs e)
     {
-        RegisterGmcm();
-        ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.RegisterGameStateQueries();
-        Utilities.UmbraPreDawnGate.Initialize(Helper.ModRegistry);
+        Parts.Do("RegisterGmcm", RegisterGmcm);
+        Parts.Do("RegisterGameStateQueries", static () => ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.RegisterGameStateQueries());
+        Parts.Do("UmbraPreDawnGate", () => Utilities.UmbraPreDawnGate.Initialize(Helper.ModRegistry));
 
         if (!_config.EnableMod)
         {
@@ -383,33 +392,33 @@ public sealed class ModEntry : Mod
         IsAliveNpcsInstalled = Helper.ModRegistry.IsLoaded("Lucas.AliveNpcs");
 
         // Check coexistence warnings with other companion mods
-        ShopDutyDetector.CheckCoexistenceWarnings(Helper, Monitor);
+        Parts.Do("ShopDutyDetector", () => ShopDutyDetector.CheckCoexistenceWarnings(Helper, Monitor));
 
         // 1. ALWAYS ACTIVE Harmony Patches (Offline & Integrated)
-        PreventObjectDestructionPatches.Apply(_coreHarmony, Monitor);
-        TextAboveHeadPatches.Apply(_coreHarmony, Monitor);
-        PathfindingSafetyPatches.Apply(_coreHarmony, Monitor);
-        WarpTracePatches.Apply(_coreHarmony, Monitor);
+        Parts.Do("PreventObjectDestructionPatches", () => PreventObjectDestructionPatches.Apply(_coreHarmony, Monitor));
+        Parts.Do("TextAboveHeadPatches", () => TextAboveHeadPatches.Apply(_coreHarmony, Monitor));
+        Parts.Do("PathfindingSafetyPatches", () => PathfindingSafetyPatches.Apply(_coreHarmony, Monitor));
+        Parts.Do("WarpTracePatches", () => WarpTracePatches.Apply(_coreHarmony, Monitor));
 
-        DialogueBypassPatches.Apply(_coreHarmony, Monitor);
+        Parts.Do("DialogueBypassPatches", () => DialogueBypassPatches.Apply(_coreHarmony, Monitor));
         if (_config.BypassDailyLimitWhenFollowing)
         {
             TryHookDialogueManager();
         }
 
         // 2. Conversation Bridge (con soporte a runtime toggle via GMCM)
-        ApplyConversationBridgeMode();
+        Parts.Do("ConversationBridge", ApplyConversationBridgeMode);
 
         // 3. Cargar paquetes modulares de voces cinemáticas, escenarios climáticos, charlas del pueblo y frases personales (assets/)
-        ValleyBuddies.Systems.LivingEvents.CharacterVoicePackService.Instance.Initialize(Helper, Monitor);
-        ValleyBuddies.Systems.LivingEvents.CinematicDirectorService.Instance.Initialize(Helper, Monitor);
-        ValleyBuddies.Systems.AmbientTownBanterService.Instance.Initialize(Helper, Monitor);
-        ValleyBuddies.Systems.CharacterAmbientChatterService.Instance.Initialize(Helper, Monitor);
-        ValleyBuddies.Systems.Saloon.SaloonAtmosphereService.Instance.Initialize(Helper, Monitor);
-        ValleyBuddies.Systems.PassByGreetingService.Instance.Initialize(Helper, Monitor);
-        ValleyBuddies.Systems.LivingTownVignetteService.Instance.Initialize(Helper, Monitor);
-        ValleyBuddies.Systems.LivingEvents.AmbientCutsceneDirectorService.Instance.Initialize(Helper, Monitor);
-        ValleyBuddies.Systems.LivingEvents.ValleyWorldReactionsService.Instance.Initialize(Helper, Monitor);
+        Parts.Do("CharacterVoicePackService", () => ValleyBuddies.Systems.LivingEvents.CharacterVoicePackService.Instance.Initialize(Helper, Monitor));
+        Parts.Do("CinematicDirectorService", () => ValleyBuddies.Systems.LivingEvents.CinematicDirectorService.Instance.Initialize(Helper, Monitor));
+        Parts.Do("AmbientTownBanterService", () => ValleyBuddies.Systems.AmbientTownBanterService.Instance.Initialize(Helper, Monitor));
+        Parts.Do("CharacterAmbientChatterService", () => ValleyBuddies.Systems.CharacterAmbientChatterService.Instance.Initialize(Helper, Monitor));
+        Parts.Do("SaloonAtmosphereService", () => ValleyBuddies.Systems.Saloon.SaloonAtmosphereService.Instance.Initialize(Helper, Monitor));
+        Parts.Do("PassByGreetingService", () => ValleyBuddies.Systems.PassByGreetingService.Instance.Initialize(Helper, Monitor));
+        Parts.Do("LivingTownVignetteService", () => ValleyBuddies.Systems.LivingTownVignetteService.Instance.Initialize(Helper, Monitor));
+        Parts.Do("AmbientCutsceneDirectorService", () => ValleyBuddies.Systems.LivingEvents.AmbientCutsceneDirectorService.Instance.Initialize(Helper, Monitor));
+        Parts.Do("ValleyWorldReactionsService", () => ValleyBuddies.Systems.LivingEvents.ValleyWorldReactionsService.Instance.Initialize(Helper, Monitor));
 
         _active = true;
         Monitor.Log($"ValleyBuddies active ✔ (Mode: {ConversationBridge.Mode})", LogLevel.Info);
@@ -723,48 +732,48 @@ public sealed class ModEntry : Mod
         // v9.3.5 Split-Screen: secondary screens share singletons with the local Host; never wipe Host save/memory/mail state!
         if (!Context.IsMainPlayer && Context.IsSplitScreen)
         {
-            ValleyBuddies.Systems.GrownChildren.GrownChildFamilyStatusService.Instance.InvalidateHudLayoutCache();
+            Parts.Do("GrownChildFamilyStatusService", static () => ValleyBuddies.Systems.GrownChildren.GrownChildFamilyStatusService.Instance.InvalidateHudLayoutCache());
             return;
         }
 
         if (_bridgeNeedsReinit && _active && _config.EnableMod)
         {
             _bridgeNeedsReinit = false;
-            ApplyConversationBridgeMode();
+            Parts.Do("ConversationBridge", ApplyConversationBridgeMode);
         }
-        ConversationBridge.ResetDaily();
-        _memory.Load();
-        _mailService.LoadFromSave();
-        DialogueBypassPatches.ResetDaily();
-        NpcActionExecutor.Instance.OnSaveLoaded();
-        ValleyBuddies.Systems.LivingEvents.ValleyPacingDirector.Instance.OnSaveLoaded();
-        ValleyBuddies.Systems.LivingEvents.NpcOutingInvitationService.Instance.OnSaveLoaded();
-        ValleyBuddies.Systems.LivingEvents.CinematicDirectorService.Instance.ResetAll();
-        ValleyBuddies.Systems.AmbientTownBanterService.Instance.ResetDaily();
-        ValleyBuddies.Systems.CharacterAmbientChatterService.Instance.ResetDaily();
-        ValleyBuddies.Systems.Saloon.SaloonAtmosphereService.Instance.OnSaveLoaded();
-        ValleyBuddies.Systems.PassByGreetingService.Instance.ResetDaily();
-        ValleyBuddies.Systems.LivingTownVignetteService.Instance.ResetDaily();
-        ValleyBuddies.Systems.LivingEvents.AmbientCutsceneDirectorService.Instance.OnSaveLoaded();
-        ValleyBuddies.Systems.LivingEvents.SeasonalActivitiesService.Instance.ResetDaily();
-        ValleyBuddies.Systems.LivingEvents.ValleyWorldReactionsService.Instance.OnSaveLoaded();
-        ValleyBuddies.Systems.LivingTownPerformancesService.Instance.ResetDaily();
-        ValleyBuddies.Systems.PlayerBirthdayService.Instance.ResetDaily();
-        ValleyBuddies.Systems.MissingMuseumGiftService.Instance.LoadFromSave(Helper);
-        ValleyBuddies.Systems.SpouseEmotionalMomentsService.Instance.OnSaveLoaded();
-        ValleyBuddies.Systems.SpousePlayfulLifeService.Instance.OnSaveLoaded();
-        ValleyBuddies.Systems.SpouseCinematicService.Instance.OnSaveLoaded();
-        ValleyBuddies.Systems.SpouseJealousyService.Instance.OnSaveLoaded();
-        ValleyBuddies.Systems.ValleyGossipService.Instance.OnSaveLoaded();
-        ValleyBuddies.Systems.SharedHouseholdService.Instance.ResetAll();
-        ValleyBuddies.Systems.SocialCircleIntelligenceService.Instance.ResetAll();
-        ValleyBuddies.Systems.SpouseDomesticDialogueBank.Instance.ResetAll();
-        ValleyBuddies.Systems.SpontaneousLetterService.Instance.OnSaveLoaded();
-        ValleyBuddies.Systems.NpcScheduleResumeService.Instance.ResetAll();
-        ValleyBuddies.Systems.LivingEvents.BubbleBreathingDirector.Instance.ResetAll();
-        ValleyBuddies.Systems.LivingEvents.LivingVisualFxService.Reset();
-        ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.OnSaveLoaded(Game1.player);
-        ValleyBuddies.Systems.EasterEggEngine.OnSaveLoadedFourthWall();
+        Parts.Do("ConversationBridge", static () => ConversationBridge.ResetDaily());
+        Parts.Do("ActionMemory", () => _memory.Load());
+        Parts.Do("DynamicMailService", () => _mailService.LoadFromSave());
+        Parts.Do("DialogueBypassPatches", static () => DialogueBypassPatches.ResetDaily());
+        Parts.Do("NpcActionExecutor", static () => NpcActionExecutor.Instance.OnSaveLoaded());
+        Parts.Do("ValleyPacingDirector", static () => ValleyBuddies.Systems.LivingEvents.ValleyPacingDirector.Instance.OnSaveLoaded());
+        Parts.Do("NpcOutingInvitationService", static () => ValleyBuddies.Systems.LivingEvents.NpcOutingInvitationService.Instance.OnSaveLoaded());
+        Parts.Do("CinematicDirectorService", static () => ValleyBuddies.Systems.LivingEvents.CinematicDirectorService.Instance.ResetAll());
+        Parts.Do("AmbientTownBanterService", static () => ValleyBuddies.Systems.AmbientTownBanterService.Instance.ResetDaily());
+        Parts.Do("CharacterAmbientChatterService", static () => ValleyBuddies.Systems.CharacterAmbientChatterService.Instance.ResetDaily());
+        Parts.Do("SaloonAtmosphereService", static () => ValleyBuddies.Systems.Saloon.SaloonAtmosphereService.Instance.OnSaveLoaded());
+        Parts.Do("PassByGreetingService", static () => ValleyBuddies.Systems.PassByGreetingService.Instance.ResetDaily());
+        Parts.Do("LivingTownVignetteService", static () => ValleyBuddies.Systems.LivingTownVignetteService.Instance.ResetDaily());
+        Parts.Do("AmbientCutsceneDirectorService", static () => ValleyBuddies.Systems.LivingEvents.AmbientCutsceneDirectorService.Instance.OnSaveLoaded());
+        Parts.Do("SeasonalActivitiesService", static () => ValleyBuddies.Systems.LivingEvents.SeasonalActivitiesService.Instance.ResetDaily());
+        Parts.Do("ValleyWorldReactionsService", static () => ValleyBuddies.Systems.LivingEvents.ValleyWorldReactionsService.Instance.OnSaveLoaded());
+        Parts.Do("LivingTownPerformancesService", static () => ValleyBuddies.Systems.LivingTownPerformancesService.Instance.ResetDaily());
+        Parts.Do("PlayerBirthdayService", static () => ValleyBuddies.Systems.PlayerBirthdayService.Instance.ResetDaily());
+        Parts.Do("MissingMuseumGiftService", () => ValleyBuddies.Systems.MissingMuseumGiftService.Instance.LoadFromSave(Helper));
+        Parts.Do("SpouseEmotionalMomentsService", static () => ValleyBuddies.Systems.SpouseEmotionalMomentsService.Instance.OnSaveLoaded());
+        Parts.Do("SpousePlayfulLifeService", static () => ValleyBuddies.Systems.SpousePlayfulLifeService.Instance.OnSaveLoaded());
+        Parts.Do("SpouseCinematicService", static () => ValleyBuddies.Systems.SpouseCinematicService.Instance.OnSaveLoaded());
+        Parts.Do("SpouseJealousyService", static () => ValleyBuddies.Systems.SpouseJealousyService.Instance.OnSaveLoaded());
+        Parts.Do("ValleyGossipService", static () => ValleyBuddies.Systems.ValleyGossipService.Instance.OnSaveLoaded());
+        Parts.Do("SharedHouseholdService", static () => ValleyBuddies.Systems.SharedHouseholdService.Instance.ResetAll());
+        Parts.Do("SocialCircleIntelligenceService", static () => ValleyBuddies.Systems.SocialCircleIntelligenceService.Instance.ResetAll());
+        Parts.Do("SpouseDomesticDialogueBank", static () => ValleyBuddies.Systems.SpouseDomesticDialogueBank.Instance.ResetAll());
+        Parts.Do("SpontaneousLetterService", static () => ValleyBuddies.Systems.SpontaneousLetterService.Instance.OnSaveLoaded());
+        Parts.Do("NpcScheduleResumeService", static () => ValleyBuddies.Systems.NpcScheduleResumeService.Instance.ResetAll());
+        Parts.Do("BubbleBreathingDirector", static () => ValleyBuddies.Systems.LivingEvents.BubbleBreathingDirector.Instance.ResetAll());
+        Parts.Do("LivingVisualFxService", static () => ValleyBuddies.Systems.LivingEvents.LivingVisualFxService.Reset());
+        Parts.Do("GrownChildrenModuleHost", static () => ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.OnSaveLoaded(Game1.player));
+        Parts.Do("EasterEggEngine", static () => ValleyBuddies.Systems.EasterEggEngine.OnSaveLoadedFourthWall());
         if (Game1.IsMasterGame && Game1.IsMultiplayer)
         {
             Helper.Multiplayer.SendMessage("ResetAllDayState", "AliveNpcsResetState", modIDs: new[] { ModManifest.UniqueID });
@@ -773,195 +782,198 @@ public sealed class ModEntry : Mod
 
     private void OnDayEnding(object? sender, DayEndingEventArgs e)
     {
-        NpcActionExecutor.Instance.ClearAllRides();
+        Parts.Do("NpcActionExecutor", static () => NpcActionExecutor.Instance.ClearAllRides());
         if (!Context.IsMainPlayer && Context.IsSplitScreen)
         {
-            ValleyBuddies.Systems.CompanionBackpackService.Instance.RescueAllBackpacks();
+            Parts.Do("CompanionBackpackService", static () => ValleyBuddies.Systems.CompanionBackpackService.Instance.RescueAllBackpacks());
             return;
         }
-        ValleyBuddies.Systems.PicnicSceneService.Instance.Reset();
-        ValleyBuddies.Systems.AmbientTownBanterService.Instance.ResetDaily();
-        ValleyBuddies.Systems.CharacterAmbientChatterService.Instance.ResetDaily();
-        ValleyBuddies.Systems.Saloon.SaloonAtmosphereService.Instance.OnDayEnding();
-        ValleyBuddies.Systems.PassByGreetingService.Instance.ResetDaily();
-        ValleyBuddies.Systems.LivingTownVignetteService.Instance.ResetDaily();
-        ValleyBuddies.Systems.LivingEvents.AmbientCutsceneDirectorService.Instance.ResetDaily();
-        ValleyBuddies.Systems.LivingEvents.SeasonalActivitiesService.Instance.ResetDaily();
-        ValleyBuddies.Systems.LivingEvents.ValleyWorldReactionsService.Instance.ResetDaily();
-        ValleyBuddies.Systems.LivingTownPerformancesService.Instance.ResetDaily();
-        ValleyBuddies.Systems.PlayerBirthdayService.Instance.ResetDaily();
-        ValleyBuddies.Systems.MissingMuseumGiftService.Instance.ResetDaily();
-        ValleyBuddies.Systems.SpouseEmotionalMomentsService.Instance.OnDayEnding();
-        ValleyBuddies.Systems.SpousePlayfulLifeService.Instance.OnDayEnding();
-        ValleyBuddies.Systems.SpouseJealousyService.Instance.OnDayEnding();
-        ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.OnDayEnding();
-        ValleyBuddies.Systems.CompanionGiftReactionService.Instance.ResetDaily();
-        ValleyBuddies.Systems.NpcScheduleResumeService.Instance.ResetDaily();
-        ValleyBuddies.Systems.LivingEvents.BubbleBreathingDirector.Instance.ResetDaily();
-        ValleyBuddies.Systems.LivingEvents.LivingVisualFxService.Reset();
-        ValleyBuddies.Systems.CompanionBackpackService.Instance.RescueAllBackpacks();
-        ValleyBuddies.Systems.CompanionGearResolver.Reset();
-        ValleyBuddies.Systems.LivingEvents.NpcOutingInvitationService.Instance.ClearAll(includeLastDestinationHistory: false);
-        NpcActionExecutor.Instance.CaptureLateNightGuestsBeforeDayEnd();
-        _mailService.ScheduleMorningSleepoverLetters(NpcActionExecutor.Instance.GetActiveSleepoverGuests(), _multiplayerSync);
+        Parts.Do("PicnicSceneService", static () => ValleyBuddies.Systems.PicnicSceneService.Instance.Reset());
+        Parts.Do("AmbientTownBanterService", static () => ValleyBuddies.Systems.AmbientTownBanterService.Instance.ResetDaily());
+        Parts.Do("CharacterAmbientChatterService", static () => ValleyBuddies.Systems.CharacterAmbientChatterService.Instance.ResetDaily());
+        Parts.Do("SaloonAtmosphereService", static () => ValleyBuddies.Systems.Saloon.SaloonAtmosphereService.Instance.OnDayEnding());
+        Parts.Do("PassByGreetingService", static () => ValleyBuddies.Systems.PassByGreetingService.Instance.ResetDaily());
+        Parts.Do("LivingTownVignetteService", static () => ValleyBuddies.Systems.LivingTownVignetteService.Instance.ResetDaily());
+        Parts.Do("AmbientCutsceneDirectorService", static () => ValleyBuddies.Systems.LivingEvents.AmbientCutsceneDirectorService.Instance.ResetDaily());
+        Parts.Do("SeasonalActivitiesService", static () => ValleyBuddies.Systems.LivingEvents.SeasonalActivitiesService.Instance.ResetDaily());
+        Parts.Do("ValleyWorldReactionsService", static () => ValleyBuddies.Systems.LivingEvents.ValleyWorldReactionsService.Instance.ResetDaily());
+        Parts.Do("LivingTownPerformancesService", static () => ValleyBuddies.Systems.LivingTownPerformancesService.Instance.ResetDaily());
+        Parts.Do("PlayerBirthdayService", static () => ValleyBuddies.Systems.PlayerBirthdayService.Instance.ResetDaily());
+        Parts.Do("MissingMuseumGiftService", static () => ValleyBuddies.Systems.MissingMuseumGiftService.Instance.ResetDaily());
+        Parts.Do("SpouseEmotionalMomentsService", static () => ValleyBuddies.Systems.SpouseEmotionalMomentsService.Instance.OnDayEnding());
+        Parts.Do("SpousePlayfulLifeService", static () => ValleyBuddies.Systems.SpousePlayfulLifeService.Instance.OnDayEnding());
+        Parts.Do("SpouseJealousyService", static () => ValleyBuddies.Systems.SpouseJealousyService.Instance.OnDayEnding());
+        Parts.Do("GrownChildrenModuleHost", static () => ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.OnDayEnding());
+        Parts.Do("CompanionGiftReactionService", static () => ValleyBuddies.Systems.CompanionGiftReactionService.Instance.ResetDaily());
+        Parts.Do("NpcScheduleResumeService", static () => ValleyBuddies.Systems.NpcScheduleResumeService.Instance.ResetDaily());
+        Parts.Do("BubbleBreathingDirector", static () => ValleyBuddies.Systems.LivingEvents.BubbleBreathingDirector.Instance.ResetDaily());
+        Parts.Do("LivingVisualFxService", static () => ValleyBuddies.Systems.LivingEvents.LivingVisualFxService.Reset());
+        Parts.Do("CompanionBackpackService", static () => ValleyBuddies.Systems.CompanionBackpackService.Instance.RescueAllBackpacks());
+        Parts.Do("CompanionGearResolver", static () => ValleyBuddies.Systems.CompanionGearResolver.Reset());
+        Parts.Do("NpcOutingInvitationService", static () => ValleyBuddies.Systems.LivingEvents.NpcOutingInvitationService.Instance.ClearAll(includeLastDestinationHistory: false));
+        Parts.Do("NpcActionExecutor", static () => NpcActionExecutor.Instance.CaptureLateNightGuestsBeforeDayEnd());
+        Parts.Do("DynamicMailService", () => _mailService.ScheduleMorningSleepoverLetters(NpcActionExecutor.Instance.GetActiveSleepoverGuests(), _multiplayerSync));
         // N-05: solo el host muta NPCs (campos de red). Las farmhands conservan unicamente la limpieza local de estado sombra.
         if (Context.IsMainPlayer)
         {
-            foreach (var job in NpcActionExecutor.Instance.GetAllActiveJobsSnapshot())
+            Parts.Do("NpcActionExecutor", static () =>
             {
-                var npc = Game1.getCharacterFromName(job.NpcName);
-                if (npc != null)
+                foreach (var job in NpcActionExecutor.Instance.GetAllActiveJobsSnapshot())
                 {
-                    npc.farmerPassesThrough = false;
-                    NpcActionExecutor.RestoreNpcToVanillaState(npc, job.OwnerPlayerId, resumeSchedule: false);
+                    var npc = Game1.getCharacterFromName(job.NpcName);
+                    if (npc != null)
+                    {
+                        npc.farmerPassesThrough = false;
+                        NpcActionExecutor.RestoreNpcToVanillaState(npc, job.OwnerPlayerId, resumeSchedule: false);
+                    }
                 }
-            }
+            });
         }
-        NpcActionExecutor.Instance.ClearSleepoverGuests();
+        Parts.Do("NpcActionExecutor", static () => NpcActionExecutor.Instance.ClearSleepoverGuests());
 
-        NpcActionExecutor.Instance.EvacuateAllBedsBeforeSave();
-        NpcActionExecutor.Instance.CleanupCampBeforeSave();
-        NpcActionExecutor.Instance.DepositPendingHarvestsBeforeSave();
-        NpcActionExecutor.Instance.RemoveAllNightTorches();
-        ValleyBuddies.Systems.CompanionSynergyManager.Instance.ResetDaily();
-        ValleyBuddies.Systems.EasterEggEngine.ResetDaily();
-        NpcActionExecutor.InvalidateWalkabilityCache();
+        Parts.Do("NpcActionExecutor", static () => NpcActionExecutor.Instance.EvacuateAllBedsBeforeSave());
+        Parts.Do("NpcActionExecutor", static () => NpcActionExecutor.Instance.CleanupCampBeforeSave());
+        Parts.Do("NpcActionExecutor", static () => NpcActionExecutor.Instance.DepositPendingHarvestsBeforeSave());
+        Parts.Do("NpcActionExecutor", static () => NpcActionExecutor.Instance.RemoveAllNightTorches());
+        Parts.Do("CompanionSynergyManager", static () => ValleyBuddies.Systems.CompanionSynergyManager.Instance.ResetDaily());
+        Parts.Do("EasterEggEngine", static () => ValleyBuddies.Systems.EasterEggEngine.ResetDaily());
+        Parts.Do("NpcActionExecutor", static () => NpcActionExecutor.InvalidateWalkabilityCache());
     }
 
     private void OnReturnedToTitle(object? sender, ReturnedToTitleEventArgs e)
     {
-        NpcActionExecutor.Instance.ClearAllRides();
+        Parts.Do("NpcActionExecutor", static () => NpcActionExecutor.Instance.ClearAllRides());
         if (!Context.IsMainPlayer && Context.IsSplitScreen)
         {
-            ValleyBuddies.Systems.CompanionBackpackService.Instance.RescueAllBackpacks();
-            ValleyBuddies.Systems.GrownChildren.GrownChildFamilyStatusService.Instance.OnReturnedToTitle();
+            Parts.Do("CompanionBackpackService", static () => ValleyBuddies.Systems.CompanionBackpackService.Instance.RescueAllBackpacks());
+            Parts.Do("GrownChildFamilyStatusService", static () => ValleyBuddies.Systems.GrownChildren.GrownChildFamilyStatusService.Instance.OnReturnedToTitle());
             return;
         }
-        _publicApi.ResetNavJobs();
-        NpcAnimationService.ResetDaily();
-        ValleyBuddies.Systems.ToolAnimationService.Reset();
-        ValleyBuddies.Bridge.TextAboveHeadPatches.Reset();
-        ValleyBuddies.Systems.CompanionMiniHudService.Instance.Reset();
-        ValleyBuddies.Bridge.ReactionInterceptor.ClearQueue();
-        ValleyBuddies.Systems.PicnicSceneService.Instance.Reset();
-        ValleyBuddies.Systems.AmbientTownBanterService.Instance.ResetAll();
-        ValleyBuddies.Systems.CharacterAmbientChatterService.Instance.ResetAll();
-        ValleyBuddies.Systems.Saloon.SaloonAtmosphereService.Instance.OnReturnedToTitle();
-        ValleyBuddies.Systems.PassByGreetingService.Instance.ResetAll();
-        ValleyBuddies.Systems.LivingTownVignetteService.Instance.ResetAll();
-        ValleyBuddies.Systems.LivingEvents.NpcOutingInvitationService.Instance.OnReturnedToTitle();
-        ValleyBuddies.Systems.LivingEvents.CinematicDirectorService.Instance.ResetAll();
-        ValleyBuddies.Systems.LivingEvents.AmbientCutsceneDirectorService.Instance.ResetAll();
-        ValleyBuddies.Systems.LivingEvents.SeasonalActivitiesService.Instance.ResetAll();
-        ValleyBuddies.Systems.LivingEvents.ValleyWorldReactionsService.Instance.ResetAll();
-        ValleyBuddies.Systems.LivingTownPerformancesService.Instance.ResetAll();
-        ValleyBuddies.Systems.PlayerBirthdayService.Instance.ResetAll();
-        ValleyBuddies.Systems.MissingMuseumGiftService.Instance.ResetAll();
-        ValleyBuddies.Systems.SpouseEmotionalMomentsService.Instance.ResetAll();
-        ValleyBuddies.Systems.SpousePlayfulLifeService.Instance.ResetAll();
-        ValleyBuddies.Systems.SpouseCinematicService.Instance.ResetAll();
-        ValleyBuddies.Systems.SpouseJealousyService.Instance.ResetAll();
-        ValleyBuddies.Systems.ValleyGossipService.Instance.ResetAll();
-        ValleyBuddies.Systems.SharedHouseholdService.Instance.ResetAll();
-        ValleyBuddies.Systems.SocialCircleIntelligenceService.Instance.ResetAll();
-        ValleyBuddies.Systems.SpouseDomesticDialogueBank.Instance.ResetAll();
-        ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.OnReturnedToTitle();
-        ValleyBuddies.Systems.SpontaneousLetterService.Instance.ResetAll();
-        ValleyBuddies.Systems.CompanionBackpackService.Instance.ClearAllOnHostReturnedToTitle();
-        ValleyBuddies.Systems.CompanionGearResolver.Reset();
-        ValleyBuddies.Systems.CompanionUmbrellaService.Instance.Reset();
-        ValleyBuddies.Systems.CompanionGiftReactionService.Instance.ResetAll();
-        ValleyBuddies.Systems.NpcScheduleResumeService.Instance.ResetAll();
-        ValleyBuddies.Systems.LivingEvents.BubbleBreathingDirector.Instance.ResetAll();
-        ValleyBuddies.Systems.LivingEvents.LivingVisualFxService.Reset();
-        ValleyBuddies.Systems.LivingEvents.LivingEventManager.Instance.ResetDaily();
-        ValleyBuddies.Systems.LivingEvents.Events.ShinyFarmFindEvent.Instance.ResetDaily();
-        ValleyBuddies.Systems.LivingEvents.Events.MischievousAnimalEvent.Instance.ResetDaily();
-        ValleyBuddies.Systems.LivingEvents.ValleyPacingDirector.Instance.ResetAll();
-        ValleyBuddies.Systems.CompanionSynergyManager.Instance.ResetDaily();
-        ValleyBuddies.Systems.EasterEggEngine.ResetDaily();
-        ValleyBuddies.Systems.EasterEggEngine.ResetFourthWallAll();
-        _memory.Clear();
-        DialogueBypassPatches.ResetDaily();
-        ConversationBridge.ResetDaily();
-        _mailService.ClearState();
-        NpcActionExecutor.InvalidateWalkabilityCache();
-        NpcActionExecutor.ClearAllFollowSlots();
-        NpcActionExecutor.ClearUnattendedStepCache();
-        NpcActionExecutor.Instance.RemoveAllCaveLights();
-        NpcActionExecutor.Instance.RemoveAllNightTorches();
-        NpcActionExecutor.Instance.ResetCaveFloorState();
-        NpcActionExecutor.Instance.ClearPendingMorningNote();
-        NpcActionExecutor.Instance.ResetAllCompanionsAndJobsToDefault();
-        PostDialogueInviteMonitor.ResetAllScreens();
-        ShopDutyDetector.ClearCache();
-        ConversationBridge.Shutdown();
+        Parts.Do("ValleyAgencyApi", () => _publicApi.ResetNavJobs());
+        Parts.Do("NpcAnimationService", static () => NpcAnimationService.ResetDaily());
+        Parts.Do("ToolAnimationService", static () => ValleyBuddies.Systems.ToolAnimationService.Reset());
+        Parts.Do("TextAboveHeadPatches", static () => ValleyBuddies.Bridge.TextAboveHeadPatches.Reset());
+        Parts.Do("CompanionMiniHudService", static () => ValleyBuddies.Systems.CompanionMiniHudService.Instance.Reset());
+        Parts.Do("ReactionInterceptor", static () => ValleyBuddies.Bridge.ReactionInterceptor.ClearQueue());
+        Parts.Do("PicnicSceneService", static () => ValleyBuddies.Systems.PicnicSceneService.Instance.Reset());
+        Parts.Do("AmbientTownBanterService", static () => ValleyBuddies.Systems.AmbientTownBanterService.Instance.ResetAll());
+        Parts.Do("CharacterAmbientChatterService", static () => ValleyBuddies.Systems.CharacterAmbientChatterService.Instance.ResetAll());
+        Parts.Do("SaloonAtmosphereService", static () => ValleyBuddies.Systems.Saloon.SaloonAtmosphereService.Instance.OnReturnedToTitle());
+        Parts.Do("PassByGreetingService", static () => ValleyBuddies.Systems.PassByGreetingService.Instance.ResetAll());
+        Parts.Do("LivingTownVignetteService", static () => ValleyBuddies.Systems.LivingTownVignetteService.Instance.ResetAll());
+        Parts.Do("NpcOutingInvitationService", static () => ValleyBuddies.Systems.LivingEvents.NpcOutingInvitationService.Instance.OnReturnedToTitle());
+        Parts.Do("CinematicDirectorService", static () => ValleyBuddies.Systems.LivingEvents.CinematicDirectorService.Instance.ResetAll());
+        Parts.Do("AmbientCutsceneDirectorService", static () => ValleyBuddies.Systems.LivingEvents.AmbientCutsceneDirectorService.Instance.ResetAll());
+        Parts.Do("SeasonalActivitiesService", static () => ValleyBuddies.Systems.LivingEvents.SeasonalActivitiesService.Instance.ResetAll());
+        Parts.Do("ValleyWorldReactionsService", static () => ValleyBuddies.Systems.LivingEvents.ValleyWorldReactionsService.Instance.ResetAll());
+        Parts.Do("LivingTownPerformancesService", static () => ValleyBuddies.Systems.LivingTownPerformancesService.Instance.ResetAll());
+        Parts.Do("PlayerBirthdayService", static () => ValleyBuddies.Systems.PlayerBirthdayService.Instance.ResetAll());
+        Parts.Do("MissingMuseumGiftService", static () => ValleyBuddies.Systems.MissingMuseumGiftService.Instance.ResetAll());
+        Parts.Do("SpouseEmotionalMomentsService", static () => ValleyBuddies.Systems.SpouseEmotionalMomentsService.Instance.ResetAll());
+        Parts.Do("SpousePlayfulLifeService", static () => ValleyBuddies.Systems.SpousePlayfulLifeService.Instance.ResetAll());
+        Parts.Do("SpouseCinematicService", static () => ValleyBuddies.Systems.SpouseCinematicService.Instance.ResetAll());
+        Parts.Do("SpouseJealousyService", static () => ValleyBuddies.Systems.SpouseJealousyService.Instance.ResetAll());
+        Parts.Do("ValleyGossipService", static () => ValleyBuddies.Systems.ValleyGossipService.Instance.ResetAll());
+        Parts.Do("SharedHouseholdService", static () => ValleyBuddies.Systems.SharedHouseholdService.Instance.ResetAll());
+        Parts.Do("SocialCircleIntelligenceService", static () => ValleyBuddies.Systems.SocialCircleIntelligenceService.Instance.ResetAll());
+        Parts.Do("SpouseDomesticDialogueBank", static () => ValleyBuddies.Systems.SpouseDomesticDialogueBank.Instance.ResetAll());
+        Parts.Do("GrownChildrenModuleHost", static () => ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.OnReturnedToTitle());
+        Parts.Do("SpontaneousLetterService", static () => ValleyBuddies.Systems.SpontaneousLetterService.Instance.ResetAll());
+        Parts.Do("CompanionBackpackService", static () => ValleyBuddies.Systems.CompanionBackpackService.Instance.ClearAllOnHostReturnedToTitle());
+        Parts.Do("CompanionGearResolver", static () => ValleyBuddies.Systems.CompanionGearResolver.Reset());
+        Parts.Do("CompanionUmbrellaService", static () => ValleyBuddies.Systems.CompanionUmbrellaService.Instance.Reset());
+        Parts.Do("CompanionGiftReactionService", static () => ValleyBuddies.Systems.CompanionGiftReactionService.Instance.ResetAll());
+        Parts.Do("NpcScheduleResumeService", static () => ValleyBuddies.Systems.NpcScheduleResumeService.Instance.ResetAll());
+        Parts.Do("BubbleBreathingDirector", static () => ValleyBuddies.Systems.LivingEvents.BubbleBreathingDirector.Instance.ResetAll());
+        Parts.Do("LivingVisualFxService", static () => ValleyBuddies.Systems.LivingEvents.LivingVisualFxService.Reset());
+        Parts.Do("LivingEventManager", static () => ValleyBuddies.Systems.LivingEvents.LivingEventManager.Instance.ResetDaily());
+        Parts.Do("ShinyFarmFindEvent", static () => ValleyBuddies.Systems.LivingEvents.Events.ShinyFarmFindEvent.Instance.ResetDaily());
+        Parts.Do("MischievousAnimalEvent", static () => ValleyBuddies.Systems.LivingEvents.Events.MischievousAnimalEvent.Instance.ResetDaily());
+        Parts.Do("ValleyPacingDirector", static () => ValleyBuddies.Systems.LivingEvents.ValleyPacingDirector.Instance.ResetAll());
+        Parts.Do("CompanionSynergyManager", static () => ValleyBuddies.Systems.CompanionSynergyManager.Instance.ResetDaily());
+        Parts.Do("EasterEggEngine", static () => ValleyBuddies.Systems.EasterEggEngine.ResetDaily());
+        Parts.Do("EasterEggEngine", static () => ValleyBuddies.Systems.EasterEggEngine.ResetFourthWallAll());
+        Parts.Do("ActionMemory", () => _memory.Clear());
+        Parts.Do("DialogueBypassPatches", static () => DialogueBypassPatches.ResetDaily());
+        Parts.Do("ConversationBridge", static () => ConversationBridge.ResetDaily());
+        Parts.Do("DynamicMailService", () => _mailService.ClearState());
+        Parts.Do("NpcActionExecutor", static () => NpcActionExecutor.InvalidateWalkabilityCache());
+        Parts.Do("NpcActionExecutor", static () => NpcActionExecutor.ClearAllFollowSlots());
+        Parts.Do("NpcActionExecutor", static () => NpcActionExecutor.ClearUnattendedStepCache());
+        Parts.Do("NpcActionExecutor", static () => NpcActionExecutor.Instance.RemoveAllCaveLights());
+        Parts.Do("NpcActionExecutor", static () => NpcActionExecutor.Instance.RemoveAllNightTorches());
+        Parts.Do("NpcActionExecutor", static () => NpcActionExecutor.Instance.ResetCaveFloorState());
+        Parts.Do("NpcActionExecutor", static () => NpcActionExecutor.Instance.ClearPendingMorningNote());
+        Parts.Do("NpcActionExecutor", static () => NpcActionExecutor.Instance.ResetAllCompanionsAndJobsToDefault());
+        Parts.Do("PostDialogueInviteMonitor", static () => PostDialogueInviteMonitor.ResetAllScreens());
+        Parts.Do("ShopDutyDetector", static () => ShopDutyDetector.ClearCache());
+        Parts.Do("ConversationBridge", static () => ConversationBridge.Shutdown());
         _bridgeNeedsReinit = true;
-        ValleyBuddies.Bridge.PathfindingSafetyPatches.ClearAllBedExitNoClip();
-        Utilities.AssetLocalizationService.ReloadIfNeeded();
+        Parts.Do("PathfindingSafetyPatches", static () => ValleyBuddies.Bridge.PathfindingSafetyPatches.ClearAllBedExitNoClip());
+        Parts.Do("AssetLocalizationService", static () => Utilities.AssetLocalizationService.ReloadIfNeeded());
     }
 
     private void OnDayStarted(object? sender, DayStartedEventArgs e)
     {
         if (!Context.IsMainPlayer && Context.IsSplitScreen)
         {
-            ValleyBuddies.Systems.GrownChildren.GrownChildFamilyStatusService.Instance.OnDayStarted();
+            Parts.Do("GrownChildFamilyStatusService", static () => ValleyBuddies.Systems.GrownChildren.GrownChildFamilyStatusService.Instance.OnDayStarted());
             return;
         }
-        _publicApi.ResetNavJobs();
-        NpcAnimationService.ResetDaily();
-        ValleyBuddies.Systems.ToolAnimationService.Reset();
-        ValleyBuddies.Systems.PicnicSceneService.Instance.Reset();
-        ValleyBuddies.Systems.AmbientTownBanterService.Instance.ResetDaily();
-        ValleyBuddies.Systems.CharacterAmbientChatterService.Instance.ResetDaily();
-        ValleyBuddies.Systems.Saloon.SaloonAtmosphereService.Instance.OnDayStarted();
-        ValleyBuddies.Systems.PassByGreetingService.Instance.ResetDaily();
-        ValleyBuddies.Systems.LivingTownVignetteService.Instance.ResetDaily();
-        ValleyBuddies.Systems.LivingEvents.AmbientCutsceneDirectorService.Instance.ResetDaily();
-        ValleyBuddies.Systems.LivingEvents.SeasonalActivitiesService.Instance.ResetDaily();
-        ValleyBuddies.Systems.LivingEvents.ValleyWorldReactionsService.Instance.ResetDaily();
-        ValleyBuddies.Systems.LivingTownPerformancesService.Instance.ResetDaily();
-        ValleyBuddies.Systems.PlayerBirthdayService.Instance.ResetDaily();
-        ValleyBuddies.Systems.MissingMuseumGiftService.Instance.ResetDaily();
-        ValleyBuddies.Systems.SpouseEmotionalMomentsService.Instance.OnDayStarted();
-        ValleyBuddies.Systems.SpousePlayfulLifeService.Instance.OnDayStarted();
-        ValleyBuddies.Systems.SpouseCinematicService.Instance.OnDayStarted();
-        ValleyBuddies.Systems.SpouseJealousyService.Instance.OnDayStarted(_mailService, _multiplayerSync);
-        ValleyBuddies.Systems.ValleyGossipService.Instance.OnDayStarted();
-        ValleyBuddies.Systems.SharedHouseholdService.Instance.OnDayStarted();
-        ValleyBuddies.Systems.SocialCircleIntelligenceService.Instance.OnDayStarted();
-        ValleyBuddies.Systems.SpontaneousLetterService.Instance.OnDayStarted();
-        ValleyBuddies.Systems.CompanionGiftReactionService.Instance.ResetDaily();
-        ValleyBuddies.Systems.NpcScheduleResumeService.Instance.ResetDaily();
-        ValleyBuddies.Systems.LivingEvents.BubbleBreathingDirector.Instance.ResetDaily();
-        ValleyBuddies.Systems.PlayerBirthdayService.Instance.AnnounceBirthdayMorningIfToday();
-        ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.OnDayStarted();
+        Parts.Do("ValleyAgencyApi", () => _publicApi.ResetNavJobs());
+        Parts.Do("NpcAnimationService", static () => NpcAnimationService.ResetDaily());
+        Parts.Do("ToolAnimationService", static () => ValleyBuddies.Systems.ToolAnimationService.Reset());
+        Parts.Do("PicnicSceneService", static () => ValleyBuddies.Systems.PicnicSceneService.Instance.Reset());
+        Parts.Do("AmbientTownBanterService", static () => ValleyBuddies.Systems.AmbientTownBanterService.Instance.ResetDaily());
+        Parts.Do("CharacterAmbientChatterService", static () => ValleyBuddies.Systems.CharacterAmbientChatterService.Instance.ResetDaily());
+        Parts.Do("SaloonAtmosphereService", static () => ValleyBuddies.Systems.Saloon.SaloonAtmosphereService.Instance.OnDayStarted());
+        Parts.Do("PassByGreetingService", static () => ValleyBuddies.Systems.PassByGreetingService.Instance.ResetDaily());
+        Parts.Do("LivingTownVignetteService", static () => ValleyBuddies.Systems.LivingTownVignetteService.Instance.ResetDaily());
+        Parts.Do("AmbientCutsceneDirectorService", static () => ValleyBuddies.Systems.LivingEvents.AmbientCutsceneDirectorService.Instance.ResetDaily());
+        Parts.Do("SeasonalActivitiesService", static () => ValleyBuddies.Systems.LivingEvents.SeasonalActivitiesService.Instance.ResetDaily());
+        Parts.Do("ValleyWorldReactionsService", static () => ValleyBuddies.Systems.LivingEvents.ValleyWorldReactionsService.Instance.ResetDaily());
+        Parts.Do("LivingTownPerformancesService", static () => ValleyBuddies.Systems.LivingTownPerformancesService.Instance.ResetDaily());
+        Parts.Do("PlayerBirthdayService", static () => ValleyBuddies.Systems.PlayerBirthdayService.Instance.ResetDaily());
+        Parts.Do("MissingMuseumGiftService", static () => ValleyBuddies.Systems.MissingMuseumGiftService.Instance.ResetDaily());
+        Parts.Do("SpouseEmotionalMomentsService", static () => ValleyBuddies.Systems.SpouseEmotionalMomentsService.Instance.OnDayStarted());
+        Parts.Do("SpousePlayfulLifeService", static () => ValleyBuddies.Systems.SpousePlayfulLifeService.Instance.OnDayStarted());
+        Parts.Do("SpouseCinematicService", static () => ValleyBuddies.Systems.SpouseCinematicService.Instance.OnDayStarted());
+        Parts.Do("SpouseJealousyService", () => ValleyBuddies.Systems.SpouseJealousyService.Instance.OnDayStarted(_mailService, _multiplayerSync));
+        Parts.Do("ValleyGossipService", static () => ValleyBuddies.Systems.ValleyGossipService.Instance.OnDayStarted());
+        Parts.Do("SharedHouseholdService", static () => ValleyBuddies.Systems.SharedHouseholdService.Instance.OnDayStarted());
+        Parts.Do("SocialCircleIntelligenceService", static () => ValleyBuddies.Systems.SocialCircleIntelligenceService.Instance.OnDayStarted());
+        Parts.Do("SpontaneousLetterService", static () => ValleyBuddies.Systems.SpontaneousLetterService.Instance.OnDayStarted());
+        Parts.Do("CompanionGiftReactionService", static () => ValleyBuddies.Systems.CompanionGiftReactionService.Instance.ResetDaily());
+        Parts.Do("NpcScheduleResumeService", static () => ValleyBuddies.Systems.NpcScheduleResumeService.Instance.ResetDaily());
+        Parts.Do("BubbleBreathingDirector", static () => ValleyBuddies.Systems.LivingEvents.BubbleBreathingDirector.Instance.ResetDaily());
+        Parts.Do("PlayerBirthdayService", static () => ValleyBuddies.Systems.PlayerBirthdayService.Instance.AnnounceBirthdayMorningIfToday());
+        Parts.Do("GrownChildrenModuleHost", static () => ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.OnDayStarted());
         if (_config.EnableMod && _config.EnableMorningValleySummary && Game1.player != null)
         {
-            AnnounceMorningValleySummaryIfSpecial();
+            Parts.Do("AnnounceMorningValleySummaryIfSpecial", static () => AnnounceMorningValleySummaryIfSpecial());
         }
-        ValleyBuddies.Systems.LivingEvents.LivingVisualFxService.Reset();
-        ValleyBuddies.Systems.LivingEvents.ValleyPacingDirector.Instance.ResetDaily();
-        ValleyBuddies.Systems.LivingEvents.NpcOutingInvitationService.Instance.OnDayStarted();
-        ValleyBuddies.Systems.LivingEvents.CinematicDirectorService.Instance.ResetDaily();
-        ValleyBuddies.Systems.LivingEvents.LivingEventManager.Instance.ResetDaily();
-        ValleyBuddies.Systems.LivingEvents.Events.ShinyFarmFindEvent.Instance.ResetDaily();
-        ValleyBuddies.Systems.LivingEvents.Events.MischievousAnimalEvent.Instance.ResetDaily();
-        _memory.ResetDaily();
-        ConversationBridge.ResetDaily();
-        DialogueBypassPatches.ResetDaily();
-        ShopDutyDetector.LoadShops(Helper);
-        PostDialogueInviteMonitor.ResetAllScreens();
-        ValleyBuddies.Systems.CompanionSynergyManager.Instance.ResetDaily();
-        ValleyBuddies.Systems.EasterEggEngine.ResetDaily();
-        ValleyBuddies.Systems.EasterEggEngine.OnDayStartedFourthWall();
-        NpcActionExecutor.InvalidateWalkabilityCache();
-        NpcActionExecutor.ClearUnattendedStepCache();
-        NpcActionExecutor.Instance.RemoveAllCaveLights();
-        NpcActionExecutor.Instance.RemoveAllNightTorches();
-        NpcActionExecutor.Instance.ResetCaveFloorState();
-        NpcActionExecutor.Instance.OnDayStarted();
-        ValleyBuddies.Bridge.PathfindingSafetyPatches.ClearAllBedExitNoClip();
+        Parts.Do("LivingVisualFxService", static () => ValleyBuddies.Systems.LivingEvents.LivingVisualFxService.Reset());
+        Parts.Do("ValleyPacingDirector", static () => ValleyBuddies.Systems.LivingEvents.ValleyPacingDirector.Instance.ResetDaily());
+        Parts.Do("NpcOutingInvitationService", static () => ValleyBuddies.Systems.LivingEvents.NpcOutingInvitationService.Instance.OnDayStarted());
+        Parts.Do("CinematicDirectorService", static () => ValleyBuddies.Systems.LivingEvents.CinematicDirectorService.Instance.ResetDaily());
+        Parts.Do("LivingEventManager", static () => ValleyBuddies.Systems.LivingEvents.LivingEventManager.Instance.ResetDaily());
+        Parts.Do("ShinyFarmFindEvent", static () => ValleyBuddies.Systems.LivingEvents.Events.ShinyFarmFindEvent.Instance.ResetDaily());
+        Parts.Do("MischievousAnimalEvent", static () => ValleyBuddies.Systems.LivingEvents.Events.MischievousAnimalEvent.Instance.ResetDaily());
+        Parts.Do("ActionMemory", () => _memory.ResetDaily());
+        Parts.Do("ConversationBridge", static () => ConversationBridge.ResetDaily());
+        Parts.Do("DialogueBypassPatches", static () => DialogueBypassPatches.ResetDaily());
+        Parts.Do("ShopDutyDetector", () => ShopDutyDetector.LoadShops(Helper));
+        Parts.Do("PostDialogueInviteMonitor", static () => PostDialogueInviteMonitor.ResetAllScreens());
+        Parts.Do("CompanionSynergyManager", static () => ValleyBuddies.Systems.CompanionSynergyManager.Instance.ResetDaily());
+        Parts.Do("EasterEggEngine", static () => ValleyBuddies.Systems.EasterEggEngine.ResetDaily());
+        Parts.Do("EasterEggEngine", static () => ValleyBuddies.Systems.EasterEggEngine.OnDayStartedFourthWall());
+        Parts.Do("NpcActionExecutor", static () => NpcActionExecutor.InvalidateWalkabilityCache());
+        Parts.Do("NpcActionExecutor", static () => NpcActionExecutor.ClearUnattendedStepCache());
+        Parts.Do("NpcActionExecutor", static () => NpcActionExecutor.Instance.RemoveAllCaveLights());
+        Parts.Do("NpcActionExecutor", static () => NpcActionExecutor.Instance.RemoveAllNightTorches());
+        Parts.Do("NpcActionExecutor", static () => NpcActionExecutor.Instance.ResetCaveFloorState());
+        Parts.Do("NpcActionExecutor", static () => NpcActionExecutor.Instance.OnDayStarted());
+        Parts.Do("PathfindingSafetyPatches", static () => ValleyBuddies.Bridge.PathfindingSafetyPatches.ClearAllBedExitNoClip());
         if (Game1.IsMasterGame && Game1.IsMultiplayer)
         {
             Helper.Multiplayer.SendMessage("ResetAllDayState", "AliveNpcsResetState", modIDs: new[] { ModManifest.UniqueID });
@@ -1007,44 +1019,44 @@ public sealed class ModEntry : Mod
 
     private void OnSaving(object? sender, SavingEventArgs e)
     {
-        NpcActionExecutor.Instance.ClearAllRides();
+        Parts.Do("NpcActionExecutor", static () => NpcActionExecutor.Instance.ClearAllRides());
         if (!Context.IsMainPlayer && Context.IsSplitScreen)
         {
-            ValleyBuddies.Systems.CompanionBackpackService.Instance.RescueAllBackpacks();
+            Parts.Do("CompanionBackpackService", static () => ValleyBuddies.Systems.CompanionBackpackService.Instance.RescueAllBackpacks());
             return;
         }
-        ValleyBuddies.Systems.CompanionBackpackService.Instance.RescueAllBackpacks();
-        ValleyBuddies.Systems.CompanionGearResolver.Reset();
-        ValleyBuddies.Systems.LivingEvents.LivingVisualFxService.Reset();
-        ValleyBuddies.Systems.PicnicSceneService.Instance.Reset();
-        NpcActionExecutor.Instance.RemoveAllCaveLights();
-        NpcActionExecutor.Instance.EvacuateAllBedsBeforeSave();
-        NpcActionExecutor.Instance.CleanupCampBeforeSave();
-        NpcActionExecutor.Instance.DepositPendingHarvestsBeforeSave();
-        NpcActionExecutor.Instance.RemoveAllNightTorches();
-        ValleyBuddies.Systems.LivingEvents.ValleyPacingDirector.Instance.Save();
-        _memory.Save();
-        ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.OnSaving();
+        Parts.Do("CompanionBackpackService", static () => ValleyBuddies.Systems.CompanionBackpackService.Instance.RescueAllBackpacks());
+        Parts.Do("CompanionGearResolver", static () => ValleyBuddies.Systems.CompanionGearResolver.Reset());
+        Parts.Do("LivingVisualFxService", static () => ValleyBuddies.Systems.LivingEvents.LivingVisualFxService.Reset());
+        Parts.Do("PicnicSceneService", static () => ValleyBuddies.Systems.PicnicSceneService.Instance.Reset());
+        Parts.Do("NpcActionExecutor", static () => NpcActionExecutor.Instance.RemoveAllCaveLights());
+        Parts.Do("NpcActionExecutor", static () => NpcActionExecutor.Instance.EvacuateAllBedsBeforeSave());
+        Parts.Do("NpcActionExecutor", static () => NpcActionExecutor.Instance.CleanupCampBeforeSave());
+        Parts.Do("NpcActionExecutor", static () => NpcActionExecutor.Instance.DepositPendingHarvestsBeforeSave());
+        Parts.Do("NpcActionExecutor", static () => NpcActionExecutor.Instance.RemoveAllNightTorches());
+        Parts.Do("ValleyPacingDirector", static () => ValleyBuddies.Systems.LivingEvents.ValleyPacingDirector.Instance.Save());
+        Parts.Do("ActionMemory", () => _memory.Save());
+        Parts.Do("GrownChildrenModuleHost", static () => ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.OnSaving());
     }
 
     private void OnSaved(object? sender, SavedEventArgs e)
     {
         if (!Context.IsMainPlayer && Context.IsSplitScreen)
             return;
-        ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.OnSaved();
+        Parts.Do("GrownChildrenModuleHost", static () => ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.OnSaved());
     }
 
     private void OnTimeChanged(object? sender, TimeChangedEventArgs e)
     {
         if (!Context.IsMainPlayer && Context.IsSplitScreen)
             return;
-        ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.OnTimeChanged(e.NewTime);
+        Parts.Do("GrownChildrenModuleHost", () => ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.OnTimeChanged(e.NewTime));
     }
 
     private void OnAssetRequested(object? sender, AssetRequestedEventArgs e)
     {
-        _mailService.OnAssetRequested(sender, e);
-        ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.OnAssetRequested(e);
+        Parts.Do("DynamicMailService", () => _mailService.OnAssetRequested(sender, e));
+        Parts.Do("GrownChildrenModuleHost", static what => ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.OnAssetRequested(what), e);
     }
 
     private void OnUpdateTicked(object? sender, UpdateTickedEventArgs e)
@@ -1053,7 +1065,7 @@ public sealed class ModEntry : Mod
         if (!Context.IsMainPlayer && Context.IsSplitScreen)
         {
             if (!_active || !Context.IsWorldReady) return;
-            ValleyBuddies.Systems.GrownChildren.GrownChildFamilyStatusService.Instance.Update(e.Ticks);
+            Parts.Do("GrownChildFamilyStatusService", static now => ValleyBuddies.Systems.GrownChildren.GrownChildFamilyStatusService.Instance.Update(now), e.Ticks);
             if (e.IsMultipleOf(300) && _config.EnableCompanionBuffs)
             {
                 long localSplitId = Game1.player?.UniqueMultiplayerID ?? 0;
@@ -1066,52 +1078,52 @@ public sealed class ModEntry : Mod
 
         CurrentTick = e.Ticks;
         if (!_active || !Context.IsWorldReady) return;
-        ConversationBridge.DrainQueue();
-        ValleyBuddies.Systems.MoneyOriginService.Update(); // must also run under menus: that is where honest money comes from
-        ValleyBuddies.Systems.TownWhispersService.Update(e.Ticks);
+        Parts.Do("ConversationBridge", static () => ConversationBridge.DrainQueue());
+        Parts.Do("MoneyOriginService", static () => ValleyBuddies.Systems.MoneyOriginService.Update()); // must also run under menus: that is where honest money comes from
+        Parts.Do("TownWhispersService", static now => ValleyBuddies.Systems.TownWhispersService.Update(now), e.Ticks);
         if (!Context.IsMultiplayer && (Game1.paused || Game1.activeClickableMenu != null || Game1.eventUp))
         {
-            ValleyBuddies.Systems.EasterEggEngine.NotifyWorldPausedOrEvent(e.Ticks);
+            Parts.Do("EasterEggEngine", static now => ValleyBuddies.Systems.EasterEggEngine.NotifyWorldPausedOrEvent(now), e.Ticks);
             return;
         }
         // from the ground nobody can talk to whoever is up in the air, invite them or bring them a gift: all that waits for the landing
         if (!Context.IsMultiplayer && ValleyBuddies.Systems.Air.Flight.FlightHost.HidesMap)
         {
-            ValleyBuddies.Systems.EasterEggEngine.NotifyWorldPausedOrEvent(e.Ticks);
-            ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.OnUpdateTicked(e.Ticks);
-            ValleyBuddies.Systems.NpcScheduleResumeService.Instance.Update(e.Ticks);
-            NpcActionExecutor.Instance.Tick(e.Ticks);
+            Parts.Do("EasterEggEngine", static now => ValleyBuddies.Systems.EasterEggEngine.NotifyWorldPausedOrEvent(now), e.Ticks);
+            Parts.Do("GrownChildrenModuleHost", static now => ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.OnUpdateTicked(now), e.Ticks);
+            Parts.Do("NpcScheduleResumeService", static now => ValleyBuddies.Systems.NpcScheduleResumeService.Instance.Update(now), e.Ticks);
+            Parts.Do("NpcActionExecutor", static now => NpcActionExecutor.Instance.Tick(now), e.Ticks);
             return;
         }
-        ValleyBuddies.Systems.LivingEvents.LivingVisualFxService.Update(e.Ticks);
-        ValleyBuddies.Systems.LivingEvents.LivingEventManager.Instance.Update(e.Ticks);
-        ValleyBuddies.Systems.LivingEvents.NpcOutingInvitationService.Instance.Update(e.Ticks);
-        ValleyBuddies.Systems.AmbientTownBanterService.Instance.Update(e.Ticks);
-        ValleyBuddies.Systems.CharacterAmbientChatterService.Instance.Update(e.Ticks);
-        ValleyBuddies.Systems.Saloon.SaloonAtmosphereService.Instance.Update(e.Ticks);
-        ValleyBuddies.Systems.TownLife.TownLifeModule.Update(e.Ticks);
-        ValleyBuddies.Systems.PassByGreetingService.Instance.Update(e.Ticks);
-        ValleyBuddies.Systems.LivingTownVignetteService.Instance.Update(e.Ticks);
-        ValleyBuddies.Systems.LivingEvents.AmbientCutsceneDirectorService.Instance.Update(e.Ticks);
-        ValleyBuddies.Systems.LivingEvents.SeasonalActivitiesService.Instance.Update(e.Ticks);
-        ValleyBuddies.Systems.LivingEvents.ValleyWorldReactionsService.Instance.Update(e.Ticks);
-        ValleyBuddies.Systems.LivingTownPerformancesService.Instance.Update(e.Ticks);
-        ValleyBuddies.Systems.PlayerBirthdayService.Instance.Update(e.Ticks);
-        ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.OnUpdateTicked(e.Ticks);
-        ValleyBuddies.Systems.MissingMuseumGiftService.Instance.Update(e.Ticks);
-        ValleyBuddies.Systems.SpouseEmotionalMomentsService.Instance.Update(e.Ticks);
-        ValleyBuddies.Systems.SpousePlayfulLifeService.Instance.Update(e.Ticks);
-        ValleyBuddies.Systems.SpouseCinematicService.Instance.Update(e.Ticks);
-        ValleyBuddies.Systems.SpouseJealousyService.Instance.Update(e.Ticks);
+        Parts.Do("LivingVisualFxService", static now => ValleyBuddies.Systems.LivingEvents.LivingVisualFxService.Update(now), e.Ticks);
+        Parts.Do("LivingEventManager", static now => ValleyBuddies.Systems.LivingEvents.LivingEventManager.Instance.Update(now), e.Ticks);
+        Parts.Do("NpcOutingInvitationService", static now => ValleyBuddies.Systems.LivingEvents.NpcOutingInvitationService.Instance.Update(now), e.Ticks);
+        Parts.Do("AmbientTownBanterService", static now => ValleyBuddies.Systems.AmbientTownBanterService.Instance.Update(now), e.Ticks);
+        Parts.Do("CharacterAmbientChatterService", static now => ValleyBuddies.Systems.CharacterAmbientChatterService.Instance.Update(now), e.Ticks);
+        Parts.Do("SaloonAtmosphereService", static now => ValleyBuddies.Systems.Saloon.SaloonAtmosphereService.Instance.Update(now), e.Ticks);
+        Parts.Do("TownLifeModule", static now => ValleyBuddies.Systems.TownLife.TownLifeModule.Update(now), e.Ticks);
+        Parts.Do("PassByGreetingService", static now => ValleyBuddies.Systems.PassByGreetingService.Instance.Update(now), e.Ticks);
+        Parts.Do("LivingTownVignetteService", static now => ValleyBuddies.Systems.LivingTownVignetteService.Instance.Update(now), e.Ticks);
+        Parts.Do("AmbientCutsceneDirectorService", static now => ValleyBuddies.Systems.LivingEvents.AmbientCutsceneDirectorService.Instance.Update(now), e.Ticks);
+        Parts.Do("SeasonalActivitiesService", static now => ValleyBuddies.Systems.LivingEvents.SeasonalActivitiesService.Instance.Update(now), e.Ticks);
+        Parts.Do("ValleyWorldReactionsService", static now => ValleyBuddies.Systems.LivingEvents.ValleyWorldReactionsService.Instance.Update(now), e.Ticks);
+        Parts.Do("LivingTownPerformancesService", static now => ValleyBuddies.Systems.LivingTownPerformancesService.Instance.Update(now), e.Ticks);
+        Parts.Do("PlayerBirthdayService", static now => ValleyBuddies.Systems.PlayerBirthdayService.Instance.Update(now), e.Ticks);
+        Parts.Do("GrownChildrenModuleHost", static now => ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.OnUpdateTicked(now), e.Ticks);
+        Parts.Do("MissingMuseumGiftService", static now => ValleyBuddies.Systems.MissingMuseumGiftService.Instance.Update(now), e.Ticks);
+        Parts.Do("SpouseEmotionalMomentsService", static now => ValleyBuddies.Systems.SpouseEmotionalMomentsService.Instance.Update(now), e.Ticks);
+        Parts.Do("SpousePlayfulLifeService", static now => ValleyBuddies.Systems.SpousePlayfulLifeService.Instance.Update(now), e.Ticks);
+        Parts.Do("SpouseCinematicService", static now => ValleyBuddies.Systems.SpouseCinematicService.Instance.Update(now), e.Ticks);
+        Parts.Do("SpouseJealousyService", static now => ValleyBuddies.Systems.SpouseJealousyService.Instance.Update(now), e.Ticks);
         if (Context.IsMainPlayer)
         {
-            ValleyBuddies.Systems.ValleyGossipService.Instance.Update(e.Ticks);
-            ValleyBuddies.Systems.SharedHouseholdService.Instance.Update(e.Ticks);
-            ValleyBuddies.Systems.SocialCircleIntelligenceService.Instance.Update(e.Ticks);
+            Parts.Do("ValleyGossipService", static now => ValleyBuddies.Systems.ValleyGossipService.Instance.Update(now), e.Ticks);
+            Parts.Do("SharedHouseholdService", static now => ValleyBuddies.Systems.SharedHouseholdService.Instance.Update(now), e.Ticks);
+            Parts.Do("SocialCircleIntelligenceService", static now => ValleyBuddies.Systems.SocialCircleIntelligenceService.Instance.Update(now), e.Ticks);
         }
-        ValleyBuddies.Systems.NpcScheduleResumeService.Instance.Update(e.Ticks);
-        NpcActionExecutor.Instance.Tick(e.Ticks);
-        ValleyBuddies.Systems.EasterEggEngine.UpdateFourthWall(e.Ticks);
+        Parts.Do("NpcScheduleResumeService", static now => ValleyBuddies.Systems.NpcScheduleResumeService.Instance.Update(now), e.Ticks);
+        Parts.Do("NpcActionExecutor", static now => NpcActionExecutor.Instance.Tick(now), e.Ticks);
+        Parts.Do("EasterEggEngine", static now => ValleyBuddies.Systems.EasterEggEngine.UpdateFourthWall(now), e.Ticks);
 
         if (e.IsMultipleOf(300) && _config.EnableCompanionBuffs)
         {
@@ -1127,46 +1139,46 @@ public sealed class ModEntry : Mod
     private void OnPlayerWarped(object? sender, WarpedEventArgs e)
     {
         if (!_active) return;
-        NpcActionExecutor.InvalidateWalkabilityCache();
-        NpcActionExecutor.Instance.OnPlayerWarped(e);
-        ValleyBuddies.Systems.SpouseEmotionalMomentsService.Instance.OnPlayerWarped(e);
-        ValleyBuddies.Systems.SpousePlayfulLifeService.Instance.OnPlayerWarped(e);
-        ValleyBuddies.Systems.SpouseCinematicService.Instance.OnPlayerWarped(e);
-        ValleyBuddies.Systems.SpouseJealousyService.Instance.OnPlayerWarped(e);
-        ValleyBuddies.Systems.Saloon.SaloonAtmosphereService.Instance.OnPlayerWarped(e.OldLocation, e.NewLocation);
+        Parts.Do("NpcActionExecutor", static () => NpcActionExecutor.InvalidateWalkabilityCache());
+        Parts.Do("NpcActionExecutor", static what => NpcActionExecutor.Instance.OnPlayerWarped(what), e);
+        Parts.Do("SpouseEmotionalMomentsService", static what => ValleyBuddies.Systems.SpouseEmotionalMomentsService.Instance.OnPlayerWarped(what), e);
+        Parts.Do("SpousePlayfulLifeService", static what => ValleyBuddies.Systems.SpousePlayfulLifeService.Instance.OnPlayerWarped(what), e);
+        Parts.Do("SpouseCinematicService", static what => ValleyBuddies.Systems.SpouseCinematicService.Instance.OnPlayerWarped(what), e);
+        Parts.Do("SpouseJealousyService", static what => ValleyBuddies.Systems.SpouseJealousyService.Instance.OnPlayerWarped(what), e);
+        Parts.Do("SaloonAtmosphereService", () => ValleyBuddies.Systems.Saloon.SaloonAtmosphereService.Instance.OnPlayerWarped(e.OldLocation, e.NewLocation));
         if (e.IsLocalPlayer)
         {
-            ValleyBuddies.Systems.LivingEvents.AmbientCutsceneDirectorService.Instance.OnPlayerWarped(e.NewLocation, CurrentTick);
-            ValleyBuddies.Systems.EasterEggEngine.OnLocalPlayerWarped(e.NewLocation);
+            Parts.Do("AmbientCutsceneDirectorService", () => ValleyBuddies.Systems.LivingEvents.AmbientCutsceneDirectorService.Instance.OnPlayerWarped(e.NewLocation, CurrentTick));
+            Parts.Do("EasterEggEngine", () => ValleyBuddies.Systems.EasterEggEngine.OnLocalPlayerWarped(e.NewLocation));
         }
-        ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.OnPlayerWarped(e.NewLocation);
+        Parts.Do("GrownChildrenModuleHost", () => ValleyBuddies.Systems.GrownChildren.GrownChildrenModuleHost.Instance.OnPlayerWarped(e.NewLocation));
     }
 
     private void OnRenderedStep(object? sender, RenderedStepEventArgs e)
     {
         if (e.Step == StardewValley.Mods.RenderSteps.World_Background)
         {
-            ValleyBuddies.Systems.PicnicSceneService.Instance.DrawActivePicnics(e.SpriteBatch, Game1.currentLocation);
+            Parts.Do("PicnicSceneService", static b => ValleyBuddies.Systems.PicnicSceneService.Instance.DrawActivePicnics(b, Game1.currentLocation), e.SpriteBatch);
         }
         else if (e.Step == StardewValley.Mods.RenderSteps.World_Sorted)
         {
-            ValleyBuddies.Systems.CompanionUmbrellaService.Instance.DrawUmbrellas(e.SpriteBatch, Game1.currentLocation);
-            ValleyBuddies.Systems.ToolAnimationService.DrawActiveFishingRods(e.SpriteBatch, Game1.currentLocation);
+            Parts.Do("CompanionUmbrellaService", static b => ValleyBuddies.Systems.CompanionUmbrellaService.Instance.DrawUmbrellas(b, Game1.currentLocation), e.SpriteBatch);
+            Parts.Do("ToolAnimationService", static b => ValleyBuddies.Systems.ToolAnimationService.DrawActiveFishingRods(b, Game1.currentLocation), e.SpriteBatch);
         }
     }
 
     private void OnRenderedHud(object? sender, RenderedHudEventArgs e)
     {
         if (!_active) return;
-        ValleyBuddies.Systems.CompanionMiniHudService.Instance.Draw(e.SpriteBatch);
-        ValleyBuddies.Systems.GrownChildren.GrownChildFamilyPortraitService.Instance.DrawHud(e.SpriteBatch);
+        Parts.Do("CompanionMiniHudService", static b => ValleyBuddies.Systems.CompanionMiniHudService.Instance.Draw(b), e.SpriteBatch);
+        Parts.Do("GrownChildFamilyPortraitService", static b => ValleyBuddies.Systems.GrownChildren.GrownChildFamilyPortraitService.Instance.DrawHud(b), e.SpriteBatch);
     }
 
     // v8.4.0: the Family button lives in the GameMenu inventory tab (drawn after the menu, UI coordinates)
     private void OnRenderedActiveMenu(object? sender, RenderedActiveMenuEventArgs e)
     {
         if (!_active) return;
-        ValleyBuddies.Systems.GrownChildren.GrownChildFamilyStatusService.Instance.DrawFamilyMenuButton(e.SpriteBatch);
+        Parts.Do("GrownChildFamilyStatusService", static b => ValleyBuddies.Systems.GrownChildren.GrownChildFamilyStatusService.Instance.DrawFamilyMenuButton(b), e.SpriteBatch);
     }
 
     private void OnButtonsChanged(object? sender, ButtonsChangedEventArgs e)

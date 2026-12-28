@@ -87,9 +87,7 @@ internal static class WorkArt
         if (!Sheets.TryGetValue(asset, out (Color[] Pixels, int Wide) all))
         {
             Texture2D sheet = WardrobeModule.Art(asset);
-            all = (new Color[sheet.Width * sheet.Height], sheet.Width);
-            sheet.GetData(all.Pixels);
-            Sheets[asset] = all;
+            Sheets[asset] = all = (Utilities.Pixels.Read<Color>(sheet), sheet.Width);
         }
         var pixels = new Color[piece.Width * piece.Height];
         for (int y = 0; y < piece.Height; y++)

@@ -475,8 +475,7 @@ internal sealed partial class ShopRoom
     private static Texture2D Magnify(ShowPiece ring)
     {
         const int side = 28;
-        var from = new Color[ring.Wide * ring.Tall];
-        ring.Texture.GetData(from);
+        Color[] from = Pixels.Read<Color>(ring.Texture);
         Point corner = ring.Filled.Center - new Point(side / 4, side / 4);
         var pixels = new Color[side * side];
         for (int y = 0; y < side; y++)

@@ -11,6 +11,7 @@ using StardewValley.Objects;
 using ValleyBuddies.Config;
 using ValleyBuddies.Systems.Crafts;
 using ValleyBuddies.Systems.GrownChildren;
+using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Systems.Wardrobe;
 
@@ -278,8 +279,7 @@ internal static class WardrobeModule
     private static void Paint(IAssetDataForImage image, string who, Dressed dressed, string name)
     {
         Texture2D sheet = image.Data;
-        Color[] pixels = new Color[sheet.Width * sheet.Height];
-        sheet.GetData(pixels);
+        Color[] pixels = Pixels.Read<Color>(sheet);
         Color[] painted;
         if (Walk(pixels, sheet.Width, sheet.Height, OnlyHats.ContainsKey(who) ? 24 : BodyMap.Tall) is { } walk)
             dressed.Bare[name] = walk;
@@ -297,7 +297,7 @@ internal static class WardrobeModule
             painted = Tailor.Dress(pixels, map, dressed.Outfit, onlyHat: name.EndsWith("_Beach", StringComparison.OrdinalIgnoreCase), out bool[] hatted);
             dressed.Fits[name] = new Fit { Tall = BodyMap.Tall, Columns = map.Columns, Eyes = map.Size.Eyes, Poses = map.Poses, Hatted = hatted };
         }
-        sheet.SetData(painted);
+        Pixels.Write(sheet, painted);
     }
 
     /// <summary>A sheet is studied once; changing clothes only paints it again.</summary>
@@ -306,9 +306,7 @@ internal static class WardrobeModule
         if (!Tailor.HasLegs)
         {
             Texture2D farmer = _helper.GameContent.Load<Texture2D>("Characters/Farmer/farmer_base");
-            Color[] all = new Color[farmer.Width * farmer.Height];
-            farmer.GetData(all);
-            Tailor.LearnLegs(all, farmer.Width);
+            Tailor.LearnLegs(Pixels.Read<Color>(farmer), farmer.Width);
         }
 
         var hash = new HashCode();
@@ -395,8 +393,7 @@ internal static class WardrobeModule
         Texture2D sheet = Game1.content.Load<Texture2D>(name);
         if (Worn.TryGetValue(who.Name, out Dressed? dressed) && dressed.Bare.TryGetValue(name.Replace('\\', '/'), out Color[]? walk))
             return walk;
-        Color[] pixels = new Color[sheet.Width * sheet.Height];
-        sheet.GetData(pixels);
+        Color[] pixels = Pixels.Read<Color>(sheet);
         return Walk(pixels, sheet.Width, sheet.Height, tall);
     }
 

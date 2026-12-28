@@ -859,8 +859,7 @@ public sealed class GrownChildSpriteBaker
         if (tex == null || tex.IsDisposed || tex.Width <= 0 || tex.Height <= 0)
             return null;
 
-        Color[] data = new Color[tex.Width * tex.Height];
-        tex.GetData(data);
+        Color[] data = Utilities.Pixels.Read<Color>(tex);
         var buf = new CachedPixelBuffer { Width = tex.Width, Height = tex.Height, Pixels = data };
         _sourceTextureCache[cacheKey] = buf;
         return buf;

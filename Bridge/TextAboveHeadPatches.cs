@@ -9,6 +9,7 @@ using StardewModdingAPI.Utilities;
 using StardewValley;
 using StardewValley.BellsAndWhistles;
 using StardewValley.Menus;
+using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Bridge;
 
@@ -404,41 +405,17 @@ public static class TextAboveHeadPatches
     public static void Apply(Harmony harmony, IMonitor monitor)
     {
         _monitor = monitor;
-        try
-        {
-            var showMethod = AccessTools.FirstMethod(typeof(NPC), m => m.Name == nameof(NPC.showTextAboveHead) && m.GetParameters().Length > 0 && m.GetParameters()[0].ParameterType == typeof(string));
-
-            if (showMethod != null)
-            {
-                harmony.Patch(showMethod,
-                    prefix: new HarmonyMethod(typeof(TextAboveHeadPatches), nameof(ShowTextAboveHead_Prefix)),
-                    postfix: new HarmonyMethod(typeof(TextAboveHeadPatches), nameof(ShowTextAboveHead_Postfix)));
-                _monitor.Log($"TextAboveHeadPatches applied to {showMethod}: Auto-wrapping overhead dialogue bubbles and multiplayer speech sync.", LogLevel.Debug);
-            }
-            else
-            {
-                _monitor.Log("TextAboveHeadPatches failed to apply: NPC.showTextAboveHead method was not found.", LogLevel.Warn);
-            }
-
-            var drawMethod = AccessTools.Method(typeof(NPC), nameof(NPC.drawAboveAlwaysFrontLayer), new[] { typeof(SpriteBatch) });
-            if (drawMethod != null)
-            {
-                harmony.Patch(drawMethod,
-                    prefix: new HarmonyMethod(typeof(TextAboveHeadPatches), nameof(DrawAboveAlwaysFrontLayer_Prefix)));
-                _monitor.Log($"TextAboveHeadPatches applied to {drawMethod}: Viewport-clamped compact speech bubbles active.", LogLevel.Debug);
-            }
-            else
-            {
-                _monitor.Log("TextAboveHeadPatches notice: NPC.drawAboveAlwaysFrontLayer(SpriteBatch) method was not found.", LogLevel.Warn);
-            }
-        }
-        catch (Exception ex)
-        {
-            _monitor.Log($"TextAboveHeadPatches failed to apply: {ex.Message}", LogLevel.Warn);
-        }
+        var put = new GamePatch(harmony, typeof(TextAboveHeadPatches), monitor);
+        // Auto-wrapping overhead dialogue bubbles and multiplayer speech sync
+        put.On("NPC.showTextAboveHead", static () => AccessTools.FirstMethod(typeof(NPC), m => m.Name == nameof(NPC.showTextAboveHead) && m.GetParameters().Length > 0 && m.GetParameters()[0].ParameterType == typeof(string)),
+            prefix: nameof(ShowTextAboveHead_Prefix), postfix: nameof(ShowTextAboveHead_Postfix));
+        // Viewport-clamped compact speech bubbles
+        put.On("NPC.drawAboveAlwaysFrontLayer", static () => AccessTools.Method(typeof(NPC), nameof(NPC.drawAboveAlwaysFrontLayer), new[] { typeof(SpriteBatch) }),
+            prefix: nameof(DrawAboveAlwaysFrontLayer_Prefix));
+        put.Tell();
     }
 
-    public static bool ShowTextAboveHead_Prefix(NPC __instance, ref string text, ref int duration, out string __state)
+    public static bool ShowTextAboveHead_Prefix(NPC __instance, [HarmonyArgument(0)] ref string text, [HarmonyArgument(3)] ref int duration, out string __state)
     {
         __state = string.Empty;
         if (ModEntry.Config?.EnableMod == false) return true;
@@ -496,7 +473,7 @@ public static class TextAboveHeadPatches
 
     public static bool DrawAboveAlwaysFrontLayer_Prefix(
         NPC __instance,
-        SpriteBatch b,
+        [HarmonyArgument(0)] SpriteBatch b,
         string? ___textAboveHead,
         int ___textAboveHeadPreTimer,
         int ___textAboveHeadTimer,
@@ -700,7 +677,7 @@ public static class TextAboveHeadPatches
         return sb.ToString().Trim();
     }
 
-    public static void ShowTextAboveHead_Postfix(NPC __instance, string text, int duration, string? __state)
+    public static void ShowTextAboveHead_Postfix(NPC __instance, [HarmonyArgument(0)] string text, [HarmonyArgument(3)] int duration, string? __state)
     {
         try
         {

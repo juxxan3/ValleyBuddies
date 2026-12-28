@@ -6,6 +6,7 @@ using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework.Graphics;
 using StardewValley;
 using ValleyBuddies.Systems.Clouds;
+using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Systems.Crafts.Workshop;
 
@@ -260,27 +261,14 @@ internal abstract class HandWork : IDisposable
     private static readonly int[] Scale = { 0, 2, 4, 7, 9, 12, 14, 16 };
 
     // ------------------------------------------------------------------ sounds
-    internal static void Say(string cue, int? pitch = null, float volume = 1f)
-    {
-        if (Game1.soundBank?.Exists(cue) != true)
-            return;
-        bool isPlaying = pitch is { } tone ? Game1.playSound(cue, tone, out ICue sound) : Game1.playSound(cue, out sound);
-        if (isPlaying && sound != null && volume < 1f)
-            sound.Volume = volume;
-    }
+    internal static void Say(string cue, int? pitch = null, float volume = 1f) => LiveSound.Once(cue, volume < 1f ? volume : null, pitch);
 
     /// <summary>A sound that goes on until it is told to stop.</summary>
-    internal static ICue? Hum(string cue)
-    {
-        if (Game1.soundBank?.Exists(cue) != true)
-            return null;
-        return Game1.playSound(cue, out ICue sound) ? sound : null;
-    }
+    internal static LiveSound? Hum(string cue, float volume = 1f) => LiveSound.Start(cue, volume);
 
-    internal static void Hush(ref ICue? sound)
+    internal static void Hush(ref LiveSound? sound)
     {
-        if (sound is { IsStopped: false })
-            sound.Stop(AudioStopOptions.Immediate);
+        sound?.Stop();
         sound = null;
     }
 

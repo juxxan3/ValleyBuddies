@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
-using Microsoft.Xna.Framework.Audio;
 using StardewValley;
 using StardewValley.GameData;
 using ValleyBuddies.Config;
+using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Systems.Air.Races;
 
@@ -24,7 +24,7 @@ internal sealed class RaceTune
 
     private sealed class Voice
     {
-        public ICue Sound = null!;
+        public LiveSound Sound = null!;
         public float Volume = 1f, Aim = 1f, Pace = 4f;
     }
 
@@ -49,10 +49,8 @@ internal sealed class RaceTune
             _hushed = true;
             Game1.changeMusicTrack("none", track_interruptable: false, MusicContext.MiniGame);
         }
-        ICue sound = Game1.soundBank.GetCue(cue);
-        sound.Volume = 1f;
-        sound.Play();
-        _voices.Add(new Voice { Sound = sound });
+        if (LiveSound.Start(cue) is { } sound)
+            _voices.Add(new Voice { Sound = sound });
     }
 
     /// <param name="level">How much of it is heard: less when a question waits.</param>
@@ -65,7 +63,7 @@ internal sealed class RaceTune
             voice.Volume += Math.Clamp(aim - voice.Volume, -voice.Pace * dt, 4f * dt);
             if (voice.Volume <= 0.004f && voice.Aim <= 0f || voice.Sound.IsStopped)
             {
-                voice.Sound.Stop(AudioStopOptions.Immediate);
+                voice.Sound.Stop();
                 _voices.RemoveAt(k);
                 continue;
             }
@@ -85,7 +83,7 @@ internal sealed class RaceTune
     public void Stop()
     {
         foreach (Voice voice in _voices)
-            voice.Sound.Stop(AudioStopOptions.Immediate);
+            voice.Sound.Stop();
         _voices.Clear();
         _now = null;
         if (!_hushed)

@@ -9,12 +9,13 @@ using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewValley;
 using ValleyBuddies.Execution;
+using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Bridge;
 
 /// <summary>
 /// Harmony diagnostic tracer (off by default, 0 overhead when disabled) for Game1.warpCharacter
-/// and Character.setTileLocation / setTilePosition. Controlled via console command 'vb_warp_trace'.
+/// and Character.setTileLocation. Controlled via console command 'vb_warp_trace'.
 /// </summary>
 public static class WarpTracePatches
 {
@@ -74,50 +75,15 @@ public static class WarpTracePatches
     public static void Apply(Harmony harmony, IMonitor monitor)
     {
         _monitor = monitor;
-        try
-        {
-            var warpByLoc = AccessTools.Method(typeof(Game1), nameof(Game1.warpCharacter), new[] { typeof(NPC), typeof(GameLocation), typeof(Vector2) });
-            if (warpByLoc != null)
-            {
-                harmony.Patch(warpByLoc,
-                    prefix: new HarmonyMethod(typeof(WarpTracePatches), nameof(WarpByLoc_Prefix)),
-                    postfix: new HarmonyMethod(typeof(WarpTracePatches), nameof(WarpByLoc_Postfix)),
-                    finalizer: new HarmonyMethod(typeof(WarpTracePatches), nameof(ResetDepth_Finalizer)));
-            }
-
-            var warpByName = AccessTools.Method(typeof(Game1), nameof(Game1.warpCharacter), new[] { typeof(NPC), typeof(string), typeof(Vector2) });
-            if (warpByName != null)
-            {
-                harmony.Patch(warpByName,
-                    prefix: new HarmonyMethod(typeof(WarpTracePatches), nameof(WarpByName_Prefix)),
-                    postfix: new HarmonyMethod(typeof(WarpTracePatches), nameof(WarpByName_Postfix)),
-                    finalizer: new HarmonyMethod(typeof(WarpTracePatches), nameof(ResetDepth_Finalizer)));
-            }
-
-            var setTileLoc = AccessTools.Method(typeof(Character), nameof(Character.setTileLocation), new[] { typeof(Vector2) });
-            if (setTileLoc != null)
-            {
-                harmony.Patch(setTileLoc,
-                    prefix: new HarmonyMethod(typeof(WarpTracePatches), nameof(SetTile_Prefix)),
-                    postfix: new HarmonyMethod(typeof(WarpTracePatches), nameof(SetTile_Postfix)),
-                    finalizer: new HarmonyMethod(typeof(WarpTracePatches), nameof(ResetDepth_Finalizer)));
-            }
-
-            var setTilePos = AccessTools.Method(typeof(Character), "setTilePosition", new[] { typeof(Point) });
-            if (setTilePos != null)
-            {
-                harmony.Patch(setTilePos,
-                    prefix: new HarmonyMethod(typeof(WarpTracePatches), nameof(SetTile_Prefix)),
-                    postfix: new HarmonyMethod(typeof(WarpTracePatches), nameof(SetTile_Postfix)),
-                    finalizer: new HarmonyMethod(typeof(WarpTracePatches), nameof(ResetDepth_Finalizer)));
-            }
-
-            _monitor.Log("WarpTracePatches registered cleanly (disabled until vb_warp_trace on).", LogLevel.Debug);
-        }
-        catch (Exception ex)
-        {
-            _monitor?.Log($"WarpTracePatches failed to apply: {ex.Message}", LogLevel.Warn);
-        }
+        // they do nothing until vb_warp_trace is on
+        var put = new GamePatch(harmony, typeof(WarpTracePatches), monitor);
+        put.On("Game1.warpCharacter(GameLocation)", static () => AccessTools.Method(typeof(Game1), nameof(Game1.warpCharacter), new[] { typeof(NPC), typeof(GameLocation), typeof(Vector2) }),
+            prefix: nameof(WarpByLoc_Prefix), postfix: nameof(WarpByLoc_Postfix), finalizer: nameof(ResetDepth_Finalizer));
+        put.On("Game1.warpCharacter(string)", static () => AccessTools.Method(typeof(Game1), nameof(Game1.warpCharacter), new[] { typeof(NPC), typeof(string), typeof(Vector2) }),
+            prefix: nameof(WarpByName_Prefix), postfix: nameof(WarpByName_Postfix), finalizer: nameof(ResetDepth_Finalizer));
+        put.On("Character.setTileLocation", static () => AccessTools.Method(typeof(Character), nameof(Character.setTileLocation), new[] { typeof(Vector2) }),
+            prefix: nameof(SetTile_Prefix), postfix: nameof(SetTile_Postfix), finalizer: nameof(ResetDepth_Finalizer));
+        put.Tell();
     }
 
     private static WarpSnapshot CapturePrefix(NPC? npc)
@@ -230,11 +196,11 @@ public static class WarpTracePatches
         return picked.Count > 0 ? string.Join(" <- ", picked) : "native";
     }
 
-    public static void WarpByLoc_Prefix(NPC character, out WarpSnapshot __state) => __state = CapturePrefix(character);
-    public static void WarpByLoc_Postfix(NPC character, WarpSnapshot __state) => FinishPostfix(character, __state, "warpCharacter(loc)");
+    public static void WarpByLoc_Prefix([HarmonyArgument(0)] NPC character, out WarpSnapshot __state) => __state = CapturePrefix(character);
+    public static void WarpByLoc_Postfix([HarmonyArgument(0)] NPC character, WarpSnapshot __state) => FinishPostfix(character, __state, "warpCharacter(loc)");
 
-    public static void WarpByName_Prefix(NPC character, out WarpSnapshot __state) => __state = CapturePrefix(character);
-    public static void WarpByName_Postfix(NPC character, WarpSnapshot __state) => FinishPostfix(character, __state, "warpCharacter(name)");
+    public static void WarpByName_Prefix([HarmonyArgument(0)] NPC character, out WarpSnapshot __state) => __state = CapturePrefix(character);
+    public static void WarpByName_Postfix([HarmonyArgument(0)] NPC character, WarpSnapshot __state) => FinishPostfix(character, __state, "warpCharacter(name)");
 
     public static void SetTile_Prefix(Character __instance, out WarpSnapshot __state) => __state = CapturePrefix(__instance as NPC);
     public static void SetTile_Postfix(Character __instance, WarpSnapshot __state) => FinishPostfix(__instance as NPC, __state, "setTile");

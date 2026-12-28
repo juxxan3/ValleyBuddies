@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using ValleyBuddies.Systems.Clouds;
+using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Systems.Crafts.Workshop;
 
@@ -21,7 +22,8 @@ internal sealed class OvenWork : KitchenWork
     private readonly List<Bit> _heap;
     private Phase _phase = Phase.Rolling;
     private float _phaseAt, _rolled, _firstAt = -1f, _pinY = 88f, _pinX = Board.X, _passAt = -9999f, _dust, _thud;
-    private float _heat = 0.34f, _bake, _sum, _time, _pumpAt = -9999f, _crackle, _smoke, _scorch;
+    private float _heat = 0.34f, _bake, _sum, _time, _pumpAt = -9999f, _smoke, _scorch;
+    private LiveSound? _fire;
     private Vector2 _lastHand;
     private bool _usesKeys;
     private int _half;
@@ -139,12 +141,9 @@ internal sealed class OvenWork : KitchenWork
     private void Heat(float past)
     {
         _heat = Math.Max(0.06f, _heat - past * 0.00013f * (0.75f + _heat));
-        _crackle -= past;
-        if (_crackle < 0f)
-        {
-            _crackle = 1000f + Dice.Next(700);
-            Say("cracklingFire", null, 0.3f + 0.4f * Math.Min(1f, _heat));
-        }
+        _fire ??= Hum("cracklingFire", 0.2f);
+        if (_fire != null)
+            _fire.Volume = 0.2f + 0.35f * Math.Min(1f, _heat);
         if (Since < 500f)
             return;
         bool isTooMuch = _heat > 0.94f;
@@ -165,6 +164,7 @@ internal sealed class OvenWork : KitchenWork
         if (++_half < 2)
             return;
         Enter(Phase.Out);
+        Hush(ref _fire);
         Say("openBox");
         Say("shwip", 1200);
         for (int i = 0; i < 5; i++)
@@ -338,5 +338,11 @@ internal sealed class OvenWork : KitchenWork
         Fill(b, DialAt.X - 26f, DialAt.Y + 21f + lift, 53f, 5f, Night);
         Fill(b, DialAt.X - 25f, DialAt.Y + 22f + lift, 51f, 3f, new Color(120, 72, 60));
         Fill(b, DialAt.X - 25f, DialAt.Y + 22f + lift, 51f * full, 3f, Color.Lerp(new Color(255, 236, 190), new Color(232, 148, 60), full));
+    }
+
+    public override void Dispose()
+    {
+        Hush(ref _fire);
+        base.Dispose();
     }
 }

@@ -1,10 +1,10 @@
 using System;
-using Microsoft.Xna.Framework.Audio;
 using StardewModdingAPI;
 using StardewValley;
 using StardewValley.GameData;
 using ValleyBuddies.Config;
 using ValleyBuddies.Systems.Games;
+using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Systems.Air.Flight;
 
@@ -26,7 +26,7 @@ internal sealed class Hum
     private sealed class Loop
     {
         private readonly string _cue;
-        private ICue? _sound;
+        private LiveSound? _sound;
         private float _volume, _pitch;
 
         public Loop(string cue) => _cue = cue;
@@ -40,21 +40,16 @@ internal sealed class Hum
                 Stop();
                 return;
             }
+            _sound ??= LiveSound.Start(_cue, 0f);
             if (_sound == null)
-            {
-                if (Game1.soundBank?.Exists(_cue) != true)
-                    return;
-                _sound = Game1.soundBank.GetCue(_cue);
-                _sound.Volume = 0f;
-                _sound.Play();
-            }
+                return;
             _sound.Volume = _volume;
             _sound.Pitch = Math.Clamp(_pitch, -0.9f, 0.9f);
         }
 
         public void Stop()
         {
-            _sound?.Stop(AudioStopOptions.Immediate);
+            _sound?.Stop();
             _sound = null;
         }
     }

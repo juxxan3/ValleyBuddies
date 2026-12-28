@@ -34,44 +34,44 @@ internal static class TogetherModule
     internal static void Initialize(IModHelper helper, IMonitor monitor)
     {
         _helper = helper;
-        TogetherOptions.Load(helper, monitor);
-        TogetherPost.Initialize(helper, monitor);
-        LittleThings.Register(helper);
-        CloudThought.Initialize();
-        SkyShot.Initialize(monitor);
-        SkyMoments.Initialize();
-        StarBirth.Initialize();
-        SkyFrame.Register(helper);
-        SkyCommands.Register(helper, monitor);
-        DuoModule.Initialize(monitor);
-        DuoCommands.Register(helper, monitor);
-        GameHost.Initialize();
-        GameKeepsakes.Register(helper);
-        GameCommands.Register(helper, monitor);
-        WardrobeModule.Initialize(helper, monitor);
-        OrderPost.Initialize(helper);
-        OrderCommands.Register(helper, monitor);
-        AirModule.Initialize(helper, monitor);
-        MakeWay.Initialize(helper, monitor);
-        AliveVoice.Initialize(helper, monitor);
-        TidyModule.Initialize(helper);
+        Parts.Do("TogetherOptions", () => TogetherOptions.Load(helper, monitor));
+        Parts.Do("TogetherPost", () => TogetherPost.Initialize(helper, monitor));
+        Parts.Do("LittleThings", () => LittleThings.Register(helper));
+        Parts.Do("CloudThought", static () => CloudThought.Initialize());
+        Parts.Do("SkyShot", () => SkyShot.Initialize(monitor));
+        Parts.Do("SkyMoments", static () => SkyMoments.Initialize());
+        Parts.Do("StarBirth", static () => StarBirth.Initialize());
+        Parts.Do("SkyFrame", () => SkyFrame.Register(helper));
+        Parts.Do("SkyCommands", () => SkyCommands.Register(helper, monitor));
+        Parts.Do("DuoModule", () => DuoModule.Initialize(monitor));
+        Parts.Do("DuoCommands", () => DuoCommands.Register(helper, monitor));
+        Parts.Do("GameHost", static () => GameHost.Initialize());
+        Parts.Do("GameKeepsakes", () => GameKeepsakes.Register(helper));
+        Parts.Do("GameCommands", () => GameCommands.Register(helper, monitor));
+        Parts.Do("WardrobeModule", () => WardrobeModule.Initialize(helper, monitor));
+        Parts.Do("OrderPost", () => OrderPost.Initialize(helper));
+        Parts.Do("OrderCommands", () => OrderCommands.Register(helper, monitor));
+        Parts.Do("AirModule", () => AirModule.Initialize(helper, monitor));
+        Parts.Do("MakeWay", () => MakeWay.Initialize(helper, monitor));
+        Parts.Do("AliveVoice", () => AliveVoice.Initialize(helper, monitor));
+        Parts.Do("TidyModule", () => TidyModule.Initialize(helper));
 
         helper.Events.GameLoop.GameLaunched += (_, _) => SkyTune.Register(helper, monitor);
         helper.Events.GameLoop.DayStarted += (_, _) =>
         {
-            SkyMoments.NewDay();
-            MemoryTalk.NewDay();
-            DuoModule.NewDay();
-            GameHost.NewDay();
-            OrderBook.NewDay();
+            Parts.Do("SkyMoments", static () => SkyMoments.NewDay());
+            Parts.Do("MemoryTalk", static () => MemoryTalk.NewDay());
+            Parts.Do("DuoModule", static () => DuoModule.NewDay());
+            Parts.Do("GameHost", static () => GameHost.NewDay());
+            Parts.Do("OrderBook", static () => OrderBook.NewDay());
             if (ModEntry.Config.EnableMod)
-                AirModule.NewDay();
+                Parts.Do("AirModule", static () => AirModule.NewDay());
         };
         helper.Events.GameLoop.DayEnding += (_, _) =>
         {
             // the farm keeps the closets, so only who runs it opens them
             if (Context.IsMainPlayer && ModEntry.Config.EnableMod)
-                Closets.ChooseForTomorrow();
+                Parts.Do("Closets", static () => Closets.ChooseForTomorrow());
         };
         helper.Events.GameLoop.UpdateTicked += OnUpdateTicked;
         helper.Events.GameLoop.ReturnedToTitle += (_, _) => Reset();
@@ -116,43 +116,43 @@ internal static class TogetherModule
 
     private static void OnUpdateTicked(object? sender, UpdateTickedEventArgs e)
     {
-        CloudWheel.Watch();
-        ShopRoom.Watch();
+        Parts.Do("CloudWheel", static () => CloudWheel.Watch());
+        Parts.Do("ShopRoom", static () => ShopRoom.Watch());
         if (e.IsMultipleOf(180))
-            CloudSpeech.Tidy();
+            Parts.Do("CloudSpeech", static () => CloudSpeech.Tidy());
         if (e.IsMultipleOf(30))
-            CloudThought.Tidy();
+            Parts.Do("CloudThought", static () => CloudThought.Tidy());
         if (!Awake)
             return;
-        Utilities.NpcChatEcho.Watch();
-        SkyShot.Tick();
-        StarBirth.Tick();
-        DuoModule.Tick(e.Ticks);
-        GameHost.Tick();
-        AirModule.Tick(e.Ticks);
-        GameKeepsakes.Tick();
-        WardrobeModule.Tick(e.Ticks);
-        OrderPost.Tick(e.Ticks);
-        TidyModule.Tick(e.Ticks);
+        Parts.Do("NpcChatEcho", static () => Utilities.NpcChatEcho.Watch());
+        Parts.Do("SkyShot", static () => SkyShot.Tick());
+        Parts.Do("StarBirth", static () => StarBirth.Tick());
+        Parts.Do("DuoModule", static now => DuoModule.Tick(now), e.Ticks);
+        Parts.Do("GameHost", static () => GameHost.Tick());
+        Parts.Do("AirModule", static now => AirModule.Tick(now), e.Ticks);
+        Parts.Do("GameKeepsakes", static () => GameKeepsakes.Tick());
+        Parts.Do("WardrobeModule", static now => WardrobeModule.Tick(now), e.Ticks);
+        Parts.Do("OrderPost", static now => OrderPost.Tick(now), e.Ticks);
+        Parts.Do("TidyModule", static now => TidyModule.Tick(now), e.Ticks);
         if (!Game1.paused)
-            Footprints.Tick();
+            Parts.Do("Footprints", static () => Footprints.Tick());
         if (e.IsMultipleOf(SkyMoments.Every) && IsTimeRunning && !GameHost.IsOn)
-            SkyMoments.Tick();
+            Parts.Do("SkyMoments", static () => SkyMoments.Tick());
         if (TogetherOptions.Current.Memories && e.IsMultipleOf(SceneWatch.Every))
         {
-            SceneWatch.Tick();
+            Parts.Do("SceneWatch", static () => SceneWatch.Tick());
             if (!Game1.eventUp && !SceneIndex.IsReady)
-                SceneIndex.Step();
+                Parts.Do("SceneIndex", static () => SceneIndex.Step());
         }
         if (!GameHost.IsOn && !FlightHost.IsOn && !PhotoStudio.Busy)
         {
             if (e.IsMultipleOf(MemoryTalk.Every))
-                MemoryTalk.Tick();
+                Parts.Do("MemoryTalk", static () => MemoryTalk.Tick());
             if (e.IsMultipleOf(TidyTalk.Every))
-                TidyTalk.Tick();
+                Parts.Do("TidyTalk", static () => TidyTalk.Tick());
         }
         if (ValleyBuddies.Utilities.Moment.IsFree && !PhotoStudio.Busy && !GameHost.IsOn)
-            Hover();
+            Parts.Do("Hover", static () => Hover());
     }
 
     /// <summary>The cursor tells that something of this mod can be touched.</summary>
@@ -177,17 +177,17 @@ internal static class TogetherModule
     private static void OnRenderedStep(object? sender, RenderedStepEventArgs e)
     {
         if (e.Step == StardewValley.Mods.RenderSteps.GlobalFade && Awake)
-            FlightHost.DrawOverFade(e.SpriteBatch);
+            Parts.Do("FlightHost", static b => FlightHost.DrawOverFade(b), e.SpriteBatch);
         if (e.Step != StardewValley.Mods.RenderSteps.World_Sorted || !Awake || Game1.currentLocation == null)
             return;
-        Footprints.Draw(e.SpriteBatch);
-        StarBirth.DrawGround(e.SpriteBatch);
-        HandInHand.Draw(e.SpriteBatch, Game1.currentLocation);
-        WardrobeModule.Draw(e.SpriteBatch, Game1.currentLocation);
-        GameKeepsakes.Draw(e.SpriteBatch, Game1.currentLocation);
-        TidyShow.DrawWorld(e.SpriteBatch, Game1.currentLocation);
-        AirModule.Draw(e.SpriteBatch, Game1.currentLocation);
-        GameHost.DrawWorld(e.SpriteBatch);
+        Parts.Do("Footprints", static b => Footprints.Draw(b), e.SpriteBatch);
+        Parts.Do("StarBirth", static b => StarBirth.DrawGround(b), e.SpriteBatch);
+        Parts.Do("HandInHand", static b => HandInHand.Draw(b, Game1.currentLocation), e.SpriteBatch);
+        Parts.Do("WardrobeModule", static b => WardrobeModule.Draw(b, Game1.currentLocation), e.SpriteBatch);
+        Parts.Do("GameKeepsakes", static b => GameKeepsakes.Draw(b, Game1.currentLocation), e.SpriteBatch);
+        Parts.Do("TidyShow", static b => TidyShow.DrawWorld(b, Game1.currentLocation), e.SpriteBatch);
+        Parts.Do("AirModule", static b => AirModule.Draw(b, Game1.currentLocation), e.SpriteBatch);
+        Parts.Do("GameHost", static b => GameHost.DrawWorld(b), e.SpriteBatch);
     }
 
     /// <summary>What floats over the world and the night does not darken.</summary>
@@ -195,46 +195,46 @@ internal static class TogetherModule
     {
         if (Awake)
         {
-            SkyShot.TakeIfAsked(e.SpriteBatch);     // first: the photo has only the world in it
+            Parts.Do("SkyShot", static b => SkyShot.TakeIfAsked(b), e.SpriteBatch);     // first: the photo has only the world in it
             if (Game1.currentLocation != null)
             {
-                SkyFrame.Shine(e.SpriteBatch, Game1.currentLocation, Game1.currentGameTime?.TotalGameTime.TotalMilliseconds ?? 0);
-                GameKeepsakes.DrawAbove(e.SpriteBatch, Game1.currentLocation);
+                Parts.Do("SkyFrame", static b => SkyFrame.Shine(b, Game1.currentLocation, Game1.currentGameTime?.TotalGameTime.TotalMilliseconds ?? 0), e.SpriteBatch);
+                Parts.Do("GameKeepsakes", static b => GameKeepsakes.DrawAbove(b, Game1.currentLocation), e.SpriteBatch);
             }
-            AirModule.DrawAbove(e.SpriteBatch);
-            CloudThought.Draw(e.SpriteBatch);
-            DuoModule.Draw(e.SpriteBatch);
-            GameHost.DrawAbove(e.SpriteBatch);
-            FlightHost.DrawAbove(e.SpriteBatch);
+            Parts.Do("AirModule", static b => AirModule.DrawAbove(b), e.SpriteBatch);
+            Parts.Do("CloudThought", static b => CloudThought.Draw(b), e.SpriteBatch);
+            Parts.Do("DuoModule", static b => DuoModule.Draw(b), e.SpriteBatch);
+            Parts.Do("GameHost", static b => GameHost.DrawAbove(b), e.SpriteBatch);
+            Parts.Do("FlightHost", static b => FlightHost.DrawAbove(b), e.SpriteBatch);
             if (Game1.currentLocation != null && !GameHost.IsOn)
-                OrderPost.DrawAlert(e.SpriteBatch);
-            SkyShot.TakeIfAsked(e.SpriteBatch, playing: true);
+                Parts.Do("OrderPost", static b => OrderPost.DrawAlert(b), e.SpriteBatch);
+            Parts.Do("SkyShot", static b => SkyShot.TakeIfAsked(b, playing: true), e.SpriteBatch);
         }
-        CloudSpeech.Flush(e.SpriteBatch);
+        Parts.Do("CloudSpeech", static b => CloudSpeech.Flush(b), e.SpriteBatch);
         if (!Awake || GameHost.HidesMap)
             return;
-        MemoryTalk.Draw(e.SpriteBatch);
-        TidyTalk.Draw(e.SpriteBatch);
-        Offering.Draw(e.SpriteBatch);
-        StarBirth.DrawWorld(e.SpriteBatch);
-        DuoShow.Draw(e.SpriteBatch);
-        DuoModule.TakeFace(e.SpriteBatch);
+        Parts.Do("MemoryTalk", static b => MemoryTalk.Draw(b), e.SpriteBatch);
+        Parts.Do("TidyTalk", static b => TidyTalk.Draw(b), e.SpriteBatch);
+        Parts.Do("Offering", static b => Offering.Draw(b), e.SpriteBatch);
+        Parts.Do("StarBirth", static b => StarBirth.DrawWorld(b), e.SpriteBatch);
+        Parts.Do("DuoShow", static b => DuoShow.Draw(b), e.SpriteBatch);
+        Parts.Do("DuoModule", static b => DuoModule.TakeFace(b), e.SpriteBatch);
     }
 
     /// <summary>After the card and the other signs of the mod: the curtain of a game goes over all of them.</summary>
     [EventPriority(EventPriority.Low)]
     private static void OnRenderedHud(object? sender, RenderedHudEventArgs e)
     {
-        CloudWheel.DrawLeaving(e.SpriteBatch);
+        Parts.Do("CloudWheel", static b => CloudWheel.DrawLeaving(b), e.SpriteBatch);
         if (Awake && !GameHost.IsOn)
-            StarBirth.DrawSign(e.SpriteBatch);
-        SkyMenu.DrawLeaving(e.SpriteBatch);
+            Parts.Do("StarBirth", static b => StarBirth.DrawSign(b), e.SpriteBatch);
+        Parts.Do("SkyMenu", static b => SkyMenu.DrawLeaving(b), e.SpriteBatch);
         if (!Awake)
             return;
         if (!GameHost.IsOn && !FlightHost.IsOn)
-            TidyShow.DrawNames(e.SpriteBatch);
-        GameHost.DrawSigns(e.SpriteBatch);
-        AirModule.DrawSigns(e.SpriteBatch);
+            Parts.Do("TidyShow", static b => TidyShow.DrawNames(b), e.SpriteBatch);
+        Parts.Do("GameHost", static b => GameHost.DrawSigns(b), e.SpriteBatch);
+        Parts.Do("AirModule", static b => AirModule.DrawSigns(b), e.SpriteBatch);
     }
 
     private static void OnButtonPressed(object? sender, ButtonPressedEventArgs e)
@@ -379,31 +379,31 @@ internal static class TogetherModule
 
     private static void Reset()
     {
-        CloudWheel.Reset();
-        LivingCard.Forget();
-        CloudSpeech.Reset();
-        CloudThought.Reset();
-        TalkAmount.Forget();
-        WalkTogether.Forget();
-        SmoothSteps.Forget();
-        HandInHand.Forget();
-        Offering.Forget();
-        Footprints.Forget();
-        DuoModule.Forget();
-        GameHost.Forget();
-        AirModule.Forget();
-        ShopRoom.Forget();
-        OrderBook.Forget();
-        OrderPost.Forget();
-        SkyMoments.Forget();
-        MemoryTalk.Forget();
-        TidyModule.Forget();
-        StarBirth.Forget();
-        SkyTune.StopMusic();
-        SkyInk.Forget();
-        CloudMedallion.Forget();
-        CloudVeil.Forget();
-        CloudText.Forget();
-        SkyDisc.Forget();
+        Parts.Do("CloudWheel", static () => CloudWheel.Reset());
+        Parts.Do("LivingCard", static () => LivingCard.Forget());
+        Parts.Do("CloudSpeech", static () => CloudSpeech.Reset());
+        Parts.Do("CloudThought", static () => CloudThought.Reset());
+        Parts.Do("TalkAmount", static () => TalkAmount.Forget());
+        Parts.Do("WalkTogether", static () => WalkTogether.Forget());
+        Parts.Do("SmoothSteps", static () => SmoothSteps.Forget());
+        Parts.Do("HandInHand", static () => HandInHand.Forget());
+        Parts.Do("Offering", static () => Offering.Forget());
+        Parts.Do("Footprints", static () => Footprints.Forget());
+        Parts.Do("DuoModule", static () => DuoModule.Forget());
+        Parts.Do("GameHost", static () => GameHost.Forget());
+        Parts.Do("AirModule", static () => AirModule.Forget());
+        Parts.Do("ShopRoom", static () => ShopRoom.Forget());
+        Parts.Do("OrderBook", static () => OrderBook.Forget());
+        Parts.Do("OrderPost", static () => OrderPost.Forget());
+        Parts.Do("SkyMoments", static () => SkyMoments.Forget());
+        Parts.Do("MemoryTalk", static () => MemoryTalk.Forget());
+        Parts.Do("TidyModule", static () => TidyModule.Forget());
+        Parts.Do("StarBirth", static () => StarBirth.Forget());
+        Parts.Do("SkyTune", static () => SkyTune.StopMusic());
+        Parts.Do("SkyInk", static () => SkyInk.Forget());
+        Parts.Do("CloudMedallion", static () => CloudMedallion.Forget());
+        Parts.Do("CloudVeil", static () => CloudVeil.Forget());
+        Parts.Do("CloudText", static () => CloudText.Forget());
+        Parts.Do("SkyDisc", static () => SkyDisc.Forget());
     }
 }

@@ -65,7 +65,7 @@ internal sealed partial class ShopRoom
     private Pet? _pet;
     private CloudNote? _note, _oldNote;
     private Walker? _speaker;
-    private ICue? _hum;
+    private LiveSound? _hum;
     private int _humOf = Nothing, _wentTo = Nothing, _spokeOf = Nothing;
     private double _nextWord = 2600, _nextLook = LookEveryMs, _cuckooAt = -99999;
     private float _footfall, _aside;
@@ -190,9 +190,7 @@ internal sealed partial class ShopRoom
         _humOf = wanted;
         if (wanted == Nothing)
             return;
-        _hum = HandWork.Hum(wanted == Sewing ? "sewing_loop" : "cracklingFire");
-        if (_hum != null)
-            _hum.Volume = wanted == Sewing ? 0.35f : 0.6f;
+        _hum = wanted == Sewing ? HandWork.Hum("sewing_loop", 0.35f) : HandWork.Hum("cracklingFire", 0.6f);
     }
 
     /// <summary>Each thing has a sound of its own, very low: it is only being looked at.</summary>

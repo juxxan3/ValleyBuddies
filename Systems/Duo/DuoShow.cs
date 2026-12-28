@@ -394,8 +394,8 @@ internal static partial class DuoShow
 
     private static void Say(string cue, int pitch, float volume)
     {
-        if (cue.Length > 0 && Game1.soundBank?.Exists(cue) == true && Game1.playSound(cue, pitch, out ICue sound))
-            sound.Volume = volume;
+        if (cue.Length > 0)
+            LiveSound.Once(cue, volume, pitch);
     }
 
     private static (string Start, string Hit, string Last) SoundsOf(DuoArt art) => art.Shape switch

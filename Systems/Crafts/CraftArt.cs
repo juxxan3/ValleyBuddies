@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI;
+using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Systems.Crafts;
 
@@ -26,9 +27,7 @@ public static class CraftArt
         if (!Sheets.TryGetValue(asset, out var sheet))
         {
             Texture2D texture = helper.GameContent.Load<Texture2D>(asset);
-            Color[] all = new Color[texture.Width * texture.Height];
-            texture.GetData(all);
-            sheet = (all, texture.Width, texture.Height);
+            sheet = (Pixels.Read<Color>(texture), texture.Width, texture.Height);
             Sheets[asset] = sheet;
         }
 
