@@ -78,7 +78,7 @@ internal static class MakeWay
     private static void OnButtonPressed(object? sender, ButtonPressedEventArgs e)
     {
         bool isAction = e.Button.IsActionButton();
-        if (!isAction && !e.Button.IsUseToolButton() || _helper.Input.IsSuppressed(e.Button) || !IsFree() || !AreNear())
+        if (!isAction && !e.Button.IsUseToolButton() || PhoneScreen.IsTap(e.Button) || _helper.Input.IsSuppressed(e.Button) || !IsFree() || !AreNear())
             return;
         Click click = Click.Now(e.Cursor);
         if (isAction ? Press(click) : Use(click))
@@ -89,8 +89,8 @@ internal static class MakeWay
     private static void OnUpdateTicking(object? sender, UpdateTickingEventArgs e)
     {
         BackFromPointer();          // if something broke while the pointer was being drawn, nobody stays out there
-        if (!Context.IsWorldReady || !IsFree())
-            return;
+        if (!Context.IsWorldReady || PhoneScreen.IsTouch || !IsFree())
+            return;                 // a finger that stays down is to walk
         bool isAction = IsHeld(Buttons.A, Game1.options.actionButton, isRight: true), isTool = IsHeld(Buttons.X, Game1.options.useToolButton, isRight: false);
         if (!isAction && !isTool)
             return;

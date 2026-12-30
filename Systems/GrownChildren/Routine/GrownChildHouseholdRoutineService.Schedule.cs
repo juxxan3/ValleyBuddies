@@ -174,7 +174,8 @@ public sealed partial class GrownChildHouseholdRoutineService
             Point ranch = GrownChildRanchService.GetRanchAnchorTile(profile);
             return new ChildScheduledStop(terrMap, ranch != Point.Zero ? ranch : porch, 2, "ranch_morning", 1700);
         }
-        if (hasShopToday && !profile.IsFisher)
+        // whoever lives from the sea looks after their garden first, if it needs them
+        if (hasShopToday && (!profile.IsFisher || (profile.FishBasketIds?.Count ?? 0) == 0 && GrownChildMiniFarmService.GardenCalls(terrLoc, profile)))
             return ResolveAfterClosing(profile, timeOfDay, terrLoc, terrMap, porch, cottage, safeIndoor, siblingOffsetX, staysIn: isWinter || terrRaining);
 
         // v9.0.0 New-zone morning shift (06:30-13:00): clear the territory before seed runs, forage, walks or expeditions
@@ -368,7 +369,7 @@ public sealed partial class GrownChildHouseholdRoutineService
         }
 
         bool isHelpDay = canReachMainFarm
-            && (dow == 2 || dow == 5 || dow == 0)
+            && ShopWeek.HelpsParents(profile)
             && (ModEntry.Config?.EnableIndependentChildFarmHelp != false)
             && !GrownChildMiniFarmService.Instance.IsHelpOver(profile.ChildNpcId);
 
@@ -733,7 +734,7 @@ public sealed partial class GrownChildHouseholdRoutineService
         int dowFish = Game1.dayOfMonth % 7; // 1=Mon, 4=Thu
         bool isWillyDay = !isFestivalDay && (dowFish == 1 || dowFish == 4);
         bool isHelpDayFish = canReachMainFarm
-            && (dowFish == 2 || dowFish == 5 || dowFish == 0)
+            && ShopWeek.HelpsParents(profile)
             && (ModEntry.Config?.EnableIndependentChildFarmHelp != false)
             && !GrownChildMiniFarmService.Instance.IsHelpOver(profile.ChildNpcId);
 

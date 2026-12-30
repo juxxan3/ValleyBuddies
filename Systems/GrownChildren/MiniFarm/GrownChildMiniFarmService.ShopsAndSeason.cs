@@ -1218,7 +1218,7 @@ public sealed partial class GrownChildMiniFarmService
             options.Add(new Response("wither_encourage", I18n.Get("grown_child.season_wither.opt_encourage", tokens)));
 
             NpcActionExecutor.MarkVbDialogueOpened();
-            Game1.currentLocation.createQuestionDialogue(question, options.ToArray(), (Farmer who, string answer) =>
+            Clouds.CloudWheel.Ask(npc, question, options.ToArray(), (Farmer who, string answer) =>
             {
                 Farmer activeFarmer = who ?? owner ?? Game1.player;
                 var liveNpc = Game1.getCharacterFromName(profile.ChildNpcId, mustBeVillager: false);

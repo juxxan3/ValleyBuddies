@@ -942,7 +942,7 @@ public sealed class SpouseJealousyService
 
         try
         {
-            Game1.currentLocation?.createQuestionDialogue(prompt, responses, (who, key) =>
+            Clouds.CloudWheel.Ask(partner, prompt, responses, (who, key) =>
             {
                 Farmer active = who ?? farmer;
                 if (key == "reassure")

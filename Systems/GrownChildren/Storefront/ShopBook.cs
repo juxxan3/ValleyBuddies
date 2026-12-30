@@ -14,7 +14,7 @@ using ValleyBuddies.Utilities;
 namespace ValleyBuddies.Systems.GrownChildren.Storefront;
 
 /// <summary>What a neighbour comes for.</summary>
-internal enum Errand { Buys, WantsAdvice, IsShort, BringsLunch }
+internal enum Errand { Buys, WantsAdvice, IsShort, BringsLunch, BringsFind, Works }
 
 /// <summary>A neighbour who comes to the shop today: when they go through the door, what they take from the shelf and whether they sit down for a while.</summary>
 internal sealed record Visit(string Who, int At, int Item, int Seat, Errand Errand)
@@ -23,7 +23,10 @@ internal sealed record Visit(string Who, int At, int Item, int Seat, Errand Erra
     internal const int Nothing = -1, Yours = 100;
 
     /// <summary>How many minutes after coming in they pay. Whoever needs help waits for somebody to notice.</summary>
-    internal int Pays => Errand switch { Errand.Buys => 20, Errand.BringsLunch => 9, _ => 62 };
+    internal int Pays => Errand switch { Errand.Buys => 20, Errand.WantsAdvice or Errand.IsShort => 62, _ => 9 };
+
+    /// <summary>Whether it is whoever shares the life of the child, who comes to help.</summary>
+    internal bool IsPartner => Errand is Errand.BringsLunch or Errand.BringsFind or Errand.Works;
 
     internal string Line() => string.Join(',', Who, ShopBook.Number(At), ShopBook.Number(Item), ShopBook.Number(Seat), ShopBook.Number((int)Errand));
 
@@ -52,7 +55,11 @@ internal sealed class ShopBook
 
     private const string Key = "juxxan3.ValleyBuddies/shops", BoxStem = "juxxan3.ValleyBuddies/shop/";
 
-    private const int OpensAt = 560, Noon = 745, ClosesAt = 1030, MostForYours = 1000, MostFriends = 5;
+    private const int OpensAt = 560, Noon = 745, OneOClock = 785, ClosesAt = 1030, LastComes = 990, MostFriends = 5;
+    internal const int MostPerVisit = 1000;
+
+    /// <summary>Where the special things come from: the workshop, a present, or whoever shares the life of the child.</summary>
+    internal const string Handmade = "m", Gift = "g", Brought = "p";
 
     public string Child = string.Empty;
     public int Day = -1;
@@ -72,6 +79,17 @@ internal sealed class ShopBook
     /// <summary>What there is on the shelf today, in the order of its places. It all comes from <see cref="ShopStore"/>.</summary>
     public List<string> Shelf = new();
 
+    /// <summary>Of each thing in the shop, where it comes from and since which day nobody has bought one.</summary>
+    public Dictionary<string, (string From, int Since)> Stories = new(StringComparer.Ordinal);
+
+    /// <summary>The last time that something was sold in town because nobody bought it here, and the last thing that was ready in the workshop.</summary>
+    public int OldDay, OldMany, OldGold, MadeDay;
+    public string OldKey = string.Empty, MadeKey = string.Empty;
+
+    /// <summary>What whoever shares the life of the child has found today, and the minute at which they have really come in, or -1.</summary>
+    public Treasure? Found;
+    public int Came = -1;
+
     private static string _read = string.Empty;
     private static List<ShopBook> _all = new();
     private static readonly HashSet<string> Served = new(StringComparer.Ordinal);
@@ -82,7 +100,9 @@ internal sealed class ShopBook
 
     // ------------------------------------------------------------------ on the farm
     private string Line() => string.Join('|', Child, Number(Day), Number(Total), Number(Today), Number(Takings), Number(Owed), Number(OwedMany), string.Join(',', Buyers), Order, Number(OrderMany), Number(OrderDay),
-        string.Empty, string.Join(';', Visits.Select(static each => each.Line())), string.Join(',', Shelf));
+        string.Empty, string.Join(';', Visits.Select(static each => each.Line())), string.Join(',', Shelf),
+        string.Join(';', Stories.Select(static each => string.Join(':', each.Key, each.Value.From, Number(each.Value.Since)))), string.Join(':', Number(OldDay), Number(OldMany), Number(OldGold), OldKey), string.Join(':', Number(MadeDay), MadeKey),
+        Found?.Line() ?? string.Empty, Number(Came));
 
     private static ShopBook? Read(string line)
     {
@@ -97,6 +117,16 @@ internal sealed class ShopBook
         book.Visits.AddRange(part[12].Split(';', StringSplitOptions.RemoveEmptyEntries).Select(Visit.Read).OfType<Visit>());
         if (part.Length > 13)
             book.Shelf.AddRange(part[13].Split(',', StringSplitOptions.RemoveEmptyEntries));
+        // what comes now is written since version 13.2.0
+        if (part.Length <= 18)
+            return book;
+        foreach (string[] one in part[14].Split(';', StringSplitOptions.RemoveEmptyEntries).Select(static each => each.Split(':')).Where(static each => each.Length == 3))
+            book.Stories[one[0]] = (one[1], Whole(one[2]));
+        if (part[15].Split(':') is { Length: 4 } old)
+            (book.OldDay, book.OldMany, book.OldGold, book.OldKey) = (Whole(old[0]), Whole(old[1]), Whole(old[2]), old[3]);
+        if (part[16].Split(':') is { Length: 2 } made)
+            (book.MadeDay, book.MadeKey) = (Whole(made[0]), made[1]);
+        (book.Found, book.Came) = (Treasure.Read(part[17]), Whole(part[18]));
         return book;
     }
 
@@ -117,13 +147,56 @@ internal sealed class ShopBook
 
     internal static bool IsOnShelf(GrownChildProfile child, string key) => Of(child)?.Shows(key) == true;
 
-    /// <summary>What has just come in goes on the shelf today, if there is a free place.</summary>
+    /// <summary>What has just come in goes on the shelf today, if there is a free place or something is sold out.</summary>
     internal static void Offer(GrownChildProfile child, string key)
     {
-        if (Of(child) is not { } book || book.Day != Game1.Date.TotalDays || book.Shelf.Count >= ShopShelf.Kinds || book.Shows(key))
+        if (Of(child) is not { } book || book.Day != Game1.Date.TotalDays || book.Shows(key))
             return;
-        book.Shelf.Add(key);
+        int free = book.Shelf.Count < ShopShelf.Kinds ? book.Shelf.Count : book.Shelf.FindIndex(each => ShopStore.Find(child, ShopShelf.Plain(each)).Many <= 0);
+        if (free < 0)
+            return;
+        if (free == book.Shelf.Count)
+            book.Shelf.Add(key);
+        else
+            book.Shelf[free] = key;
         Write();
+    }
+
+    // ------------------------------------------------------------------ where each thing comes from, and how long it waits
+    /// <summary>For how many days nobody has bought one.</summary>
+    internal int WaitOf(string key) => Stories.TryGetValue(ShopShelf.Plain(key), out var story) ? Game1.Date.TotalDays - story.Since : 0;
+
+    internal static int WaitOf(GrownChildProfile child, string key) => Of(child)?.WaitOf(key) ?? 0;
+
+    internal string FromOf(string key) => Stories.TryGetValue(key, out var story) ? story.From : string.Empty;
+
+    /// <summary>Something special that has come today or yesterday.</summary>
+    internal bool IsNew(string key) => FromOf(key).Length > 0 && WaitOf(key) <= 1;
+
+    internal static void Tell(GrownChildProfile child, string key, string from)
+    {
+        if (Of(child) is not { } book || !book.Stories.TryAdd(key, (from, Game1.Date.TotalDays)))
+            return;
+        Write();
+    }
+
+    private void HasSold(string key)
+    {
+        if (Stories.TryGetValue(key, out var story))
+            Stories[key] = (story.From, Game1.Date.TotalDays);
+    }
+
+    /// <summary>What is not there any more is forgotten. What has no story yet starts to wait today, like everything in a shop that has not opened.</summary>
+    private void Review(GrownChildProfile child, bool isOpen)
+    {
+        HashSet<string> there = ShopStore.All(child).Select(static each => each.Key).ToHashSet(StringComparer.Ordinal);
+        foreach (string gone in Stories.Keys.Where(key => !there.Contains(key)).ToArray())
+            Stories.Remove(gone);
+        foreach (string key in there)
+        {
+            if (!isOpen || !Stories.ContainsKey(key))
+                Stories[key] = (FromOf(key), Game1.Date.TotalDays);
+        }
     }
 
     private static void Write()
@@ -171,6 +244,8 @@ internal sealed class ShopBook
         (_read, _all, _time) = (string.Empty, new List<ShopBook>(), -1);
         Served.Clear();
         ShopStore.Forget();
+        ShopWork.Forget();
+        ShopWeek.Forget();
     }
 
     internal static void Send(GrownChildProfile child, string what, string item = "", int many = 0, int gold = 0)
@@ -190,6 +265,10 @@ internal sealed class ShopBook
         {
             case "bought":
                 ShopStore.Take(note.Who, note.Item, note.Many);
+                book.HasSold(note.Item);
+                break;
+            case "gift":
+                ShopStore.Receive(child);
                 break;
             case "paid":
                 (book.Owed, book.OwedMany) = (Math.Max(0, book.Owed - note.Gold), Math.Max(0, book.OwedMany - note.Many));
@@ -197,6 +276,7 @@ internal sealed class ShopBook
                 break;
             case "order":
                 ShopStore.SetAside(child, note.Item, note.Many);
+                book.HasSold(note.Item);
                 (book.Order, book.OrderMany, book.OrderDay) = (note.Item.Split('*')[0], note.Many, Game1.Date.TotalDays);
                 break;
             case "picked":
@@ -217,6 +297,7 @@ internal sealed class ShopBook
             return;
         Served.Clear();
         ShopStore.NewDay();
+        ShopWeek.Forget();
         _time = -1;
         var stand = new HashSet<string>(StringComparer.Ordinal);
         foreach (GrownChildProfile child in GrownChildRegistryService.Instance.GetAllProfiles().Where(static each => each != null).ToArray())
@@ -235,12 +316,22 @@ internal sealed class ShopBook
             bool hadShelves = book != null && !ShopStore.Exists(child);
             if (book == null)
                 All.Add(book = new ShopBook { Child = child.ChildNpcId });
+            bool isOpen = ShopHouse.IsOpen(child);
             book.Settle(child);
-            (book.Day, book.Today) = (Game1.Date.TotalDays, 0);
+            ShopStore.Receive(child);
+            ShopWork.Finish(child, book);
+            book.Review(child, isOpen);
+            if (isOpen)
+                ShopStore.ClearOut(child, book);
+            List<string> before = book.Shelf.Select(ShopShelf.Plain).ToList();
+            (book.Day, book.Today, book.Came, book.Found) = (Game1.Date.TotalDays, 0, -1, null);
             book.Shelf.Clear();
             ShopStore.Morning(child, hadShelves);
-            book.Shelf = ShopStore.Choose(child);
-            book.Visits = ShopHouse.IsOpen(child) ? Plan(child, shop.Place, OpensAt, -1) : new List<Visit>();
+            if (isOpen)
+                ShopWork.Fill(child, book);
+            book.Review(child, isOpen);
+            book.Shelf = ShopStore.Choose(child, book, before);
+            book.Visits = ShopWeek.IsOpenToday(child) ? Plan(child, book, shop.Place, OpensAt, -1) : new List<Visit>();
             if (book.Visits.Count > 0)
                 ModEntry.ModMonitor?.Log($"[Shop] {child.DisplayName}: {string.Join(", ", book.Visits.Select(static each => $"{each.Who} {each.At / 60}:{each.At % 60:00} {each.Item} {each.Errand}"))}", LogLevel.Trace);
         }
@@ -313,10 +404,15 @@ internal sealed class ShopBook
             All.Add(book = new ShopBook { Child = child.ChildNpcId, Day = Game1.Date.TotalDays });
             ShopStore.Morning(child, hadShelves: false);
         }
+        ShopWeek.Forget();
+        ShopStore.Receive(child);
+        book.Review(child, isOpen: false);
+        ShopWork.Fill(child, book);
+        book.Review(child, isOpen: true);
         if (book.Shelf.Count == 0)
-            book.Shelf = ShopStore.Choose(child);
+            book.Shelf = ShopStore.Choose(child, book, Array.Empty<string>());
         int now = (int)SchoolHours.Minutes(Game1.timeOfDay) + 12;
-        book.Visits = now > ClosesAt - 60 ? new List<Visit>() : Plan(child, shop.Place, now, Math.Clamp((ClosesAt - now) / 45, 2, 9));
+        book.Visits = now > ClosesAt - 60 ? new List<Visit>() : Plan(child, book, shop.Place, now, Math.Clamp((ClosesAt - now) / 45, 2, 9));
         Write();
     }
 
@@ -327,7 +423,21 @@ internal sealed class ShopBook
     internal static IEnumerable<string> FolkFor(GrownChildProfile child) => Folk.Where(name => name != child.PartnerNpcId && Game1.getCharacterFromName(name) is { IsInvisible: false } who && who.Sprite?.Texture != null
         && Game1.getAllFarmers().All(each => each.spouse != name) && GrownChildControlArbiter.GetActiveOwner(name) != ChildControlOwner.CompanionOrJob);
 
-    private static List<Visit> Plan(GrownChildProfile child, GameLocation place, int from, int many)
+    /// <summary>Whoever shares the life of the child gives a hand once in the afternoon: with lunch, with something to sell, or in the workshop.</summary>
+    private static Visit? HelpToday(GrownChildProfile child, ShopBook book, Random dice)
+    {
+        if (!child.IsMarried || !ShopWeek.ChildKeeps(child) || ShopWeek.IsHomeWithBaby(child))
+            return null;
+        // whoever has a job in town comes once it is over
+        bool isAtWork = ShopWeek.GoesToTown(child);
+        Errand what = (isAtWork ? 1 + dice.Next(2) : dice.Next(3)) switch { 0 => Errand.BringsLunch, 1 => Errand.BringsFind, _ => Errand.Works };
+        if (what == Errand.BringsFind && (book.Found = ShopFind.For(child, dice)) == null)
+            what = Errand.Works;
+        int at = isAtWork ? 950 + dice.Next(10) : what switch { Errand.BringsLunch => 800 + dice.Next(40), Errand.BringsFind => 850 + dice.Next(80), _ => 830 + dice.Next(40) };
+        return new Visit(child.PartnerNpcId, at, Visit.Nothing, what == Errand.BringsLunch ? 1 : -1, what);
+    }
+
+    private static List<Visit> Plan(GrownChildProfile child, ShopBook book, GameLocation place, int from, int many)
     {
         var plan = new List<Visit>();
         if (Utility.isFestivalDay() || !FamilyLife.IsOn)
@@ -350,26 +460,29 @@ internal sealed class ShopBook
         List<Item> goods = wares.Select(static each => each.Item).ToList();
         int[] left = wares.Select(static each => each.Left - 1).ToArray();                     // there is always one of each for the player
         // most of them come in the afternoon, when the child is there
-        int early = isOpening ? 0 : many / 3;
-        // now and then whoever shares their life comes with lunch and stays for a while
-        int lunch = child.IsMarried && !isOpening && dice.NextDouble() < 0.45 ? 800 + dice.Next(40) : -1;
-        if (lunch > 0)
-            plan.Add(new Visit(child.PartnerNpcId, lunch, Visit.Nothing, 1, Errand.BringsLunch));
+        int early = isOpening || !ShopWeek.PartnerKeeps(child) ? 0 : many / 3;
+        bool isAllDay = !isOpening && !ShopWeek.ChildKeeps(child);
+        // whoever is alone opens at one, after their own work
+        int noon = child.IsMarried ? Noon : OneOClock;
+        Visit? help = isOpening ? null : HelpToday(child, book, dice);
+        if (help != null)
+            plan.Add(help);
         int seatFree = 0, advice = many >= 4 && dice.NextDouble() < 0.55 ? 1 + dice.Next(many - 1) : -1;
         for (int i = 0; i < many; i++)
         {
-            (int start, int end, int turn, int turns) = isOpening ? (from, ClosesAt, i, many) : i < early ? (from, Noon, i, early) : (Noon, ClosesAt - 10, i - early, many - early);
+            (int start, int end, int turn, int turns) = isOpening ? (from, ClosesAt, i, many) : isAllDay ? (from, LastComes, i, many) : i < early ? (from, noon, i, early) : (noon, LastComes, i - early, many - early);
             float every = (end - start) / (float)turns;
             int at = start + (int)(every * turn) + dice.Next(Math.Max(1, (int)(every / 2f)));
+            if (i == advice && !isOpening)
+                at = Math.Min(at, LastComes - 60);
             NPC who = Game1.getCharacterFromName(folk[i]);
             int item = Visit.Nothing;
             if (i == advice || dice.NextDouble() < 0.9)
                 item = i != advice && dice.NextDouble() < 0.4 ? Visit.Yours : Enumerable.Range(0, goods.Count).Where(each => left[each] > 0).OrderBy(each => LifeScene.RankOf(who, goods[each])).ThenBy(_ => dice.Next()).DefaultIfEmpty(Visit.Nothing).First();
             if (item is >= 0 and < Visit.Yours)
                 left[item]--;
-            int seat = at >= seatFree && dice.NextDouble() < 0.4 ? dice.Next(2) : -1;
-            if (seat == 1 && lunch > 0 && at > lunch - 90 && at < lunch + 90)
-                seat = -1;
+            // one of the two seats is for whoever comes with lunch
+            int seat = at >= seatFree && (isOpening || at < LastComes - 70) && dice.NextDouble() < 0.4 ? dice.Next(help?.Seat == 1 ? 1 : 2) : -1;
             if (seat >= 0)
                 seatFree = at + 90;
             plan.Add(new Visit(folk[i], at, item, seat, i == advice ? Errand.WantsAdvice : Errand.Buys));
@@ -377,7 +490,7 @@ internal sealed class ShopBook
         // now and then a little one comes after class with not enough money
         string kid = Little[dice.Next(2)];
         if (!isWet && !hasClass && dice.NextDouble() < 0.24 && from < 900 && Game1.getCharacterFromName(kid) is { IsInvisible: false })
-            plan.Add(new Visit(kid, 930 + dice.Next(40), Array.FindIndex(left, static each => each > 0), -1, Errand.IsShort));
+            plan.Add(new Visit(kid, 905 + dice.Next(30), Array.FindIndex(left, static each => each > 0), -1, Errand.IsShort));
         return plan;
     }
 
@@ -408,11 +521,15 @@ internal sealed class ShopBook
         {
             if (book.Day != Game1.Date.TotalDays || ShopHouse.Find(book.Child) is not { } child || ShopHouse.Of(child) == null)
                 continue;
-            foreach (Visit visit in book.Visits)
+            ShopStore.Receive(child);
+            foreach (Visit visit in book.Visits.ToArray())
             {
-                if (now < visit.At + visit.Pays || !Served.Add(book.Child + "/" + visit.Who + visit.At))
+                // whoever comes to help has to be there first
+                if (visit.IsPartner && now < float.MaxValue && book.Came != visit.At || now < visit.At + visit.Pays || !Served.Add(book.Child + "/" + visit.Who + visit.At))
                     continue;
                 isNew = true;
+                if (visit.Errand == Errand.BringsFind)
+                    book.KeepFound(child);
                 if (visit.Item == Visit.Nothing)
                     continue;
                 if (visit.Item != Visit.Yours || !book.SellYours(child, visit.Who))
@@ -420,7 +537,8 @@ internal sealed class ShopBook
                     // with nothing left in the shop they only come to look
                     if (ShopStore.SellOne(child, visit.Item >= 0 && visit.Item < book.Shelf.Count ? ShopShelf.Plain(book.Shelf[visit.Item]) : string.Empty) is not { } sold)
                         continue;
-                    book.Takings += ShopShelf.PriceOf(sold, false);
+                    book.Takings += ShopShelf.PriceOf(sold, false) * sold.Stack;
+                    book.HasSold(ShopStore.KeyOf(sold));
                 }
                 book.Today++;
                 book.Total++;
@@ -430,12 +548,35 @@ internal sealed class ShopBook
             Write();
     }
 
+    /// <summary>What they have found is for sale from now on.</summary>
+    private void KeepFound(GrownChildProfile child)
+    {
+        if (Found is not { } found || !child.IsMarried || Came < 0 && GrownChildControlArbiter.GetActiveOwner(child.PartnerNpcId) == ChildControlOwner.CompanionOrJob)
+            return;
+        Item things = ItemRegistry.Create("(O)" + found.Id, found.Many);
+        things.Stack -= ShopStore.Put(child, things, Brought);
+        if (things.Stack > 0)
+            ShopStore.SellOff(child, new List<Item> { things });
+    }
+
+    /// <summary>Whoever shares the life of the child has just come in to help. What comes back is the minute at which they will have gone out again.</summary>
+    internal static int PartnerCame(GrownChildProfile child, (Building House, GameLocation Place, GameLocation Inside) shop)
+    {
+        int now = (int)SchoolDays.Clock;
+        if (Of(child) is not { } book || book.Visits.FindIndex(static each => each.IsPartner) is not (>= 0 and var at))
+            return now;
+        Visit visit = book.Visits[at] = book.Visits[at] with { At = now };
+        book.Came = now;
+        Write();
+        return (int)MathF.Ceiling(ShopWalk.For(visit, at, shop.House, shop.Place, shop.Inside, null).Max(static each => each.To));
+    }
+
     private bool SellYours(GrownChildProfile child, string buyer)
     {
         if (LockOf(child)?.IsLocked() == true || Box(child) is not { } box || box.Where(CanSell).OrderBy(static each => each.QualifiedItemId, StringComparer.Ordinal).ToList() is not { Count: > 0 } things)
             return false;
         Item one = things[(Total + Day) % things.Count];
-        int price = PriceOfYours(one, child.OwnerFarmerId), many = Math.Clamp(MostForYours / price, 1, Math.Min(one.Stack, 10));
+        int price = PriceOfYours(one, child.OwnerFarmerId), many = Math.Clamp(MostPerVisit / price, 1, Math.Min(one.Stack, 10));
         if (one.Stack <= many)
             box.Remove(one);
         else

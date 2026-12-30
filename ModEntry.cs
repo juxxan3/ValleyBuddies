@@ -3048,6 +3048,12 @@ public sealed class ModEntry : Mod
                 name: () => Utilities.I18n.Get("config.DaysBeforeIndependenceRequest.label"),
                 tooltip: () => Utilities.I18n.Get("config.DaysBeforeIndependenceRequest.desc"),
                 min: 7, max: 224, interval: 7);
+            gmcm.AddNumberOption(ModManifest,
+                getValue: () => _config.WeeksOfCourtship,
+                setValue: v => _config.WeeksOfCourtship = v,
+                name: () => Utilities.I18n.Get("config.WeeksOfCourtship.label"),
+                tooltip: () => Utilities.I18n.Get("config.WeeksOfCourtship.desc"),
+                min: 2, max: 16, interval: 1);
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.EnableIndependentChildMiniFarm,
                 setValue: v => _config.EnableIndependentChildMiniFarm = v,

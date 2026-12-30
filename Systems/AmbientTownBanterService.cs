@@ -2469,11 +2469,22 @@ public sealed class AmbientTownBanterService
         return false;
     }
 
-    // Couple Heart & Banter Pack variant caps (must match i18n: married_banter v1..v18, courtship.visit_banter v1..v10, empire_partner v1..v10).
+    // Couple Heart & Banter Pack variant caps (must match i18n: married_banter v1..v18, courtship.visit_banter v1..v12, empire_partner v1..v10).
     private const int MarriedBanterVariants = 18;
-    private const int CourtshipBanterVariants = 10;
+    private const int CourtshipBanterVariants = 12;
     private const int EmpirePartnerBanterVariants = 10;
     private const double MarriedSeasonBanterChance = 0.22;
+
+    /// <summary>
+    /// v13.1.2 They get closer little by little: the first two visits have words of their own, the next ones are of two friends, and
+    /// only after the first date they talk like a couple.
+    /// </summary>
+    private static bool IsForThisVisit(int variant, GrownChildren.GrownChildProfile profile) => profile.CourtshipVisitsCompleted switch
+    {
+        0 => variant == 11,
+        1 => variant == 12,
+        _ => GrownChildren.GrownChildMarriageService.AreInLove(profile) ? variant is 2 or 3 or 4 or 7 or 9 or 10 : variant is 1 or 5 or 6 or 8
+    };
 
     /// <summary>
     /// v9.3.12 Time / weather window of each married banter variant (grown_child.married_banter.vN), so a "long day,
@@ -2617,7 +2628,7 @@ public sealed class AmbientTownBanterService
         // v9.3.12 Married variants that name a time of day or the weather only play when it fits (v2/4/6/8/12/17/18 always do)
         GameLocation? banterLoc = childNpc.currentLocation;
         var variants = Enumerable.Range(1, maxVariants)
-            .Where(v => !isMarried || IsMarriedBanterVariantInContext(v, banterLoc))
+            .Where(v => isMarried ? IsMarriedBanterVariantInContext(v, banterLoc) : IsForThisVisit(v, profile))
             .ToList();
         var fresh = variants.Where(v => !_recentConversationIds.Contains($"{idPrefix}{v}")).ToList();
         var pool = fresh.Count > 0 ? fresh : variants;
@@ -2750,7 +2761,7 @@ public sealed class AmbientTownBanterService
 
         // Eligible pool: v1..v6 always valid; v7 mentions cottage/romance/marriage when applicable; v8 plans surprise dinner for parents!
         var candidates = new List<int> { 1, 2, 3, 4, 5, 6, 8 };
-        if (profA.CourtshipStage >= 1 || profB.CourtshipStage >= 1)
+        if (GrownChildren.GrownChildMarriageService.AreInLove(profA) || GrownChildren.GrownChildMarriageService.AreInLove(profB))
             candidates.Add(7);
 
         var fresh = candidates.Where(v => !_recentConversationIds.Contains($"gc_sibling_banter_v{v}")).ToList();

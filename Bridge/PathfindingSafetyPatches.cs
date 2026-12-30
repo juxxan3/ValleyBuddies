@@ -112,6 +112,8 @@ public static class PathfindingSafetyPatches
         // Visually immerses NPCs in BathHouse_Pool by cropping sprite to torso/head with gentle water bobbing
         put.On("NPC.draw", static () => AccessTools.Method(typeof(NPC), nameof(NPC.draw), new[] { typeof(SpriteBatch), typeof(float) }) is { } drawNpc && drawNpc.DeclaringType == typeof(NPC) ? drawNpc : null,
             prefix: nameof(DrawNpc_Prefix), postfix: nameof(DrawNpc_Postfix), finalizer: nameof(DrawNpc_Finalizer));
+        put.On("NPC.draw (in the water)", static () => AccessTools.Method(typeof(NPC), nameof(NPC.draw), new[] { typeof(SpriteBatch), typeof(float) }) is { } drawNpc && drawNpc.DeclaringType == typeof(NPC) ? drawNpc : null,
+            prefix: nameof(DrawSwimmer_Prefix));
 
         put.Tell();
     }
@@ -208,6 +210,11 @@ public static class PathfindingSafetyPatches
                 character.farmerPassesThrough = false;
             }
 
+            if (!__result && character is Farmer bather && __instance != null && Systems.Swim.SeaBath.Holds(bather, __instance, position))
+            {
+                __result = true;
+                return;
+            }
             if (!__result || __instance == null || character is not NPC npc)
                 return;
 
@@ -878,14 +885,12 @@ public static class PathfindingSafetyPatches
             return loc.isWaterTile(tile.X, tile.Y);
         }
 
-        if (loc.isWaterTile(tile.X, tile.Y)) return true;
-        if (loc.doesTileHaveProperty(tile.X, tile.Y, "Water", "Back") != null) return true;
-
-        // Central pool rectangular bounds in BathHouse_Pool map (X: 8..21, Y: 19..29)
-        if (tile.X >= 8 && tile.X <= 21 && tile.Y >= 19 && tile.Y <= 29) return true;
-
-        return false;
+        return Systems.Swim.SwimPlace.Of(loc)?.IsWater(tile) == true;
     }
+
+    /// <summary>Whoever swims is seen down to the shoulders, like the farmer, and not only the top of the head.</summary>
+    internal static bool DrawSwimmer_Prefix(NPC __instance, [HarmonyArgument(0)] SpriteBatch b) =>
+        !__instance.swimming.Value || __instance.IsInvisible || Game1.eventUp || !Systems.Swim.Swimmers.Draw(b, __instance);
 
     internal static void DrawNpc_Prefix(NPC __instance, out (bool applied, Rectangle origRect, Vector2 origOffset) __state)
     {
@@ -902,7 +907,8 @@ public static class PathfindingSafetyPatches
                     bool isSpaPool = loc is BathHousePool
                                   || loc.NameOrUniqueName.Contains("BathHouse_Pool", StringComparison.OrdinalIgnoreCase);
 
-                    if (isSpaPool && (IsTileInBathHousePoolWater(loc, __instance.TilePoint) || __instance.swimming.Value))
+                    // whoever swims is already cut at the waist by the game: cutting it twice left only the hair
+                    if (isSpaPool && !__instance.swimming.Value && IsTileInBathHousePoolWater(loc, __instance.TilePoint))
                     {
                         _isSubmergedDrawing = true;
                         Rectangle origRect = __instance.Sprite.SourceRect;

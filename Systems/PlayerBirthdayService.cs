@@ -517,7 +517,7 @@ public sealed class PlayerBirthdayService
             new("later", I18n.Get("birthday.spouse.picnic_opt_later"))
         };
 
-        loc.createQuestionDialogue(promptText, choices, delegate (Farmer who, string answer)
+        Clouds.CloudWheel.Ask(spouse, promptText, choices, delegate (Farmer who, string answer)
         {
             if (answer != "celebrate")
             {

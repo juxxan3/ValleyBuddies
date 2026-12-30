@@ -121,33 +121,6 @@ internal sealed class StonesGame : SeasonGame
         }
     }
 
-    private static bool IsHeld
-    {
-        get
-        {
-            foreach (InputButton one in Game1.options.useToolButton)
-            {
-                if (Down(one))
-                    return true;
-            }
-            foreach (InputButton one in Game1.options.actionButton)
-            {
-                if (Down(one))
-                    return true;
-            }
-            var pad = Game1.input.GetGamePadState();
-            return pad.IsButtonDown(Microsoft.Xna.Framework.Input.Buttons.X) || pad.IsButtonDown(Microsoft.Xna.Framework.Input.Buttons.A) || Game1.input.GetKeyboardState().IsKeyDown(Microsoft.Xna.Framework.Input.Keys.Space);
-        }
-    }
-
-    private static bool Down(InputButton one)
-    {
-        var mouse = Game1.input.GetMouseState();
-        return one.mouseLeft ? mouse.LeftButton == Microsoft.Xna.Framework.Input.ButtonState.Pressed
-            : one.mouseRight ? mouse.RightButton == Microsoft.Xna.Framework.Input.ButtonState.Pressed
-            : Game1.input.GetKeyboardState().IsKeyDown(one.key);
-    }
-
     /// <summary>The needle goes up and comes down, a little faster each time.</summary>
     private static float Needle(double charge)
     {

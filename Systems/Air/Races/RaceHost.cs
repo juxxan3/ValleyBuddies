@@ -517,7 +517,7 @@ internal static class RaceHost
         bool Down(InputButton[] buttons, Keys other, Buttons cross) => Game1.isOneOfTheseKeysDown(keys, buttons) || keys.IsKeyDown(other) || pad.IsButtonDown(cross);
         float x = (Down(Game1.options.moveRightButton, Keys.Right, Buttons.DPadRight) ? 1f : 0f) - (Down(Game1.options.moveLeftButton, Keys.Left, Buttons.DPadLeft) ? 1f : 0f);
         float y = (Down(Game1.options.moveUpButton, Keys.Up, Buttons.DPadUp) ? 1f : 0f) - (Down(Game1.options.moveDownButton, Keys.Down, Buttons.DPadDown) ? 1f : 0f);
-        Vector2 stick = pad.ThumbSticks.Left;
+        Vector2 stick = TouchReins.Stick(flat) ?? pad.ThumbSticks.Left;
         bool byStick = stick.LengthSquared() > 0.05f;
         if (byStick)
             x = Math.Clamp(stick.X * 1.15f, -1f, 1f);
@@ -729,6 +729,18 @@ internal static class RaceHost
     {
         if (On.Value is not { } seat || Game1.activeClickableMenu != null)
             return false;
+        if (PhoneScreen.IsTap(button))
+        {
+            // without a keyboard, a finger does what the keys do; the one that drives is left alone
+            button = seat.Stage switch
+            {
+                Stage.Choose => TouchReins.Picking(),
+                Stage.Gather or Stage.Over => TouchReins.Waiting(),
+                _ => TouchReins.Driving()
+            };
+            if (button == SButton.None)
+                return false;
+        }
         bool isMenu = FlightHost.Is(button, Game1.options.menuButton) || button is SButton.Escape or SButton.ControllerB or SButton.ControllerStart or SButton.ControllerBack;
         bool isYes = button.IsActionButton() || button is SButton.Enter or SButton.Space or SButton.ControllerA;
         if (isMenu)

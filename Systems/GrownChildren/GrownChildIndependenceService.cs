@@ -328,7 +328,7 @@ public sealed class GrownChildIndependenceService
             };
 
             NpcActionExecutor.MarkVbDialogueOpened();
-            Game1.currentLocation.createQuestionDialogue(question, responses, (_, answer) =>
+            Clouds.CloudWheel.Ask(npc, question, responses, (_, answer) =>
             {
                 if (string.IsNullOrWhiteSpace(answer))
                     return;
@@ -394,7 +394,7 @@ public sealed class GrownChildIndependenceService
         }
 
         NpcActionExecutor.MarkVbDialogueOpened();
-        Game1.currentLocation.createQuestionDialogue(question, responseList.ToArray(), (_, answer) =>
+        Clouds.CloudWheel.Ask(profile.ChildNpcId, question, responseList.ToArray(), (_, answer) =>
         {
             if (string.IsNullOrWhiteSpace(answer))
                 return;
@@ -1384,7 +1384,7 @@ public sealed class GrownChildIndependenceService
             };
 
             NpcActionExecutor.MarkVbDialogueOpened();
-            Game1.currentLocation.createQuestionDialogue(question, responses, (Farmer who, string answer) =>
+            Clouds.CloudWheel.Ask(npc, question, responses, (Farmer who, string answer) =>
             {
                 Farmer activeFarmer = who ?? owner ?? Game1.player;
                 if (string.Equals(answer, "pick_farm_zone", StringComparison.OrdinalIgnoreCase))
@@ -1892,7 +1892,7 @@ public sealed class GrownChildIndependenceService
                     new Response("sell_old_cottage", I18n.Get("grown_child.territory.old_cottage.opt_sell", tokens))
                 };
                 NpcActionExecutor.MarkVbDialogueOpened();
-                Game1.currentLocation.createQuestionDialogue(
+                Clouds.CloudWheel.Ask(childNpcId,
                     I18n.Get("grown_child.territory.old_cottage.question", tokens),
                     responses,
                     (_, answer) =>

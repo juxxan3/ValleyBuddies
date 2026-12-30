@@ -12,6 +12,7 @@ using ValleyBuddies.Systems.Air.Races;
 using ValleyBuddies.Systems.Games;
 using ValleyBuddies.Systems.Sky;
 using ValleyBuddies.Systems.Wardrobe;
+using ValleyBuddies.Systems.Swim;
 using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Systems.Clouds;
@@ -51,9 +52,14 @@ internal static class CloudWheel
             return;
         if (DevicePieces.AnswersOf(box) is not { Length: > 1 } answers)
             return;
+        if (first && SeaBath.IsOn)
+        {
+            Response last = answers[^1];
+            answers = Array.FindAll(answers, answer => ReferenceEquals(answer, last) || answer.responseKey is "chat" or "night_chat");
+        }
         List<(string Key, string Whole, Action Do)> extras = first ? Extras(who, answers) : new();
-        if (!CloudWheelMenu.Fits(answers.Length + extras.Count))
-            return;                                 // too many for this window: the list stays
+        if (CloudWheelMenu.Room() < 4)
+            return;                                 // a window too small for any wheel: the list stays
 
         CloudWheelMenu? before = null;
         if (Left.Value is { } leaving && Now - leaving.Since < WaitForNextMs + CloudWheelMenu.LeaveMs && ReferenceEquals(leaving.Menu.Who, who))
@@ -62,6 +68,7 @@ internal static class CloudWheel
 
         var menu = new CloudWheelMenu(who, DevicePieces.WordsOf(box), answers, everyAnswer, extras, first ? Friends(who) : Array.Empty<NPC>(), before);
         Game1.dialogueUp = false;                   // or the game draws its old box behind
+        Game1.objectDialoguePortraitPerson = null;  // the face of that box; it is already in the middle of the wheel
         Game1.activeClickableMenu = menu;
         if (Game1.displayHUD)
         {
@@ -70,12 +77,32 @@ internal static class CloudWheel
         }
     }
 
+    /// <summary>Somebody asks the player something: every answer has a cloud, or the game's own list comes out if the player does not want the wheel.</summary>
+    internal static void Ask(NPC? who, string question, Response[] answers, GameLocation.afterQuestionBehavior then, NPC? speaker = null)
+    {
+        if (Game1.currentLocation is not { } here)
+            return;
+        here.createQuestionDialogue(question, answers, then, speaker);
+        TakeOver(who, everyAnswer: true);
+    }
+
+    internal static void Ask(string? who, string question, Response[] answers, GameLocation.afterQuestionBehavior then) =>
+        Ask(string.IsNullOrWhiteSpace(who) ? null : Game1.getCharacterFromName(who, mustBeVillager: false), question, answers, then);
+
     /// <summary>What the wheel offers and the list of text did not.</summary>
     private static List<(string Key, string Whole, Action Do)> Extras(NPC who, Response[] answers)
     {
         var extras = new List<(string, string, Action)>();
         if (!Mine(who))
             return extras;
+        // in the water there is only one thing to do besides talking: coming out
+        if (SeaBath.IsOn)
+        {
+            extras.Add(("swim_out", I18n.Get("swim.leave"), () => SeaBath.Choose(who)));
+            return extras;
+        }
+        if (SeaBath.CanOffer(who))
+            extras.Add(("swim", I18n.Get("swim.go"), () => SeaBath.Choose(who)));
         extras.Add(("affection", I18n.Get("quickbar.affection"), () => NpcActionExecutor.Instance.TriggerQuickAffection(who, Game1.player)));
         if (TogetherOptions.Current.CompanionClothes && WardrobeModule.CanWear(who, out _))
             extras.Add(("wear", I18n.Get("wear.open"), () => DelayedAction.functionAfterDelay(() => FittingMenu.Open(who), 90)));
@@ -84,14 +111,11 @@ internal static class CloudWheel
 
         // to play: what suits this season, and the stones wherever there is water
         bool asksForStones = Array.Exists(answers, static answer => answer.responseKey == "beach_pebbles");
-        foreach (GameKind kind in GameHost.KindsHere(who, Game1.player))
-        {
-            GameKind game = kind;
-            if (game != GameKind.Stones || !asksForStones)
-                extras.Add(("game_" + SeasonGame.KeyOf(game), I18n.Get("game.menu." + SeasonGame.KeyOf(game)), () => GameHost.Ask(game, who)));
-        }
-        if (RaceHost.CanStart(Game1.currentLocation))
-            extras.Add(("race", I18n.Get("air.race.menu"), static () => DelayedAction.functionAfterDelay(static () => RaceHost.Start(), 90)));
+        List<(string Key, string Whole, Action Do)> games = PlayWheel.Games(who, asksForStones ? GameKind.Stones : null);
+        if (games.Count > 2)
+            extras.Add(("games", I18n.Get("games.menu"), () => DelayedAction.functionAfterDelay(() => PlayWheel.Open(who), 90)));
+        else
+            extras.AddRange(games);
         if (OwnKart.Of(Game1.player) != null && DriveHost.CanStart(Game1.currentLocation))
             extras.Add(("kart", I18n.Get("air.drive.menu"), static () => DelayedAction.functionAfterDelay(static () => Parking.Whistle(), 90)));
         return extras;
@@ -146,7 +170,7 @@ internal static class CloudWheel
     }
 
     /// <summary>The options that open another wheel: the person in the middle stays between one and the next.</summary>
-    internal static bool OpensAnother(string key) => key is "work_submenu" or "activities_submenu" or "night_activities_submenu" or "invite_date" or "cave_tactics" or "chop_trees" or "fetch_chest"
+    internal static bool OpensAnother(string key) => key is "games" or "work_submenu" or "activities_submenu" or "night_activities_submenu" or "invite_date" or "cave_tactics" or "chop_trees" or "fetch_chest"
         or "tidy_chests" or "vb_tidy_chests" or "tidy_less" or "tidy_other";
 
     // ------------------------------------------------------------------ closing

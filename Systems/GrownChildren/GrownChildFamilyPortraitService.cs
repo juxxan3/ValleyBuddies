@@ -281,7 +281,7 @@ public sealed class GrownChildFamilyPortraitService
             // Married partner joins beside their grown child (courtship visitors too, if they are already here)
             if (session.Members.Count < MaxMembers
                 && !string.IsNullOrWhiteSpace(profile.PartnerNpcId)
-                && (profile.CourtshipStage >= 4 || profile.CourtshipStage == 1))
+                && (profile.CourtshipStage >= 4 || profile.CourtshipStage == 1 && GrownChildMarriageService.AreInLove(profile)))
             {
                 var partner = Game1.getCharacterFromName(profile.PartnerNpcId, mustBeVillager: false);
                 if (IsEligibleMemberNpc(partner, loc, farmer, isQa)

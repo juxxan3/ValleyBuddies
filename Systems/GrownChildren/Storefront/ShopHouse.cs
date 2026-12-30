@@ -40,7 +40,7 @@ internal static class ShopHouse
     /// <summary>How long they wait before they ask again.</summary>
     private const int AskAgainAfter = 5, AfterDemolition = 28, AfterNot = 14;
 
-    private const string TextureStem = "juxxan.valleybuddies/childshop_", CareerKey = "juxxan3.ValleyBuddies/shopCareer", NewKey = "juxxan3.ValleyBuddies/shopNew";
+    private const string TextureStem = "juxxan.valleybuddies/childshop_", SignAction = "juxxan.valleybuddies_ShopSign", CareerKey = "juxxan3.ValleyBuddies/shopCareer", NewKey = "juxxan3.ValleyBuddies/shopNew";
     private static readonly string[] Careers = { "farmer", "rancher", "fisher" };
 
     /// <summary>Its drawing: how large it is, where the left side of the building is, and where the sign, the window and the lamp are in it.</summary>
@@ -55,6 +55,14 @@ internal static class ShopHouse
         helper.Events.Content.AssetRequested += OnAssetRequested;
         // its name is written into the data in the language of that moment
         helper.Events.Content.LocaleChanged += (_, _) => helper.GameContent.InvalidateCache("Data/Buildings");
+        // the sign with the hours: touching the shop anywhere but on its door
+        GameLocation.RegisterTileAction(SignAction, static (place, _, who, tile) =>
+        {
+            if (!who.IsLocalPlayer || place.getBuildingAt(tile.ToVector2()) is not { } house || !IsOne(house) || Find(OwnerOf(house)) is not { } child)
+                return false;
+            ShopWeek.ReadHours(child);
+            return true;
+        });
         TogetherPost.On<Note>("shop.house", static (_, note) =>
         {
             if (Context.IsMainPlayer)
@@ -104,7 +112,8 @@ internal static class ShopHouse
                 BuildCondition = "FALSE",
                 BuildCost = 0,
                 BuildDays = BuildDays,
-                IndoorMap = MapName
+                IndoorMap = MapName,
+                DefaultAction = SignAction
             });
         }
     }
@@ -148,6 +157,7 @@ internal static class ShopHouse
             return;
         shop.House.modData.Remove(NewKey);
         child.ShopOpenedOn = Game1.Date.TotalDays;
+        ShopWeek.Forget();
     }
 
     /// <summary>A shop that was already open before this version keeps its opening day.</summary>
@@ -187,24 +197,36 @@ internal static class ShopHouse
     /// <summary>Whether something can be built where they live. In the house of the island they have the shop in one of its rooms.</summary>
     internal static bool HasLand(GrownChildProfile child) => GrownChildTerritoryHelper.ResolveTerritoryLocation(child)?.IsBuildableLocation() == true;
 
-    /// <summary>The inside of their shop on the five days of the week when they work in it. The other two days are for the errands of their work.</summary>
+    /// <summary>The inside of their shop on the five days of the week when they work in it. The other two are for their own work and to rest.</summary>
     private static GameLocation? RoomToday(GrownChildProfile child) =>
-        FamilyLife.IsOn && !Utility.isFestivalDay() && (Game1.dayOfMonth % 7) is not (1 or 4) && child.PendingRobinErrandKind.Length == 0
-        && Standing(child) is { } shop && IsOpen(child) ? shop.Inside : null;
+        FamilyLife.IsOn && ShopWeek.ChildKeeps(child) && Standing(child) is { } shop && IsOpen(child) ? shop.Inside : null;
 
     internal static bool OpensToday(GrownChildProfile child) => RoomToday(child) != null;
 
     /// <summary>
-    /// They are behind the counter from noon to five. A farmer who still has something to pick, to water or to plant does that first,
+    /// They come at ten to twelve, look after the workshop for half an hour and are behind the counter until five. A farmer who still has something to pick, to water or to plant does that first,
     /// and is in the shop by half past one at the latest.
     /// </summary>
     internal static ChildScheduledStop? CounterStop(GrownChildProfile child, int time)
     {
-        if (time is < 1150 or >= 1700 || RoomToday(child) is not { } room || time < 1600 && GrownChildHouseholdRoutineService.IsMarnieOpenToday() && GrownChildRanchService.TryGetPendingMarnieAnimalPurchaseKind(child, out _)
+        if (time is < 1020 or >= 1700 || RoomToday(child) is not { } room || time < 1150 && !IsOnTheWay(child) && time < SetsOff(FamilyLife.NpcOf(child)?.currentLocation, Standing(child)?.Place) || time < 1600 && GrownChildHouseholdRoutineService.IsMarnieOpenToday() && GrownChildRanchService.TryGetPendingMarnieAnimalPurchaseKind(child, out _)
             || time < 1330 && IsGardenFirst(child))
             return null;
-        return new ChildScheduledStop(room.NameOrUniqueName, ShopWalk.Behind, 2, "shop_counter", 1150);
+        // if whoever has kept the shop goes to their own job now, the counter comes first
+        if (time == Game1.timeOfDay)
+            OnTheWay[child.ChildNpcId] = Game1.Date.TotalDays;
+        bool isInWorkshop = SchoolHours.Minutes(time) < ShopWeek.TakesOver && !ShopWeek.IsFirstDay(child) && !ShopWeek.GoesToTown(child);
+        return new ChildScheduledStop(room.NameOrUniqueName, isInWorkshop ? ShopWalk.Workshop : ShopWalk.Behind, isInWorkshop ? 0 : 2, "shop_counter", 1150);
     }
+
+    /// <summary>The day on which each one has already set off. Whoever has started to walk to the shop does not turn back.</summary>
+    private static readonly Dictionary<string, int> OnTheWay = new(StringComparer.Ordinal);
+
+    private static bool IsOnTheWay(GrownChildProfile child) => OnTheWay.TryGetValue(child.ChildNpcId, out int day) && day == Game1.Date.TotalDays;
+
+    /// <summary>Whoever is working far away sets off earlier, so that they are all in the shop at about ten to twelve.</summary>
+    private static int SetsOff(GameLocation? from, GameLocation? place) => from == null || ReferenceEquals(from, place) || from.ParentBuilding != null ? 1150
+        : from.Name switch { "Farm" or "FarmHouse" or "BusStop" or "Backwoods" or "Forest" or "AnimalShop" => 1120, "Town" or "SeedShop" => 1050, _ => 1020 };
 
     /// <summary>The garden is looked at once every ten minutes of the clock. Whoever is already in the shop stays there.</summary>
     private static readonly Dictionary<string, bool> Garden = new(StringComparer.Ordinal);
@@ -251,6 +273,8 @@ internal static class ShopHouse
     {
         Due.Clear();
         Garden.Clear();
+        OnTheWay.Clear();
+        ShopWeek.Forget();
         _dueAt = _gardenAt = -1;
     }
 
@@ -371,12 +395,42 @@ internal static class ShopHouse
             bool isOpen = IsOpen(child);
             if (isOpen)
             {
+                (bool isToday, bool isNow) = ShopWeek.Of(child);
                 List<Ware> wares = ShopShelf.Of(child);
-                for (int i = 0; i < Math.Min(2, wares.Count); i++)
+                for (int i = 0; isToday && i < Math.Min(2, wares.Count); i++)
                     ShopShelf.DrawIcon(b, wares[i].Item, at + (Pane + new Vector2(i * 19f - 9.5f, 0f)) * 4f, 3.4f, layer + 2E-05f, house.alpha);
+                if (!isToday)
+                    DrawBlind(b, at, layer + 2E-05f, house.alpha);
+                if (!isNow)
+                    DrawClosed(b, at, layer + 2.2E-05f, house.alpha);
             }
             DrawName(b, isOpen ? FamilyLife.ShopName(child) : I18n.Get("shop.child.soon"), at + Sign * 4f, layer + 3E-05f, house.alpha);
         }
+    }
+
+    private static void Bar(SpriteBatch b, Vector2 at, float x, float y, float wide, float tall, Color tone, float layer) =>
+        b.Draw(Game1.staminaRect, at + new Vector2(x, y) * 4f, null, tone, 0f, Vector2.Zero, new Vector2(wide, tall) * 4f, SpriteEffects.None, layer);
+
+    /// <summary>On the days when nobody works there, the blind of the window is down.</summary>
+    private static void DrawBlind(SpriteBatch b, Vector2 at, float layer, float alpha)
+    {
+        Bar(b, at, 20f, 90f, 38f, 12f, new Color(238, 218, 176) * alpha, layer);
+        for (int i = 0; i < 4; i++)
+            Bar(b, at, 20f, 90f + i * 3f, 38f, 1f, (i == 0 ? new Color(150, 98, 60) : new Color(208, 178, 132)) * alpha, layer + 1E-06f);
+        Bar(b, at, 20f, 101f, 38f, 1f, new Color(150, 98, 60) * alpha, layer + 1E-06f);
+        Bar(b, at, 38.5f, 102f, 1f, 2f, new Color(122, 72, 44) * alpha, layer + 1E-06f);
+    }
+
+    /// <summary>The little sign that hangs on the door while nobody can be served.</summary>
+    private static void DrawClosed(SpriteBatch b, Vector2 at, float layer, float alpha)
+    {
+        string words = I18n.Get("shop.child.sign.closed");
+        Vector2 size = Game1.smallFont.MeasureString(words);
+        float scale = Math.Min(0.62f, 64f / Math.Max(1f, size.X));
+        Bar(b, at, 79.5f, 96f, 1f, 3f, new Color(70, 38, 28) * alpha, layer);
+        Bar(b, at, 71f, 98f, 18f, 9f, new Color(70, 38, 28) * alpha, layer + 1E-06f);
+        Bar(b, at, 72f, 99f, 16f, 7f, new Color(250, 238, 208) * alpha, layer + 2E-06f);
+        b.DrawString(Game1.smallFont, words, at + new Vector2(80f, 102.9f) * 4f, new Color(150, 40, 36) * alpha, 0f, new Vector2(MathF.Round(size.X / 2f), MathF.Round(size.Y / 2f)), scale, SpriteEffects.None, layer + 3E-06f);
     }
 
     private static void DrawName(SpriteBatch b, string name, Vector2 middle, float layer, float alpha)

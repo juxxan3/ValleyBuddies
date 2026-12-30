@@ -405,203 +405,6 @@ public sealed partial class NpcActionExecutor
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // 2. Submerged BathHouse Swimming (BathHouse_Pool)
-    // ─────────────────────────────────────────────────────────────────────────
-
-    private static readonly Dictionary<string, (Point dryEdgeTile, Point waterEntryTile)> _bathHouseWaterEntryCache = new(StringComparer.OrdinalIgnoreCase);
-
-    private static (Point dryEdgeTile, Point waterEntryTile) FindBathHouseWaterEntry(BathHousePool loc)
-    {
-        string cacheKey = loc.NameOrUniqueName ?? "BathHouse_Pool";
-        if (_bathHouseWaterEntryCache.TryGetValue(cacheKey, out var cached))
-            return cached;
-
-        int mapW = loc.map?.Layers[0]?.LayerWidth ?? 30;
-        int mapH = loc.map?.Layers[0]?.LayerHeight ?? 30;
-        int midX = mapW / 2;
-
-        (Point dry, Point water)? best = null;
-        float bestScore = float.MaxValue;
-
-        for (int y = 5; y < mapH - 2; y++)
-        {
-            for (int x = 5; x < mapW - 5; x++)
-            {
-                if (!Bridge.PathfindingSafetyPatches.IsTileInBathHousePoolWater(loc, new Point(x, y)) && loc.isTilePassable(new xTile.Dimensions.Location(x, y), Game1.viewport))
-                {
-                    if (Bridge.PathfindingSafetyPatches.IsTileInBathHousePoolWater(loc, new Point(x, y + 1)))
-                    {
-                        float score = Math.Abs(x - midX) + Math.Abs(y - 20) * 0.5f;
-                        if (score < bestScore)
-                        {
-                            bestScore = score;
-                            best = (new Point(x, y), new Point(x, y + 1));
-                        }
-                    }
-                }
-            }
-        }
-
-        var result = best ?? (new Point(14, 20), new Point(14, 21));
-        _bathHouseWaterEntryCache[cacheKey] = result;
-        return result;
-    }
-
-    public bool TickSpaPoolSwimming(NpcJob job, NPC npc, CompanionState comp, Farmer owner, ulong gameTick)
-    {
-        var loc = npc.currentLocation as BathHousePool;
-        if (loc == null)
-        {
-            if (npc.swimming.Value)
-            {
-                npc.swimming.Value = false;
-                npc.drawOffset = Vector2.Zero;
-            }
-            return false;
-        }
-
-        if (loc != owner.currentLocation)
-        {
-            if (npc.swimming.Value && !Bridge.PathfindingSafetyPatches.IsTileInBathHousePoolWater(loc, npc.TilePoint))
-            {
-                npc.swimming.Value = false;
-                npc.drawOffset = Vector2.Zero;
-            }
-            return false;
-        }
-
-        if (!comp.IsWearingBeachOutfit)
-        {
-            return false;
-        }
-
-        (Point dryEdgeTile, Point waterEntryTile) = FindBathHouseWaterEntry(loc);
-
-        // CASO A: El dueño está dentro del agua
-        if (owner.swimming.Value)
-        {
-            if (!npc.swimming.Value)
-            {
-                float distToEdge = Vector2.Distance(npc.Tile, dryEdgeTile.ToVector2());
-                if (distToEdge > 1.4f)
-                {
-                    HumanNavigateToTarget(job, npc, loc, dryEdgeTile, gameTick, arrivalChebyshev: 0, maxStuckTicks: 240, tickStep: 1);
-                    try { npc.animateInFacingDirection(Game1.currentGameTime); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
-                }
-                else
-                {
-                    Vector2 targetPos = new Vector2(waterEntryTile.X * 64f + 32f, waterEntryTile.Y * 64f + 32f);
-                    Vector2 dir = targetPos - npc.Position;
-                    if (dir.LengthSquared() > 4f)
-                    {
-                        dir.Normalize();
-                        npc.Position += dir * 1.8f;
-                        npc.faceGeneralDirection(targetPos);
-                        try { npc.animateInFacingDirection(Game1.currentGameTime); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
-                    }
-
-                    if (Bridge.PathfindingSafetyPatches.IsTileInBathHousePoolWater(loc, npc.TilePoint))
-                    {
-                        npc.swimming.Value = true;
-                        loc.playSound("dropItemInWater");
-                        loc.playSound("waterSlosh");
-                    }
-                }
-                return true;
-            }
-            else
-            {
-                // Ya en el agua: nadar suavemente hacia una casilla de agua a 2.0 - 2.8 tiles del dueño
-                Vector2 ownerPos = owner.Position;
-                float distToOwner = Vector2.Distance(npc.Position, ownerPos);
-
-                if (distToOwner > 2.8f * 64f)
-                {
-                    Vector2 dir = ownerPos - npc.Position;
-                    dir.Normalize();
-                    Vector2 nextPos = npc.Position + dir * 1.6f;
-                    Point nextTile = new Point((int)(nextPos.X + 32f) / 64, (int)(nextPos.Y + 48f) / 64);
-                    if (Bridge.PathfindingSafetyPatches.IsTileInBathHousePoolWater(loc, nextTile))
-                    {
-                        npc.Position = nextPos;
-                        npc.faceGeneralDirection(ownerPos);
-                        try { npc.animateInFacingDirection(Game1.currentGameTime); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
-                    }
-                }
-                else if (distToOwner < 1.8f * 64f)
-                {
-                    Vector2 dir = npc.Position - ownerPos;
-                    if (dir.LengthSquared() < 0.1f) dir = new Vector2(1f, 0f);
-                    dir.Normalize();
-                    Vector2 nextPos = npc.Position + dir * 1.6f;
-                    Point nextTile = new Point((int)(nextPos.X + 32f) / 64, (int)(nextPos.Y + 48f) / 64);
-                    if (Bridge.PathfindingSafetyPatches.IsTileInBathHousePoolWater(loc, nextTile))
-                    {
-                        npc.Position = nextPos;
-                        try { npc.animateInFacingDirection(Game1.currentGameTime); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
-                    }
-                }
-                else
-                {
-                    npc.faceGeneralDirection(ownerPos);
-                }
-
-                // Ondas de agua periódicas alrededor del cuerpo
-                if (gameTick % 40 == 0)
-                {
-                    Systems.Effects.LittleThings.Let(loc, Systems.Effects.LittleThings.Make(Systems.Effects.Little.Ring, npc.Position + new Vector2(32f, 40f), Color.White * 0.7f, 1f, depth: Math.Clamp((npc.Position.Y - 8f) / 10000f, 0.0001f, 0.99f)));
-                }
-
-                return true;
-            }
-        }
-        else
-        {
-            // CASO B: El dueño está fuera del agua
-            if (npc.swimming.Value)
-            {
-                Vector2 dryPos = new Vector2(dryEdgeTile.X * 64f + 32f, dryEdgeTile.Y * 64f + 32f);
-                Vector2 dir = dryPos - npc.Position;
-                bool inPoolWater = Bridge.PathfindingSafetyPatches.IsTileInBathHousePoolWater(loc, npc.TilePoint);
-
-                if (inPoolWater && dir.LengthSquared() > 4f)
-                {
-                    dir.Normalize();
-                    Vector2 nextPos = npc.Position + dir * 1.6f;
-                    Rectangle nextBox = new Rectangle((int)nextPos.X + 8, (int)nextPos.Y + 32, 48, 32);
-                    if (!loc.isCollidingPosition(nextBox, Game1.viewport, false, 0, false, npc))
-                    {
-                        npc.Position = nextPos;
-                        npc.faceGeneralDirection(dryPos);
-                        try { npc.animateInFacingDirection(Game1.currentGameTime); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
-                    }
-                    else
-                    {
-                        npc.swimming.Value = false;
-                        npc.drawOffset = Vector2.Zero;
-                        loc.playSound("waterSlosh");
-                        MoveNpcTowards(job, npc, loc, dryEdgeTile, gameTick);
-                    }
-                }
-
-                if (!Bridge.PathfindingSafetyPatches.IsTileInBathHousePoolWater(loc, npc.TilePoint) || Vector2.Distance(npc.Position, dryPos) < 24f)
-                {
-                    npc.swimming.Value = false;
-                    npc.drawOffset = Vector2.Zero;
-                    loc.playSound("waterSlosh");
-                    if (Vector2.Distance(npc.Position, dryPos) >= 24f)
-                    {
-                        MoveNpcTowards(job, npc, loc, dryEdgeTile, gameTick);
-                    }
-                }
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
     // 3. Automatic Hangout Moments by Location
     // ─────────────────────────────────────────────────────────────────────────
 
@@ -637,6 +440,23 @@ public sealed partial class NpcActionExecutor
                     ModEntry.ConversationBridge.ShowCompanionBubble(npc, line, 3500);
                 }
             }
+            return;
+        }
+
+        // B0. The sea, once the two have been swimming for a while (+20 stamina recover, +10 friendship)
+        if (npc.swimming.Value && owner.swimming.Value && Systems.Swim.SwimPlace.IsSeaside(npc.currentLocation))
+        {
+            if (comp.TriggeredHangoutLocationsToday.Contains("Sea")) return;
+            comp.HangoutTimerTicks += 60;
+            if (comp.HangoutTimerTicks < 600) return;
+            comp.HangoutTimerTicks = 0;
+            comp.TriggeredHangoutLocationsToday.Add("Sea");
+            npc.doEmote(32);
+            if (Game1.IsMultiplayer && owner.UniqueMultiplayerID != Game1.player.UniqueMultiplayerID)
+                ValleyBuddies.ModEntry.MultiplayerSync?.SendSupportHeal(owner.UniqueMultiplayerID, 0, 20f, npc.Name);
+            else
+                owner.Stamina = Math.Min(owner.MaxStamina, owner.Stamina + 20f);
+            owner.changeFriendship(10, npc);
             return;
         }
 

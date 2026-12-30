@@ -633,7 +633,7 @@ public sealed class GrownChildCelebrationsService
             };
 
             NpcActionExecutor.MarkVbDialogueOpened();
-            Game1.currentLocation.createQuestionDialogue(question, responses, (_, answer) =>
+            Clouds.CloudWheel.Ask(profile.ChildNpcId, question, responses, (_, answer) =>
             {
                 if (string.IsNullOrWhiteSpace(answer))
                     return;

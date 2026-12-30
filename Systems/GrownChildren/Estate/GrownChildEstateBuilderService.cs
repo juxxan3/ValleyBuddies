@@ -688,7 +688,7 @@ public sealed class GrownChildEstateBuilderService
                     new Response("zone_buildings_keep", I18n.Get("grown_child.territory.zone_buildings.opt_keep", tokens))
                 };
                 NpcActionExecutor.MarkVbDialogueOpened();
-                Game1.currentLocation.createQuestionDialogue(
+                Clouds.CloudWheel.Ask(childNpcId,
                     I18n.Get("grown_child.territory.zone_buildings.question", tokens),
                     responses,
                     (_, answer) =>
@@ -3304,7 +3304,7 @@ public sealed class GrownChildEstateBuilderService
             };
 
             NpcActionExecutor.MarkVbDialogueOpened();
-            Game1.currentLocation.createQuestionDialogue(question, responses, (_, answer) =>
+            Clouds.CloudWheel.Ask(npc, question, responses, (_, answer) =>
             {
                 if (string.Equals(answer, "move_building_spot", StringComparison.OrdinalIgnoreCase))
                 {
@@ -3454,7 +3454,7 @@ public sealed class GrownChildEstateBuilderService
         responses.Add(new Response("cancel", Game1.content.LoadString("Strings\\UI:Cancel")));
 
         NpcActionExecutor.MarkVbDialogueOpened();
-        Game1.currentLocation.createQuestionDialogue(question, responses.ToArray(), (_, answer) =>
+        Clouds.CloudWheel.Ask(profile.ChildNpcId, question, responses.ToArray(), (_, answer) =>
         {
             if (string.IsNullOrWhiteSpace(answer) || !answer.StartsWith("move_", StringComparison.Ordinal))
                 return;

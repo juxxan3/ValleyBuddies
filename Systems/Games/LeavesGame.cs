@@ -52,6 +52,8 @@ internal sealed class LeavesGame : SeasonGame
 
     internal override bool IsFree => true;
 
+    internal override bool CanWalk => _myDizzy <= 0;
+
     internal override bool IsOver => Age >= Length;
 
     internal override double Finale => 3000;

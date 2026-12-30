@@ -35,6 +35,8 @@ internal sealed class FruitRow : PaintedRoom
         ["Krobus"] = (4, 0.12f), ["Emily"] = (3, 0.14f), ["Haley"] = (3, 0.10f), ["Shane"] = (3, 0.14f), ["Alex"] = (2, 0.16f), ["Sam"] = (2, 0.22f),
     };
 
+    internal static (int Deep, float Slips) MindOf(string name) => Minds.GetValueOrDefault(name, (4, 0.10f));
+
     private sealed class Fruit
     {
         public int Column, Row, Who;

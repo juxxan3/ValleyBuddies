@@ -13,6 +13,7 @@ using ValleyBuddies.Systems.Duo;
 using ValleyBuddies.Systems.Effects;
 using ValleyBuddies.Systems.Sky;
 using ValleyBuddies.Utilities;
+using ValleyBuddies.Systems.Wardrobe;
 
 namespace ValleyBuddies.Systems.Games;
 
@@ -262,7 +263,7 @@ internal static class GameKeepsakes
         return at;
     }
 
-    private static float LengthOf(Show show) => show.Kind switch { GameKind.Stones => HopAt(show.Many) + 900f, GameKind.Snow => 5600f, GameKind.Water => FlightMs + 2100f, GameKind.Leaves => 4300f, GameKind.Dance => MusicBoxMs, GameKind.Boat => BottleMs, _ => 6700f };
+    private static float LengthOf(Show show) => show.Kind switch { GameKind.Golf => 1700f, GameKind.Ball => 2300f, GameKind.Stones => HopAt(show.Many) + 900f, GameKind.Snow => 5600f, GameKind.Water => FlightMs + 2100f, GameKind.Leaves => 4300f, GameKind.Dance => MusicBoxMs, GameKind.Boat => BottleMs, _ => 6700f };
 
     /// <summary>Whether something is being remembered on this screen: the talk of the street waits.</summary>
     internal static bool IsTelling => On.Value.Count > 0;
@@ -332,6 +333,14 @@ internal static class GameKeepsakes
                 break;
             case GameKind.Dance when show.Beat < 6 && age >= 700f + show.Beat * 1450f:
                 LittleThings.Notes(show.Place, CornerOf(show.Thing, show.Under) + new Vector2(show.Beat % 2 == 0 ? 6f : 58f, 34f), show.Beat++, new Color(255, 206, 222));
+                break;
+            case GameKind.Golf when show.Beat == 0 && age >= StrokeMs:
+                show.Beat++;
+                SeasonGame.Say("coin", 1100, 0.6f);
+                LittleThings.Sparkles(show.Place, CornerOf(show.Thing, show.Under) + new Vector2(24f, 92f), 6, new Color(255, 232, 140));
+                break;
+            case GameKind.Ball when show.Beat < 3 && age >= (show.Beat + 1) * BounceMs:
+                SkyTune.Sing(Waltz[show.Beat++], 0.55f);
                 break;
             case GameKind.Boat when show.Beat < BoatNotes.Length && age >= BoatTimes[show.Beat]:
                 SkyTune.Sing(BoatNotes[show.Beat++], 0.6f);
@@ -406,6 +415,12 @@ internal static class GameKeepsakes
                 case GameKind.Dance:
                     DrawCouple(b, sheet, age, corner, depth);
                     break;
+                case GameKind.Golf:
+                    DrawStroke(b, age, corner, depth);
+                    break;
+                case GameKind.Ball:
+                    DrawBounce(b, age, corner, depth);
+                    break;
                 case GameKind.Boat:
                     DrawBottle(b, sheet, age, corner, depth);
                     break;
@@ -414,6 +429,35 @@ internal static class GameKeepsakes
                     break;
             }
         }
+    }
+
+    private const float StrokeMs = 760f, BounceMs = 580f;
+
+    /// <summary>A ball comes flying from the floor and goes in, right beside the flag.</summary>
+    private static void DrawStroke(SpriteBatch b, float age, Vector2 corner, float depth)
+    {
+        if (age >= StrokeMs)
+            return;
+        float t = age / StrokeMs;
+        Vector2 at = Vector2.Lerp(new Vector2(-84f, 124f), new Vector2(24f, 104f), t) - new Vector2(0f, MathF.Sin(t * MathF.PI) * 104f);
+        Put(b, WardrobeModule.Art("assets/games/golf.png"), new Rectangle(16, 32, 6, 6), corner + at, depth + 0.0002f, age * 0.018f);
+    }
+
+    /// <summary>Another ball comes, jumps on the one that is kept and goes on its way.</summary>
+    private static void DrawBounce(SpriteBatch b, float age, Vector2 corner, float depth)
+    {
+        int leg = (int)(age / BounceMs);
+        if (leg > 2)
+            return;
+        float t = age / BounceMs - leg;
+        (Vector2 from, Vector2 to, float high) = leg switch
+        {
+            0 => (new Vector2(-92f, 108f), new Vector2(34f, 34f), 60f),
+            1 => (new Vector2(34f, 34f), new Vector2(150f, 108f), 88f),
+            _ => (new Vector2(150f, 108f), new Vector2(222f, 108f), 34f)
+        };
+        Vector2 at = Vector2.Lerp(from, to, t) - new Vector2(0f, MathF.Sin(t * MathF.PI) * high);
+        Put(b, WardrobeModule.Art("assets/games/beach_ball.png"), new Rectangle((int)(age / 90f) % 8 * 16, 0, 16, 16), corner + at, depth + 0.0002f, 0f, leg < 2 ? 1f : 1f - t * t);
     }
 
     /// <summary>What is left in the air where something touches the water: a few drops up and down again.</summary>

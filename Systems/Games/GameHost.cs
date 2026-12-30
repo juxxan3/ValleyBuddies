@@ -13,6 +13,7 @@ using ValleyBuddies.Systems.Duo;
 using ValleyBuddies.Systems.Keepsakes;
 using ValleyBuddies.Systems.Sky;
 using ValleyBuddies.Utilities;
+using ValleyBuddies.Systems.Swim;
 
 namespace ValleyBuddies.Systems.Games;
 
@@ -109,6 +110,10 @@ internal static class GameHost
                 yield return GameKind.Snow;
                 break;
         }
+        if (!wet && GolfGame.HasGround(place))
+            yield return GameKind.Golf;
+        if (!dark && SwimPlace.IsSeaside(place) && SwimPlace.IsGoodWeather(place))
+            yield return GameKind.Ball;
         if (GameRoom.HasShore(place, who, me.getStandingPosition()))
             yield return GameKind.Stones;
     }
@@ -154,6 +159,8 @@ internal static class GameHost
             GameKind.Kites => new KitesGame(who, me, camera),
             GameKind.Dance => new DanceGame(who, me, camera),
             GameKind.Boat => new BoatGame(who, me, camera),
+            GameKind.Golf => new GolfGame(who, me, camera),
+            GameKind.Ball => new BallGame(who, me, camera),
             _ => new DuelGame(kind, who, me, camera)
         };
         if (!game.FindRoom())
@@ -234,9 +241,12 @@ internal static class GameHost
         table.Since += ms;
         if (!Context.IsMultiplayer)
             Game1.gameTimeInterval = table.ClockWas;        // the day waits too
-        bool free = game.IsFree && table.Stage == Stage.Playing;
-        if (!free)
+        // on a phone the taps are for the game, so it is the game that walks after the finger
+        bool isFree = game.IsFree && table.Stage == Stage.Playing, byFinger = isFree && PhoneScreen.IsPhone;
+        if (!isFree || byFinger)
             Freeze(game.Me);
+        if (byFinger)
+            Stroll.AfterFinger(game, ms);
         table.Camera.Tick(ms);
 
         switch (table.Stage)
@@ -444,6 +454,8 @@ internal static class GameHost
         GameKind.Leaves => $"We caught falling leaves together, {game.Mine} to {game.Theirs}, and jumped into the pile.",
         GameKind.Dance => "We danced together until the song was over, and the whole room was looking at us.",
         GameKind.Boat => "We went out on the water in a small boat, looking for lights, and a song was waiting for us at the end.",
+        GameKind.Golf => $"We played golf all over the place, {game.Mine} points to {game.Theirs}.",
+        GameKind.Ball => $"We played with a beach ball by the sea and touched it {game.Mark} times in a row.",
         _ => "We flew our kites side by side over the valley."
     };
 
@@ -592,8 +604,24 @@ internal static class GameHost
     // ------------------------------------------------------------------ what they say
     private static bool _speaking;
 
+    /// <summary>What has been said already, by kind: they go through all of it before they repeat themselves.</summary>
+    private static readonly Dictionary<string, int> Heard = new(StringComparer.Ordinal);
+
+    private static int Another(string kind, int many)
+    {
+        if (many < 2)
+            return 1;
+        int heard = Heard.GetValueOrDefault(kind), pick;
+        do
+            pick = Game1.random.Next(many);
+        while ((heard >> pick & 1) != 0);
+        heard |= 1 << pick;
+        Heard[kind] = heard == (1 << many) - 1 ? 1 << pick : heard;
+        return pick + 1;
+    }
+
     private static string Words(NPC who, Farmer me, string kind, int many) =>
-        I18n.Get($"game.{kind}.{Game1.random.Next(1, many + 1)}", new { playerName = me.Name, npcName = who.displayName ?? who.Name });
+        I18n.Get($"game.{kind}.{Another(kind, many)}", new { playerName = me.Name, npcName = who.displayName ?? who.Name });
 
     /// <summary>One of the things they say, by the start of its key.</summary>
     internal static void Line(NPC who, Farmer me, string kind, int many, int ms) => Speak(who, Words(who, me, kind, many), ms);
@@ -673,8 +701,13 @@ internal static class GameHost
             return false;
         if (table.Stage == Stage.Playing)
         {
+            if (PhoneScreen.IsTap(button) && game.Age > GameBoard.WayOutMs && GameBoard.WayOutBox.Contains(Game1.getMouseX(ui_scale: true), Game1.getMouseY(ui_scale: true)))
+            {
+                Leave(table);
+                return true;
+            }
             game.Press(button, world, pointing);
-            keeps = !game.IsFree;                           // a button that is held is still held for the game
+            keeps = !game.IsFree || PhoneScreen.IsPhone;                           // a button that is held is still held for the game
             return true;
         }
         if (table.Stage == Stage.Result && table.Since > ResultGuardMs)
@@ -815,7 +848,7 @@ internal static class GameHost
                 game.DrawSigns(b, now);
                 Board(b, table, game.HasCount ? 1f : (float)Math.Min(1, game.Age / 420), left, now);
                 GameBoard.Help(b, game, table.Clouds, 1f - (float)Math.Clamp((game.Age - 5200) / 420, 0, 1), now);
-                GameBoard.WayOut(b, (float)Math.Clamp((game.Age - 5600) / 400, 0, 1));
+                GameBoard.WayOut(b, (float)Math.Clamp((game.Age - GameBoard.WayOutMs) / 400, 0, 1));
                 if (game.HasCount && game.Age < GoMs)
                     GameBoard.Count(b, 0, game.Age, GoMs, table.Clouds, now);
                 if (game.ShowsPointer)

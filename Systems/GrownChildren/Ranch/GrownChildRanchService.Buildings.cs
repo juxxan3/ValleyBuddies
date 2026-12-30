@@ -747,7 +747,7 @@ public sealed partial class GrownChildRanchService
 
         string childId = profile.ChildNpcId;
         NpcActionExecutor.MarkVbDialogueOpened();
-        Game1.currentLocation.createQuestionDialogue(question, responses, (_, answer) =>
+        Clouds.CloudWheel.Ask(profile.ChildNpcId, question, responses, (_, answer) =>
         {
             if (string.IsNullOrWhiteSpace(answer) || string.Equals(answer, "later", StringComparison.OrdinalIgnoreCase))
                 return;
@@ -838,7 +838,7 @@ public sealed partial class GrownChildRanchService
 
         string childId = profile.ChildNpcId;
         NpcActionExecutor.MarkVbDialogueOpened();
-        Game1.currentLocation.createQuestionDialogue(question, responses, (_, answer) =>
+        Clouds.CloudWheel.Ask(profile.ChildNpcId, question, responses, (_, answer) =>
         {
             if (!string.Equals(answer, "switch_farmer", StringComparison.OrdinalIgnoreCase))
                 return;
@@ -2165,7 +2165,7 @@ public sealed partial class GrownChildRanchService
                 };
 
             NpcActionExecutor.MarkVbDialogueOpened();
-            Game1.currentLocation.createQuestionDialogue(question, responses, (_, answer) =>
+            Clouds.CloudWheel.Ask(profile.ChildNpcId, question, responses, (_, answer) =>
             {
                 if (string.IsNullOrWhiteSpace(answer))
                     return;
@@ -2277,7 +2277,7 @@ public sealed partial class GrownChildRanchService
             };
 
             NpcActionExecutor.MarkVbDialogueOpened();
-            Game1.currentLocation.createQuestionDialogue(question, responses, (_, answer) =>
+            Clouds.CloudWheel.Ask(npc, question, responses, (_, answer) =>
             {
                 if (string.IsNullOrWhiteSpace(answer))
                     return;

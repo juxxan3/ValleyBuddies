@@ -55,6 +55,23 @@ internal static class CloudIcons
         ["edit_child_appearance"] = new("looks", "(O)428", CloudMood.Shiny),
         ["child_cottage_talk"] = new("cottage", "keep:hand_map", CloudMood.Sunny),
         ["child_asks"] = new("chat", "own:heart", CloudMood.Love, Love),
+        ["wheel_more"] = new("", "own:talk", CloudMood.Sunny, Neutral),
+        ["wheel_back"] = new("", "own:steps", CloudMood.Day, Neutral),
+        ["pay"] = new("", "(O)GoldCoin", CloudMood.Shiny),
+        ["pick_farm_zone"] = new("", "(O)472", CloudMood.Breeze),
+        ["auto_farm_zone"] = new("", "own:hand", CloudMood.Sunny),
+        ["copay_pick_coop"] = new("", "(O)176", CloudMood.Sunny),
+        ["copay_pick_barn"] = new("", "(O)184", CloudMood.Sunny),
+        ["wood_50"] = new("", "(O)388", CloudMood.Breeze),
+        ["wood_100"] = new("", "(O)388", CloudMood.Breeze),
+        ["stone_50"] = new("", "(O)390", CloudMood.Day),
+        ["stone_100"] = new("", "(O)390", CloudMood.Day),
+        // the trips
+        ["prepare"] = new("", "cursors:257,1436,9,13", CloudMood.Sunny),
+        ["passport"] = new("", "keep:postcard", CloudMood.Shiny),
+        ["connection"] = new("", "own:letter", CloudMood.Day, Neutral),
+        ["close"] = new("", "own:hand", CloudMood.Day, Neutral),
+        ["approve_marriage"] = new("", "own:heart", CloudMood.Love, Love),
         ["vb_offline_invite_yes"] = new("", "(B)504", CloudMood.Sunny),
         ["vb_offline_invite_no"] = new("", "own:hand", CloudMood.Sad, Sad),
         ["vb_spouse_family_hub"] = new("family", "keep:postcard", CloudMood.Shiny),
@@ -149,6 +166,7 @@ internal static class CloudIcons
         ["shop_order"] = new("shop.order", "(O)Book_Friendship", CloudMood.Breeze),
         ["shop_pick"] = new("shop.pick", "(O)MysteryBox", CloudMood.Shiny),
         ["shop_sell"] = new("shop.sell", "chest", CloudMood.Breeze),
+        ["shop_gift"] = new("shop.gift", "own:crate", CloudMood.Love),
         ["shop_news"] = new("shop.news", "(O)GoldCoin", CloudMood.Shiny),
         ["shop_chat"] = new("chat", "own:talk", CloudMood.Sunny),
         ["shop_leave"] = new("shop.leave", "own:hand", CloudMood.Day, Neutral),
@@ -168,7 +186,23 @@ internal static class CloudIcons
         ["game_kites"] = new("kites", "own:kite", CloudMood.Breeze),
         ["game_dance"] = new("dance", "own:couple", CloudMood.Music),
         ["game_boat"] = new("boat", "own:boat", CloudMood.Shiny),
+        ["swim"] = new("swim", "own:swim", CloudMood.Sunny),
+        ["swim_out"] = new("swim_out", "own:parasol", CloudMood.Sunny),
+        ["game_golf"] = new("golf", "own:golf", CloudMood.Breeze),
+        ["game_ball"] = new("ball", "own:beachball", CloudMood.Sunny),
+        ["games"] = new("games", "own:dice", CloudMood.Breeze),
+        ["games_no"] = new("", "own:hand", CloudMood.Breeze),
+        ["evening_yes"] = new("", "own:heart", CloudMood.Love, Love),
+        ["evening_Film"] = new("", "(F)1466", CloudMood.Night),
+        ["evening_Fruit"] = new("", "(O)613", CloudMood.Night),
+        ["evening_Pairs"] = new("", "(O)421", CloudMood.Night),
+        ["evening_Nests"] = new("", "(O)176", CloudMood.Night),
+        ["evening_Fences"] = new("", "(O)322", CloudMood.Night),
+        ["evening_Pancakes"] = new("", "(O)211", CloudMood.Night),
+        ["evening_Glasses"] = new("", "(O)464", CloudMood.Night),
+        ["evening_Dance"] = new("", "own:couple", CloudMood.Night),
         ["race"] = new("race", "kart", CloudMood.Breeze),
+        ["kart"] = new("", "kart", CloudMood.Sunny),
         ["past_always"] = new("", "own:heart", CloudMood.Love, Love),
         ["past_good"] = new("", "own:hand", CloudMood.Sunny),
         ["past_tell"] = new("", "own:talk", CloudMood.Shiny, Special),
@@ -246,11 +280,21 @@ internal static class CloudIcons
 
     internal static bool TryLook(string key, out Look look)
     {
+        if (Looks.TryGetValue(key, out look))
+            return true;                // before anything else: some keys only look like a thing to pick
         if (!key.StartsWith(Pick, StringComparison.Ordinal))
-            return Looks.TryGetValue(key, out look);
+        {
+            // the questions of the family: what is accepted, what can wait and what is not wanted
+            look = Begins(key, "approve", "accept") ? new Look(string.Empty, "own:hand", CloudMood.Sunny)
+                : Begins(key, "defer", "later") ? new Look(string.Empty, "own:moon", CloudMood.Sleepy, Neutral)
+                : Begins(key, "decline", "stay_home") ? new Look(string.Empty, "own:steps", CloudMood.Day, Sad) : default;
+            return look.Picture != null;
+        }
         look = new Look(string.Empty, key[Pick.Length..], CloudMood.Shiny);
         return true;
     }
+
+    private static bool Begins(string key, string one, string other) => key.StartsWith(one, StringComparison.Ordinal) || key.StartsWith(other, StringComparison.Ordinal);
 
     internal static IEnumerable<KeyValuePair<string, Look>> All => Looks;
 
@@ -323,7 +367,7 @@ internal static class CloudIcons
 
     // ------------------------------------------------------------------ the few that are drawn here
     private const int Cell = 16;
-    private static readonly string[] OwnNames = { "talk", "hand", "heart", "moon", "chicken", "umbrella", "sunset", "snowman", "parasol", "tree", "peak", "pond", "horse", "steps", "snowball", "balloon", "leaf", "kite", "shirt", "couple", "boat", "camera", "letter", "quill", "plane", "wind", "lever", "crate" };
+    private static readonly string[] OwnNames = { "talk", "hand", "heart", "moon", "chicken", "umbrella", "sunset", "snowman", "parasol", "tree", "peak", "pond", "horse", "steps", "snowball", "balloon", "leaf", "kite", "shirt", "couple", "boat", "camera", "letter", "quill", "plane", "wind", "lever", "crate", "swim", "golf", "beachball", "dice" };
     private static Texture2D? _own;
 
     private static Texture2D OwnSheet
@@ -824,6 +868,74 @@ internal static class CloudIcons
             ".oooooooooooooo.",
             ".ommmmmmmmmmsso.",
             "..oooooooooooo..");
+        Put(28, "o4A2030 rD8483E RF07A68 wFFFFFF sC9D3E6",
+            "................",
+            ".....oooooo.....",
+            "...oowRRRRwoo...",
+            "..owwwRRRRwwwo..",
+            ".oowwwRRRRwwwoo.",
+            ".owwwwoooowwwwo.",
+            ".oRRwo....owRRo.",
+            "orrrro....orrrro",
+            "orrrro....orrrro",
+            ".orrso....osrro.",
+            ".ossssoooosssso.",
+            ".oosssrrrrsssoo.",
+            "..osssrrrrssso..",
+            "...oosrrrrsoo...",
+            ".....oooooo.....",
+            "................");
+        Put(29, "o4A2030 wF4EAD0 rB79C86 sF2826A bDC4C50 yA83248 gFFFFFF h8FD05A iCBD3E6 m5FAE48 n3C8042",
+            "....oo..........",
+            "...owro.........",
+            "...owrsoo.......",
+            "...owrssso......",
+            "...owrbbssoo.o..",
+            "...owrbbbbssoso.",
+            "...owrbbbbbssso.",
+            "...owrbbyybyyo..",
+            "...owryyyoyyo...",
+            "...owrooooggo...",
+            "..oowrhhhgggio..",
+            ".ohhwrhhhggiiho.",
+            "ommmwrmmmmiimmmo",
+            ".onnnnnnnnnnnno.",
+            "..oonnnnnnnnoo..",
+            "....oooooooo....");
+        Put(30, "o4A2030 wFFFFFF r4FA6E0 sFFD45E bE8545A yD3DCEE gB23A52",
+            ".....oooooo.....",
+            "....owwrrrro....",
+            "...owwrrrrrro...",
+            "..owwwrrrrrrwo..",
+            ".osswwrrrwwwwwo.",
+            "ossssbbwwwwwwwwo",
+            "ossssbbwwwwwwwwo",
+            "oswwwwbbwwwwwwyo",
+            "owwwwwbbbwwwwyyo",
+            "owwwwwbbbbbwyyyo",
+            "owwwwbbbbbbgyyyo",
+            ".owwwbbbbbgggyo.",
+            "..owwbbbbggggo..",
+            "...owbbbggggo...",
+            "....obbggggo....",
+            ".....oooooo.....");
+        Put(31, "o4A2A30 wFFFFFF sCDD5E8 rD84A4A yFFD36A dE0A63C",
+            "................",
+            "..ooooooooo.....",
+            ".owwwwwwwwwo....",
+            ".owrwwwwwwso....",
+            ".owwwwwwwwso....",
+            ".owwwwrwwwso....",
+            ".owwwwwwwwso....",
+            ".owwwwwwwrso....",
+            ".owwwwwwwwsoooo.",
+            ".osssssssoyyyyyo",
+            "..oooooooooyyryo",
+            ".........oyyyyyo",
+            ".........oyryyyo",
+            ".........odddddo",
+            "..........ooooo.",
+            "................");
     }
 
     private static void Put(int at, string palette, params string[] rows)

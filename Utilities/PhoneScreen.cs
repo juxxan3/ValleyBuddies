@@ -55,6 +55,13 @@ internal static class PhoneScreen
     /// <summary>The tile that a button is for. A finger means the one it touches; when that one is far, the game would answer with the tile in front of the farmer.</summary>
     internal static Vector2 TileOf(ButtonPressedEventArgs e) => IsTap(e.Button) ? e.Cursor.Tile : e.Cursor.GrabTile;
 
+    /// <summary>Whether the finger touches the farmer. That is how something in the hand is used, as food is: a tap anywhere else is to walk.</summary>
+    internal static bool IsOnFarmer(ButtonPressedEventArgs e)
+    {
+        Vector2 away = e.Cursor.AbsolutePixels - Game1.player.Position - new Vector2(32f, 32f);
+        return MathF.Abs(away.X) <= 52f && away.Y is > -140f and < 44f;
+    }
+
     // ------------------------------------------------------------------ the size
     /// <summary>How many pixels of the interface one of ours takes now. Always 1 on a computer.</summary>
     internal static float Size

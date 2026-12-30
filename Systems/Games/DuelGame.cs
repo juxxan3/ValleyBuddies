@@ -82,6 +82,9 @@ internal sealed class DuelGame : SeasonGame
 
     internal override bool IsFree => true;
 
+    /// <summary>On a phone, a finger on this side of the field walks, and on the other side it throws.</summary>
+    internal override bool WalksTo(Vector2 world) => (world.X - _field.Center.X) * _side < -30f;
+
     internal override bool IsOver => Mine >= Lives || Theirs >= Lives || Age >= Length;
 
     /// <summary>Of the duels only the victories are remembered.</summary>
@@ -143,7 +146,7 @@ internal sealed class DuelGame : SeasonGame
 
     internal override void Press(Vector2 world, bool pointing)
     {
-        if (_cool > 0 || IsOver || Now < _mySafe - SafeMs + 260)
+        if (_cool > 0 || IsOver || Now < _mySafe - SafeMs + 260 || PhoneScreen.IsPhone && WalksTo(world))
             return;
         Vector2 to = Target, way = to - MyFeet;
         _cool = CoolMs;

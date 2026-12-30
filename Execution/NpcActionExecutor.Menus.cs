@@ -1372,6 +1372,7 @@ public sealed partial class NpcActionExecutor
                     Utilities.I18n.Get("menu.hire.title", new { npcName = npc.displayName }),
                     responses.ToArray(),
                     "afterQuestion");
+                Systems.Clouds.CloudWheel.TakeOver(npc);
             }, 120);
         }
         else

@@ -545,7 +545,7 @@ public sealed partial class GrownChildTravelService
         options.Add(("refuse", T("guest.opt.refuse")));
         options.Add(("bye", T(lastDay ? "guest.opt.farewell" : "guest.opt.bye")));
 
-        Ask(T(hasGoods ? "guest.menu" : "guest.sold_out"), options, answer =>
+        Ask(npc.Name, T(hasGoods ? "guest.menu" : "guest.sold_out"), options, answer =>
         {
             switch (answer)
             {
@@ -634,7 +634,7 @@ public sealed partial class GrownChildTravelService
             return;
         }
         string name = held.DisplayName;
-        Ask(T("guest.gift_question", new { count = gift.Count, gift = name, farmer = guest.Farmer }), new[] { ("yes", T("opt.yes")), ("no", T("opt.no")) }, answer =>
+        Ask(npc.Name, T("guest.gift_question", new { count = gift.Count, gift = name, farmer = guest.Farmer }), new[] { ("yes", T("opt.yes")), ("no", T("opt.no")) }, answer =>
         {
             // Checked again: the hand may hold something else by now
             if (answer != "yes" || _state.Guest != guest || guest.Gift != null || Game1.player.ActiveObject != held || held.Stack < gift.Count)
@@ -658,7 +658,7 @@ public sealed partial class GrownChildTravelService
         for (int i = 1; i <= LetterCount; i++)
             options.Add(($"reply_{i}", T($"reply.{i}.label")));
         options.Add(("cancel", T("opt.close")));
-        Ask(T("reply_question", new { farmer = guest.Farmer }), options, answer =>
+        Ask(npc.Name, T("reply_question", new { farmer = guest.Farmer }), options, answer =>
         {
             if (!answer.StartsWith("reply_", StringComparison.Ordinal) || !int.TryParse(answer.AsSpan(6), out int reply))
                 return;
@@ -672,7 +672,7 @@ public sealed partial class GrownChildTravelService
         var guest = _state.Guest;
         if (guest == null)
             return;
-        Ask(T("guest.refuse_question", new { childName = guest.ChildName }), new[] { ("yes", T("opt.yes")), ("no", T("opt.no")) }, answer =>
+        Ask(GuestNpcId, T("guest.refuse_question", new { childName = guest.ChildName }), new[] { ("yes", T("opt.yes")), ("no", T("opt.no")) }, answer =>
         {
             if (answer != "yes")
                 return;

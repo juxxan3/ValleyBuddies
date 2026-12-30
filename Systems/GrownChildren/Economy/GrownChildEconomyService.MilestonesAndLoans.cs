@@ -203,7 +203,7 @@ public sealed partial class GrownChildEconomyService
             };
 
             NpcActionExecutor.MarkVbDialogueOpened();
-            Game1.currentLocation.createQuestionDialogue(question, responses, (_, answer) =>
+            Clouds.CloudWheel.Ask(npc, question, responses, (_, answer) =>
             {
                 if (string.IsNullOrWhiteSpace(answer))
                     return;
@@ -787,7 +787,7 @@ public sealed partial class GrownChildEconomyService
                 new Response("defer_parent_loan", I18n.Get("grown_child.loan.opt_defer", tokens))
             };
             NpcActionExecutor.MarkVbDialogueOpened();
-            Game1.currentLocation.createQuestionDialogue(question, responses, (_, answer) =>
+            Clouds.CloudWheel.Ask(npc, question, responses, (_, answer) =>
             {
                 if (string.IsNullOrWhiteSpace(answer))
                     return;

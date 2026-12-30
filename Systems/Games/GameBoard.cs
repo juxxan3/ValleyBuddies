@@ -7,6 +7,7 @@ using ValleyBuddies.Systems.Clouds;
 using ValleyBuddies.Systems.Duo;
 using ValleyBuddies.Systems.Sky;
 using ValleyBuddies.Utilities;
+using ValleyBuddies.Systems.Air.Races;
 
 namespace ValleyBuddies.Systems.Games;
 
@@ -138,6 +139,8 @@ internal static class GameBoard
         GameKind.Leaves => "own:leaf",
         GameKind.Dance => "own:couple",
         GameKind.Boat => "own:boat",
+        GameKind.Golf => "own:golf",
+        GameKind.Ball => "own:beachball",
         _ => "own:kite"
     };
 
@@ -272,7 +275,7 @@ internal static class GameBoard
     {
         if (open <= 0f)
             return;
-        CloudText words = Fit(I18n.Get("game.help." + game.Key), Math.Min(620, Wide - 220));
+        CloudText words = Fit(I18n.Get(PhoneScreen.IsPhone && game is DuelGame ? "touch.duel" : Game1.options.gamepadControls && game is GolfGame ? "game.help.golf_pad" : "game.help." + game.Key), Math.Min(620, Wide - 220));
         CloudSheet sheet = CloudSpeech.SheetFor(new Point((int)(words.Width / 4f) + 8, (int)(words.Height / 4f) + 6), clouds, 0);
         var at = new Vector2(Wide / 2f, Tall - 34f - sheet.BodyHeight * 2f + (1f - Ease(open)) * 200f);
         Rectangle source = sheet.Breath((int)(now / 210));
@@ -280,11 +283,21 @@ internal static class GameBoard
         words.Draw(b, at + new Vector2(0f, -2f), CloudMoods.Ink(clouds).Text);
     }
 
+    internal const double WayOutMs = 5600;
+
+    /// <summary>A phone has no key to leave a game with: there it is a button.</summary>
+    internal static Rectangle WayOutBox => new(18, Tall - 18 - (int)(80 * TouchReins.Size), (int)(160 * TouchReins.Size), (int)(80 * TouchReins.Size));
+
     /// <summary>A small reminder of the way out, in the corner.</summary>
     internal static void WayOut(SpriteBatch b, float open)
     {
         if (open <= 0f)
             return;
+        if (PhoneScreen.IsPhone)
+        {
+            TouchReins.DrawBox(b, WayOutBox, I18n.Get("touch.quit"), open);
+            return;
+        }
         string key = Game1.options.gamepadControls ? "B" : "Esc";
         CloudText word = Fit(I18n.Get("game.leave"), 260);
         float wide = Math.Max(40f, Game1.smallFont.MeasureString(key).X + 22f), x = 18f, y = Tall - 34f;

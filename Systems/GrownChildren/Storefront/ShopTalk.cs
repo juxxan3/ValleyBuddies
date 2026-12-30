@@ -61,17 +61,18 @@ internal static class ShopTalk
         else if (isMine && book is { OrderMany: 0 })
             answers.Add("order");
         if (isMine)
-            answers.AddRange(new[] { "sell", "news" });
-        if (keeper is not Passerby)
-            answers.Add("chat");
-        answers.Add("leave");
+            answers.Add("sell");
+        answers.Add("gift");
+        if (isMine)
+            answers.Add("news");
+        answers.AddRange(new[] { "chat", "leave" });
         Dictionary<string, object> tokens = Tokens(child, keeper);
         string question = !isMine ? "ask.other" : keeper is Passerby ? "ask.partner" : "ask.v" + (1 + (Game1.Date.TotalDays + Game1.timeOfDay / 100) % 3);
         Ask(keeper, T(question, tokens), answers.Select(key => ("shop_" + key, T("answer." + key, tokens))).ToList(), key => Do(child, keeper, key));
     }
 
     /// <summary>The wheel of clouds, with a picture for each answer.</summary>
-    private static void Ask(NPC body, string question, List<(string Key, string Words)> answers, Action<string> then)
+    internal static void Ask(NPC body, string question, List<(string Key, string Words)> answers, Action<string> then)
     {
         Game1.player.Halt();
         CloudThought.Let(body.Name);
@@ -100,10 +101,16 @@ internal static class ShopTalk
                 Pick(child, book, keeper);
                 break;
             case "shop_sell":
-                ShopChest.Open(child);
+                ShopChest.Open(child, isGift: false);
+                break;
+            case "shop_gift":
+                ShopChest.Open(child, isGift: true);
                 break;
             case "shop_news":
                 News(child, keeper);
+                break;
+            case "shop_chat" when keeper is Passerby one:
+                With(one);
                 break;
             case "shop_chat":
                 Say(keeper, T("chat.v" + (1 + (Game1.Date.TotalDays + child.SlotIndex * 3 + (ShopFolk.IsDone("chat") ? 1 : 0)) % Chats), Tokens(child, keeper)), 5200);
@@ -129,12 +136,28 @@ internal static class ShopTalk
         Dictionary<string, object> tokens = Tokens(child, keeper);
         (tokens["today"], tokens["total"]) = (today, book?.Total ?? 0);
         (tokens["gold"], tokens["many"]) = (book?.Owed ?? 0, book?.OwedMany ?? 0);
-        string first = T(today == 0 ? "news.none" : today == 1 ? "news.one" : today < 5 ? "news.some" : "news.many", tokens);
-        Say(keeper, first, 4200);
+        var lines = new List<string> { T(today == 0 ? "news.none" : today == 1 ? "news.one" : today < 5 ? "news.some" : "news.many", tokens) };
         if (book is { Owed: > 0 })
-            ShopFolk.Later(4400, keeper, T(book.OwedMany == 1 ? "news.yours.one" : "news.yours", tokens), 4600);
-        else if (ShopShelf.Yours(child).Count == 0)
-            ShopFolk.Later(4400, keeper, T("news.box", tokens), 4600);
+            lines.Add(T(book.OwedMany == 1 ? "news.yours.one" : "news.yours", tokens));
+        if (book is { OldMany: > 0 } && book.OldDay >= Game1.Date.TotalDays - 1)
+        {
+            (tokens["gold"], tokens["many"]) = (book.OldGold, book.OldMany);
+            if (book.OldKey.Length > 0)
+                tokens["item"] = ShopStore.Find(child, book.OldKey).Item.DisplayName;
+            lines.Add(T(book.OldKey.Length > 0 ? "news.old.one" : "news.old", tokens));
+        }
+        if (ShopWork.All(child).OrderBy(static each => each.Ready).FirstOrDefault() is { } brew)
+        {
+            (tokens["item"], tokens["days"]) = (brew.Item.DisplayName, brew.DaysLeft);
+            lines.Add(T(brew.DaysLeft == 1 ? "news.work.tomorrow" : "news.work", tokens));
+        }
+        if (book is not { Owed: > 0 } && ShopShelf.Yours(child).Count == 0)
+            lines.Add(T("news.box", tokens));
+        if (Game1.dayOfMonth % 7 == 0)
+            lines.Add(T("news.tomorrow", tokens));
+        Say(keeper, lines[0], 4200);
+        for (int i = 1; i < lines.Count; i++)
+            ShopFolk.Later(4400 * i, keeper, lines[i], 4200);
     }
 
     // ------------------------------------------------------------------ something for tomorrow
@@ -240,7 +263,7 @@ internal static class ShopTalk
         if ((hasNews || isGift) && real.checkAction(me, me.currentLocation))
             return;
         int which = 1 + (Game1.Date.TotalDays + (ShopFolk.Do("folk" + real.Name) ? 0 : 1)) % 2;
-        one.Say(T(one.Visit?.Errand == Errand.BringsLunch ? $"lunch.sits.v{which}" : $"folk.{real.Name}.v{which}", Tokens(one.Child, real)), 4200);
+        one.Say(T(one.Visit?.Errand == Errand.BringsLunch ? $"lunch.sits.v{which}" : one.Visit?.IsPartner != false ? $"helps.v{which}" : $"folk.{real.Name}.v{which}", Tokens(one.Child, real)), 4200);
     }
 
     /// <summary>A present for somebody: three things of the shelf, and one of them is better than the others.</summary>

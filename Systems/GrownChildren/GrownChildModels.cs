@@ -176,6 +176,8 @@ public sealed class GrownChildProfile
     public int CourtshipStage { get; set; } = 0; // 0=None, 1=WeeklyVisits, 2=ReadyToAnnounce, 3=Engaged, 4=Married
     public int CourtshipVisitsCompleted { get; set; } = 0;
     public int LastCourtshipVisitTotalDay { get; set; } = 0;
+    /// <summary>v13.1.2 The day they may meet somebody: some time after moving into the big house, or after losing somebody.</summary>
+    public int CourtshipStartsOn { get; set; } = 0;
     public int WeddingScheduledTotalDay { get; set; } = 0;
     public int PartnerMarriedOnTotalDay { get; set; } = 0;
     public int MarriageDeferredUntilTotalDay { get; set; } = 0;
@@ -536,6 +538,7 @@ public sealed class GrownChildProfile
             CourtshipStage = CourtshipStage,
             CourtshipVisitsCompleted = CourtshipVisitsCompleted,
             LastCourtshipVisitTotalDay = LastCourtshipVisitTotalDay,
+            CourtshipStartsOn = CourtshipStartsOn,
             WeddingScheduledTotalDay = WeddingScheduledTotalDay,
             PartnerMarriedOnTotalDay = PartnerMarriedOnTotalDay,
             MarriageDeferredUntilTotalDay = MarriageDeferredUntilTotalDay,

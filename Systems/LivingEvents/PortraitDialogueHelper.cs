@@ -143,7 +143,7 @@ public static class PortraitDialogueHelper
             var loc = Game1.currentLocation;
             if (loc == null) return;
 
-            loc.createQuestionDialogue(questionPrompt, options, (who, answer) =>
+            Clouds.CloudWheel.Ask(npc, questionPrompt, options, (who, answer) =>
             {
                 Game1.objectDialoguePortraitPerson = null;
                 onAnswered?.Invoke(who, answer);

@@ -162,7 +162,7 @@ public sealed partial class GrownChildTravelService
         options.Add(("connection", T("opt.connection")));
         options.Add(("close", T("opt.close")));
 
-        Ask(question, options, answer =>
+        Ask(childNpcId, question, options, answer =>
         {
             switch (answer)
             {
@@ -219,7 +219,7 @@ public sealed partial class GrownChildTravelService
             options.Add(("forget", T("opt.forget")));
         options.Add(("back", T("opt.back")));
 
-        Ask(T("connection_question"), options, answer =>
+        Ask(childNpcId, T("connection_question"), options, answer =>
         {
             switch (answer)
             {
@@ -265,7 +265,7 @@ public sealed partial class GrownChildTravelService
 
     private void AskConsent(string childNpcId)
     {
-        Ask(T("online_question"), new[] { ("yes", T("opt.yes")), ("no", T("opt.no")) }, answer =>
+        Ask(childNpcId, T("online_question"), new[] { ("yes", T("opt.yes")), ("no", T("opt.no")) }, answer =>
         {
             if (answer == "yes")
             {
@@ -491,7 +491,7 @@ public sealed partial class GrownChildTravelService
         string question = T("letter_question", new { childName = profile.DisplayName });
         if (_packingNote.Length > 0)
             question += " " + T("note.ready");
-        Ask(question, options, answer =>
+        Ask(_packingChildId, question, options, answer =>
         {
             if (answer == "note")
                 Next("note", () => WriteNote(profile.DisplayName));
@@ -531,7 +531,7 @@ public sealed partial class GrownChildTravelService
             ("child", T("split.child", new { childName = profile.DisplayName })),
             ("cancel", T("opt.unpack"))
         };
-        Ask(T("split_question", new { value }), options, answer =>
+        Ask(_packingChildId, T("split_question", new { value }), options, answer =>
         {
             if (answer is "half" or "child")
                 Next("depart", () => Pack(profile, letter, allToChild: answer == "child"));

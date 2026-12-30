@@ -833,6 +833,9 @@ internal static class FlightHost
             return DriveHost.Press(button);
         if (On.Value is not { } seat || Game1.activeClickableMenu != null)
             return false;
+        // on a phone there are no keys: the finger has touched one of the buttons that are on the screen
+        if (PhoneScreen.IsTap(button) && seat is { Stage: Stage.Air, IsLate: false } && (button = SkyReins.Meant(seat.Desk)) == SButton.None)
+            return true;
         bool isMenu = Is(button, Game1.options.menuButton) || button is SButton.Escape or SButton.ControllerB or SButton.ControllerStart or SButton.ControllerBack;
         if (seat is { Stage: Stage.Air, IsLate: false, Desk: { } desk } && desk.Press(button, isMenu))
             return true;
@@ -926,6 +929,8 @@ internal static class FlightHost
             Wing.DrawNames(b, trip.Friends.Wings, seat.View, trip.Sky, NameOfFriend, seat.Signs, seat.Frame);
             if (trip.Rally is { } rally)
                 Wing.DrawNames(b, rally.Wings, seat.View, trip.Sky, NameOfFriend, seat.Signs, seat.Frame);
+            if (seat.Stage == Stage.Air)
+                SkyReins.Draw(b, seat.Signs, trip.Rally != null);
             seat.Cockpit.Draw(b, seat.Trip!, seat.Chatter, seat.Stage == Stage.Air ? seat.Near : null, seat.Signs, trip.Rally != null ? 0f : Math.Clamp(seat.Hints / 1.2f, 0f, 1f), seat.Frame, now);
             seat.Desk?.Draw(b, seat.Cockpit, seat.View, seat.Clouds, seat.Signs, now);
             seat.Shutter.Draw(b, Cockpit.MateAt, now);

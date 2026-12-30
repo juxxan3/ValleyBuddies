@@ -387,6 +387,11 @@ internal sealed class Cockpit
     {
         if (strength <= 0f)
             return;
+        if (PhoneScreen.IsPhone)
+        {
+            Races.RaceBoard.Say(b, I18n.Get("touch.sky"), Wide / 2f, Game1.uiViewport.Height * 0.7f, 0.8f, Races.RaceBoard.Milk, strength);
+            return;
+        }
         Hint[][] rows = Keys();
         Color ink = CloudMoods.Ink(clouds).Text * strength;
         for (int row = 0; row < rows.Length; row++)

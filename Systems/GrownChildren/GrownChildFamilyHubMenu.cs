@@ -2692,7 +2692,7 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
 
         string question = I18n.Get("grown_child.qol.tasks.question", new { childName = profile.DisplayName });
         Execution.NpcActionExecutor.MarkVbDialogueOpened();
-        Game1.currentLocation.createQuestionDialogue(question, responses.ToArray(), (_, answer) =>
+        Clouds.CloudWheel.Ask(childNpcId, question, responses.ToArray(), (_, answer) =>
         {
             if (string.IsNullOrWhiteSpace(answer) || answer == "done")
             {
@@ -2750,7 +2750,7 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
         };
 
         Execution.NpcActionExecutor.MarkVbDialogueOpened();
-        Game1.currentLocation.createQuestionDialogue(question, responses, (who, answer) =>
+        Clouds.CloudWheel.Ask(childNpcId, question, responses, (who, answer) =>
         {
             if (string.IsNullOrWhiteSpace(answer) || answer == "cancel")
             {

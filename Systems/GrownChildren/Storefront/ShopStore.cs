@@ -21,10 +21,14 @@ internal sealed record Kept(string Key, string Kind, Item Item, int Many);
 /// </summary>
 internal static class ShopStore
 {
-    private const string Stem = "juxxan3.ValleyBuddies/shopstock/", ParcelStem = "juxxan3.ValleyBuddies/shoporder/";
+    private const string Stem = "juxxan3.ValleyBuddies/shopstock/", ParcelStem = "juxxan3.ValleyBuddies/shoporder/", GiftStem = "juxxan3.ValleyBuddies/shopgift/";
 
     /// <summary>What does not fit is sold as on any other day.</summary>
-    private const int MostOfEach = 10, MostKinds = 14;
+    private const int MostOfEach = 10, MostKinds = 20;
+
+    /// <summary>What nobody has bought after so many days is sold in town. Some days before that, it is the offer.</summary>
+    internal const int SoldInTownAfter = 7;
+    private const int OnOfferAfter = 4;
 
     /// <summary>With fewer kinds than these, the child also brings something from the roads of the valley.</summary>
     private const int FewKinds = 5;
@@ -58,7 +62,7 @@ internal static class ShopStore
         Told.Clear();
     }
 
-    private static Inventory? InventoryOf(string key, bool create = false)
+    internal static Inventory? InventoryOf(string key, bool create = false)
     {
         FarmerTeam? team = Game1.player?.team;
         if (team == null)
@@ -77,9 +81,12 @@ internal static class ShopStore
     /// <summary>What it is, how good it is and what it was made from.</summary>
     internal static string KeyOf(Item item) => string.Join('*', item.ItemId, item.Quality.ToString(CultureInfo.InvariantCulture), From(item));
 
-    private static string KindOf(Item item) => item.ItemId + "*" + From(item);
+    internal static string KindOf(Item item) => item.ItemId + "*" + From(item);
 
-    private static bool CanSell(Item? item) => item is SObject { bigCraftable.Value: false, questItem.Value: false } thing && Array.IndexOf(Sold, thing.Category) >= 0 && thing.ItemId != Sap && thing.Price > 0
+    /// <summary>What can be given to the shop: anything that somebody could buy there.</summary>
+    internal static bool CanGive(Item? item) => ShopBook.CanSell(item) && KindOf(item!).Replace("*", string.Empty).IndexOfAny(Marks) < 0;
+
+    internal static bool CanSell(Item? item) => item is SObject { bigCraftable.Value: false, questItem.Value: false } thing && Array.IndexOf(Sold, thing.Category) >= 0 && thing.ItemId != Sap && thing.Price > 0
         && KindOf(thing).Replace("*", string.Empty).IndexOfAny(Marks) < 0;
 
     internal static List<Kept> All(GrownChildProfile child) => (InventoryOf(Stem + child.ChildNpcId) ?? Enumerable.Empty<Item>()).Where(static each => each != null)
@@ -106,32 +113,35 @@ internal static class ShopStore
         if (!Known.TryGetValue(key, out Item? known))
         {
             string[] part = key.Split('*');
-            Known[key] = known = ItemRegistry.Create("(O)" + part[0], 1, part.Length > 1 ? ShopBook.Whole(part[1]) : 0);
+            int quality = part.Length > 1 ? ShopBook.Whole(part[1]) : 0;
+            Known[key] = known = (part.Length > 2 && part[2].Length > 0 ? ShopWork.Again(part[0] + "*" + part[2], part[2], quality) : null) ?? ItemRegistry.Create("(O)" + part[0], 1, quality);
         }
         return (known, 0);
     }
 
     // ------------------------------------------------------------------ what comes in
     /// <summary>How many of these stay in the shop. The rest is sold as on any other day.</summary>
-    internal static int Put(GrownChildProfile child, Item? item)
+    /// <param name="from">Nothing for what the child has gathered, or where something special comes from. All of a present stays.</param>
+    internal static int Put(GrownChildProfile child, Item? item, string from = "")
     {
-        if (!Context.IsMainPlayer || !FamilyLife.IsOn || !CanSell(item) || ShopHouse.Of(child) == null || InventoryOf(Stem + child.ChildNpcId, create: true) is not { } stock)
+        bool isGift = from == ShopBook.Gift;
+        if (!Context.IsMainPlayer || !FamilyLife.IsOn || !(isGift ? CanGive(item) : CanSell(item)) || ShopHouse.Of(child) == null || InventoryOf(Stem + child.ChildNpcId, create: true) is not { } stock)
             return 0;
         string key = KeyOf(item!), kind = KindOf(item!);
         List<Item> there = stock.Where(static each => each != null).ToList();
-        int many = Math.Min(item!.Stack, MostOfEach - there.Where(each => KindOf(each) == kind).Sum(static each => each.Stack));
+        int many = isGift ? item!.Stack : Math.Min(item!.Stack, MostOfEach - there.Where(each => KindOf(each) == kind).Sum(static each => each.Stack));
         if (many <= 0)
             return 0;
-        if (there.FirstOrDefault(each => KeyOf(each) == key) is { } same)
+        if (there.FirstOrDefault(each => KeyOf(each) == key && each.Stack + many <= each.maximumStackSize()) is { } same)
         {
             same.Stack += many;
         }
         else
         {
-            if (there.All(each => KindOf(each) != kind) && there.Select(KindOf).Distinct().Count() >= MostKinds)
+            if (!isGift && there.All(each => KindOf(each) != kind) && there.Select(KindOf).Distinct().Count() >= MostKinds)
             {
                 // the kind that has waited longest and is not on the shelf today is sold somewhere else
-                if (there.FirstOrDefault(each => !ShopBook.IsOnShelf(child, KeyOf(each))) is not { } oldest)
+                if (there.Where(each => !ShopBook.IsOnShelf(child, KeyOf(each))).OrderByDescending(each => ShopBook.WaitOf(child, KeyOf(each))).FirstOrDefault() is not { } oldest)
                     return 0;
                 stock.Remove(oldest);
                 SellOff(child, new List<Item> { oldest });
@@ -140,9 +150,49 @@ internal static class ShopStore
             one.Stack = many;
             stock.Add(one);
         }
+        ShopBook.Tell(child, key, from);
         ShopBook.Offer(child, key);
-        Fresh.Add(child.ChildNpcId);
+        if (from.Length == 0)
+            Fresh.Add(child.ChildNpcId);
         return many;
+    }
+
+    // ------------------------------------------------------------------ what the shop has been given
+    internal static Inventory? Gifts(GrownChildProfile child, bool create = false) => InventoryOf(GiftStem + child.ChildNpcId, create);
+
+    internal static StardewValley.Network.NetMutex? GiftLock(GrownChildProfile child) => Game1.player?.team?.GetOrCreateGlobalInventoryMutex(GiftStem + child.ChildNpcId);
+
+    /// <summary>The child puts it with everything else. The money of what is sold is theirs.</summary>
+    internal static void Receive(GrownChildProfile child)
+    {
+        if (!Context.IsMainPlayer || !FamilyLife.IsOn || Gifts(child) is not { Count: > 0 } given || GiftLock(child)?.IsLocked() == true)
+            return;
+        var rest = new List<Item>();
+        foreach (Item each in given.Where(static each => each != null).ToArray())
+        {
+            int many = each.Stack, stays = Put(child, each, ShopBook.Gift);
+            given.Remove(each);
+            if (stays >= many)
+                continue;
+            each.Stack = many - stays;
+            rest.Add(each);
+        }
+        SellOff(child, rest);
+    }
+
+    /// <summary>What nobody has bought in a whole week is sold in town.</summary>
+    internal static void ClearOut(GrownChildProfile child, ShopBook book)
+    {
+        if (InventoryOf(Stem + child.ChildNpcId) is not { } stock)
+            return;
+        List<Item> old = stock.Where(each => each != null && book.WaitOf(KeyOf(each)) >= SoldInTownAfter).ToList();
+        if (old.Count == 0)
+            return;
+        foreach (Item each in old)
+            stock.Remove(each);
+        int gold = SellOff(child, old);
+        (book.OldDay, book.OldMany, book.OldGold) = (Game1.Date.TotalDays, old.Sum(static each => each.Stack), gold);
+        book.OldKey = old.Select(KeyOf).Distinct().Count() == 1 ? KeyOf(old[0]) : string.Empty;
     }
 
     /// <summary>The same for a whole basket, where each thing is written with its id and its quality. What comes back is what the shop does not need.</summary>
@@ -185,16 +235,20 @@ internal static class ShopStore
         Fresh.Remove(child.ChildNpcId);
     }
 
-    /// <summary>What goes on the shelf today: different things first, and only then the same one with another quality. One of them is the offer.</summary>
-    internal static List<string> Choose(GrownChildProfile child)
+    /// <summary>
+    /// What goes on the shelf today: different things first, and only then the same one with another quality. What has just been made, found or
+    /// given goes before the rest, and after it what has waited longest. One of them is the offer.
+    /// </summary>
+    internal static List<string> Choose(GrownChildProfile child, ShopBook book, ICollection<string> before)
     {
         Random dice = Utility.CreateDaySaveRandom(child.SlotIndex * 31 + 7, 53);
-        List<Kept> all = All(child).OrderBy(_ => dice.Next()).ToList();
-        List<string> first = all.GroupBy(static each => each.Kind).Select(static group => group.OrderByDescending(static each => each.Many).First().Key).ToList();
+        List<Kept> all = All(child).OrderByDescending(each => (book.IsNew(each.Key) ? 100 : 0) + (before.Contains(each.Key) ? 0 : 25) + book.WaitOf(each.Key) * 10 + dice.Next(20)).ToList();
+        List<string> first = all.GroupBy(static each => each.Kind).Select(static group => group.First().Key).ToList();
         List<string> shelf = first.Concat(all.Select(static each => each.Key).Where(key => !first.Contains(key))).Take(ShopShelf.Kinds).ToList();
         if (shelf.Count > 0)
         {
-            int offer = (Game1.Date.TotalDays * 7 + child.SlotIndex) % shelf.Count;
+            int longest = shelf.Max(book.WaitOf);
+            int offer = longest >= OnOfferAfter ? shelf.FindIndex(key => book.WaitOf(key) == longest) : (Game1.Date.TotalDays * 7 + child.SlotIndex) % shelf.Count;
             shelf[offer] = ShopShelf.Offered(shelf[offer]);
         }
         return shelf;
@@ -238,7 +292,7 @@ internal static class ShopStore
         return many - left;
     }
 
-    /// <summary>A neighbour takes one. If somebody has already bought the last of what they wanted, they choose something else.</summary>
+    /// <summary>A neighbour takes one, or several when there is a lot of it. If somebody has already bought the last of what they wanted, they choose something else.</summary>
     internal static Item? SellOne(GrownChildProfile child, string wanted)
     {
         List<Kept> all = All(child);
@@ -246,7 +300,9 @@ internal static class ShopStore
         if (one == null)
             return null;
         Item sold = one.Item.getOne();
-        return Take(child.ChildNpcId, one.Key, 1) > 0 ? sold : null;
+        int many = one.Many <= MostOfEach ? 1 : Math.Clamp(ShopBook.MostPerVisit / Math.Max(1, ShopShelf.PriceOf(sold, false)), 1, Math.Min(MostOfEach, one.Many - MostOfEach + 1));
+        sold.Stack = Take(child.ChildNpcId, one.Key, many);
+        return sold.Stack > 0 ? sold : null;
     }
 
     // ------------------------------------------------------------------ what has been ordered
@@ -282,18 +338,22 @@ internal static class ShopStore
     internal static List<Item> Close(string id, GrownChildProfile? child)
     {
         List<Item> left = Empty(Stem + id);
+        left.AddRange(Empty(GiftStem + id));
+        left.AddRange(ShopWork.Close(id));
         if (child != null)
             SellOff(child, left);
         return Empty(ParcelStem + id);
     }
 
-    private static void SellOff(GrownChildProfile child, List<Item> things)
+    /// <summary>What comes back is what they were paid for it.</summary>
+    internal static int SellOff(GrownChildProfile child, List<Item> things)
     {
         int gold = things.Sum(static each => GrownChildHarvestMath.GetNeutralSellPrice(each) * Math.Max(1, each.Stack));
         if (gold <= 0)
-            return;
+            return 0;
         child.SavingsGold += gold;
         child.TotalGoldEarned += gold;
         GrownChildEconomyService.Instance.RecordLedgerTransaction(child, gold, "sale_shop", LedgerWords.Things(things.GroupBy(static each => each.QualifiedItemId).ToDictionary(static group => group.Key, static group => group.Sum(static each => each.Stack))));
+        return gold;
     }
 }

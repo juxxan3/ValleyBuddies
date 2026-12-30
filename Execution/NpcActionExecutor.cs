@@ -1029,8 +1029,7 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
         {
             npc.speed = 2;
             npc.addedSpeed = 0;
-            npc.swimming.Value = false;
-            npc.drawOffset = Vector2.Zero;
+            Systems.Swim.SwimPlace.BringOut(npc);
             npc.followSchedule = true;
             npc.ignoreScheduleToday = false;
             npc.DirectionsToNewLocation = null;
@@ -1070,8 +1069,7 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
             // RAMA A: Already on real scheduled map for this hour — walk physically back to destTile without warping home
             npc.speed = 2;
             npc.addedSpeed = 0;
-            npc.swimming.Value = false;
-            npc.drawOffset = Vector2.Zero;
+            Systems.Swim.SwimPlace.BringOut(npc);
             npc.followSchedule = true;
             npc.ignoreScheduleToday = false;
             npc.DirectionsToNewLocation = null;
@@ -1176,8 +1174,7 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
                 npc.addedSpeed = 0;
                 npc.followSchedule = true;
                 npc.ignoreScheduleToday = false;
-                npc.swimming.Value = false;
-                npc.drawOffset = Vector2.Zero;
+                Systems.Swim.SwimPlace.BringOut(npc);
                 if (npc.currentLocation is not AnimalHouse)
                     npc.farmerPassesThrough = false;
                 try
@@ -2699,8 +2696,7 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
 
             if (npc.swimming.Value && newLoc is not StardewValley.Locations.BathHousePool)
             {
-                npc.swimming.Value = false;
-                npc.drawOffset = Vector2.Zero;
+                Systems.Swim.SwimPlace.BringOut(npc);
             }
 
             if (job.Kind == JobKind.VisitFarm || job.Kind == JobKind.HangOut)
@@ -3712,12 +3708,10 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
                 return;
             }
 
-            if (npc.currentLocation is StardewValley.Locations.BathHousePool && cmp.IsWearingBeachOutfit)
+            // En la piscina del sauna y en el mar: entra, nada y sale con el jugador
+            if (Systems.Swim.Swimmers.Tick(job, npc, owner, gameTick))
             {
-                if (TickSpaPoolSwimming(job, npc, cmp, owner, gameTick))
-                {
-                    return;
-                }
+                return;
             }
 
             // Si el jugador se sienta, quien le sigue se sienta con él
@@ -4543,8 +4537,7 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
             {
                 if (npc.swimming.Value)
                 {
-                    npc.swimming.Value = false;
-                    npc.drawOffset = Vector2.Zero;
+                    Systems.Swim.SwimPlace.BringOut(npc);
                 }
 
                 if (comp != null && comp.IsWearingBeachOutfit)
@@ -5419,8 +5412,7 @@ private readonly ConcurrentDictionary<string, CompanionState> _companions = new(
             npc.speed = 2; // Restore default vanilla NPC walking speed
             npc.addedSpeed = 0;
             npc.followSchedule = true;
-            npc.swimming.Value = false;
-            npc.drawOffset = Vector2.Zero;
+            Systems.Swim.SwimPlace.BringOut(npc);
             if (npc.currentLocation is not AnimalHouse && !ValleyBuddies.Systems.NpcScheduleResumeService.Instance.IsNpcResuming(name))
                 npc.farmerPassesThrough = false;
             try

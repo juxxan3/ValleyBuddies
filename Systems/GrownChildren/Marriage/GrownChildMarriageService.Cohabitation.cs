@@ -39,6 +39,10 @@ public sealed partial class GrownChildMarriageService
             return;
         }
 
+        // v13.2.0 The shop: the morning behind the counter, a hand in the afternoon, and the walk of the day off
+        if (TickPartnerShop(cottageLoc, childNpc, partner, profile, gameTick))
+            return;
+
         // 06:00-07:30: Lively morning together inside home — cook breakfast at kitchen (4,5), serve to child with warm reply, then stroll!
         if (Game1.timeOfDay < 730)
         {

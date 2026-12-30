@@ -47,7 +47,7 @@ public static class KeepsakesModule
     {
         public readonly Dictionary<string, int> Minutes = new(StringComparer.OrdinalIgnoreCase);
         public readonly Dictionary<string, Dictionary<string, int>> Places = new(StringComparer.OrdinalIgnoreCase);
-        public bool TreatShared, NightTreatShared, KeepsakeGiven, RepeatRolled;
+        public bool TreatShared, NightTreatShared, KeepsakeGiven, RepeatRolled, IsHintGiven;
         public double LastUseMs;
     }
 
@@ -337,8 +337,16 @@ public static class KeepsakesModule
         if (held == null || held.Kind is not (KeepsakeKind.Tool or KeepsakeKind.Kit) || ClickIsOnTheHud(e.Button))
             return;
 
-        _helper.Input.Suppress(e.Button);
         Outing day = Today.Value;
+        if (PhoneScreen.IsTap(e.Button) && !PhoneScreen.IsOnFarmer(e))
+        {
+            // on a phone every tap to walk is also the tool button: with this in the hand nobody could take a step
+            if (!day.IsHintGiven)
+                Game1.addHUDMessage(new HudNotice(I18n.Get("keepsake.phone.hint"), HUDMessage.newQuest_type));
+            day.IsHintGiven = true;
+            return;
+        }
+        _helper.Input.Suppress(e.Button);
         double now = Game1.currentGameTime?.TotalGameTime.TotalMilliseconds ?? 0;
         if (now - day.LastUseMs < UseCooldownMs)
             return;

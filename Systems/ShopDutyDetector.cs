@@ -34,7 +34,8 @@ public static class ShopDutyDetector
             {
                 foreach (var shopKvp in _cachedShops)
                 {
-                    var shop = shopKvp.Value;
+                    // v13.2.0 a stall at a festival is not a job: with it, almost everybody in the valley counted as a shopkeeper
+                    var shop = shopKvp.Key.Contains("Festival", StringComparison.OrdinalIgnoreCase) ? null : shopKvp.Value;
                     if (shop?.Owners != null)
                     {
                         foreach (var owner in shop.Owners)
@@ -77,12 +78,15 @@ public static class ShopDutyDetector
     /// (Vanilla or any modded Data/Shops owner) so married grown-child partners with town duties
     /// can attend their shift briefly on sunny weekdays without breaking shops.
     /// </summary>
-    public static bool HasValleyShopOrWorkDuty(NPC? npc)
+    public static bool HasValleyShopOrWorkDuty(NPC? npc) => HasValleyShopOrWorkDuty(npc?.Name);
+
+    /// <summary>v13.2.0 The same by name, which is all that the other players know about somebody who is far away.</summary>
+    public static bool HasValleyShopOrWorkDuty(string? who)
     {
-        if (npc == null || string.IsNullOrWhiteSpace(npc.Name))
+        if (string.IsNullOrWhiteSpace(who))
             return false;
 
-        string name = npc.Name.Trim();
+        string name = who.Trim();
         if (_knownShopOwners.Contains(name))
             return true;
 
@@ -101,16 +105,18 @@ public static class ShopDutyDetector
     /// Monday and Tuesday, Clint closed on Friday once the Community Center is restored; every shop is closed on
     /// festival days. Other or modded owners follow their own <c>Data/Shops</c> listing (treated as open).
     /// </summary>
-    public static bool IsValleyShopOpenToday(NPC? npc)
+    public static bool IsValleyShopOpenToday(NPC? npc) => IsValleyShopOpenToday(npc?.Name);
+
+    public static bool IsValleyShopOpenToday(string? who)
     {
-        if (npc == null || string.IsNullOrWhiteSpace(npc.Name) || !HasValleyShopOrWorkDuty(npc))
+        if (string.IsNullOrWhiteSpace(who) || !HasValleyShopOrWorkDuty(who))
             return false;
         if (Utility.isFestivalDay(Game1.dayOfMonth, Game1.season))
             return false;
 
         int dow = Game1.dayOfMonth % 7; // 0=Sun, 1=Mon, 2=Tue, 3=Wed, 4=Thu, 5=Fri, 6=Sat
         bool ccDone = Game1.MasterPlayer?.mailReceived?.Contains("ccIsComplete") == true;
-        return npc.Name.Trim().ToLowerInvariant() switch
+        return who.Trim().ToLowerInvariant() switch
         {
             "pierre" => dow != 3 || ccDone,
             "robin" => dow != 2,

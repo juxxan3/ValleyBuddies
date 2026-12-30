@@ -554,10 +554,10 @@ internal static class EveningModule
         Farmer me = Game1.player;
         CloudThought.Let(who.Name);
         var answers = new List<Response> { new("evening_yes", I18n.Get("evening.answer.yes")) };
-        foreach (EveningPlan other in new[] { EveningPlan.Film, EveningPlan.Fruit, EveningPlan.Dance })
+        foreach (EveningPlan other in new[] { EveningPlan.Film, EveningPlan.Fruit, EveningPlan.Pairs, EveningPlan.Nests, EveningPlan.Fences, EveningPlan.Pancakes, EveningPlan.Glasses, EveningPlan.Dance })
         {
             if (other != wish && (other != EveningPlan.Dance || TogetherOptions.Current.SeasonGames))
-                answers.Add(new Response("evening_" + other, I18n.Get("evening.answer." + other.ToString().ToLowerInvariant())));
+                answers.Add(new Response("evening_" + other, I18n.Get("evening.answer." + (other == EveningPlan.Fruit ? "four" : other.ToString().ToLowerInvariant()))));
         }
         answers.Add(new Response("evening_no", I18n.Get("evening.answer.no")));
         string words = Line(who, "evening.ask." + wish.ToString().ToLowerInvariant(), new { playerName = NameFor(who, me), npcName = who.displayName });
@@ -587,6 +587,21 @@ internal static class EveningModule
                 return HomeFilm.Open(who);
             case EveningPlan.Fruit:
                 Game1.activeClickableMenu = new FruitRow(who);
+                return true;
+            case EveningPlan.Pairs:
+                Game1.activeClickableMenu = new PairsGame(who);
+                return true;
+            case EveningPlan.Nests:
+                Game1.activeClickableMenu = new NestsGame(who);
+                return true;
+            case EveningPlan.Fences:
+                Game1.activeClickableMenu = new FencesGame(who);
+                return true;
+            case EveningPlan.Pancakes:
+                Game1.activeClickableMenu = new PancakeGame(who);
+                return true;
+            case EveningPlan.Glasses:
+                Game1.activeClickableMenu = new GlassesGame(who);
                 return true;
             case EveningPlan.Dance:
                 // somebody turns the radio on

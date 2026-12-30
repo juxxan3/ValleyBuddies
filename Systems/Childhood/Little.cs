@@ -13,7 +13,7 @@ namespace ValleyBuddies.Systems.Childhood;
 /// </summary>
 internal sealed class Little
 {
-    private const int WalksFrom = 28, CrawlsFrom = 14;
+    private const int WalksFrom = 55, CrawlsFrom = 27;
 
     private static readonly Dictionary<(Texture2D Sheet, int Lift), Texture2D> Taller = new();
     private static readonly int[] Cheer = { 0, 1, 2, 3, 2, 1 };

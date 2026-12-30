@@ -26,7 +26,7 @@ internal sealed class Passerby : ScreenBody
     internal Visit? Visit { get; }
     internal ShopLeg? Leg { get; set; }
     internal bool IsSeated => Leg?.Step == ShopStep.Sits && !IsWalking;
-    internal bool HasBag => Visit is { Item: not Visit.Nothing } && Leg?.Step is ShopStep.Leaves or ShopStep.GoesHome or ShopStep.GoesToSit;
+    internal bool HasBag => Visit is { Errand: Errand.BringsLunch or Errand.BringsFind } ? Leg?.Step is ShopStep.Enters or ShopStep.Looks or ShopStep.GoesToPay : Visit is { Item: not Visit.Nothing } && Leg?.Step is ShopStep.Leaves or ShopStep.GoesHome or ShopStep.GoesToSit;
 
     internal Passerby(NPC real, GrownChildProfile child, Visit? visit, GameLocation place, Vector2 at)
         : base(new AnimatedSprite("Characters\\Toddler", 0, 16, 32), place, at, "vb_shop_" + real.Name, real.displayName)
@@ -54,14 +54,14 @@ internal static class ShopFolk
     private sealed class Screen
     {
         public GameLocation? Place;
-        public int Date = -1;
+        public int Date = -1, Since;
         public readonly List<Passerby> All = new();
         public readonly HashSet<string> Done = new(StringComparer.Ordinal);
         public readonly List<(double At, NPC Who, string Words, int Ms)> Lines = new();
         public readonly Dictionary<string, (string Where, List<Visit> Of, List<(Visit Visit, List<ShopLeg> Legs)> Days)> Plans = new(StringComparer.Ordinal);
 
-        /// <summary>Whoever was behind the counter goes out when the child arrives.</summary>
-        public readonly Dictionary<Passerby, (Point[] Way, float Far)> Leaving = new();
+        /// <summary>Whoever keeps the shop for the child, on their way to the counter or out of the shop.</summary>
+        public readonly Dictionary<Passerby, (Point[] Way, float Far, bool IsOut)> Leaving = new();
     }
 
     private static readonly PerScreen<Screen> Screens = new(static () => new Screen());
@@ -83,11 +83,18 @@ internal static class ShopFolk
     private static NPC? ChildAt(GrownChildProfile child, GameLocation place) =>
         FamilyLife.NpcOf(child) is { IsInvisible: false } who && ReferenceEquals(who.currentLocation, place) ? who : null;
 
-    /// <summary>Whoever can serve right now: the child or whoever they are married to.</summary>
-    internal static NPC? Keeper(GrownChildProfile child) => Game1.currentLocation is { } place && ShopHouse.Is(place)
-        ? (NPC?)ChildAt(child, place) ?? All.FirstOrDefault(each => each.Visit == null && !Screens.Value.Leaving.ContainsKey(each)) : null;
+    /// <summary>Before twenty past twelve the child is busy in the workshop. After that, or as soon as they are behind the counter, they serve.</summary>
+    private static bool IsServing(GrownChildProfile child, GameLocation place) =>
+        ChildAt(child, place) is { } who && (SchoolHours.Minutes(Game1.timeOfDay) >= ShopWeek.TakesOver || Vector2.Distance(who.Tile, ShopWalk.Behind.ToVector2()) < 1.5f);
 
-    private static bool IsPartnerThere(GrownChildProfile child) => child.IsMarried && Game1.timeOfDay is >= 900 and < 1730 && !Utility.isFestivalDay() && ShopHouse.IsOpen(child);
+    /// <summary>Whoever can serve right now: the child or whoever they are married to.</summary>
+    internal static NPC? Keeper(GrownChildProfile child)
+    {
+        if (Game1.currentLocation is not { } place || !ShopHouse.Is(place))
+            return null;
+        NPC? who = ChildAt(child, place);
+        return who != null && IsServing(child, place) ? who : (NPC?)All.FirstOrDefault(static each => each.Visit == null && !Screens.Value.Leaving.ContainsKey(each)) ?? who;
+    }
 
     // ------------------------------------------------------------------ every moment
     internal static void Tick(uint ticks)
@@ -105,7 +112,7 @@ internal static class ShopFolk
         if (!ReferenceEquals(screen.Place, place))
         {
             Clear(screen);
-            screen.Place = place;
+            (screen.Place, screen.Since) = (place, Game1.ticks);
             Gather(screen, place, now);
         }
         else if (ticks % 10 == 0)
@@ -144,14 +151,14 @@ internal static class ShopFolk
                 if (legs.FirstOrDefault(each => now >= each.From && now < each.To && each.Place == name) is not { } leg)
                     continue;
                 string who = "vb_shop_" + visit.Who;
-                // lunch is for the child: it waits until they are behind the counter
-                if (visit.Errand == Errand.BringsLunch && ShopHouse.Is(place) && (ChildAt(child, place) == null || screen.All.Any(static each => each.Visit == null)))
+                // whoever comes to help is seen as soon as the real one has come in
+                if (visit.IsPartner && (!ShopHouse.Is(place) || book.Came != visit.At || ShopWeek.PartnerIn(child, place) == null))
                     continue;
                 Passerby? body = screen.All.FirstOrDefault(each => each.Name == who);
                 if (body == null)
                 {
                     // nobody is in two places at once
-                    if (Game1.getCharacterFromName(visit.Who) is not { } real || real.Sprite?.Texture == null || ReferenceEquals(real.currentLocation, place)
+                    if (Game1.getCharacterFromName(visit.Who) is not { } real || real.Sprite?.Texture == null || !visit.IsPartner && ReferenceEquals(real.currentLocation, place)
                         || GrownChildControlArbiter.GetActiveOwner(visit.Who) == ChildControlOwner.CompanionOrJob)
                         continue;
                     (Vector2 at, int facing) = leg.Where(now);
@@ -165,21 +172,37 @@ internal static class ShopFolk
                 continue;
             // whoever shares their life looks after the shop while the child is out
             Passerby? partner = screen.All.FirstOrDefault(static each => each.Visit == null);
-            bool isAlone = ChildAt(child, place) == null;
-            if (partner != null && isAlone && !screen.Leaving.ContainsKey(partner) && IsPartnerThere(child))
+            NPC? mate = ShopWeek.PartnerIn(child, place);
+            bool isWanted = mate?.Sprite?.Texture != null && !IsServing(child, place) && !stay.Any(static each => each.Visit?.IsPartner == true);
+            if (partner != null && isWanted && !screen.Leaving.ContainsKey(partner))
             {
                 stay.Add(partner);
             }
             else if (partner != null && !screen.Leaving.ContainsKey(partner))
             {
-                screen.Leaving[partner] = (ShopWalk.Way(place, partner.TilePoint, ShopWalk.Entry), 0f);
+                screen.Leaving[partner] = (ShopWalk.Way(place, partner.TilePoint, ShopWalk.Entry), 0f, true);
                 stay.Add(partner);
-                partner.Say(I18n.Get("shop.child.partner.goes", FamilyLife.TokensFor(Game1.player, child, null, null)), 2600);
+                Dictionary<string, object> tokens = FamilyLife.TokensFor(Game1.player, child, null, null);
+                if (SchoolHours.Minutes(Game1.timeOfDay) >= ShopWeek.Closes)
+                {
+                    partner.Say(I18n.Get("shop.child.partner.closes", tokens), 2600);
+                }
+                else if (ChildAt(child, place) is { } taker)
+                {
+                    partner.Say(I18n.Get("shop.child.partner.goes", tokens), 2600);
+                    Later(2700, taker, I18n.Get("shop.child.partner.thanks.v" + (1 + Game1.Date.TotalDays % 2), tokens), 2800);
+                }
             }
-            else if (partner == null && isAlone && IsPartnerThere(child) && screen.All.All(each => each.Real.Name != child.PartnerNpcId) && Game1.getCharacterFromName(child.PartnerNpcId) is { } mate && mate.Sprite?.Texture != null && !ReferenceEquals(mate.currentLocation, place)
-                && GrownChildControlArbiter.GetActiveOwner(mate.Name) != ChildControlOwner.CompanionOrJob)
+            else if (partner == null && isWanted)
             {
-                var body = new Passerby(mate, child, null, place, ShopWalk.Behind.ToVector2() * 64f);
+                // whoever is already inside sees them come through the door
+                bool isComing = Game1.ticks - screen.Since > 90;
+                var body = new Passerby(mate!, child, null, place, (isComing ? ShopWalk.Entry : ShopWalk.Behind).ToVector2() * 64f);
+                if (isComing)
+                {
+                    screen.Leaving[body] = (ShopWalk.Way(place, ShopWalk.Entry, ShopWalk.Behind), 0f, false);
+                    Game1.playSound("doorOpen");
+                }
                 screen.All.Add(body);
                 stay.Add(body);
             }
@@ -195,7 +218,7 @@ internal static class ShopFolk
         if (screen.Plans.TryGetValue(child.ChildNpcId, out var known) && known.Where == where && known.Of.SequenceEqual(book.Visits))
             return known.Days;
         Point[]? road = book.Visits.Count == 0 ? null : ShopWalk.Road(shop.Place, shop.House);
-        List<(Visit, List<ShopLeg>)> days = book.Visits.Select((visit, i) => (visit, ShopWalk.For(visit, i, shop.House, shop.Place, shop.Inside, road))).ToList();
+        List<(Visit, List<ShopLeg>)> days = book.Visits.Select((visit, i) => (visit, ShopWalk.For(visit, i, shop.House, shop.Place, shop.Inside, visit.IsPartner ? null : road))).ToList();
         screen.Plans[child.ChildNpcId] = (where, book.Visits.ToList(), days);
         return days;
     }
@@ -206,10 +229,15 @@ internal static class ShopFolk
         if (screen.Leaving.TryGetValue(body, out var leave))
         {
             float far = leave.Far + (body.IsStaying ? 0f : 0.034f);
-            screen.Leaving[body] = (leave.Way, far);
+            screen.Leaving[body] = (leave.Way, far, leave.IsOut);
             if (far >= leave.Way.Length - 1)
             {
                 screen.Leaving.Remove(body);
+                if (!leave.IsOut)
+                {
+                    body.FacingDirection = 2;
+                    return;
+                }
                 screen.All.Remove(body);
                 Game1.playSound("doorClose");
                 return;
@@ -255,9 +283,9 @@ internal static class ShopFolk
         Dictionary<string, object> tokens = ShopTalk.Tokens(one.Child, one.Real);
         string part = one.Child.ChildNpcId + visit.Who + leg.Step;
         bool isNear = Vector2.Distance(one.Tile, Game1.player.Tile) < Ear;
-        if (visit.Errand == Errand.BringsLunch)
+        if (visit.IsPartner)
         {
-            BringLunch(screen, one, leg.Step, part, tokens);
+            GiveAHand(screen, one, visit.Errand, leg, part, tokens);
             return;
         }
         switch (leg.Step)
@@ -276,8 +304,10 @@ internal static class ShopFolk
                     Later(1200, one, need, 4200);
                 break;
             case ShopStep.Looks when visit.Item is >= 0 and < Visit.Yours && !one.IsWalking && visit.Item < ShopShelf.Of(one.Child).Count && screen.Done.Add(part):
-                tokens["item"] = ShopShelf.Of(one.Child)[visit.Item].Item.DisplayName;
-                Later(300, one, One(one, "looks", 6, tokens), 3000);
+                Ware ware = ShopShelf.Of(one.Child)[visit.Item];
+                tokens["item"] = ware.Item.DisplayName;
+                bool isMade = ShopBook.Of(one.Child)?.FromOf(ware.Key) == ShopBook.Handmade;
+                Later(300, one, One(one, isMade ? "looks.made" : "looks", isMade ? 2 : 6, tokens), 3000);
                 break;
             case ShopStep.Looks when visit.Item is Visit.Nothing or Visit.Yours && !one.IsWalking && screen.Done.Add(part):
                 bool isYours = visit.Item == Visit.Yours && ShopShelf.Yours(one.Child) is { Count: > 0 } things && (tokens["item"] = things[0].DisplayName) != null;
@@ -303,26 +333,34 @@ internal static class ShopFolk
         }
     }
 
-    /// <summary>The one who shares their life comes with lunch: what they say to each other.</summary>
-    private static void BringLunch(Screen screen, Passerby one, ShopStep step, string part, Dictionary<string, object> tokens)
+    /// <summary>The one who shares their life comes with lunch, with something to sell, or to work for a while: what they say to each other.</summary>
+    private static void GiveAHand(Screen screen, Passerby one, Errand what, ShopLeg leg, string part, Dictionary<string, object> tokens)
     {
         int which = 1 + Game1.Date.TotalDays % 3;
-        string? says = step switch
+        Treasure? found = what == Errand.BringsFind ? ShopBook.Of(one.Child)?.Found : null;
+        string? says = (leg.Step, what) switch
         {
-            ShopStep.Enters => "comes",
-            ShopStep.Pays when !one.IsWalking => "gives",
-            ShopStep.Sits when one.IsSeated => "sits",
-            ShopStep.Leaves => "leaves",
+            (ShopStep.Enters, Errand.BringsFind) => found == null ? null : "find.comes." + found.Where,
+            (ShopStep.Enters, Errand.Works) => "works.comes.v" + which,
+            (ShopStep.Enters, _) => "lunch.comes.v" + which,
+            (ShopStep.Pays, Errand.BringsFind) when !one.IsWalking && found != null => "find.gives.v" + which,
+            (ShopStep.Pays, Errand.BringsLunch) when !one.IsWalking => "lunch.gives.v" + which,
+            (ShopStep.Sits, _) when one.IsSeated => "lunch.sits.v" + which,
+            (ShopStep.Works, _) when !one.IsWalking => "works.v" + (1 + (Game1.Date.TotalDays + (int)leg.From / 20) % 4),
+            (ShopStep.Leaves, Errand.Works) => "works.leaves.v" + which,
+            (ShopStep.Leaves, _) => "lunch.leaves.v" + which,
             _ => null
         };
-        if (says == null || !screen.Done.Add(part))
+        if (says == null || !screen.Done.Add(leg.Step == ShopStep.Works ? part + leg.From : part))
             return;
-        Later(300, one, I18n.Get($"shop.child.lunch.{says}.v{which}", tokens), 3400);
-        if (step == ShopStep.Enters)
+        if (found != null)
+            tokens["item"] = ShopFind.ItemOf(found).DisplayName;
+        Later(300, one, I18n.Get("shop.child." + says, tokens), 3400);
+        if (leg.Step == ShopStep.Enters)
             Game1.playSound("doorOpen");
-        if (step != ShopStep.Pays)
+        if (leg.Step != ShopStep.Pays && !(leg.Step == ShopStep.Enters && what == Errand.Works))
             return;
-        Later(3600, FamilyLife.NpcOf(one.Child), I18n.Get($"shop.child.lunch.thanks.v{which}", tokens), 3400);
+        Later(3700, FamilyLife.NpcOf(one.Child), I18n.Get($"shop.child.{(what switch { Errand.Works => "works", Errand.BringsFind => "find", _ => "lunch" })}.thanks.v{which}", tokens), 3400);
         DelayedAction.functionAfterDelay(() =>
         {
             if (FamilyLife.NpcOf(one.Child) is { } child && ReferenceEquals(Game1.currentLocation, child.currentLocation))
@@ -338,9 +376,23 @@ internal static class ShopFolk
         bool isMine = child.OwnerFarmerId == Game1.player.UniqueMultiplayerID, isChild = keeper is not Passerby;
         string key = !isMine ? "hello.other.v" : isChild ? "hello.v" : "hello.partner.v";
         int many = !isMine ? 2 : isChild ? 6 : 3;
-        // the first time, what the box is for
+        Dictionary<string, object> tokens = ShopTalk.Tokens(child, keeper);
+        // the first time, what the box is for. Another day, what is new: the workshop, the presents and the days when they close
         if (isMine && isChild && Game1.player.modData.TryAdd("juxxan3.ValleyBuddies/shopHello", "1"))
-            Later(4600, keeper, I18n.Get("shop.child.hello.box", ShopTalk.Tokens(child, keeper)), 5200);
+        {
+            Later(4600, keeper, I18n.Get("shop.child.hello.box", tokens), 5200);
+        }
+        else if (isMine && isChild && ShopWork.All(child).Count > 0 && Game1.player.modData.TryAdd("juxxan3.ValleyBuddies/shopWork", "1"))
+        {
+            Later(4600, keeper, I18n.Get("shop.child.hello.work", tokens), 4600);
+            Later(9600, keeper, I18n.Get("shop.child.hello.gift", tokens), 4800);
+            Later(14800, keeper, I18n.Get("shop.child.hello.week." + (child.IsMarried ? "team" : "alone"), tokens), 4800);
+        }
+        else if (isMine && isChild && ShopBook.Of(child) is { } book && book.MadeDay == Game1.Date.TotalDays && ShopBook.IsOnShelf(child, book.MadeKey) && screen.Done.Add("made"))
+        {
+            tokens["item"] = ShopStore.Find(child, book.MadeKey).Item.DisplayName;
+            Later(4600, keeper, I18n.Get("shop.child.hello.made", tokens), 4600);
+        }
         Later(500, keeper, I18n.Get("shop.child." + key + (1 + (Game1.Date.TotalDays + Game1.timeOfDay / 200) % many), ShopTalk.Tokens(child, keeper)), 3600);
     }
 

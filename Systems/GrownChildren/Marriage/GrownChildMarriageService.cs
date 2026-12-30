@@ -120,6 +120,7 @@ public sealed partial class GrownChildMarriageService
                         profile.CourtshipStage = 0;
                         profile.CourtshipVisitsCompleted = 0;
                         profile.LastCourtshipVisitTotalDay = 0;
+                        profile.CourtshipStartsOn = 0;
                         profile.WeddingScheduledTotalDay = 0;
                         profile.MarriageDeferredUntilTotalDay = 0;
                         profile.WeddingCutscenePlayed = false;
@@ -128,7 +129,7 @@ public sealed partial class GrownChildMarriageService
                 }
 
                 // Auto-start surprise courtship once child has a marriage-ready home (Big Cottage or existing IslandFarmHouse)
-                if (profile.CourtshipStage == 0 && !profile.MarriageDeclined && HasMarriageReadyHome(profile))
+                if (profile.CourtshipStage == 0 && !profile.MarriageDeclined && HasMarriageReadyHome(profile) && IsTimeToMeet(profile))
                 {
                     var owner = Game1.GetPlayer(profile.OwnerFarmerId, onlyOnline: false) ?? Game1.MasterPlayer ?? Game1.player;
                     TrySelectSurprisePartner(profile, owner, out _);
@@ -217,10 +218,12 @@ public sealed partial class GrownChildMarriageService
                 && profile.Territory?.UsesExistingHouse == true
                 && !string.Equals(profile.AssignedCottageIndoorsName, "IslandFarmHouse", StringComparison.OrdinalIgnoreCase)
                 && string.Equals(partner.currentLocation.NameOrUniqueName, profile.AssignedCottageIndoorsName, StringComparison.OrdinalIgnoreCase);
-            if (partner.currentLocation != null && (reg.IsChildCottageLocation(partner.currentLocation) || inGenericExistingHome))
+            // v13.2.0 The shop is a building of this mod too: nobody is saved inside it, and they wake up at home
+            bool isInShop = Storefront.ShopHouse.Is(partner.currentLocation);
+            if (partner.currentLocation != null && (reg.IsChildCottageLocation(partner.currentLocation) || inGenericExistingHome || isInShop))
             {
-                string prevCottage = partner.currentLocation.NameOrUniqueName;
-                Vector2 prevTile = partner.Tile;
+                string prevCottage = isInShop ? profile.AssignedCottageIndoorsName ?? string.Empty : partner.currentLocation.NameOrUniqueName;
+                Vector2 prevTile = isInShop ? Vector2.One : partner.Tile;
                 string safeMap = !string.IsNullOrWhiteSpace(partner.DefaultMap) && Game1.getLocationFromName(partner.DefaultMap) != null
                     ? partner.DefaultMap
                     : "BusStop";
@@ -287,6 +290,7 @@ public sealed partial class GrownChildMarriageService
 
     private void ClearDailyMemory()
     {
+        ForgetShopDay();
         _activeVisitChildrenToday.Clear();
         _completedVisitChildrenToday.Clear();
         _triggeredVisitBanterToday.Clear();
@@ -580,7 +584,7 @@ public sealed partial class GrownChildMarriageService
             if (!string.IsNullOrWhiteSpace(profile.PartnerNpcId))
             {
                 var partner = Game1.getCharacterFromName(profile.PartnerNpcId, mustBeVillager: false);
-                if (partner?.currentLocation != null && reg.IsChildCottageLocation(partner.currentLocation))
+                if (partner?.currentLocation != null && (reg.IsChildCottageLocation(partner.currentLocation) || Storefront.ShopHouse.Is(partner.currentLocation)))
                 {
                     ReleasePartnerBackToValleySchedule(partner);
                 }
@@ -588,7 +592,7 @@ public sealed partial class GrownChildMarriageService
 
             var terrLoc = GrownChildTerritoryHelper.ResolveTerritoryLocation(profile) ?? Game1.getFarm();
             var childNpc = Game1.getCharacterFromName(profile.ChildNpcId, mustBeVillager: false);
-            if (childNpc?.currentLocation != null && reg.IsChildCottageLocation(childNpc.currentLocation) && terrLoc != null)
+            if (childNpc?.currentLocation != null && (reg.IsChildCottageLocation(childNpc.currentLocation) || Storefront.ShopHouse.Is(childNpc.currentLocation)) && terrLoc != null)
             {
                 var reachable = GrownChildTerritoryHelper.GetReachableTilesForTerritory(terrLoc, profile);
                 Point porch = GrownChildTerritoryHelper.IsHomeExteriorOnLocation(profile, terrLoc)
@@ -665,6 +669,7 @@ public sealed partial class GrownChildMarriageService
     {
         if (string.IsNullOrWhiteSpace(childNpcId))
             return;
+        ForgetShopDay(childNpcId);
         _activeVisitChildrenToday.Remove(childNpcId);
         _completedVisitChildrenToday.Remove(childNpcId);
         _triggeredVisitBanterToday.Remove(childNpcId);

@@ -22,7 +22,7 @@ namespace ValleyBuddies.Systems.Childhood;
 /// </summary>
 internal static class Grandchildren
 {
-    private const int CrawlsFrom = 14, TalksFrom = 18, WalksUntil = 36;
+    private const int CrawlsFrom = 27, TalksFrom = 34, WalksUntil = 63;
 
     /// <summary>They go to class once they walk, also if nobody was there to see their first steps.</summary>
     internal static bool GoesToSchool(Kid kid) => kid.Walks && (kid.Days > WalksUntil || kid.Album.Has(ChildAlbum.Steps));

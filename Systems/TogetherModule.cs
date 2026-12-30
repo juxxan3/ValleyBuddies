@@ -18,6 +18,7 @@ using ValleyBuddies.Systems.Games;
 using ValleyBuddies.Systems.GrownChildren.Stage;
 using ValleyBuddies.Systems.GrownChildren.Storefront;
 using ValleyBuddies.Systems.HatFriend;
+using ValleyBuddies.Systems.Swim;
 using ValleyBuddies.Systems.Keepsakes;
 using ValleyBuddies.Systems.Memories;
 using ValleyBuddies.Systems.Mishaps;
@@ -97,6 +98,7 @@ internal static class TogetherModule
         };
         helper.Events.GameLoop.DayEnding += (_, _) =>
         {
+            Parts.Do("SeaBath", static () => SeaBath.Stop());
             Parts.Do("HideAndSeek", static () => HideAndSeek.Stop());
             Parts.Do("Shoulders", static () => Shoulders.Stop(isTold: false));
             Parts.Do("SchoolDays", static () => SchoolDays.EndDay());
@@ -124,8 +126,10 @@ internal static class TogetherModule
         };
         helper.Events.Player.Warped += (_, e) =>
         {
-            if (e.IsLocalPlayer && Awake)
-                TidyTalk.Left(e.OldLocation);
+            if (!e.IsLocalPlayer || !Awake)
+                return;
+            TidyTalk.Left(e.OldLocation);
+            Parts.Do("SeaBath", static () => SeaBath.Stop());
         };
         PhoneScreen.Listen(helper);
         helper.Events.Input.ButtonPressed += OnButtonPressed;
@@ -185,6 +189,7 @@ internal static class TogetherModule
         Parts.Do("HideAndSeek", static () => HideAndSeek.Tick());
         Parts.Do("HatFriend", static now => HatFriendModule.Tick(now), e.Ticks);
         Parts.Do("Mishaps", static () => MishapModule.Tick());
+        Parts.Do("SeaBath", static () => SeaBath.Tick());
         if (!Game1.paused)
             Parts.Do("Footprints", static () => Footprints.Tick());
         if (e.IsMultipleOf(SkyMoments.Every) && IsTimeRunning && !GameHost.IsOn)
@@ -240,6 +245,7 @@ internal static class TogetherModule
         if (e.Step != StardewValley.Mods.RenderSteps.World_Sorted || !Awake || Game1.currentLocation == null)
             return;
         Parts.Do("Footprints", static b => Footprints.Draw(b), e.SpriteBatch);
+        Parts.Do("SeaBath", static b => SeaBath.Draw(b, Game1.currentLocation), e.SpriteBatch);
         Parts.Do("StarBirth", static b => StarBirth.DrawGround(b), e.SpriteBatch);
         Parts.Do("HandInHand", static b => HandInHand.Draw(b, Game1.currentLocation), e.SpriteBatch);
         Parts.Do("WardrobeModule", static b => WardrobeModule.Draw(b, Game1.currentLocation), e.SpriteBatch);
@@ -373,6 +379,12 @@ internal static class TogetherModule
             return;
         Vector2 world = e.Cursor.AbsolutePixels, tile = PhoneScreen.TileOf(e);
         bool isPointed = DevicePieces.WasMouseVisible;
+        // in the water, a splash
+        if (SeaBath.Press(e.Button, e.Cursor.AbsolutePixels))
+        {
+            _helper.Input.Suppress(e.Button);
+            return;
+        }
         // something is going wrong right in front of you: either hand will do
         if ((action || e.Button.IsUseToolButton()) && MishapModule.Press(world, tile, isPointed))
         {
@@ -561,6 +573,7 @@ internal static class TogetherModule
         Parts.Do("Mishaps", static () => MishapModule.Forget());
         Parts.Do("ShopBook", static () => ShopBook.Forget());
         Parts.Do("ShopHouse", static () => ShopHouse.Forget());
+        Parts.Do("SeaBath", static () => SeaBath.Forget());
         Parts.Do("ShopShelf", static () => ShopShelf.Forget());
         Parts.Do("Little", static () => Childhood.Little.Forget());
         Parts.Do("AirModule", static () => AirModule.Forget());

@@ -9,7 +9,7 @@ using ValleyBuddies.Systems.Childhood;
 namespace ValleyBuddies.Systems.GrownChildren.Storefront;
 
 /// <summary>What a customer is doing.</summary>
-internal enum ShopStep { Comes, Enters, Looks, GoesToPay, Pays, GoesToSit, Sits, Leaves, GoesHome }
+internal enum ShopStep { Comes, Enters, Looks, GoesToPay, Pays, GoesToSit, Sits, Leaves, GoesHome, Moves, Works }
 
 /// <summary>A part of a visit: where, until when, and over which squares. The time is in minutes since midnight.</summary>
 internal sealed record ShopLeg(string Place, ShopStep Step, float From, float To, Point[] Way, int Facing)
@@ -21,6 +21,9 @@ internal sealed record ShopLeg(string Place, ShopStep Step, float From, float To
 internal static class ShopWalk
 {
     internal static readonly Point Entry = new(7, 12), Behind = new(11, 6);
+
+    /// <summary>In front of the jars.</summary>
+    internal static readonly Point Workshop = new(16, 9);
     private const float Paying = 7f, Sitting = 55f;
 
     /// <summary>The square in front of a place of the shelf, of the counter and behind the table.</summary>
@@ -36,8 +39,22 @@ internal static class ShopWalk
         var day = new List<ShopLeg>();
         Point look = LookSpot(turn), pay = PaySpot(turn), last = pay;
         string room = inside.NameOrUniqueName;
-        Point[] toShelf = Way(inside, Entry, look), toPay = Way(inside, look, pay);
         float clock = visit.At;
+        if (visit.Errand == Errand.Works)
+        {
+            // first the jars and then a barrel, and out before the shop closes
+            float part = Math.Clamp((ShopWeek.Closes - 25 - clock) / 3f, 8f, 35f);
+            Point from = Entry;
+            foreach (Point spot in new[] { Workshop, new Point(17, 9), new Point(16 + turn % 2, 5) })
+            {
+                Walk(from == Entry ? ShopStep.Enters : ShopStep.Moves, Way(inside, from, spot));
+                Wait(ShopStep.Works, clock + part, spot, 0);
+                from = spot;
+            }
+            Walk(ShopStep.Leaves, Way(inside, from, Entry));
+            return day;
+        }
+        Point[] toShelf = Way(inside, Entry, look), toPay = Way(inside, look, pay);
         if (road is { Length: > 1 })
             day.Add(new ShopLeg(place.NameOrUniqueName, ShopStep.Comes, clock - Minutes(road), clock, road, 0));
         Walk(ShopStep.Enters, toShelf);

@@ -203,6 +203,7 @@ public sealed class ActionsConfig
     public bool   AllowGrownChildClearBlockingDebris { get; set; } = true;
     public bool   EnableVillagerChildRecognition     { get; set; } = true;
     public bool   EnableGrownChildMarriage           { get; set; } = true;
+    public int    WeeksOfCourtship                   { get; set; } = 8;
     public bool   EnableGrownChildSiblingLife        { get; set; } = true;
     public bool   EnableChildFullHomeDecoration      { get; set; } = true;
     public bool   NotifyParentOnChildSales           { get; set; } = true;

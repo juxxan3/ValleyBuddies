@@ -755,12 +755,12 @@ public sealed partial class GrownChildTravelService
     private static void Notify(string key, object? tokens = null)
         => Game1.addHUDMessage(new HudNotice(I18n.Get(key, tokens), HUDMessage.newQuest_type));
 
-    private static void Ask(string question, IEnumerable<(string Key, string Text)> options, Action<string> onAnswer)
+    private static void Ask(string? who, string question, IEnumerable<(string Key, string Text)> options, Action<string> onAnswer)
     {
         if (Game1.currentLocation == null)
             return;
         NpcActionExecutor.MarkVbDialogueOpened();
-        Game1.currentLocation.createQuestionDialogue(question, options.Select(o => new Response(o.Key, o.Text)).ToArray(), (_, answer) => onAnswer(answer ?? string.Empty));
+        Clouds.CloudWheel.Ask(who, question, options.Select(o => new Response(o.Key, o.Text)).ToArray(), (_, answer) => onAnswer(answer ?? string.Empty));
     }
 
     private static void Next(string tag, Action open)

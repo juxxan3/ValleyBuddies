@@ -36,6 +36,8 @@ public static class CompanionMemoryLocalizer
     private static readonly Regex JealousyPoutRegex = new(@"^We laughed off a silly bout of jealousy about (.+?) and felt closer than ever\.$", RegexOptions.Compiled);
 
     private static readonly Regex StonesRegex = new(@"^We skipped stones on the water together: (\d+) jumps against (\d+)\.$", RegexOptions.Compiled);
+    private static readonly Regex GolfRegex = new(@"^We played golf all over the place, (\d+) points to (\d+)\.$", RegexOptions.Compiled);
+    private static readonly Regex BallRegex = new(@"^We played with a beach ball by the sea and touched it (\d+) times in a row\.$", RegexOptions.Compiled);
     private static readonly Regex SnowRegex = new(@"^We had a snowball fight together, (\d+) to (\d+),", RegexOptions.Compiled);
     private static readonly Regex WaterRegex = new(@"^We had a water balloon fight together in the sun, (\d+) to (\d+),", RegexOptions.Compiled);
     private static readonly Regex LeavesRegex = new(@"^We caught falling leaves together, (\d+) to (\d+),", RegexOptions.Compiled);
@@ -180,6 +182,10 @@ public static class CompanionMemoryLocalizer
             return I18n.Get("journal.mem.outing_dest", new { place = PlaceNames.GoingTo(m.Groups[1].Value) });
         if ((m = StonesRegex.Match(body)).Success)
             return I18n.Get("journal.mem.game_stones", new { mine = m.Groups[1].Value, theirs = m.Groups[2].Value });
+        if ((m = GolfRegex.Match(body)).Success)
+            return I18n.Get("journal.mem.game_golf", new { mine = m.Groups[1].Value, theirs = m.Groups[2].Value });
+        if ((m = BallRegex.Match(body)).Success)
+            return I18n.Get("journal.mem.game_ball", new { count = m.Groups[1].Value });
         if ((m = SnowRegex.Match(body)).Success)
             return I18n.Get("journal.mem.game_snow", new { mine = m.Groups[1].Value, theirs = m.Groups[2].Value });
         if ((m = WaterRegex.Match(body)).Success)

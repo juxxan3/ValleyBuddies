@@ -35,8 +35,11 @@ public static class GrownChildLegacyModule
     private static bool _visitPending;
     private static int _waited;
 
-    /// <summary>What is known about one grandchild. Lives in the grandparent's own mod data as "newsDay|birthDay|name|look", where the look is "b" or "g".</summary>
-    private readonly record struct Grandchild(int NewsDay, int BirthDay, string Name, string Look = "")
+    /// <summary>
+    /// What is known about one grandchild. Lives in the grandparent's own mod data as "newsDay|birthDay|name|look|pace", where the look is "b" or "g"
+    /// and the pace is "1" for those who take as long to grow as the children of the player: all the ones born since version 13.1.2.
+    /// </summary>
+    private readonly record struct Grandchild(int NewsDay, int BirthDay, string Name, string Look = "", bool IsSlow = false)
     {
         public bool Born => this.BirthDay > 0 && this.Name.Length > 0;
 
@@ -45,10 +48,10 @@ public static class GrownChildLegacyModule
             string[] parts = (raw ?? string.Empty).Split('|');
             if (parts.Length < 3 || !int.TryParse(parts[0], out int news) || !int.TryParse(parts[1], out int birth))
                 return default;
-            return new Grandchild(news, birth, parts[2], parts.Length > 3 ? parts[3] : string.Empty);
+            return new Grandchild(news, birth, parts[2], parts.Length > 3 ? parts[3] : string.Empty, parts.Length > 4 && parts[4] == "1");
         }
 
-        public override string ToString() => $"{this.NewsDay}|{this.BirthDay}|{this.Name}|{this.Look}";
+        public override string ToString() => $"{this.NewsDay}|{this.BirthDay}|{this.Name}|{this.Look}" + (this.IsSlow ? "|1" : string.Empty);
     }
 
     public static void Register(IModHelper helper, IMonitor monitor)
@@ -75,7 +78,16 @@ public static class GrownChildLegacyModule
     internal static Little LittleOf(Farmer me, GrownChildProfile child)
     {
         Grandchild baby = Read(me, child);
-        return Little.Of(baby.Name ?? string.Empty, IsGirl(child, baby), IsDark(child.Appearance?.SkinIndex ?? 0), Math.Max(0, Game1.Date.TotalDays - baby.BirthDay));
+        return Little.Of(baby.Name ?? string.Empty, IsGirl(child, baby), IsDark(child.Appearance?.SkinIndex ?? 0), AgeOf(baby));
+    }
+
+    /// <summary>How old they are, counted like the children of the player: they crawl from day 27 and walk from day 55. Whoever was already growing faster keeps their pace.</summary>
+    internal static int AgeOf(Farmer me, GrownChildProfile child) => AgeOf(Read(me, child));
+
+    private static int AgeOf(Grandchild baby)
+    {
+        int days = Math.Max(0, Game1.Date.TotalDays - baby.BirthDay);
+        return baby.IsSlow ? days : days < 14 ? days * 27 / 14 : days < 28 ? 27 + (days - 14) * 2 : days + 27;
     }
 
     private static readonly Dictionary<int, bool> Dark = new();
@@ -194,7 +206,7 @@ public static class GrownChildLegacyModule
         if (free.Length == 0)
             free = Names;
         var pick = Utility.CreateRandom(Game1.uniqueIDForThisGame, child.ChildNpcId.GetHashCode(StringComparison.Ordinal) & 0xFFFF, baby.NewsDay);
-        baby = baby with { BirthDay = today, Name = free[pick.Next(free.Length)], Look = pick.Next(2) == 0 ? "g" : "b" };
+        baby = baby with { BirthDay = today, Name = free[pick.Next(free.Length)], Look = pick.Next(2) == 0 ? "g" : "b", IsSlow = true };
         Save(me, child, baby);
         Write(me, child, FamilyLife.IsOn ? "waiting" : "born", FamilyLife.IsOn ? string.Empty : baby.Name, today);
         return baby;

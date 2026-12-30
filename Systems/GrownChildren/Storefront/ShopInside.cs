@@ -24,7 +24,7 @@ internal static class ShopInside
     internal static readonly Rectangle Bag = new(132, 116, 14, 16);
     private static readonly Rectangle Counter = new(0, 0, 66, 40), Table = new(70, 0, 38, 32), Stool = new(110, 0, 16, 16), Box = new(130, 0, 20, 28), OpenBox = new(152, 0, 20, 28), Plant = new(176, 0, 24, 40),
         Coin = new(110, 94, 14, 16), Photo = new(126, 94, 20, 16), Award = new(148, 94, 12, 18), Cup = new(122, 118, 7, 7), Jar = new(150, 116, 13, 12), Slip = new(166, 118, 16, 12), Broom = new(184, 112, 12, 34),
-        BlueFish = new(198, 112, 9, 6), RedFish = new(198, 120, 9, 6), Hen = new(198, 128, 18, 15);
+        BlueFish = new(198, 112, 9, 6), RedFish = new(198, 120, 9, 6), Hen = new(198, 128, 18, 15), Bench = new(222, 0, 64, 34), Corner = new(222, 38, 48, 34);
 
     /// <summary>The boards of the shelf and the middle of each of their places, in squares of the painting.</summary>
     private static readonly float[] Boards = { 31f, 50f, 69f }, Places = { 56.8f, 72.4f, 88f, 103.6f, 119.2f };
@@ -34,7 +34,7 @@ internal static class ShopInside
 
     private static bool HasAward(GrownChildProfile child) => ShopBook.Of(child) is { Total: >= ManyForAward };
 
-    private static readonly Color Chalk = new(238, 240, 226);
+    internal static readonly Color Chalk = new(238, 240, 226);
 
     internal static Texture2D Bits => WardrobeModule.Art("assets/shop/bits.png");
 
@@ -77,7 +77,7 @@ internal static class ShopInside
             case "shelf":
                 int at = DevicePieces.WasMouseVisible ? PlaceAt(Pointer) : -1;
                 if (at >= ShopShelf.Kinds)
-                    ShopChest.Open(child);
+                    ShopChest.Open(child, isGift: false);
                 else
                     ShopShelf.Open(child, at >= 0 && ShopShelf.Of(child) is var wares && at < wares.Count ? wares[at].Item : null);
                 return true;
@@ -85,7 +85,14 @@ internal static class ShopInside
                 ShopTalk.AtCounter(child);
                 return true;
             case "box":
-                ShopChest.Open(child);
+                ShopChest.Ask(child);
+                return true;
+            case "work" or "workboard" or "corner":
+                int which = DevicePieces.WasMouseVisible ? ShopWork.At(child, Pointer) : -1;
+                if (which < 0)
+                    which = ShopWork.Nearest(child, tile);
+                Game1.playSound(which >= 0 && ShopWork.IsBusy(child, which) ? "bubbles" : "dwop");
+                Game1.drawObjectDialogue(which >= 0 ? ShopWork.Words(child, which).Text : T("look.corner", tokens));
                 return true;
             case "board":
                 ReadBoard(child, tokens);
@@ -230,6 +237,10 @@ internal static class ShopInside
         Piece(b, Broom, 211f, 46f, 72f);
         Piece(b, ShopChest.IsOpen ? OpenBox : Box, 142f, 54f, 74f);
         Piece(b, Counter, 143f, 88f, 120f);
+        Piece(b, Bench, 241f, 109f, 142f);
+        ShopWork.Draw(b, child);
+        if (career == "farmer")
+            Piece(b, Corner, 255f, 158f, 190f);
         Piece(b, Table, 29f, 129f, 154f);
         Piece(b, Stool, 16f, 142f, 146f);
         Piece(b, Stool, 64f, 142f, 146f);
@@ -257,6 +268,9 @@ internal static class ShopInside
         {
             if (one.IsSeated && one.Visit is { Seat: >= 0 } visit)
                 DrawCup(b, 36f + visit.Seat * 17f, 132f);
+            // what they have found is on the counter while they talk about it
+            if (one.Visit?.Errand == Errand.BringsFind && one.Leg?.Step == ShopStep.Pays && !one.IsWalking && ShopBook.Of(child)?.Found is { } found)
+                ShopShelf.DrawIcon(b, ShopFind.ItemOf(found), Game1.GlobalToLocal(Game1.viewport, new Vector2(176f, 100f) * 4f), 4f, 120.6f * 4f / 10000f);
         }
     }
 
@@ -359,7 +373,14 @@ internal static class ShopInside
             return;
         int at = PlaceAt(Pointer);
         if (at < 0)
+        {
+            if (ShopWork.At(child, Pointer) is >= 0 and var machine)
+            {
+                (string name, string inside) = ShopWork.Words(child, machine);
+                IClickableMenu.drawHoverText(b, Game1.parseText(inside, Game1.smallFont, 380), Game1.smallFont, boldTitleText: name);
+            }
             return;
+        }
         List<Ware> wares = ShopShelf.Of(child);
         List<Item> yours = ShopShelf.Yours(child);
         string title, text;
@@ -369,6 +390,9 @@ internal static class ShopInside
                 return;
             Ware ware = wares[at];
             (title, text) = (ware.Item.DisplayName, T(ware.Left <= 0 ? "tip.gone" : ware.IsOffer ? "tip.offer" : "tip.ware", new { gold = ware.Price, many = ware.Left }));
+            string? story = ShopBook.Of(child)?.FromOf(ware.Key) switch { ShopBook.Handmade => "tip.made", ShopBook.Brought => "tip.found", ShopBook.Gift => "tip.gift", _ => null };
+            if (story != null && (story != "tip.found" || child.IsMarried))
+                text += "\n" + T(story, ShopTalk.Tokens(child, null));
         }
         else if (at - ShopShelf.Kinds < yours.Count)
         {
@@ -381,7 +405,7 @@ internal static class ShopInside
                 return;
             (title, text) = (T("tip.free.title"), T("tip.free"));
         }
-        IClickableMenu.drawHoverText(b, Game1.parseText(text, Game1.smallFont, 380), Game1.smallFont, boldTitleText: title);
+        IClickableMenu.drawHoverText(b, string.Join("\n", text.Split('\n').Select(static line => Game1.parseText(line, Game1.smallFont, 380))), Game1.smallFont, boldTitleText: title);
     }
 
     /// <summary>Whether the cursor is on something of the shelf.</summary>

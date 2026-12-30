@@ -170,6 +170,6 @@ internal static class RallyBoard
         }
         RaceBoard.Say(b, I18n.Get("air.rally.rings", new { rings = rally.Crossed, all = rally.Course.Total }), x, under, 0.8f, RaceBoard.Milk, seen);
         if (!rally.FriendHasLeft)
-            RaceBoard.Say(b, I18n.Get(isDuel ? "air.dare.again" : "air.rally.again", new { button = again }), x, Tall - 96f, 0.9f, RaceBoard.Milk, seen);
+            RaceBoard.Say(b, again.Length == 0 ? I18n.Get("touch.again") : I18n.Get(isDuel ? "air.dare.again" : "air.rally.again", new { button = again }), x, Tall - 96f, 0.9f, RaceBoard.Milk, seen);
     }
 }

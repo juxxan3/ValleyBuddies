@@ -50,6 +50,7 @@ internal static class RaceBoard
     internal static void Arrow(SpriteBatch b, float x, float y, float seen)
     {
         const int dot = 5;
+        TouchReins.Middle = new Vector2(x, y + 50f);
         void Row(int wide, int row, Color tone) => b.Draw(Game1.staminaRect, new Rectangle((int)x - wide * dot / 2, (int)y - (row + 1) * dot, wide * dot, dot), tone * seen);
         for (int k = 0; k < 6; k++)
             Row(Math.Min(k * 2 + 1, 9), k, Edge);
@@ -120,13 +121,15 @@ internal static class RaceBoard
             Say(b, I18n.Get("air.race.best", new { time = TimeOf(best) }), x, 184f, 0.9f, Gold, seen);
         }
         Say(b, I18n.Get(seat.Level == RaceHost.Solo ? "air.race.level.solo" : "air.race.level." + seat.Level), x, Tall - 262f + MathF.Sin((float)now * 0.004f) * 3f, 1.5f, Gold, seen);
-        Say(b, I18n.Get("air.race.pick", new { button = Cockpit.ButtonOf(Game1.options.actionButton) }), x, Tall - 158f, 1f, Milk, seen);
-        Say(b, I18n.Get("air.race.keys"), x, Tall - 88f, 1f, Milk, seen);
+        TouchReins.DrawPicking(b, seen, seat.Courses.Count > 1);
+        Say(b, PhoneScreen.IsPhone ? I18n.Get("touch.pick") : I18n.Get("air.race.pick", new { button = Cockpit.ButtonOf(Game1.options.actionButton) }), x, Tall - 158f, 1f, Milk, seen);
+        Say(b, I18n.Get(PhoneScreen.IsPhone ? "touch.hint" : "air.race.keys"), x, Tall - 88f, 1f, Milk, seen);
     }
 
     private static void Run(SpriteBatch b, RaceHost.Seat seat, Race race, float seen, double now)
     {
         Racer me = race.Me;
+        TouchReins.Draw(b, seen, me.Gift != Gift.None ? I18n.Get("touch.use") : null, I18n.Get("touch.quit"), isRace: true);
         if (race.Flat > 0.5f && seat.View.ToScreen(race.Head) is { } head)
             Arrow(b, head.X, head.Y + MathF.Sin((float)now * 0.008f) * 5f, seen * Math.Clamp(race.Flat * 4f - 2f, 0f, 1f));
         bool isAlone = race.Racers.Count == 1;
@@ -185,7 +188,8 @@ internal static class RaceBoard
         (Texture2D picture, Rectangle source) = Toys.PictureOf(me.Gift);
         float scale = (source.Width <= 16 ? 5f : 4f) * swell;
         b.Draw(picture, at - new Vector2(0f, MathF.Abs(MathF.Sin((float)now * 0.005f)) * 6f), source, Color.White * seen, 0f, new Vector2(source.Width / 2f, source.Height / 2f), scale, SpriteEffects.None, 1f);
-        Say(b, I18n.Get("air.race.use", new { button = Cockpit.ButtonOf(Game1.options.useToolButton) }), 40f, at.Y + 84f, 0.8f, Gold, seen, 0f);
+        if (!PhoneScreen.IsPhone)
+            Say(b, I18n.Get("air.race.use", new { button = Cockpit.ButtonOf(Game1.options.useToolButton) }), 40f, at.Y + 84f, 0.8f, Gold, seen, 0f);
     }
 
     /// <summary>What has just happened, for a moment.</summary>
@@ -227,6 +231,7 @@ internal static class RaceBoard
 
     private static void Over(SpriteBatch b, RaceHost.Seat seat, Race race, float seen, double now)
     {
+        TouchReins.DrawLeave(b, seen);
         int place = race.PlaceOf(race.Me);
         var middle = new Vector2(Wide / 2f, Tall * 0.52f);
         bool isAlone = race.Racers.Count == 1;
@@ -256,6 +261,6 @@ internal static class RaceBoard
             said += (said.Length > 0 ? "   " : string.Empty) + I18n.Get("air.race.prize", new { gold = seat.Gold });
         if (said.Length > 0)
             Say(b, said, middle.X, Tall - 176f, 1.1f, Gold, seen);
-        Say(b, I18n.Get(seat.Call != null ? "air.party.back" : "air.race.again", new { button = Cockpit.ButtonOf(Game1.options.actionButton), menu = Cockpit.ButtonOf(Game1.options.menuButton) }), middle.X, Tall - 96f, 0.8f, Milk, seen);
+        Say(b, (PhoneScreen.IsPhone && seat.Call == null ? I18n.Get("touch.again") : I18n.Get(seat.Call != null ? "air.party.back" : "air.race.again", new { button = Cockpit.ButtonOf(Game1.options.actionButton), menu = Cockpit.ButtonOf(Game1.options.menuButton) })), middle.X, Tall - 96f, 0.8f, Milk, seen);
     }
 }

@@ -1,4 +1,4 @@
-# Valley Buddies 13.1.1
+# Valley Buddies 13.4.0
 
 **Spend the day with almost anybody in Pelican Town.** Invite them and they walk beside you, fish, help on the farm, fight in the mines, dance, row a boat and stay for coffee. You can fly over the valley together, race karts and drive around in 3D. Your children grow up, learn a trade and open a real shop. A little cloud with a straw hat moves in. And the town notices all of it.
 
@@ -30,6 +30,12 @@ If you are making your first mod and you are stuck, write to me on [Discord](htt
 - **A real shop for your grown child.** Robin builds it where you like, and the shelves hold what your child has really harvested, caught or collected. You can go in, buy, order something, leave your own things for sale and meet the neighbors who come to buy.
 - **New faces for grown children (13.1).** 18 portraits with six moods each. They keep the hair, the skin, the eyes and the clothes your child already has, they blink, and their mouth moves while they talk. Your own PNG portraits work too.
 - **More room for you (13.1).** You can turn off the cloud, and choose how often the neighbors fly over in their planes.
+- **Four new games (13.4.0).** Golf through the real places of the valley, a beach ball by the sea, a tower of pancakes, and a song made with glasses of water.
+- **The plane and all the games on a phone (13.4.0).** On Android one finger is enough.
+- **Swimming together (13.3.0).** On a sunny day you can go into the sea with whoever is with you, at the beach or on Ginger Island, and splash each other.
+- **Three new games for the evening (13.3.0).** Find the Pairs, The Angry Hen and Fences, at the table after dinner.
+- **The kart on a phone (13.3.0).** On Android you drive it with one finger.
+- **A shop to run together (13.2.0).** The shop of a grown child has a workshop for wine, juice, jam and pickles. If they are married, both of them look after it, and they close on Mondays.
 - **Better on phones (13.1.1).** On Android, a tap now opens the talks with your family, the dinner, the workbench and many other things.
 - **Small troubles you can see.** Twenty scenes at home and on your walks. Breakfast catches fire, a hen walks into the kitchen, or somebody loses their keys, and you can help.
 - **Dialogue in plain words.** More than 10,000 texts written again in English and Spanish.

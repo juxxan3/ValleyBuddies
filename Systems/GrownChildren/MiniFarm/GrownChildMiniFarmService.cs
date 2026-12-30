@@ -918,7 +918,7 @@ public sealed partial class GrownChildMiniFarmService
                             || (farm is Farm
                                 && ModEntry.Config?.EnableIndependentChildFarmHelp != false
                                 && Game1.timeOfDay >= 1100 && Game1.timeOfDay <= 1430
-                                && IsFarmHelpDayOfWeek());
+                                && Storefront.ShopWeek.HelpsParents(profile));
                         if (!mightDoParentHelp)
                             _pauseUntilTickByChild[profile.ChildNpcId] = gameTick + 120UL;
                     }
@@ -953,7 +953,7 @@ public sealed partial class GrownChildMiniFarmService
             if (farm is Farm parentFarm
                 && ModEntry.Config?.EnableIndependentChildFarmHelp != false
                 && Game1.timeOfDay >= 1100 && Game1.timeOfDay <= 1430
-                && IsFarmHelpDayOfWeek())
+                && Storefront.ShopWeek.HelpsParents(profile))
             {
                 Point parentPorch = GrownChildHouseholdRoutineService.GetSafeFarmHouseFrontGroundTile(parentFarm, owner, npc);
                 if (Vector2.Distance(npc.Tile, parentPorch.ToVector2()) <= 20f)
@@ -972,12 +972,6 @@ public sealed partial class GrownChildMiniFarmService
                 _pauseUntilTickByChild[profile.ChildNpcId] = gameTick + 120UL;
             }
         }
-    }
-
-    private static bool IsFarmHelpDayOfWeek()
-    {
-        int dow = Game1.dayOfMonth % 7; // 2=Tue, 5=Fri, 0=Sun
-        return dow is 2 or 5 or 0;
     }
 
     public void ClearActiveOrderForChild(string? childNpcId)

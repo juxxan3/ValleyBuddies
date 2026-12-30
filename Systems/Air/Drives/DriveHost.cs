@@ -739,6 +739,9 @@ internal static class DriveHost
     {
         if (On.Value is not { } seat || Game1.activeClickableMenu != null)
             return false;
+        // on a phone, one finger drives and three buttons do what the keys do
+        if (PhoneScreen.IsTap(button) && seat.Stage == Stage.Drive && (button = TouchReins.Driving()) == SButton.None)
+            return false;
         bool isMenu = FlightHost.Is(button, Game1.options.menuButton) || button is SButton.Escape or SButton.ControllerB or SButton.ControllerStart or SButton.ControllerBack;
         if (seat.Stage == Stage.Drive)
         {
@@ -839,12 +842,14 @@ internal static class DriveHost
         float said = (float)(seat.Clock - seat.SaidAt);
         if (said < 3600f)
             RaceBoard.Say(b, seat.Said, wide / 2f, tall * 0.24f, 1f, RaceBoard.Milk, seen * Math.Clamp((3600f - said) / 400f, 0f, 1f));
+        if (seat.Stage == Stage.Drive)
+            TouchReins.Draw(b, seen, I18n.Get("touch.horn"), I18n.Get("touch.off"), isRace: false);
         // the first times somebody says which key does what
         if (Drives.Value <= 2 && !seat.HasCrossed && named < HintsMs && seat.Stage == Stage.Drive)
         {
             float hint = seen * Math.Clamp((float)(HintsMs - named) / 600f, 0f, 1f) * Math.Clamp((named - 900f) / 500f, 0f, 1f);
-            RaceBoard.Say(b, I18n.Get("air.drive.keys"), wide / 2f, tall - 258f, 0.9f, RaceBoard.Milk, hint);
-            RaceBoard.Say(b, I18n.Get("air.drive.out", new { button = Cockpit.ButtonOf(Game1.options.actionButton) }), wide / 2f, tall - 206f, 0.9f, RaceBoard.Milk, hint);
+            RaceBoard.Say(b, I18n.Get(PhoneScreen.IsPhone ? "touch.hint" : "air.drive.keys"), wide / 2f, PhoneScreen.IsPhone ? 262f : tall - 258f, PhoneScreen.IsPhone ? 0.75f : 0.9f, RaceBoard.Milk, hint);
+            RaceBoard.Say(b, PhoneScreen.IsPhone ? I18n.Get("touch.brake") : I18n.Get("air.drive.out", new { button = Cockpit.ButtonOf(Game1.options.actionButton) }), wide / 2f, PhoneScreen.IsPhone ? 312f : tall - 206f, PhoneScreen.IsPhone ? 0.75f : 0.9f, RaceBoard.Milk, hint);
         }
     }
 

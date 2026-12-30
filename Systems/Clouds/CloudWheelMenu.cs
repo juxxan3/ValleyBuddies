@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
@@ -58,6 +59,13 @@ internal sealed class CloudWheelMenu : IClickableMenu
     private readonly CloudMood _clouds;
     private readonly CloudWheelMenu? _before;
 
+    /// <summary>The clouds that lead from one wheel to the next, when they are too many for one.</summary>
+    private const string More = "wheel_more", Back = "wheel_back";
+
+    /// <summary>All the clouds of the question, in as many wheels as this window needs, and which one this is.</summary>
+    private readonly List<List<Petal>> _wheels;
+    private readonly int _wheel;
+
     private Vector2 _center;
     private float _scale = 4f;
     private int _picture = 48;
@@ -103,8 +111,9 @@ internal sealed class CloudWheelMenu : IClickableMenu
         if (before != null)
             _age = MedallionMs;
 
-        // the last answer of these questions is always the way out: going back to the middle
-        _last = answers[^1];
+        // what is heard when nothing is chosen. With everyAnswer all of them have a cloud, and it is the one that can wait;
+        // otherwise the last answer has no cloud, because going back to the middle is that answer
+        _last = everyAnswer ? WayOut(answers) : answers[^1];
         _back = everyAnswer ? null : _last.responseText;
         for (int i = 0; i < answers.Length - (everyAnswer ? 0 : 1); i++)
             Add(answers[i].responseKey, answers[i].responseText, answers[i], null);
@@ -113,19 +122,83 @@ internal sealed class CloudWheelMenu : IClickableMenu
         foreach (NPC friend in friends)
             _friends.Add((friend, Rectangle.Empty));
 
+        _wheels = Share(_petals);
+        if (_wheels.Count > 1)
+        {
+            _petals.Clear();
+            _petals.AddRange(_wheels[0]);
+        }
         Arrange();
         if (Game1.options.SnappyMenus)
             snapToDefaultClickableComponent();
     }
 
-    /// <summary>Whether a window has room for this many clouds.</summary>
-    internal static bool Fits(int count)
+    /// <summary>The same question, with the clouds that had no room on the wheel before.</summary>
+    private CloudWheelMenu(CloudWheelMenu before, int wheel)
+        : base(0, 0, Game1.uiViewport.Width, Game1.uiViewport.Height)
+    {
+        (_who, _title, _last, _back, _sky, _clouds, _before) = (before._who, before._title, before._last, before._back, before._sky, before._clouds, before);
+        (_wheels, _wheel, _age) = (before._wheels, wheel, MedallionMs);
+        _friends.AddRange(before._friends);
+        foreach (Petal petal in _wheels[wheel])
+        {
+            (petal.Sang, petal.Swell) = (false, 0f);
+            _petals.Add(petal);
+        }
+        Arrange();
+        if (Game1.options.SnappyMenus)
+            snapToDefaultClickableComponent();
+    }
+
+    /// <summary>How many clouds this window has room for; none when it is too small for a wheel.</summary>
+    internal static int Room()
     {
         (int wide, int tall) = PhoneScreen.View(PhoneScreen.Size);
-        return (count + 1) / 2 * 58 <= tall - 110 && wide >= 800;
+        return wide < 800 ? 0 : Math.Max(0, (tall - 110) / 58) * 2;
+    }
+
+    /// <summary>What the question hears when nothing is chosen: nobody is told no by mistake if they can wait.</summary>
+    private static Response WayOut(Response[] answers) =>
+        Array.Find(answers, static answer => answer.responseKey is "later" || answer.responseKey.StartsWith("defer", StringComparison.Ordinal))
+        ?? Array.Find(answers, static answer => answer.responseKey.StartsWith("keep_", StringComparison.Ordinal)) ?? answers[^1];
+
+    /// <summary>What is not asked for every day: it is the first to go to the next wheel when there are too many clouds.</summary>
+    private static bool IsForLater(string key) => key is "pick_child_farm_zone" or "place_child_coop" or "place_child_barn" or "edit_child_appearance" or "child_cottage_talk"
+        or "spouse_family_hub" or "sky" or "wear" or "race" or "kart" || key.StartsWith("game_", StringComparison.Ordinal);
+
+    /// <summary>A phone has room for fewer clouds than some companions need. Then they go on several wheels, and a cloud leads from one to the next.</summary>
+    private List<List<Petal>> Share(List<Petal> all)
+    {
+        int room = Math.Max(4, Room());
+        if (all.Count <= room)
+            return new List<List<Petal>> { new(all) };
+        List<Petal> rest = all.OrderBy(static petal => IsForLater(petal.Key)).ToList();     // the order of the others stays
+        int often = rest.Count(static petal => !IsForLater(petal.Key));
+        var wheels = new List<List<Petal>>();
+        while (rest.Count > 0)
+        {
+            int many = Math.Min(rest.Count, room - 1);
+            if (wheels.Count == 0 && often >= 4)
+                many = Math.Min(many, often);
+            wheels.Add(rest.GetRange(0, many));
+            rest.RemoveRange(0, many);
+        }
+        for (int i = 0; i < wheels.Count; i++)
+            wheels[i].Add(i < wheels.Count - 1 ? Make(More, I18n.Get("hatcloud.talk.more"), null, null) : Make(Back, I18n.Get("menu.back"), null, null));
+        return wheels;
     }
 
     private void Add(string key, string text, Response? answer, Action? act)
+    {
+        Petal petal = Make(key, text, answer, act);
+        // a hug comes right after a talk; the rest, in the order they were asked
+        if (key == "affection" && _petals.Count > 0)
+            _petals.Insert(1, petal);
+        else
+            _petals.Add(petal);
+    }
+
+    private Petal Make(string key, string text, Response? answer, Action? act)
     {
         bool marked = text.StartsWith("\u2713", StringComparison.Ordinal);
         string whole = marked ? text[1..].TrimStart() : text;
@@ -143,12 +216,7 @@ internal sealed class CloudWheelMenu : IClickableMenu
         if (name.EndsWith("...", StringComparison.Ordinal))
             name = name[..^3];
 
-        var petal = new Petal { Answer = answer, Own = act, Key = key, Name = name, Whole = whole, Look = look, Checked = marked };
-        // a hug comes right after a talk; the rest, in the order they were asked
-        if (key == "affection" && _petals.Count > 0)
-            _petals.Insert(1, petal);
-        else
-            _petals.Add(petal);
+        return new Petal { Answer = answer, Own = act, Key = key, Name = name, Whole = whole, Look = look, Checked = marked };
     }
 
     // ------------------------------------------------------------------ where everything goes
@@ -469,6 +537,11 @@ internal sealed class CloudWheelMenu : IClickableMenu
     internal bool TakeKey(string key)
     {
         int at = _petals.FindIndex(p => p.Key == key);
+        if (at < 0 && !_answered && _wheels.SelectMany(static wheel => wheel).FirstOrDefault(p => p.Key == key) is { } far)
+        {
+            Choose(far);
+            return true;
+        }
         if (at < 0 && _last.responseKey == key)
             at = Middle;
         if (at < 0)
@@ -496,12 +569,29 @@ internal sealed class CloudWheelMenu : IClickableMenu
             return;
         }
 
-        Petal petal = _petals[what];
         _chosen = what;
+        if (_petals[what].Key is More or Back)
+            Turn();
+        else
+            Choose(_petals[what]);
+    }
+
+    private void Choose(Petal petal)
+    {
         Continues = CloudWheel.OpensAnother(petal.Key);
         Game1.playSound("smallSelect");
         Sound("dwop", 1500, 0.8f);
         Close(petal.Answer ?? _last, petal.Own);
+    }
+
+    /// <summary>The question stays open and only the clouds change.</summary>
+    private void Turn()
+    {
+        _answered = true;
+        Continues = true;
+        Game1.playSound("smallSelect");
+        Sound("dwop", 1500, 0.8f);
+        Game1.activeClickableMenu = new CloudWheelMenu(this, (_wheel + 1) % _wheels.Count);
     }
 
     private void Close(Response answer, Action? after)

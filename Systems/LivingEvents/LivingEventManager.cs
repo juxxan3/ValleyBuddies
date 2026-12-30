@@ -484,7 +484,7 @@ public sealed class LivingEventManager
             }
             else
             {
-                Game1.currentLocation?.createQuestionDialogue(promptText, responses, (who, answer) =>
+                Clouds.CloudWheel.Ask(npc, promptText, responses, (who, answer) =>
                 {
                     Game1.objectDialoguePortraitPerson = null;
                     HandleChoice(eventId, npc, who, answer);
@@ -590,7 +590,7 @@ public sealed class LivingEventManager
         }
         else
         {
-            Game1.currentLocation?.createQuestionDialogue(promptText, responses, (who, answer) =>
+            Clouds.CloudWheel.Ask(npc, promptText, responses, (who, answer) =>
             {
                 Game1.objectDialoguePortraitPerson = null;
                 SendChoiceBack(who, answer);

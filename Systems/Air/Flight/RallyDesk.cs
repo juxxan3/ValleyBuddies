@@ -379,14 +379,22 @@ internal sealed class RallyDesk
     }
 
     // ------------------------------------------------------------------ drawing
-    private static string KeyOf => Game1.options.gamepadControls ? "L3" : "R";
+    private Rectangle _words;
+
+    /// <summary>Whether a finger here answers: on the words of a dare, or anywhere once the race is over.</summary>
+    public bool IsAnswer(Point finger) => Rally is { } rally
+        ? rally.Now == Rally.Stage.Over && rally.Since > 1f && !rally.FriendHasLeft
+        : _shown > 0.5f && _asked == null && _words.Contains(finger);
+
+    // on a phone there is no key for it: the words are what is touched
+    private static string? KeyOf => PhoneScreen.IsPhone ? null : Game1.options.gamepadControls ? "L3" : "R";
 
     /// <param name="signs">How much of the signs there is.</param>
     public void Draw(SpriteBatch b, Cockpit cockpit, FlightView view, CloudMood clouds, float signs, double now)
     {
         if (Rally is { } rally)
         {
-            RallyBoard.Draw(b, _trip, rally, view, clouds, signs, KeyOf, now);
+            RallyBoard.Draw(b, _trip, rally, view, clouds, signs, KeyOf ?? string.Empty, now);
             return;
         }
         if (signs <= 0f)
@@ -395,6 +403,6 @@ internal sealed class RallyDesk
         if (_asked is var (asked, _, _))
             cockpit.Ask(b, null, I18n.Get("air.dare.waits", new { name = Game1.GetPlayer(asked)?.displayName ?? string.Empty }), signs, high, now);
         else if (_shown > 0f)
-            cockpit.Ask(b, KeyOf, I18n.Get(_asks != null ? "air.dare.asked" : "air.dare.ask", new { name = _name, place = _place }), signs * _shown, high, now);
+            _words = cockpit.Ask(b, KeyOf, I18n.Get(_asks != null ? "air.dare.asked" : "air.dare.ask", new { name = _name, place = _place }), signs * _shown, high, now);
     }
 }

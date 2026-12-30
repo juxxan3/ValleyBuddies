@@ -14,7 +14,7 @@ namespace ValleyBuddies.Systems.Games;
 /// What two friends do together: stones all the year round, one game for each season, a dance wherever there is a jukebox and
 /// a boat on every quiet water. New ones go at the end: the number is their place in the sheet of the keepsakes.
 /// </summary>
-internal enum GameKind { Stones, Snow, Water, Leaves, Kites, Dance, Boat }
+internal enum GameKind { Stones, Snow, Water, Leaves, Kites, Dance, Boat, Golf, Ball }
 
 /// <summary>
 /// One of the games, on the map itself and with the two of them in it. The host of the games opens and closes the curtain,
@@ -48,7 +48,7 @@ internal abstract class SeasonGame
     /// <summary>How the texts call it.</summary>
     internal string Key => KeyOf(Kind);
 
-    internal static string KeyOf(GameKind kind) => kind switch { GameKind.Stones => "stones", GameKind.Snow => "snow", GameKind.Water => "water", GameKind.Leaves => "leaves", GameKind.Kites => "kites", GameKind.Dance => "dance", _ => "boat" };
+    internal static string KeyOf(GameKind kind) => kind switch { GameKind.Golf => "golf", GameKind.Ball => "ball", GameKind.Stones => "stones", GameKind.Snow => "snow", GameKind.Water => "water", GameKind.Leaves => "leaves", GameKind.Kites => "kites", GameKind.Dance => "dance", _ => "boat" };
 
     // ------------------------------------------------------------------ the rules
     /// <summary>How long it lasts; none when it is not the clock that ends it.</summary>
@@ -59,6 +59,12 @@ internal abstract class SeasonGame
 
     /// <summary>Whether the farmer walks around while it is played.</summary>
     internal virtual bool IsFree => false;
+
+    /// <summary>Whether the farmer can take a step now. On a phone it is the game that moves them.</summary>
+    internal virtual bool CanWalk => true;
+
+    /// <summary>Whether a finger on this place of the world is to walk there, and not to play.</summary>
+    internal virtual bool WalksTo(Vector2 world) => true;
 
     /// <summary>Whether it begins with three, two, one. A ride is not a race.</summary>
     internal virtual bool HasCount => true;
@@ -241,6 +247,34 @@ internal abstract class SeasonGame
 
     /// <summary>The companion leans while they throw something: nobody else has pictures for that.</summary>
     protected void Lean(float turn) => Who.rotation = turn;
+
+    /// <summary>Whether the button of playing is still down.</summary>
+    protected static bool IsHeld
+    {
+        get
+        {
+            foreach (InputButton one in Game1.options.useToolButton)
+            {
+                if (Down(one))
+                    return true;
+            }
+            foreach (InputButton one in Game1.options.actionButton)
+            {
+                if (Down(one))
+                    return true;
+            }
+            var pad = Game1.input.GetGamePadState();
+            return pad.IsButtonDown(Microsoft.Xna.Framework.Input.Buttons.X) || pad.IsButtonDown(Microsoft.Xna.Framework.Input.Buttons.A) || Game1.input.GetKeyboardState().IsKeyDown(Microsoft.Xna.Framework.Input.Keys.Space);
+        }
+    }
+
+    private static bool Down(InputButton one)
+    {
+        var mouse = Game1.input.GetMouseState();
+        return one.mouseLeft ? mouse.LeftButton == Microsoft.Xna.Framework.Input.ButtonState.Pressed
+            : one.mouseRight ? mouse.RightButton == Microsoft.Xna.Framework.Input.ButtonState.Pressed
+            : Game1.input.GetKeyboardState().IsKeyDown(one.key);
+    }
 
     // ------------------------------------------------------------------ the arm of the farmer
     /// <summary>The farmer throws: the pictures of the game for a swing, from 0 to 5, without anything in the hand.</summary>

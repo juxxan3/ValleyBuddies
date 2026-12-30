@@ -43,7 +43,7 @@ internal sealed class Kid
 
     /// <summary>The child of a grown child, if they have already been born.</summary>
     internal static Kid? Of(Farmer elder, GrownChildProfile parent) =>
-        GrownChildLegacyModule.DaysOf(elder, parent).Birth is > 0 and var birth ? new Kid(null, parent, elder, GrownChildLegacyModule.LittleOf(elder, parent), Game1.Date.TotalDays - birth) : null;
+        GrownChildLegacyModule.DaysOf(elder, parent).Birth > 0 ? new Kid(null, parent, elder, GrownChildLegacyModule.LittleOf(elder, parent), GrownChildLegacyModule.AgeOf(elder, parent)) : null;
 
     /// <summary>A child of another player, of whom only the looks are known here.</summary>
     internal static Kid Guest(string id, Farmer elder, Little look) => new(null, null, elder, look, 60, id);

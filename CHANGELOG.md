@@ -2,6 +2,55 @@
 
 What each version brought, newest first. Versions before 9.4.1 are in the change log of the [Nexus page](https://www.nexusmods.com/stardewvalley/mods/55767?tab=logs).
 
+## 13.4.0 - Let's Play (2026-12-30)
+
+This update brings four new games to play with whoever is with you, and everything that was still missing to play on a phone.
+
+- **New (Valley Golf):** Open the wheel of whoever is with you and choose golf. You play three holes through the real place where you are. Walls and fences send the ball back, sand slows it down, and water costs you a stroke. Pull back from the ball and let go to hit it. With all your strength, the ball flies over fences and water. Try not to hit the neighbors!
+- **New (Beach ball):** At the beach or on Ginger Island, when the weather is good, you can keep a beach ball in the air together. Every touch is a note of a song, so the longer you play, the more of it you hear.
+- **New (The pancake tower):** This is a new game for your evenings at home. You take turns dropping pancakes on the same tower, and whoever knocks it down loses. If the tower gets very tall, you keep some pancakes for the next day.
+- **New (The musical glasses):** This is another game for your evenings at home. You repeat the melody and add one note, until somebody makes a mistake. Then you hear the whole song that you two made, and the next time you play, your husband or wife remembers it.
+- **New (All the games together):** When there are several games to play in a place, the wheel now shows a single cloud called Play, with all of them inside.
+- **New (Flying on a phone):** On Android you can now fly your plane with one finger. There are buttons for the map, the wind, the roll, the view and the photos, and you can challenge a neighbor by touching the words.
+- **Fixed (Games on a phone):** You couldn't walk in the falling leaves, the snowball fight or the water balloon fight. Now your farmer follows your finger. All the games also have a button to leave them.
+- **Note:** This version includes everything from 13.2.0 and 13.3.0. If you didn't install them, you only need this one.
+
+## 13.3.0 - Let's Go Swimming (2026-12-30)
+
+This update brings the sea, three new games for your evenings at home, and a kart you can drive on your phone.
+
+- **New (Swimming in the sea):** When you are at the beach or on Ginger Island with somebody and the weather is good, open their wheel and choose Swim. You both go into the water, and you can swim around, splash each other and talk. To get out, swim to the shore or choose Get out. Your first swim of the day also gives you a little energy and friendship. Nobody swims in the rain or in winter.
+- **New (Three games for the evening):** After dinner, your husband or wife may ask you to play Find the Pairs, The Angry Hen or Fences. If you would rather play another one, choose it in the wheel. In Find the Pairs you look for two cards with the same picture. In The Angry Hen you take eggs out of the baskets, and you have to stop before the hen comes out. In Fences you close plots of land, and whoever closes the most wins.
+- **New (Driving on a phone):** On Android you can now drive your kart and race with one finger. Keep your finger on the screen and the kart will go there. There are buttons to change the view, use the horn and get off.
+- **Fixed (The spa):** If you took somebody to the pool of the spa, they swam far away from you and you could only see their hair. Now they swim next to you, and you can splash each other.
+- **Note:** On some phones, the wheel of clouds turned into a wooden list at the beach, because there were too many options for that screen. This was fixed in 13.2.0, and this version has that fix too.
+
+## 13.2.0 - A Shop to Run Together (2026-12-30)
+
+- This update is about your grown children: their shop, their week and how they fall in love.
+
+### New
+- **A workshop in the shop.** Your child's shop is bigger now. It has three barrels for wine and juice and three jars for jam and pickles, and your child fills them with what they harvest and collect. A rancher also makes cheese and mayonnaise, and a fisher also smokes fish. Point at a barrel to see what is inside and how many days are left. When it is ready, it goes on sale and you can buy it too.
+- **Two people, one shop.** If your child is married, their husband or wife works in the shop too. They look after it in the morning, while your child waters the plants, fishes or takes care of the animals. In the afternoon your child is behind the counter, and their partner brings lunch, helps in the workshop or goes out to look for something new to sell.
+- **A day off.** The shop closes on Mondays, and that day a married child goes out for a walk with their partner. Now the shop is open from 9 AM to 5 PM if your child is married. A child who lives alone opens from 1 PM to 5 PM and also closes on Thursdays, to have time for their own work. Click on the shop to read the hours.
+- **Give them something to sell.** The box on the floor of the shop now asks who will keep the money. If you choose your child, what you leave there is a gift: they sell it and they keep the money.
+- **Nothing is wasted.** If nobody buys something in a week, your child sells it in town and keeps the money.
+
+### Changed
+- **Falling in love takes time.** Before, a grown child could meet somebody and get married in about three weeks. Now they are friends first, and the wedding comes about two seasons after they meet. You can change the number of weeks in the options.
+- **Grandchildren.** New grandchildren now grow as slowly as your own children did. If a grandchild was already born, nothing changes for them.
+
+### Fixed
+- **The wooden menu.** When a person had too many things to say or do, the wheel of clouds turned into the wooden list of the game. Now the clouds that don't fit go to a second wheel.
+- **The shop they never asked for.** If your child wanted to tell you about a date and you never talked about it, they never asked you for a shop. Now the date doesn't stop them.
+- **Husbands and wives of your children.** Many of them went to town every weekday for a job they don't really have. Now only those who really work in a shop do that.
+- **Android.** If you were holding the whistle, the memory tin or one of the crafting kits, every tap used it, and you couldn't talk to anybody. Now you tap your own farmer to use it.
+
+### Notes
+- If your child already has a shop, it keeps everything it had. You will see the new room the next time you go in.
+- The new texts are in English and Spanish. In the other languages you will see them in English until they are translated.
+- We tested the Android part on a computer that acts like a phone, because we don't have an Android phone. If something doesn't work on yours, please tell us.
+
 ## 13.1.1 - Talking With Your Family on Android (2026-12-30)
 
 - This is a small update for everybody who plays on a phone or a tablet. On a computer, almost everything stays the same.

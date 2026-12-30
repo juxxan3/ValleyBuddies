@@ -33,7 +33,7 @@ internal static class FamilyLife
     }
 
     /// <summary>What they have to have earned to open their own place, and how often they ask for help at it.</summary>
-    private const int EarnedForShop = 4000, MarketEvery = 5, YearAfter = 112, QuarrelAfter = 5, NewbornFor = 21;
+    private const int EarnedForShop = 4000, MarketEvery = 5, YearAfter = 112, QuarrelAfter = 14, NewbornFor = 21;
     internal const int RainAfter = 5;
 
     /// <summary>They want a shop of their own and ask where it can go. It is not a page of the album.</summary>
@@ -167,29 +167,41 @@ internal static class FamilyLife
         // a small quarrel can wait: the shop goes first, and never two things on one day
         string? last = child.IsMarried && PartnerOf(child) is not null && child.PartnerMarriedOnTotalDay > 0 && today >= child.PartnerMarriedOnTotalDay + QuarrelAfter
             && Is(ChildAlbum.Quarrel) && !day.Done.Any(done => done.StartsWith(child.ChildNpcId, StringComparison.Ordinal)) ? ChildAlbum.Quarrel : null;
+        bool isBig = child.TotalGoldEarned >= EarnedForShop && hour >= 800, isOpen = ShopHouse.IsOpen(child), isLived = day.Done.Contains(child.ChildNpcId + ChildAlbum.Shop);
         if (PartnerOf(child) is not null)
         {
+            string? theirs = null;
             if (child.IsMarried)
             {
                 (int news, int birth) = GrownChildLegacyModule.DaysOf(me, child);
                 if (birth > 0 && today <= birth + NewbornFor && Is(ChildAlbum.Birth))
-                    return ChildAlbum.Birth;
-                if (news > 0 && birth <= 0 && Is(ChildAlbum.News))
-                    return ChildAlbum.News;
+                    theirs = ChildAlbum.Birth;
+                else if (news > 0 && birth <= 0 && Is(ChildAlbum.News))
+                    theirs = ChildAlbum.News;
             }
-            else
+            else if (child.CourtshipStage == 3 && Is(ChildAlbum.Ring))
             {
-                if (child.CourtshipStage == 3 && Is(ChildAlbum.Ring))
-                    return ChildAlbum.Ring;
-                if (child.CourtshipStage is 1 or 2 && child.CourtshipVisitsCompleted >= 1 && Is(ChildAlbum.Date))
-                    return ChildAlbum.Date;
-                if (album.Has(ChildAlbum.Date) && album.DayOf(ChildAlbum.Date) < today && hour >= 1700 && Is(ChildAlbum.Supper))
-                    return ChildAlbum.Supper;
+                return ChildAlbum.Ring;         // the wedding does not wait
             }
+            else if (child.CourtshipStage is 1 or 2 && child.CourtshipVisitsCompleted >= GrownChildMarriageService.VisitsUntilDate && Is(ChildAlbum.Date))
+            {
+                theirs = ChildAlbum.Date;
+            }
+            else if (album.Has(ChildAlbum.Date) && today >= album.DayOf(ChildAlbum.Date) + GrownChildMarriageService.AfterTheDate && hour >= 1700 && Is(ChildAlbum.Supper))
+            {
+                return ChildAlbum.Supper;
+            }
+            // while the player has not gone to hear it, the shop does not wait too: one day they ask for one thing and the next day for the other
+            if (theirs != null && !(today % 2 == 1 && ShopWaits()))
+                return theirs;
         }
+
+        bool WantsPlace() => isBig && today >= child.ShopAsksOn && Is(Place) && ShopHouse.HomeMap(child) != null && !RobinWork.IsBusy();
+        bool ShopWaits() => hour < 1800 && ShopHouse.HasLand(child)
+            && (ShopHouse.Of(child) is { } mine ? !isOpen && !isLived && hour >= 800 && ShopHouse.IsFinished(mine.House) : WantsPlace());
+
         if (hour >= 1800)
             return last;
-        bool isBig = child.TotalGoldEarned >= EarnedForShop && hour >= 800, isOpen = ShopHouse.IsOpen(child), isLived = day.Done.Contains(child.ChildNpcId + ChildAlbum.Shop);
         if (ShopHouse.HasLand(child))
         {
             // first they ask for it, then Robin builds it, and only then there is something to open
@@ -200,7 +212,7 @@ internal static class FamilyLife
             }
             else
             {
-                if (isBig && today >= child.ShopAsksOn && Is(Place) && ShopHouse.HomeMap(child) != null && !RobinWork.IsBusy())
+                if (WantsPlace())
                     return Place;
                 if (!isOpen)
                     return last;

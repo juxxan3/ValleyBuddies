@@ -737,7 +737,7 @@ public sealed class SpouseEmotionalMomentsService
                 new Response("home", I18n.Get("spouse.anniversary.choice_home"))
             };
 
-            Game1.currentLocation?.createQuestionDialogue(
+            Clouds.CloudWheel.Ask(spouse,
                 I18n.Get("spouse.anniversary.choice_prompt", new { npcName = spouse.displayName ?? spouse.Name }),
                 responses,
                 (who, key) =>

@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using StardewValley;
 using ValleyBuddies.Config;
+using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Systems.Air.Flight;
 
@@ -15,6 +16,8 @@ internal sealed class Helm
     private float _turn, _rise, _still = 99f;
     private Vector2? _mouse;
     private bool _twirling;
+
+    private float _held;
 
     /// <summary>It is being flown with the mouse.</summary>
     public bool ByMouse { get; private set; }
@@ -39,7 +42,16 @@ internal sealed class Helm
 
         Vector2 now = new(Game1.getMouseX(ui_scale: true), Game1.getMouseY(ui_scale: true)), middle = new(Game1.uiViewport.Width / 2f, Game1.uiViewport.Height * 0.54f);
         _mouse ??= now;
-        if (Touched || !listens)
+        if (PhoneScreen.IsPhone)
+        {
+            // the plane goes to the finger while it is on the screen, and flies straight when it is not
+            Vector2? finger = SkyReins.Stick();
+            _held = finger != null ? _held + dt : 0f;
+            ByMouse = finger != null && listens;
+            Touched |= _held > 0.25f;
+            now = finger ?? middle;
+        }
+        else if (Touched || !listens)
             (ByMouse, _mouse) = (false, now);
         else if (!ByMouse && _still > Quiet && Vector2.Distance(now, _mouse.Value) > 40f && !Game1.options.gamepadControls)
             ByMouse = true;
@@ -58,9 +70,9 @@ internal sealed class Helm
         _turn = Toward(_turn, x, dt * (x == 0f ? 6f : 4.4f));
         _rise = Toward(_rise, y, dt * (y == 0f ? 6f : 3.8f));
 
-        bool blow = keys.IsKeyDown(Keys.Space) || click.LeftButton == ButtonState.Pressed || Game1.isOneOfTheseKeysDown(keys, Game1.options.useToolButton) || pad.IsButtonDown(Buttons.X) || pad.Triggers.Right > 0.3f;
+        bool blow = keys.IsKeyDown(Keys.Space) || (PhoneScreen.IsPhone ? SkyReins.IsWindy : click.LeftButton == ButtonState.Pressed) || Game1.isOneOfTheseKeysDown(keys, Game1.options.useToolButton) || pad.IsButtonDown(Buttons.X) || pad.Triggers.Right > 0.3f;
         bool slow = keys.IsKeyDown(Keys.LeftControl) || keys.IsKeyDown(Keys.RightControl) || pad.Triggers.Left > 0.3f;
-        bool twirl = keys.IsKeyDown(Keys.LeftShift) || keys.IsKeyDown(Keys.RightShift) || pad.IsButtonDown(Buttons.LeftShoulder) || pad.IsButtonDown(Buttons.RightShoulder);
+        bool twirl = PhoneScreen.IsPhone && SkyReins.TakeRoll() || keys.IsKeyDown(Keys.LeftShift) || keys.IsKeyDown(Keys.RightShift) || pad.IsButtonDown(Buttons.LeftShoulder) || pad.IsButtonDown(Buttons.RightShoulder);
         bool fresh = twirl && !_twirling;
         _twirling = twirl;
         return listens ? new Stick(_turn, _rise, blow, slow, fresh) : default;

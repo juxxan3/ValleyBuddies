@@ -150,6 +150,45 @@ public sealed partial class GrownChildMarriageService
     // 2.2 - 2.5 Update Loop: Quiet-Moment Prompts, Weekly Visits & Married Life
     // ─────────────────────────────────────────────────────────────────────────
 
+    // ─────────────────────────────────────────────────────────────
+    // How long it takes: nobody gets married from one week to the next
+    // ─────────────────────────────────────────────────────────────
+
+    /// <summary>Days alone in the big house before somebody comes to visit, and from the blessing to the wedding.</summary>
+    private const int AloneFor = 14, DaysToTheWedding = 7;
+
+    /// <summary>Days after the first date before the supper with the family, and before they talk about getting married.</summary>
+    internal const int AfterTheDate = 14;
+
+    /// <summary>They see each other once a week. This is how many visits it takes before they want to get married.</summary>
+    internal static int VisitsUntilBlessing => GrownChildLiveQaService.Instance.IsActive ? 1 : Math.Clamp(ModEntry.Config?.WeeksOfCourtship ?? 8, 2, 16);
+
+    /// <summary>The first visits are only to get to know each other: the first date comes after them.</summary>
+    internal static int VisitsUntilDate => Math.Max(1, VisitsUntilBlessing * 3 / 8);
+
+    /// <summary>Whether they already are more than friends.</summary>
+    internal static bool AreInLove(GrownChildProfile profile) => profile.CourtshipStage >= 2 || profile.CourtshipStage == 1 && profile.CourtshipVisitsCompleted >= VisitsUntilDate;
+
+    /// <summary>Nobody turns up the day after the house is finished. The first morning it is written down when it can happen.</summary>
+    private static bool IsTimeToMeet(GrownChildProfile profile)
+    {
+        if (GrownChildLiveQaService.Instance.IsActive)
+            return true;
+        if (profile.CourtshipStartsOn <= 0)
+        {
+            profile.CourtshipStartsOn = Game1.Date.TotalDays + AloneFor;
+            GrownChildRegistryService.Instance.SaveAndSyncProfileMutation(profile, refreshAssetsAndNpc: false);
+        }
+        return Game1.Date.TotalDays >= profile.CourtshipStartsOn;
+    }
+
+    /// <summary>The first date was only some days ago: it is too soon to talk about a wedding.</summary>
+    private static bool HadDateLately(GrownChildProfile profile)
+    {
+        var album = Childhood.ChildAlbum.Read(profile.Album);
+        return !GrownChildLiveQaService.Instance.IsActive && album.Has(Childhood.ChildAlbum.Date) && Game1.Date.TotalDays < album.DayOf(Childhood.ChildAlbum.Date) + AfterTheDate;
+    }
+
     private void TickWeeklyCourtshipVisit(GameLocation terrLoc, NPC childNpc, NPC partner, GrownChildProfile profile, ulong gameTick)
     {
         bool isVisitWindow = Game1.timeOfDay >= 830 && Game1.timeOfDay < 1200;
@@ -281,8 +320,7 @@ public sealed partial class GrownChildMarriageService
         profile.CourtshipVisitsCompleted++;
         profile.LastCourtshipVisitTotalDay = Game1.Date.TotalDays;
 
-        int requiredVisits = GrownChildLiveQaService.Instance.IsActive ? 1 : 3;
-        if (profile.CourtshipStage == 1 && profile.CourtshipVisitsCompleted >= requiredVisits)
+        if (profile.CourtshipStage == 1 && profile.CourtshipVisitsCompleted >= VisitsUntilBlessing && !HadDateLately(profile))
         {
             profile.CourtshipStage = 2; // Ready to announce & ask for blessing!
         }
@@ -387,7 +425,7 @@ public sealed partial class GrownChildMarriageService
             };
 
             NpcActionExecutor.MarkVbDialogueOpened();
-            Game1.currentLocation.createQuestionDialogue(question, responses, (_, answer) =>
+            Clouds.CloudWheel.Ask(npc, question, responses, (_, answer) =>
             {
                 if (string.IsNullOrWhiteSpace(answer)) return;
                 ApplyMarriageDecision(profile.ChildNpcId, answer, owner.UniqueMultiplayerID, showFeedbackToLocalPlayer: true);
@@ -425,7 +463,7 @@ public sealed partial class GrownChildMarriageService
         var partnerNpc = Game1.getCharacterFromName(profile.PartnerNpcId, mustBeVillager: false);
         string partnerName = partnerNpc?.displayName ?? profile.PartnerNpcId;
 
-        int daysUntilWedding = GrownChildLiveQaService.Instance.IsActive ? 1 : 3;
+        int daysUntilWedding = GrownChildLiveQaService.Instance.IsActive ? 1 : DaysToTheWedding;
         var tokens = new
         {
             parentTitle,

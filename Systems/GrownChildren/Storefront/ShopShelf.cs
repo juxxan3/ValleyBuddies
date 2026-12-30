@@ -96,7 +96,7 @@ internal static class ShopShelf
         string line = "v" + (1 + dice.Next(child.OwnerFarmerId == Game1.player.UniqueMultiplayerID ? 4 : 3));
         if (keeper is not (null or Passerby) && dice.Next(2) == 0 && ShopStore.Origin(child) is { } origin)
             line = "from." + origin;
-        string words = I18n.Get("shop.child.menu." + (keeper == null ? "nobody" : line), FamilyLife.TokensFor(Game1.player, child, null, null));
+        string words = I18n.Get("shop.child.menu." + (keeper != null ? line : ShopWeek.Of(child).Today ? "nobody" : "dayoff"), FamilyLife.TokensFor(Game1.player, child, null, null));
         Game1.activeClickableMenu = new ShopMenu("VB_ChildShop", stock, 0, null, (salable, _, count, _) =>
         {
             if (known.TryGetValue(salable, out Ware? ware))
