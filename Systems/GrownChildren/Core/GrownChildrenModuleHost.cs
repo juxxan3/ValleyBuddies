@@ -1,3 +1,4 @@
+using System.Linq;
 using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewModdingAPI.Events;
@@ -268,6 +269,7 @@ public sealed class GrownChildrenModuleHost
 
     public void OnUpdateTicked(ulong ticks)
     {
+        Parts.Do("GrownChildTrail", static now => GrownChildTrail.Tick(now), ticks);
         Parts.Do("GrownChildNavigationService", static now => GrownChildNavigationService.Instance.TickExpirations(now), ticks);
         Parts.Do("GrownChildApproachService", static now => GrownChildApproachService.Instance.Update(now), ticks);
         Parts.Do("GrownChildGrowthTriggerService", static now => GrownChildGrowthTriggerService.Instance.Update(now), ticks);
@@ -310,6 +312,8 @@ public sealed class GrownChildrenModuleHost
 
     public void OnBuildingListChanged(BuildingListChangedEventArgs e)
     {
+        if (!Context.IsMainPlayer && e.Removed.Any())
+            DevicePieces.ForgetRooms();
         Parts.Do("GrownChildTerritoryHelper", () => GrownChildTerritoryHelper.InvalidateReachabilityCache(e.Location?.NameOrUniqueName));
         Parts.Do("GrownChildIndependenceService", static what => GrownChildIndependenceService.Instance.OnBuildingListChanged(what), e);
         Parts.Do("GrownChildRanchService", static what => GrownChildRanchService.Instance.OnBuildingListChanged(what), e);
@@ -359,8 +363,8 @@ public sealed class GrownChildrenModuleHost
             or GrownChildPortraitPickerMenu
             or GrownChildFarmZoneMenu
             or GrownChildRanchPlacementMenu
-            or GrownChildCottageThankYouMenu
-            or GrownChildGrowthCutsceneMenu
+            or KeyRoom
+            or GrowthRoom
             or GrownChildWeddingCutsceneMenu
             or GrownChildBranchNameMenu;
     }

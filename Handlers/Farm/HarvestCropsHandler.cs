@@ -569,7 +569,7 @@ public sealed class HarvestCropsHandler : INpcJobHandler
                     }
                     state.PendingItems.Clear();
 
-                    try { player?.changeFriendship(15, ctx.Npc); } catch { }
+                    try { player?.changeFriendship(15, ctx.Npc); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                     workLoc.playSound("coin");
                     ctx.RecordMemory(ctx.Npc.Name, $"I helped on the farm by harvesting {state.HarvestCount} ripe crops and safely stored them in the chest.");
                     state.CompletionMsg = Utilities.I18n.Get("bubble.harvest_chest", new { count = state.HarvestCount, activity = Utilities.I18n.Get("activity.harvesting") });

@@ -55,7 +55,7 @@ public sealed class GiveItemHandler : INpcJobHandler
                 else
                     (player.currentLocation ?? ctx.Npc.currentLocation)?.debris.Add(new Debris(item, player.Position));
                 ctx.Npc.doEmote(20);
-                try { player.changeFriendship(15, ctx.Npc); } catch { }
+                try { player.changeFriendship(15, ctx.Npc); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
             }
         }
 

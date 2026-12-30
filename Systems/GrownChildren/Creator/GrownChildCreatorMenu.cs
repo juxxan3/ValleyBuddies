@@ -64,9 +64,8 @@ public sealed partial class GrownChildCreatorMenu : IClickableMenu
     private readonly Farmer _owner;
     private readonly GrownChildProfile _draft;
     private readonly Action<GrownChildProfile> _onConfirmed;
-    private readonly bool _darkCinematicBackdrop;
-    private readonly List<(Vector2 Pos, float Speed, float Size, float Phase)> _cinematicMotes = new();
-    private double _cinematicElapsedSec;
+    /// <summary>The room that is seen behind the page on the day they grow up.</summary>
+    private readonly GrowthRoom? _behind;
 
     // Safe vanilla catalogs
     private readonly int _skinCount;
@@ -312,15 +311,17 @@ public sealed partial class GrownChildCreatorMenu : IClickableMenu
     private Rectangle _cancelBtn;
 
     /// <summary>Mode 1: Create / Promote from vanilla toddler Child.</summary>
-    public static GrownChildCreatorMenu CreateForPromotion(
+    internal static GrownChildCreatorMenu CreateForPromotion(
         Farmer owner,
         Child vanillaChild,
         int slotIndex,
         Action<GrownChildProfile> onConfirmed,
-        bool darkCinematicBackdrop = false)
+        GrowthRoom? behind = null)
     {
         bool isMale = vanillaChild.Gender == Gender.Male;
         GrownChildRegistryService.ComputeDeterministicBirthday(vanillaChild.daysOld.Value, out string season, out int day);
+        // the stories they were told before going to sleep say what they like; the player can still change it
+        var stories = ValleyBuddies.Systems.Evenings.StoryMemory.Of(vanillaChild);
 
         var draft = new GrownChildProfile
         {
@@ -332,11 +333,11 @@ public sealed partial class GrownChildCreatorMenu : IClickableMenu
             ParentTitle = GrownChildRegistryService.ResolveEffectiveParentTitle(null, owner),
             BirthdaySeason = season,
             BirthdayDay = day,
-            PersonalityArchetype = "Adventurous",
+            PersonalityArchetype = stories.Nature ?? "Adventurous",
             CareerPath = GrownChildCareerRegistry.NormalizeCareerId(
                 GrownChildLiveQaService.Instance.IsActive
                     ? GrownChildRegistryService.Instance.GetLiveQaState().PreferredCareer
-                    : "Farmer"),
+                    : stories.Career ?? "Farmer"),
             CaveArchetype = "MinerArtisan",
             AllowCaveCombat = ModEntry.Config?.AllowGrownChildCaveCombat != false,
             Appearance = new GrownChildAppearance
@@ -344,7 +345,7 @@ public sealed partial class GrownChildCreatorMenu : IClickableMenu
                 IsMale = isMale,
                 Pronouns = isMale ? "Male" : "Female",
                 SkinIndex = vanillaChild.darkSkinned.Value ? 12 : 1,
-                HairStyle = isMale ? 4 : 18,
+                HairStyle = isMale ? 4 : 24,
                 HairColorHex = "#5A3825",
                 EyeColorHex = "#3A7D44",
                 ShirtId = GrownChildSpriteBaker.ResolveDefaultDyeableShirtId(isMale),
@@ -357,7 +358,8 @@ public sealed partial class GrownChildCreatorMenu : IClickableMenu
             }
         };
 
-        return new GrownChildCreatorMenu(CreatorMode.CreateFromToddler, owner, draft, onConfirmed, darkCinematicBackdrop);
+        Likeness.Keep(vanillaChild, owner, draft.Appearance);
+        return new GrownChildCreatorMenu(CreatorMode.CreateFromToddler, owner, draft, onConfirmed, behind);
     }
 
     /// <summary>Mode 2: Edit an already promoted grown child profile.</summary>
@@ -369,11 +371,11 @@ public sealed partial class GrownChildCreatorMenu : IClickableMenu
         var draft = existingProfile.Clone();
         if (string.IsNullOrWhiteSpace(draft.ParentTitle))
             draft.ParentTitle = GrownChildRegistryService.ResolveEffectiveParentTitle(draft, owner);
-        return new GrownChildCreatorMenu(CreatorMode.EditExisting, owner, draft, onConfirmed, darkCinematicBackdrop: false);
+        return new GrownChildCreatorMenu(CreatorMode.EditExisting, owner, draft, onConfirmed);
     }
 
     /// <summary>Mode 3: QA Preview mode (works on any save even with 0 children).</summary>
-    public static GrownChildCreatorMenu CreateForQaPreview(Farmer owner, Action<GrownChildProfile>? onConfirmed = null, bool darkCinematicBackdrop = false)
+    internal static GrownChildCreatorMenu CreateForQaPreview(Farmer owner, Action<GrownChildProfile>? onConfirmed = null, GrowthRoom? behind = null)
     {
         var draft = new GrownChildProfile
         {
@@ -391,7 +393,7 @@ public sealed partial class GrownChildCreatorMenu : IClickableMenu
                 IsMale = false,
                 Pronouns = "Female",
                 SkinIndex = 1,
-                HairStyle = 18,
+                HairStyle = 24,
                 HairColorHex = "#5A3825",
                 EyeColorHex = "#3A7D44",
                 ShirtId = GrownChildSpriteBaker.ResolveDefaultDyeableShirtId(isMale: false),
@@ -403,7 +405,7 @@ public sealed partial class GrownChildCreatorMenu : IClickableMenu
                 PortraitId = string.Empty
             }
         };
-        return new GrownChildCreatorMenu(CreatorMode.QaPreview, owner ?? Game1.player, draft, onConfirmed ?? (_ => { }), darkCinematicBackdrop);
+        return new GrownChildCreatorMenu(CreatorMode.QaPreview, owner ?? Game1.player, draft, onConfirmed ?? (_ => { }), behind);
     }
 
     private GrownChildCreatorMenu(
@@ -411,29 +413,14 @@ public sealed partial class GrownChildCreatorMenu : IClickableMenu
         Farmer owner,
         GrownChildProfile draft,
         Action<GrownChildProfile> onConfirmed,
-        bool darkCinematicBackdrop = false)
+        GrowthRoom? behind = null)
     {
         _mode = mode;
         _owner = owner ?? Game1.player;
         _draft = draft.Clone();
         GrownChildRegistryService.NormalizeAppearanceGender(_draft.Appearance);
         _onConfirmed = onConfirmed;
-        _darkCinematicBackdrop = darkCinematicBackdrop;
-
-        if (_darkCinematicBackdrop)
-        {
-            int vw = Math.Max(640, Game1.uiViewport.Width);
-            int vh = Math.Max(480, Game1.uiViewport.Height);
-            var rng = new Random(8301);
-            for (int i = 0; i < 22; i++)
-            {
-                _cinematicMotes.Add((
-                    new Vector2(rng.Next(24, vw - 24), rng.Next(24, vh - 24)),
-                    10f + (float)rng.NextDouble() * 14f,
-                    3f + (float)rng.NextDouble() * 4f,
-                    (float)(rng.NextDouble() * Math.PI * 2.0)));
-            }
-        }
+        _behind = behind;
 
         _skinCount = GrownChildSpriteBaker.GetSkinColorCount();
         _shoeCount = GrownChildSpriteBaker.GetShoeColorCount();
@@ -964,8 +951,6 @@ public sealed partial class GrownChildCreatorMenu : IClickableMenu
     public override void update(GameTime time)
     {
         base.update(time);
-        if (_darkCinematicBackdrop)
-            _cinematicElapsedSec += time.ElapsedGameTime.TotalSeconds;
         // Never call TextBox.Update() per frame — SDV's TextBox.Update() checks mouse hover and unfocuses on 1px move!
 
         // Release stuck HSB slider drag if left mouse button was released outside the window

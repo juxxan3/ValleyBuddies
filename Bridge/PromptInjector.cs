@@ -84,7 +84,7 @@ public sealed class PromptInjector
             if (npcObj is StardewValley.Character ch && !string.IsNullOrWhiteSpace(ch.Name))
                 return ch.Name;
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         return null;
     }
 
@@ -96,7 +96,7 @@ public sealed class PromptInjector
 
     public void Dispose()
     {
-        try { _registration?.Dispose(); } catch { }
+        try { _registration?.Dispose(); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         _registration = null;
     }
 }

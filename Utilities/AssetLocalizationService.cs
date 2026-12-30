@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using StardewModdingAPI;
 
 namespace ValleyBuddies.Utilities;
@@ -43,6 +44,13 @@ public static class AssetLocalizationService
     }
 
     public static string Resolve(string? enText, string? esText = null)
+    {
+        string line = Find(enText, esText);
+        SpokenLine.FromStreet(enText, line);
+        return line;
+    }
+
+    private static string Find(string? enText, string? esText)
     {
         string lang = I18n.GetActiveLanguageCode();
 
@@ -121,9 +129,20 @@ public static class AssetLocalizationService
         return I18n.GetForLanguage(I18n.NormalizeLanguageCode(langCode), "asset.token.farm_named", new { farmName = rawFarmName.Trim() });
     }
 
-    /// <summary>Raw farm name (language-neutral), or the generic localized label when unnamed.</summary>
-    public static string ResolveFarmNameOrDefault(string? rawFarmName, string? langCode)
-        => string.IsNullOrWhiteSpace(rawFarmName) ? GetFarmDefaultLabel(langCode) : rawFarmName.Trim();
+    /// <summary>"How is everything at {farm}?": people say "in Italian, alla fattoria", "in Portuguese, na Fazenda", and never "a la" or "em a".</summary>
+    private static readonly Regex ItalianFarm = new(@"\b(?<w>[Aa]|[Dd]i|[Dd]a|[Ii]n|[Ss]u) la (?=fattoria\b)", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    private static readonly Regex PortugueseFarm = new(@"\b(?<w>[Ee]m|[Dd]e|[Pp]or|[Aa]|[Nn]a|[Dd]a|[Pp]ela|[Aa\u00e0]) a (?=[Ff]azenda\b)", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    private static readonly Regex RussianFarm = new(@"(?:\bферм\w*|\bимени\w+),?\s+[""']?$", RegexOptions.Compiled | RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+    private const string RussianWord = "ферма ";
+
+    private static string JoinFarm(string text)
+    {
+        if (text.Contains(" la fattoria", StringComparison.Ordinal))
+            text = ItalianFarm.Replace(text, static m => m.Groups["w"].Value switch { "a" => "alla ", "A" => "Alla ", "di" => "della ", "Di" => "Della ", "da" => "dalla ", "Da" => "Dalla ", "in" => "nella ", "In" => "Nella ", "su" => "sulla ", _ => "Sulla " });
+        else if (text.Contains("azenda", StringComparison.Ordinal))
+            text = PortugueseFarm.Replace(text, static m => m.Groups["w"].Value switch { "em" => "na ", "Em" => "Na ", "de" => "da ", "De" => "Da ", "por" => "pela ", "Por" => "Pela ", "a" => "\u00e0 ", "A" => "\u00c0 ", var other => other + " " });
+        return text;
+    }
 
     /// <summary>
     /// Puts a token into a line. "la granja Luna" becomes "La granja Luna" where it opens a sentence; the names people chose
@@ -136,9 +155,15 @@ public static class AssetLocalizationService
             return text.Replace(token, value, StringComparison.OrdinalIgnoreCase);
 
         string capital = char.ToUpperInvariant(value[0]) + value[1..];
-        for (int at = text.IndexOf(token, StringComparison.OrdinalIgnoreCase); at >= 0; at = text.IndexOf(token, at + value.Length, StringComparison.OrdinalIgnoreCase))
-            text = string.Concat(text.AsSpan(0, at), OpensSentence(text, at) ? capital : value, text.AsSpan(at + token.Length));
-        return text;
+        bool isRussian = value.StartsWith(RussianWord, StringComparison.Ordinal);
+        string put = value;
+        for (int at = text.IndexOf(token, StringComparison.OrdinalIgnoreCase); at >= 0; at = text.IndexOf(token, at + put.Length, StringComparison.OrdinalIgnoreCase))
+        {
+            // in Russian the word changes with the sentence, so many lines already bring it: "на ферме {farm}"
+            put = isRussian && RussianFarm.IsMatch(text[..at]) ? value[RussianWord.Length..] : OpensSentence(text, at) ? capital : value;
+            text = string.Concat(text.AsSpan(0, at), put, text.AsSpan(at + token.Length));
+        }
+        return JoinFarm(text);
     }
 
     private static bool OpensSentence(string text, int at)

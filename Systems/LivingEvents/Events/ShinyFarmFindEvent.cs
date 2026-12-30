@@ -22,8 +22,9 @@ public sealed class ShinyFarmFindEvent : ILivingEvent
     public void TriggerFind(NPC npc, Farmer owner)
     {
         if (npc == null || owner == null) return;
+        if (ValleyBuddies.Systems.Mishaps.MishapModule.Begin(Id, npc, owner)) return;
 
-        try { npc.currentLocation?.playSound("shiny4"); } catch { }
+        try { npc.currentLocation?.playSound("shiny4"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         NpcAnimationService.TryPlayEmotionGesture(npc, "surprised");
 
         string locName = npc.currentLocation?.Name ?? string.Empty;
@@ -73,7 +74,7 @@ public sealed class ShinyFarmFindEvent : ILivingEvent
 
         if (choiceId.Equals("take", StringComparison.OrdinalIgnoreCase))
         {
-            try { npc.currentLocation?.playSound("coin"); } catch { }
+            try { npc.currentLocation?.playSound("coin"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
             if (owner.UniqueMultiplayerID == Game1.player.UniqueMultiplayerID)
             {
@@ -96,7 +97,7 @@ public sealed class ShinyFarmFindEvent : ILivingEvent
         else
         {
             NpcAnimationService.TryPlayEmotionGesture(npc, "happy");
-            try { npc.currentLocation?.playSound("dwop"); } catch { }
+            try { npc.currentLocation?.playSound("dwop"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
             owner.changeFriendship(25, npc);
 

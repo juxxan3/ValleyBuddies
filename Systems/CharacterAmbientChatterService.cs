@@ -19,6 +19,9 @@ public sealed class CharacterChatterLineData
     public int Emote { get; set; } = 0;
     public string En { get; set; } = string.Empty;
     public string Es { get; set; } = string.Empty;
+
+    /// <summary>When and where it can be said: the words of <see cref="Utilities.LineMoment"/>. Nothing means always.</summary>
+    public string When { get; set; } = string.Empty;
 }
 
 public sealed class ChatterPackFile
@@ -348,6 +351,10 @@ public sealed class CharacterAmbientChatterService
                     continue;
                 if (NpcActionExecutor.Instance.IsNpcDismissingOrReturning(ch.Name))
                     continue;
+                // these lines are for the street and for the shops: whoever is in the farmer's house has others
+                if (loc is StardewValley.Locations.FarmHouse or StardewValley.Locations.IslandFarmHouse
+                    && !GrownChildren.GrownChildRegistryService.Instance.TryGetProfile(ch.Name, out _))
+                    continue;
                 if (_npcLastChatterTick.TryGetValue(ch.Name, out ulong lastSpoke) && gameTick < lastSpoke + PerNpcTownCooldownTicks)
                     continue;
                 if (!BubbleBreathingDirector.Instance.CanStartAmbientSpeech(loc, ch, gameTick))
@@ -412,7 +419,7 @@ public sealed class CharacterAmbientChatterService
         var bank = ResolveBankForNpc(npc);
         if (bank != null)
         {
-            var valid = choices.Where(c => bank.ContainsKey(c.Cat) && bank[c.Cat].Count > 0).ToList();
+            var valid = choices.Where(c => bank.TryGetValue(c.Cat, out var lines) && lines.Any(l => ValleyBuddies.Utilities.LineMoment.IsNow(l.When, npc, loc))).ToList();
             if (valid.Count > 0)
             {
                 int total = valid.Sum(v => v.Weight);
@@ -424,9 +431,6 @@ public sealed class CharacterAmbientChatterService
                     if (roll < run) return v.Cat;
                 }
             }
-            var anyNonEmpty = bank.Keys.Where(k => bank[k].Count > 0).ToList();
-            if (anyNonEmpty.Count > 0)
-                return anyNonEmpty[Game1.random.Next(anyNonEmpty.Count)];
         }
 
         return isCompanionMode ? "companion_stroll" : "town_solo";
@@ -508,11 +512,10 @@ public sealed class CharacterAmbientChatterService
         if (bank == null) return false;
 
         List<CharacterChatterLineData>? list = null;
-        if (!bank.TryGetValue(category, out list) || list.Count == 0)
-        {
-            list = bank.Values.FirstOrDefault(v => v.Count > 0);
-        }
-        if (list == null || list.Count == 0) return false;
+        // when there is nothing to say about this place and this hour, nobody says anything
+        if (!bank.TryGetValue(category, out list)) return false;
+        list = list.Where(l => ValleyBuddies.Utilities.LineMoment.IsNow(l.When, speaker, loc)).ToList();
+        if (list.Count == 0) return false;
 
         var fresh = list.Where(l => !_recentLineIds.Contains(l.Id)).ToList();
         var pool = fresh.Count > 0 ? fresh : list;
@@ -841,172 +844,8 @@ public sealed class CharacterAmbientChatterService
         bool isCompanionMode)
     {
         var owner = Game1.GetPlayer(profile.OwnerFarmerId, onlyOnline: false) ?? witness ?? Game1.player;
-        string parentTitle = GrownChildren.GrownChildRegistryService.ResolveEffectiveParentTitle(profile, owner);
-        string spouseParentTitle = GrownChildren.GrownChildRegistryService.ResolveEffectiveSpouseParentTitle(profile, owner, out _);
-        bool hasSpouse = !string.IsNullOrWhiteSpace(spouseParentTitle);
-
-        // v8.2.0 Contextual Mega-Bank: real location (~28%), weather/time mood (~22%), career (when independent, ~16%),
-        // personality (v1..v4), gendered m/f bank, and classic Year-1/general pool — all anti-repeat filtered via _recentLineIds.
-        string archKey = (profile.PersonalityArchetype ?? "Cozy").Trim().ToLowerInvariant();
-        if (archKey is not ("adventurous" or "cozy" or "scholarly" or "shy" or "playful"))
-            archKey = "cozy";
-        string genderSuffix = GrownChildren.GrownChildRegistryService.ResolveGenderSuffix(profile);
-        string? locKey = ResolveGrownChildLocationKey(speaker, profile, loc);
-        string? moodKey = ResolveGrownChildMoodKey(loc);
-
-        string PickFreshFrom(List<string> keys)
-        {
-            var freshList = keys.Where(k => !_recentLineIds.Contains(k)).ToList();
-            var activePool = freshList.Count > 0 ? freshList : keys;
-            return activePool[Game1.random.Next(activePool.Count)];
-        }
-
-        // Dynamic weighted bucket selection over ONLY eligible pools so absent location/mood never distorts probabilities
-        var childTerrLoc = GrownChildren.GrownChildTerritoryHelper.ResolveTerritoryLocation(profile);
-        string childLocLabel = GrownChildren.GrownChildTerritoryHelper.ResolveLocationDisplayLabel(childTerrLoc, profile.EffectiveTerritoryLocationName);
-        bool onIslandNow = GrownChildren.GrownChildTerritoryHelper.IsAllSeasonTerritory(loc)
-            || string.Equals(loc.NameOrUniqueName, "IslandFarmHouse", StringComparison.OrdinalIgnoreCase);
-        bool isEmpireBranch = profile.IsIndependent
-            && (profile.IsExpansionActive
-                || !string.Equals(profile.EffectiveTerritoryLocationName, "Farm", StringComparison.OrdinalIgnoreCase));
-
-        int wIsland = onIslandNow ? 34 : 0;
-        int wEmpire = isEmpireBranch ? 28 : 0;
-        int wLoc = locKey != null ? 24 : 0;
-        int wMood = moodKey != null ? 18 : 0;
-        int wCareer = profile.IsIndependent ? 14 : 0;
-        bool hasMarriedPartner = profile.IsMarried && !string.IsNullOrWhiteSpace(profile.PartnerNpcId);
-        int wLove = hasMarriedPartner ? 16 : 0;
-        const int wPers = 12;
-        const int wGendered = 11;
-        const int wClassic = 6;
-        int totalWeight = wIsland + wEmpire + wLoc + wMood + wCareer + wLove + wPers + wGendered + wClassic;
-        int roll = Game1.random.Next(totalWeight);
-
-        string chosenKey;
-        if (roll < wIsland)
-        {
-            chosenKey = PickFreshFrom(new List<string>
-            {
-                $"grown_child.chatter.island.{genderSuffix}.v1",
-                $"grown_child.chatter.island.{genderSuffix}.v2",
-                $"grown_child.chatter.island.{genderSuffix}.v3",
-                $"grown_child.chatter.island.{genderSuffix}.v4",
-                $"grown_child.chatter.island.{genderSuffix}.v5"
-            });
-        }
-        else if ((roll -= wIsland) < wEmpire)
-        {
-            chosenKey = PickFreshFrom(new List<string>
-            {
-                $"grown_child.chatter.empire.{genderSuffix}.v1",
-                $"grown_child.chatter.empire.{genderSuffix}.v2",
-                $"grown_child.chatter.empire.{genderSuffix}.v3",
-                $"grown_child.chatter.empire.{genderSuffix}.v4",
-                $"grown_child.chatter.empire.{genderSuffix}.v5"
-            });
-        }
-        else if ((roll -= wEmpire) < wLoc)
-        {
-            chosenKey = PickFreshFrom(new List<string>
-            {
-                $"grown_child.chatter.loc.{locKey}.v1",
-                $"grown_child.chatter.loc.{locKey}.v2",
-                $"grown_child.chatter.loc.{locKey}.v3"
-            });
-        }
-        else if ((roll -= wLoc) < wMood)
-        {
-            var moodKeys = new List<string>(4);
-            if (loc.IsOutdoors || !string.Equals(moodKey, "morning", StringComparison.OrdinalIgnoreCase))
-                moodKeys.Add($"grown_child.chatter.mood.{moodKey}.v1");
-            moodKeys.Add($"grown_child.chatter.mood.{moodKey}.v2");
-            moodKeys.Add($"grown_child.chatter.mood.{moodKey}.v3");
-            moodKeys.Add($"grown_child.chatter.mood.{moodKey}.v4");
-            chosenKey = PickFreshFrom(moodKeys);
-        }
-        else if ((roll -= wMood) < wCareer)
-        {
-            string careerKey = GrownChildren.GrownChildCareerRegistry.Resolve(profile).CareerI18nSlug;
-            chosenKey = PickFreshFrom(new List<string>
-            {
-                $"grown_child.chatter.career.{careerKey}.{genderSuffix}.v1",
-                $"grown_child.chatter.career.{careerKey}.{genderSuffix}.v2",
-                $"grown_child.chatter.career.{careerKey}.{genderSuffix}.v3",
-                $"grown_child.chatter.career.{careerKey}.{genderSuffix}.v4"
-            });
-        }
-        else if ((roll -= wCareer) < wLove)
-        {
-            // Couple Heart & Banter Pack: affectionate lines about the married partner (only when wLove > 0).
-            var loveKeys = new List<string>(MarriedLoveChatterVariants);
-            for (int i = 1; i <= MarriedLoveChatterVariants; i++)
-                loveKeys.Add($"grown_child.chatter.married_love.v{i}");
-            chosenKey = PickFreshFrom(loveKeys);
-        }
-        else if ((roll -= wLove) < wPers)
-        {
-            var persKeys = new List<string>(4)
-            {
-                $"grown_child.chatter.pers.{archKey}.v1",
-                $"grown_child.chatter.pers.{archKey}.v2",
-                $"grown_child.chatter.pers.{archKey}.v4"
-            };
-            if (loc.IsOutdoors || !string.Equals(archKey, "cozy", StringComparison.OrdinalIgnoreCase))
-                persKeys.Add($"grown_child.chatter.pers.{archKey}.v3");
-            chosenKey = PickFreshFrom(persKeys);
-        }
-        else if ((roll -= wPers) < wGendered)
-        {
-            // v1..v8 are universal (valley/mountain/forest/beach/family/dreams); v9..v10 celebrate cottage/independence!
-            int maxGenderIdx = profile.IsIndependent ? 10 : 8;
-            var genderKeys = new List<string>(maxGenderIdx);
-            for (int i = 1; i <= maxGenderIdx; i++)
-            {
-                if (!loc.IsOutdoors && i == 1 && string.Equals(genderSuffix, "m", StringComparison.OrdinalIgnoreCase))
-                    continue;
-                genderKeys.Add($"grown_child.chatter.{genderSuffix}.v{i}");
-            }
-
-            chosenKey = PickFreshFrom(genderKeys);
-        }
-        else
-        {
-            // Filter out savings/mini-farm lines while !IsIndependent or SavingsGold <= 0; add Year-1 home lines when living at home!
-            bool canMentionSavingsAndGarden = profile.IsIndependent && profile.SavingsGold > 0;
-            var candidateKeys = new List<string>(10);
-            if (!profile.IsIndependent)
-            {
-                candidateKeys.Add("grown_child.chatter.home.v1");
-                candidateKeys.Add("grown_child.chatter.home.v2");
-                candidateKeys.Add("grown_child.chatter.home.v3");
-            }
-
-            int maxIdx = hasSpouse ? 8 : 6;
-            for (int i = 1; i <= maxIdx; i++)
-            {
-                if (!canMentionSavingsAndGarden && (i == 2 || i == 4))
-                    continue;
-                candidateKeys.Add($"grown_child.chatter.v{i}");
-            }
-
-            chosenKey = PickFreshFrom(candidateKeys);
-        }
-
-        _recentLineIds.Enqueue(chosenKey);
-        while (_recentLineIds.Count > RecentLineHistoryCap)
-            _recentLineIds.Dequeue();
-
-        var tokens = new
-        {
-            parentTitle,
-            spouseParentTitle = hasSpouse ? spouseParentTitle : parentTitle,
-            childName = profile.DisplayName,
-            location = childLocLabel,
-            savings = profile.SavingsGold.ToString(),
-            partnerName = ResolvePartnerDisplayName(profile)
-        };
-
+        string chosenKey = GrownChildren.GrownChildVoice.Aloud(profile, loc, ResolveGrownChildLocationKey(speaker, profile, loc), ResolveGrownChildMoodKey(loc));
+        object tokens = GrownChildren.GrownChildVoice.Words(profile, owner);
         string localText = ValleyBuddies.Utilities.I18n.Get(chosenKey, tokens);
         if (string.IsNullOrWhiteSpace(localText))
             return false;

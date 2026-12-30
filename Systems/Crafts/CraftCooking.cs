@@ -30,7 +30,7 @@ public static class CraftCooking
     public const int TypeCount = CookDesigns.TypeCount;
     public const int PlateCount = CookDesigns.PlateCount;
     private const string IdPrefix = "juxxan.valleybuddies_Dish";
-    private const string StringsName = "Strings/juxxan.valleybuddies_Cook";
+    internal const string StringsName = "Strings/juxxan.valleybuddies_Cook";
     private const string MakerKey = "juxxan.valleybuddies/Cook.Maker";
     private const string ExtraKey = "juxxan.valleybuddies/Cook.Extra";
     public const string BurntId = "juxxan.valleybuddies_BurntDish";
@@ -466,6 +466,9 @@ public static class CraftCooking
             {
                 var strings = Enumerable.Range(1, TypeCount).ToDictionary(type => $"Form{type}", type => I18n.Get($"crafts.cook.form.{type}", new { filling = "{0}" }));
                 strings["And"] = I18n.Get("crafts.cook.and");
+                // the labels that a grown child writes with the name of the player
+                foreach (string kind in new[] { "farmer", "rancher", "fisher" })
+                    strings["Label_" + kind] = I18n.Get("grown_child.scene.life.year.label." + kind, new { playerName = "{0}" });
                 return strings;
             }, AssetLoadPriority.Exclusive);
         }

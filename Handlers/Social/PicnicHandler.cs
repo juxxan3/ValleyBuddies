@@ -80,7 +80,7 @@ public sealed class PicnicHandler : INpcJobHandler
                 state.WalkingToBlanket = false;
                 state.ArrivedOnBlanket = true;
 
-                try { ctx.Npc.currentLocation?.playSound("gulp"); } catch { }
+                try { ctx.Npc.currentLocation?.playSound("gulp"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                 ctx.Npc.doEmote(20);
                 Systems.Sky.SkyMoments.Tell(player, ctx.Npc.Name, "picnic");
 
@@ -95,7 +95,7 @@ public sealed class PicnicHandler : INpcJobHandler
                             if (player.UniqueMultiplayerID == Game1.player.UniqueMultiplayerID)
                             {
                                 ctx.World.GiveItemToFarmerDirectly(player, snack);
-                                try { ctx.Npc.currentLocation?.playSound("coin"); } catch { }
+                                try { ctx.Npc.currentLocation?.playSound("coin"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                             }
                             else
                             {
@@ -141,7 +141,7 @@ public sealed class PicnicHandler : INpcJobHandler
                 ctx.Npc.doEmote(20);
 
                 NpcActionExecutor.TryAwardDailyActivityFriendship(player, ctx.Npc, "picnic", 15, 15);
-                ModEntry.Memory?.RecordPicnicCompleted(ctx.Npc.Name, loc.DisplayName ?? loc.NameOrUniqueName);
+                ModEntry.Memory?.RecordPicnicCompleted(ctx.Npc.Name, loc.NameOrUniqueName);
                 ctx.RecordMemory(ctx.Npc.Name, "We shared a lovely picnic together sitting on the checkered blanket outside.");
                 ctx.Job.Done = true;
                 return;
@@ -165,7 +165,7 @@ public sealed class PicnicHandler : INpcJobHandler
                         ModEntry.MultiplayerSync?.SendSupportHeal(player.UniqueMultiplayerID, 0, grant, ctx.Npc.Name);
                     }
 
-                    try { loc.playSound("healSound"); } catch { }
+                    try { loc.playSound("healSound"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                 }
             }
 

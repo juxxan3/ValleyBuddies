@@ -11,6 +11,7 @@ using StardewValley.Objects;
 using StardewValley.TerrainFeatures;
 using ValleyBuddies.AgencyCore;
 using ValleyBuddies.Systems;
+using ValleyBuddies.Systems.Evenings;
 using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Execution;
@@ -75,12 +76,10 @@ public sealed partial class NpcActionExecutor
         }
 
         // v7.0.0 Hogar Compartido: si hoy le tocó el rol de orden de casa y cocina, entra directo a rutina interior
-        if (_config?.EnableSharedHouseholdLife == true
-            && _config.EnableSharedHouseholdChoreSplit
-            && SharedHouseholdService.Instance.TryGetAssignedFarmRole(owner.UniqueMultiplayerID, spouse.Name, out string indoorRole)
-            && indoorRole == SharedHouseholdService.RoleHome)
+        Promise promise = Tomorrow.Of(owner, spouse.Name);
+        if (HasTheHouseToday(owner, spouse, promise))
         {
-            ModEntry.ModMonitor?.Log($"[SpouseHome] SharedHousehold assigned '{indoorRole}' to {spouse.Name}. Transitioning directly to IndoorLiving.", LogLevel.Debug);
+            ModEntry.ModMonitor?.Log($"[SpouseHome] SharedHousehold gave the house to {spouse.Name} today. Transitioning directly to IndoorLiving.", LogLevel.Debug);
             EnterIndoorLivingPhase(state, spouse, gameTick);
             return true;
         }
@@ -124,6 +123,10 @@ public sealed partial class NpcActionExecutor
                     ModEntry.ModMonitor?.Log($"[SpouseHome] DoorOut fallback for {spouse.Name} after being blocked.", LogLevel.Debug);
                 }
 
+                // whoever stays at home gets a goodbye before the door closes
+                if (SaysGoodbye(owner, spouse, state, house, gameTick))
+                    return true;
+
                 // Cruce físico de la puerta
                 spouse.Halt();
                 spouse.controller = null;
@@ -151,7 +154,7 @@ public sealed partial class NpcActionExecutor
                 state.HasGoneOutToday = true;
                 ModEntry.ModMonitor?.Log($"[SpouseHome] Warped {spouse.Name} out to Farm at {porchTile} for FarmChores (distToThreshold={distToThreshold:F2})", LogLevel.Debug);
 
-                string headingOutMsg = I18n.Get("spouse.chores.heading_out", new { playerName = owner.displayName ?? owner.Name, npcName = spouse.displayName });
+                string headingOutMsg = I18n.Get(promise switch { Promise.Water => "promise.start.water", Promise.Animals => "promise.start.animals", _ => "spouse.chores.heading_out" }, new { playerName = owner.displayName ?? owner.Name, npcName = spouse.displayName });
                 ModEntry.ConversationBridge.ShowCompanionBubble(spouse, headingOutMsg, 3500);
             }
         }
@@ -160,6 +163,36 @@ public sealed partial class NpcActionExecutor
         state.NextActionTick = gameTick + 45; // 0.75s pausa natural
         state.PhaseStartedTick = gameTick;
         state.DoorExitSubStep = 0;
+        return true;
+    }
+
+    /// <summary>When the work of the farm is shared, one of them looks after the house and does not go out.</summary>
+    private bool HasTheHouseToday(Farmer owner, NPC spouse, Promise promise) =>
+        _config?.EnableSharedHouseholdLife == true
+        && _config.EnableSharedHouseholdChoreSplit
+        && promise is not (Promise.Water or Promise.Animals)
+        && SharedHouseholdService.Instance.TryGetAssignedFarmRole(owner.UniqueMultiplayerID, spouse.Name, out string role)
+        && role == SharedHouseholdService.RoleHome;
+
+    private bool GoesOutToWork(Farmer owner, NPC spouse, SpouseHomeState state, Farm? farm) =>
+        farm != null && !HasTheHouseToday(owner, spouse, Tomorrow.Of(owner, spouse.Name)) && HasAnyFarmChores(farm, state, _config, owner);
+
+    /// <summary>Once a day, at the door: a kiss for whoever is next to them, and only the words for whoever is farther inside.</summary>
+    /// <returns>True when something was said, and the door has to wait a little.</returns>
+    private static bool SaysGoodbye(Farmer owner, NPC spouse, SpouseHomeState state, FarmHouse house, ulong gameTick)
+    {
+        if (state.DidFarewellKissToday || !ReferenceEquals(owner.currentLocation, house))
+            return false;
+        state.DidFarewellKissToday = true;
+        spouse.Halt();
+        spouse.controller = null;
+        spouse.faceGeneralDirection(owner.Position);
+        bool isNear = Vector2.Distance(spouse.Tile, owner.Tile) <= 2.6f;
+        if (isNear)
+            ToolAnimationService.PlayAffectionBurst(house, spouse, owner, isKiss: !(owner.friendshipData.TryGetValue(spouse.Name, out Friendship? bond) && bond.IsRoommate()), playPlayerLean: !owner.isMoving());
+        string line = $"spouse.chores.farewell_kiss.v{(isNear ? Game1.random.Next(1, 3) : 1)}";
+        ModEntry.ConversationBridge.ShowCompanionBubble(spouse, I18n.Get(line, new { playerName = owner.displayName ?? owner.Name, npcName = spouse.displayName }), 4000);
+        state.NextActionTick = gameTick + 130;
         return true;
     }
 
@@ -173,7 +206,8 @@ public sealed partial class NpcActionExecutor
             return true;
         }
         state.HasStartedAgriculturalChoresToday = true;
-        if (!Game1.IsRainingHere(farm) && state.WateredCount < 150)
+        bool isPromised = Tomorrow.Of(owner, spouse.Name) == Promise.Water;
+        if (!Game1.IsRainingHere(farm) && state.WateredCount < (isPromised ? 1500 : 150))
         {
             // O(1) reuse of active dry crop target while walking so we never re-scan Farm.terrainFeatures every step
             Point dryCrop = Point.Zero;
@@ -193,7 +227,7 @@ public sealed partial class NpcActionExecutor
                 }
             }
             if (dryCrop == Point.Zero)
-                dryCrop = FindUnwateredCropTile(farm, spouse.TilePoint, 35, state.SkippedChoreTilesToday, spouse.Name);
+                dryCrop = FindUnwateredCropTile(farm, spouse.TilePoint, isPromised ? 120 : 35, state.SkippedChoreTilesToday, spouse.Name);
             if (dryCrop != Point.Zero)
             {
                 _claimedWaterTiles[dryCrop] = spouse.Name;
@@ -217,12 +251,16 @@ public sealed partial class NpcActionExecutor
                         dirt.state.Value = HoeDirt.watered;
                     }
                     state.WateredCount++;
+                    if (isPromised)
+                        state.WateredCount += WaterAround(farm, dryCrop);
                     state.NextActionTick = gameTick + 40; // ~0.7s pausa calmada
                     return true;
                 }
             }
         }
 
+        if (isPromised && state.WateredCount > 0)
+            state.Kept = Promise.Water;
         ReleaseSpouseClaims(spouse.Name);
         state.CurrentNavTarget = null;
         state.ChoresPhase = 2; // Siguiente: Harvesting Farm
@@ -562,7 +600,7 @@ public sealed partial class NpcActionExecutor
             }
         }
 
-        if (!owner.IsMainPlayer)
+        if (StartsWithAnimals(owner, spouse))
         {
             if (!state.HasStartedAgriculturalChoresToday && !mustExit && Game1.timeOfDay < 1600 && !state.GreenhouseVisitedToday)
             {
@@ -591,6 +629,13 @@ public sealed partial class NpcActionExecutor
             ModEntry.ModMonitor?.Log($"[SpouseHome] Host spouse {spouse.Name} transitioning to ReturnHome (LivestockCompleted={state.LivestockCompletedToday}, time={Game1.timeOfDay}).", LogLevel.Debug);
             return true;
         }
+    }
+
+    /// <summary>An animal that sees somebody it knows coming stays where it is, instead of being chased all over the place.</summary>
+    private static void WaitForThem(FarmAnimal animal, NPC who)
+    {
+        if (Vector2.DistanceSquared(animal.Tile, who.Tile) < 30f)
+            animal.Halt();
     }
 
     private bool TickSpouseChoresAnimals(Farmer owner, NPC spouse, SpouseHomeState state, ulong gameTick, Farm farm, bool mustExit)
@@ -698,13 +743,15 @@ public sealed partial class NpcActionExecutor
             {
                 var unpetted = farm.animals.Values
                     .Where(a => a != null && !a.wasPet.Value && !state.SkippedAnimalIdsToday.Contains(a.myID.Value) && (!_claimedAnimalIds.TryGetValue(a.myID.Value, out var claimer) || string.Equals(claimer, spouse.Name, StringComparison.OrdinalIgnoreCase)))
-                    .OrderBy(a => Vector2.DistanceSquared(spouse.Tile, a.Tile))
+                    .OrderBy(a => _claimedAnimalIds.ContainsKey(a.myID.Value) ? 0 : 1).ThenBy(a => Vector2.DistanceSquared(spouse.Tile, a.Tile))
                     .FirstOrDefault();
                 if (unpetted != null)
                 {
                     _claimedAnimalIds[unpetted.myID.Value] = spouse.Name;
+                    WaitForThem(unpetted, spouse);
                     Point animalTile = unpetted.TilePoint;
-                    var res = WalkPhysicallyTo(spouse, farm, animalTile, state, gameTick, 1.8f);
+                    // (over a fence is near enough)
+                    var res = WalkPhysicallyTo(spouse, farm, animalTile, state, gameTick, 2.3f);
                     if (res == WalkResult.Walking) return true;
                     if (res == WalkResult.Unreachable)
                     {
@@ -720,7 +767,7 @@ public sealed partial class NpcActionExecutor
                         spouse.faceGeneralDirection(unpetted.Position);
                         if (!unpetted.wasPet.Value)
                         {
-                            try { unpetted.pet(owner, is_auto_pet: false); } catch { }
+                            try { unpetted.pet(owner, is_auto_pet: false); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                         }
                         if (!unpetted.wasPet.Value)
                         {
@@ -747,12 +794,13 @@ public sealed partial class NpcActionExecutor
             // Ordeñar o esquilar animales exteriores con producto listo
             var harvestableExtAnimal = farm.animals.Values
                 .Where(a => FarmTaskHelper.IsReadyForToolHarvest(a) && !a.modData.ContainsKey(ValleyBuddies.Systems.GrownChildren.GrownChildRanchService.AnimalOwnerModDataKey) && !state.SkippedAnimalIdsToday.Contains(a.myID.Value) && (!_claimedAnimalIds.TryGetValue(a.myID.Value, out var hClaim) || string.Equals(hClaim, spouse.Name, StringComparison.OrdinalIgnoreCase)))
-                .OrderBy(a => Vector2.DistanceSquared(spouse.Tile, a.Tile))
+                .OrderBy(a => _claimedAnimalIds.ContainsKey(a.myID.Value) ? 0 : 1).ThenBy(a => Vector2.DistanceSquared(spouse.Tile, a.Tile))
                 .FirstOrDefault();
 
             if (harvestableExtAnimal != null)
             {
                 _claimedAnimalIds[harvestableExtAnimal.myID.Value] = spouse.Name;
+                WaitForThem(harvestableExtAnimal, spouse);
                 var res = WalkPhysicallyTo(spouse, farm, harvestableExtAnimal.TilePoint, state, gameTick, 1.8f);
                 if (res == WalkResult.Walking) return true;
                 if (res == WalkResult.Unreachable)
@@ -805,6 +853,8 @@ public sealed partial class NpcActionExecutor
             {
                 ReleaseSpouseClaims(spouse.Name);
                 state.LivestockCompletedToday = true;
+                if (Tomorrow.Of(owner, spouse.Name) == Promise.Animals && state.PettedCount + state.CollectedAnimalProductsCount > 0)
+                    state.Kept = Promise.Animals;
                 if (state.HarvestBasket.Count > 0)
                 {
                     state.ChoresPhase = 4; // Depositar productos animales recogidos antes de ReturnHome
@@ -812,7 +862,7 @@ public sealed partial class NpcActionExecutor
                     ModEntry.ModMonitor?.Log($"[SpouseHome] {spouse.Name} finished livestock chores with {state.HarvestBasket.Count} item stacks. Transitioning to Phase 4 (Chests).", LogLevel.Debug);
                     return true;
                 }
-                if (!owner.IsMainPlayer && !state.HasStartedAgriculturalChoresToday && !mustExit && Game1.timeOfDay < 1600 && !state.GreenhouseVisitedToday)
+                if (StartsWithAnimals(owner, spouse) && !state.HasStartedAgriculturalChoresToday && !mustExit && Game1.timeOfDay < 1600 && !state.GreenhouseVisitedToday)
                 {
                     state.ChoresPhase = 1; // Farmhand spouse assists with agricultural role (Watering -> Harvesting -> Greenhouse)
                     state.PhaseStartedTick = gameTick;
@@ -895,7 +945,7 @@ public sealed partial class NpcActionExecutor
                     // 1. Acariciar animales sin acariciar ordenados por cercanía
                     var unpetted = ah.animals.Values
                         .Where(a => a != null && !a.wasPet.Value && !state.SkippedAnimalIdsToday.Contains(a.myID.Value) && (!_claimedAnimalIds.TryGetValue(a.myID.Value, out var claimer) || string.Equals(claimer, spouse.Name, StringComparison.OrdinalIgnoreCase)))
-                        .OrderBy(a => Vector2.DistanceSquared(spouse.Tile, a.Tile))
+                        .OrderBy(a => _claimedAnimalIds.ContainsKey(a.myID.Value) ? 0 : 1).ThenBy(a => Vector2.DistanceSquared(spouse.Tile, a.Tile))
                         .FirstOrDefault();
                     if (unpetted != null && state.PettedCount < 100)
                     {
@@ -903,6 +953,7 @@ public sealed partial class NpcActionExecutor
                             FarmTaskHelper.TryNudgeAnimalHouseThresholdIfStuck(ah, spouse);
 
                         _claimedAnimalIds[unpetted.myID.Value] = spouse.Name;
+                        WaitForThem(unpetted, spouse);
                         Point animalTile = unpetted.TilePoint;
                         var res = WalkPhysicallyTo(spouse, ah, animalTile, state, gameTick, 2.4f);
                         if (res == WalkResult.Walking) return true;
@@ -921,7 +972,7 @@ public sealed partial class NpcActionExecutor
                             spouse.faceGeneralDirection(unpetted.Position);
                             if (!unpetted.wasPet.Value)
                             {
-                                try { unpetted.pet(owner, is_auto_pet: false); } catch { }
+                                try { unpetted.pet(owner, is_auto_pet: false); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                                 if (!unpetted.wasPet.Value)
                                 {
                                     unpetted.wasPet.Value = true;
@@ -984,7 +1035,7 @@ public sealed partial class NpcActionExecutor
                     // 3. Ordeñar/esquilar animales restantes con producto listo
                     var harvestableInAh = ah.animals.Values
                         .Where(a => FarmTaskHelper.IsReadyForToolHarvest(a) && !a.modData.ContainsKey(ValleyBuddies.Systems.GrownChildren.GrownChildRanchService.AnimalOwnerModDataKey) && !state.SkippedAnimalIdsToday.Contains(a.myID.Value) && (!_claimedAnimalIds.TryGetValue(a.myID.Value, out var hc) || string.Equals(hc, spouse.Name, StringComparison.OrdinalIgnoreCase)))
-                        .OrderBy(a => Vector2.DistanceSquared(spouse.Tile, a.Tile))
+                        .OrderBy(a => _claimedAnimalIds.ContainsKey(a.myID.Value) ? 0 : 1).ThenBy(a => Vector2.DistanceSquared(spouse.Tile, a.Tile))
                         .FirstOrDefault();
 
                     if (harvestableInAh != null)
@@ -1229,14 +1280,45 @@ public sealed partial class NpcActionExecutor
         if (picked.Count == 0)
             return false;
         foreach (Item item in picked)
+        {
+            state.PickedToday.Add(item.ItemId);
             AddHarvestItem(state.HarvestBasket, item);
+        }
 
         loc.playSound("harvest");
         return true;
     }
 
+    /// <summary>In the house of a farmhand they begin with the animals, and in any house if that is what they promised.</summary>
+    private static bool StartsWithAnimals(Farmer owner, NPC spouse) => !owner.IsMainPlayer || Tomorrow.Of(owner, spouse.Name) == Promise.Animals;
+
+    /// <summary>Whoever promised to water everything brings the large can: the plants around get water too.</summary>
+    private static int WaterAround(Farm farm, Point middle)
+    {
+        int watered = 0;
+        for (int x = middle.X - 1; x <= middle.X + 1; x++)
+        {
+            for (int y = middle.Y - 1; y <= middle.Y + 1; y++)
+            {
+                if (!farm.terrainFeatures.TryGetValue(new Vector2(x, y), out var feature) || feature is not HoeDirt { crop: { } crop } soil || crop.dead.Value || soil.state.Value != HoeDirt.dry)
+                    continue;
+                soil.state.Value = HoeDirt.watered;
+                watered++;
+            }
+        }
+        return watered;
+    }
+
     private int ResolveSharedHouseholdStartPhase(Farmer owner, NPC spouse, Farm farm, SpouseHomeState state)
     {
+        // what was promised last night goes before the turns of the house
+        switch (Tomorrow.Of(owner, spouse.Name))
+        {
+            case Promise.Water:
+                return 1;
+            case Promise.Animals:
+                return 5;
+        }
         int defaultPhase = !owner.IsMainPlayer ? 5 : 1;
         if (_config?.EnableSharedHouseholdLife != true || !_config.EnableSharedHouseholdChoreSplit)
             return defaultPhase;
@@ -1282,7 +1364,7 @@ public sealed partial class NpcActionExecutor
                         }
                     }
                 }
-                catch { }
+                catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                 ModEntry.ModMonitor?.Log($"[SpouseHome] SharedHousehold role '{assignedRole}' -> {spouse.Name} checked yard (repaired {repaired} fences), continuing on Phase {defaultPhase}.", LogLevel.Debug);
                 return defaultPhase;
             }

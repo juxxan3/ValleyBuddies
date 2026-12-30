@@ -348,7 +348,7 @@ public sealed class ValleyAgencyApi : IValleyAgencyApi, IValleyAgencyHouseholdAp
             _apiNavJobs.TryRemove(npc.Name, out _);
             NpcActionExecutor.StopNpcCleanly(npc);
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
     }
 
     public bool IsTileWalkable(GameLocation location, Point tile, NPC? npc = null)

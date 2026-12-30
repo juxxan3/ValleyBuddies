@@ -70,7 +70,8 @@ public sealed class ValleyPacingDirector
         "burned_breakfast",
         "kitchen_taste_test",
         "house_bug_scare",
-        "home_snack_craving"
+        "home_snack_craving",
+        "roof_leak", "too_much_soap", "hiccups", "stuck_jar", "lost_keys", "tv_antenna", "hen_inside", "flour_cloud", "sleepwalk"
     };
 
     private static readonly HashSet<string> ChildSafeEventIds = new(StringComparer.OrdinalIgnoreCase)

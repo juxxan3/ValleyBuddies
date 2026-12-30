@@ -77,6 +77,6 @@ public sealed class CompanionSynergyManager
                 if (f != null) ClearAllAuras(f);
             }
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
     }
 }

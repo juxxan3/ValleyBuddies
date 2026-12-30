@@ -1,5 +1,7 @@
 using System;
+using System.Buffers;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using StardewValley;
@@ -12,7 +14,7 @@ internal readonly record struct CloudInk(Color Line, Color Light, Color Body, Co
 /// <summary>
 /// One cloud, painted puff by puff on the CPU at the pixel size of the game's own art. It keeps every moment of its life:
 /// the puffs inflating from the speaker's mouth, eight breaths that loop while it talks, and the puffs drifting apart when
-/// it is done. A moment is only painted the first time it is needed.
+/// it is done. All of it is painted aside while the game goes on; only what is needed before that is painted on the spot.
 /// </summary>
 internal sealed class CloudSheet : IDisposable
 {
@@ -42,8 +44,10 @@ internal sealed class CloudSheet : IDisposable
     private readonly List<Puff> _puffs = new();
     private readonly bool[] _painted = new bool[Frames];
     private readonly CloudInk _ink;
-    private readonly CloudBrush _brush;
     private readonly Texture2D _texture;
+    private CloudBrush? _brush;             // only for the moments that could not wait
+    private Task<Color[]>? _helper;
+    private bool _isWhole, _isBegun;
 
     /// <summary>Size of the words, in painted pixels.</summary>
     internal int BodyWidth { get; }
@@ -60,13 +64,69 @@ internal sealed class CloudSheet : IDisposable
         FrameWidth = BodyWidth + Margin * 2;
         FrameHeight = BodyHeight + Margin * 2;
         _ink = ink;
-        _brush = new CloudBrush(FrameWidth, FrameHeight);
 
-        int rows = (Frames + Columns - 1) / Columns;
-        _texture = new Texture2D(Game1.graphics.GraphicsDevice, FrameWidth * Columns, FrameHeight * rows + TailCell);
-        _texture.SetData(new Color[_texture.Width * _texture.Height]);
+        int rows = (Frames + Columns - 1) / Columns, wide = FrameWidth * Columns, tall = FrameHeight * rows + TailCell;
+        _texture = new Texture2D(Game1.graphics.GraphicsDevice, wide, tall);
         Shape(new Random(seed));
-        PaintTail();
+        _helper = Task.Run(() => PaintAll(wide, tall));
+    }
+
+    /// <summary>Whether every moment of its life is painted: a cloud waits for it before it is born, and no frame of the game has to.</summary>
+    internal bool IsReady
+    {
+        get
+        {
+            Collect();
+            return _isWhole;
+        }
+    }
+
+    private void Collect()
+    {
+        if (_helper is not { IsCompleted: true } helper || _texture.IsDisposed)
+            return;
+        _helper = null;
+        if (helper.IsFaulted)
+        {
+            ModEntry.ModMonitor?.Log($"A cloud could not be painted aside: {helper.Exception?.GetBaseException().Message}", StardewModdingAPI.LogLevel.Trace);
+            return;
+        }
+        Color[] all = helper.Result;
+        _texture.SetData(0, new Rectangle(0, 0, _texture.Width, _texture.Height), all, 0, _texture.Width * _texture.Height);
+        ArrayPool<Color>.Shared.Return(all);
+        Array.Fill(_painted, true);
+        _isWhole = _isBegun = true;
+    }
+
+    private Color[] PaintAll(int wide, int tall)
+    {
+        Color[] all = ArrayPool<Color>.Shared.Rent(wide * tall);
+        Array.Clear(all, 0, wide * tall);
+        var brush = new CloudBrush(FrameWidth, FrameHeight);
+        for (int frame = 0; frame < Frames; frame++)
+        {
+            Fill(brush, frame);
+            for (int y = 0; y < FrameHeight; y++)
+                Array.Copy(brush.Pixels, y * FrameWidth, all, (frame / Columns * FrameHeight + y) * wide + frame % Columns * FrameWidth, FrameWidth);
+        }
+        for (int i = 0; i < TailPuffs; i++)
+        {
+            Color[] cell = TailPicture(i);
+            for (int y = 0; y < TailCell; y++)
+                Array.Copy(cell, y * TailCell, all, (tall - TailCell + y) * wide + i * TailCell, TailCell);
+        }
+        return all;
+    }
+
+    /// <summary>Somebody needs a moment that is not painted yet.</summary>
+    private void Begin()
+    {
+        if (_isBegun)
+            return;
+        _isBegun = true;
+        _texture.SetData(new Color[_texture.Width * _texture.Height]);
+        for (int i = 0; i < TailPuffs; i++)
+            _texture.SetData(0, TailCellOf(i), TailPicture(i), 0, TailCell * TailCell);
     }
 
     public void Dispose() => _texture.Dispose();
@@ -79,14 +139,25 @@ internal sealed class CloudSheet : IDisposable
     internal Rectangle Farewell(int frame) => Cell(BirthFrames + BreathFrames + Math.Clamp(frame, 0, FarewellFrames - 1));
 
     /// <summary>The loose round puffs between the cloud and the mouth: 0 is the largest.</summary>
-    internal Rectangle Tail(int size) => new(Math.Clamp(size, 0, TailPuffs - 1) * TailCell, _texture.Height - TailCell, TailCell, TailCell);
+    internal Rectangle Tail(int size)
+    {
+        Collect();
+        Begin();
+        return TailCellOf(Math.Clamp(size, 0, TailPuffs - 1));
+    }
+
+    private Rectangle TailCellOf(int size) => new(size * TailCell, _texture.Height - TailCell, TailCell, TailCell);
 
     private Rectangle Cell(int frame)
     {
+        Collect();
         if (!_painted[frame])
         {
+            Begin();
             _painted[frame] = true;
-            Paint(frame);
+            _brush ??= new CloudBrush(FrameWidth, FrameHeight);
+            Fill(_brush, frame);
+            _texture.SetData(0, new Rectangle(frame % Columns * FrameWidth, frame / Columns * FrameHeight, FrameWidth, FrameHeight), _brush.Pixels, 0, FrameWidth * FrameHeight);
         }
         return new Rectangle(frame % Columns * FrameWidth, frame / Columns * FrameHeight, FrameWidth, FrameHeight);
     }
@@ -150,9 +221,10 @@ internal sealed class CloudSheet : IDisposable
     }
 
     // ------------------------------------------------------------------ painting
-    private void Paint(int frame)
+    private void Fill(CloudBrush brush, int frame)
     {
-        _brush.Clear();
+        brush.Clear();
+        void Stamp(float x, float y, float r) => brush.Puff(x + Margin, y + Margin, r);
         if (frame < BirthFrames)
         {
             float t = (frame + 1f) / BirthFrames;
@@ -172,9 +244,9 @@ internal sealed class CloudSheet : IDisposable
             foreach (Puff p in _puffs)
             {
                 if (!p.Filler)
-                    Stamp(p.X + MathF.Cos(turn + p.Phase) * 0.35f, p.Y + MathF.Sin(turn + p.Phase * 1.7f) * 0.35f, p.R + MathF.Sin(turn + p.Phase) * 0.55f);
+                    Stamp(p.X + MathF.Cos(turn + p.Phase) * 0.28f, p.Y + MathF.Sin(turn + p.Phase * 1.7f) * 0.28f, p.R + MathF.Sin(turn + p.Phase) * 0.42f);
             }
-            _brush.Block(Margin + 1, Margin + 1, BodyWidth - 2, BodyHeight - 2);
+            brush.Block(Margin + 1, Margin + 1, BodyWidth - 2, BodyHeight - 2);
         }
         else
         {
@@ -192,37 +264,30 @@ internal sealed class CloudSheet : IDisposable
             }
         }
 
-        _brush.Ink(_ink, Margin);
-        _texture.SetData(0, new Rectangle(frame % Columns * FrameWidth, frame / Columns * FrameHeight, FrameWidth, FrameHeight), _brush.Pixels, 0, FrameWidth * FrameHeight);
+        brush.Ink(_ink, Margin);
     }
 
-    private void Stamp(float x, float y, float r) => _brush.Puff(x + Margin, y + Margin, r);
-
-    private void PaintTail()
+    private Color[] TailPicture(int size)
     {
         var cell = new Color[TailCell * TailCell];
-        for (int i = 0; i < TailPuffs; i++)
+        string[] rows = TailRows[size];
+        int left = (TailCell - rows[0].Length) / 2, top = (TailCell - rows.Length) / 2;
+        for (int y = 0; y < rows.Length; y++)
         {
-            string[] rows = TailRows[i];
-            Array.Clear(cell, 0, cell.Length);
-            int left = (TailCell - rows[0].Length) / 2, top = (TailCell - rows.Length) / 2;
-            for (int y = 0; y < rows.Length; y++)
+            for (int x = 0; x < rows[y].Length; x++)
             {
-                for (int x = 0; x < rows[y].Length; x++)
+                cell[(top + y) * TailCell + left + x] = rows[y][x] switch
                 {
-                    cell[(top + y) * TailCell + left + x] = rows[y][x] switch
-                    {
-                        'L' => _ink.Line,
-                        'w' => _ink.Light,
-                        's' => _ink.Shade,
-                        'd' => _ink.Deep,
-                        '#' => _ink.Body,
-                        _ => Microsoft.Xna.Framework.Color.Transparent
-                    };
-                }
+                    'L' => _ink.Line,
+                    'w' => _ink.Light,
+                    's' => _ink.Shade,
+                    'd' => _ink.Deep,
+                    '#' => _ink.Body,
+                    _ => Color.Transparent
+                };
             }
-            _texture.SetData(0, Tail(i), cell, 0, cell.Length);
         }
+        return cell;
     }
 
     private static readonly string[][] TailRows =

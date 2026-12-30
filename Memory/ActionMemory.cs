@@ -14,8 +14,12 @@ public sealed class CompanionStatsRecord
     public int MineFloorsExplored { get; set; }
     public int FarmTasksHelped { get; set; }
     public int GiftsWitnessed { get; set; }
+    /// <summary>The place and the date as older versions wrote them, in the language of that moment.</summary>
     public string LastLocationName { get; set; } = string.Empty;
     public string LastActivityDate { get; set; } = string.Empty;
+    /// <summary>v13 The map and the day, which the journal says in the language of whoever reads it.</summary>
+    public string LastPlace { get; set; } = string.Empty;
+    public int LastDay { get; set; }
     public int LastDayTogetherTotalDays { get; set; } = -1;
 }
 
@@ -135,21 +139,6 @@ public sealed class ActionMemory
 
     // ── Companion Journal Statistics (v6.4.0) ─────────────────────
 
-    private static string FormatCurrentGameDate()
-    {
-        try
-        {
-            string season = Game1.CurrentSeasonDisplayName;
-            if (string.IsNullOrWhiteSpace(season))
-                season = Game1.currentSeason ?? string.Empty;
-            return $"{season} {Game1.dayOfMonth}, Y{Game1.year}";
-        }
-        catch
-        {
-            return $"Day {Game1.dayOfMonth}, Y{Game1.year}";
-        }
-    }
-
     private CompanionStatsRecord GetOrCreateStats(string npcName)
     {
         if (!_data.Stats.TryGetValue(npcName, out var rec) || rec == null)
@@ -161,14 +150,19 @@ public sealed class ActionMemory
         return rec;
     }
 
-    private static void TouchLocationAndDate(CompanionStatsRecord rec, string? locationName)
+    /// <param name="place">The name of the map, and not the one that is shown.</param>
+    private static void TouchLocationAndDate(CompanionStatsRecord rec, string? place)
     {
-        if (!string.IsNullOrWhiteSpace(locationName))
-            rec.LastLocationName = locationName;
-        rec.LastActivityDate = FormatCurrentGameDate();
+        if (!string.IsNullOrWhiteSpace(place))
+        {
+            rec.LastPlace = place;
+            rec.LastLocationName = string.Empty;
+        }
+        rec.LastDay = StardewModdingAPI.Utilities.SDate.Now().DaysSinceStart;
+        rec.LastActivityDate = string.Empty;
     }
 
-    public void RecordDayTogether(string npcName, string? locationName = null)
+    public void RecordDayTogether(string npcName, string? place = null)
     {
         if (string.IsNullOrWhiteSpace(npcName)) return;
         var rec = GetOrCreateStats(npcName);
@@ -178,47 +172,47 @@ public sealed class ActionMemory
             rec.LastDayTogetherTotalDays = today;
             rec.DaysTogether++;
         }
-        TouchLocationAndDate(rec, locationName);
+        TouchLocationAndDate(rec, place);
     }
 
-    public void RecordOutingCompleted(string npcName, string? locationName = null)
+    public void RecordOutingCompleted(string npcName, string? place = null)
     {
         if (string.IsNullOrWhiteSpace(npcName)) return;
         var rec = GetOrCreateStats(npcName);
         rec.OutingsCount++;
-        TouchLocationAndDate(rec, locationName);
+        TouchLocationAndDate(rec, place);
     }
 
-    public void RecordPicnicCompleted(string npcName, string? locationName = null)
+    public void RecordPicnicCompleted(string npcName, string? place = null)
     {
         if (string.IsNullOrWhiteSpace(npcName)) return;
         var rec = GetOrCreateStats(npcName);
         rec.PicnicsCount++;
-        TouchLocationAndDate(rec, locationName);
+        TouchLocationAndDate(rec, place);
     }
 
-    public void RecordMineFloorExplored(string npcName, string? locationName = null)
+    public void RecordMineFloorExplored(string npcName, string? place = null)
     {
         if (string.IsNullOrWhiteSpace(npcName)) return;
         var rec = GetOrCreateStats(npcName);
         rec.MineFloorsExplored++;
-        TouchLocationAndDate(rec, locationName);
+        TouchLocationAndDate(rec, place);
     }
 
-    public void RecordFarmTaskHelped(string npcName, string? locationName = null)
+    public void RecordFarmTaskHelped(string npcName, string? place = null)
     {
         if (string.IsNullOrWhiteSpace(npcName)) return;
         var rec = GetOrCreateStats(npcName);
         rec.FarmTasksHelped++;
-        TouchLocationAndDate(rec, locationName);
+        TouchLocationAndDate(rec, place);
     }
 
-    public void RecordGiftWitnessed(string npcName, string? locationName = null)
+    public void RecordGiftWitnessed(string npcName, string? place = null)
     {
         if (string.IsNullOrWhiteSpace(npcName)) return;
         var rec = GetOrCreateStats(npcName);
         rec.GiftsWitnessed++;
-        TouchLocationAndDate(rec, locationName);
+        TouchLocationAndDate(rec, place);
     }
 
     public CompanionStatsRecord? GetStats(string npcName)

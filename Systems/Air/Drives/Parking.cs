@@ -77,6 +77,9 @@ internal static class Parking
         // with a gamepad there is no pointer: what counts is where the farmer looks
         if (!IsOver(here.Stall, pixels / 64f) && (DevicePieces.WasMouseVisible || !IsOver(here.Stall, grabbed + new Vector2(0.5f))))
             return false;
+        // a finger is also how one walks: nobody sets off by accident. On a phone the kart is taken from the wheel of clouds
+        if (PhoneScreen.IsTouch && !here.IsHome)
+            return false;
         return here.IsHome ? KartBook.Open() : DriveHost.Start();
     }
 

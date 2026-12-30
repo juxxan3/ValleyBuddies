@@ -334,15 +334,15 @@ public sealed class MissingMuseumGiftService
             if (qid.Equals("(O)74", StringComparison.OrdinalIgnoreCase)) continue;
 
             Item? candidate = null;
-            try { candidate = ItemRegistry.Create(qid, 1, allowNull: true); } catch { }
+            try { candidate = ItemRegistry.Create(qid, 1, allowNull: true); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
             if (candidate == null) continue;
 
             bool suitable = false;
-            try { suitable = museum.isItemSuitableForDonation(candidate); } catch { }
+            try { suitable = museum.isItemSuitableForDonation(candidate); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
             if (!suitable) continue;
 
             bool alreadyDonated = false;
-            try { alreadyDonated = LibraryMuseum.HasDonatedArtifact(candidate.ItemId); } catch { }
+            try { alreadyDonated = LibraryMuseum.HasDonatedArtifact(candidate.ItemId); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
             if (alreadyDonated) continue;
 
             if (playerItemIds.Contains(candidate.ItemId) || playerItemIds.Contains(candidate.QualifiedItemId))
@@ -503,7 +503,7 @@ public sealed class MissingMuseumGiftService
         else
             ModEntry.MultiplayerSync?.SendSpouseGift(farmer.UniqueMultiplayerID, giftItem.QualifiedItemId, giftItem.Stack, npc.Name);
 
-        try { farmer.changeFriendship(15, npc); } catch { }
+        try { farmer.changeFriendship(15, npc); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         _giftedFarmerIdsToday.Add(farmer.UniqueMultiplayerID);
         _saveState.LastGiftTotalDaysByFarmer[farmer.UniqueMultiplayerID] = Game1.Date.TotalDays;

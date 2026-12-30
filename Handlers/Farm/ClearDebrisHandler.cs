@@ -291,7 +291,7 @@ public sealed class ClearDebrisHandler : INpcJobHandler
                     state.StoredStone = 0;
                     state.StoredFiber = 0;
 
-                    try { player?.changeFriendship(15, ctx.Npc); } catch { }
+                    try { player?.changeFriendship(15, ctx.Npc); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                     loc.playSound("coin");
                     ctx.RecordMemory(ctx.Npc.Name, $"I helped clear debris and safely stored {totalItems} materials in the chest.");
 

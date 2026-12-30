@@ -2,6 +2,121 @@
 
 What each version brought, newest first. Versions before 9.4.1 are in the change log of the [Nexus page](https://www.nexusmods.com/stardewvalley/mods/55767?tab=logs).
 
+## 13.1.1 - Talking With Your Family on Android (2026-12-30)
+
+- This is a small update for everybody who plays on a phone or a tablet. On a computer, almost everything stays the same.
+
+### Changed
+- **On every device.** If your grown child has something to tell you, "Chat" in the wheel of clouds now starts with that.
+
+### Fixed
+- **Android, your grown child.** When your child wanted to open a shop or had a date, you got the notice, but tapping on them only opened the wheel of clouds and you could not talk about it. Now you tap on your child and that conversation opens first.
+- **Android, everybody else.** In many other places a tap did nothing. Now you can sit down to the dinner your spouse cooked, tell a bedtime story, talk and play with your little ones, visit them at school, help the customers in your child's shop, give a neighbor the thing they ordered from you, and talk to the cloud with the straw hat.
+- **Android, things you can touch.** The crafting workbench, the soft toys, the photos on your wall, the family album and the sign of your child's shop also answer to a tap now.
+- **Android, planes.** When you fly your own plane near a place to land, you can land by tapping on the word "Land".
+
+### Notes
+- If your child wanted to talk and you could not answer, don't worry. They will ask you again.
+- We tested this on a computer that acts like a phone, because we don't have an Android phone. If a tap still does nothing somewhere, please tell us where it was.
+
+## 13.1.0 - New Faces, a Shop Built by Robin, and More Room for You (2026-12-29)
+
+### New
+- **Choose the face.** In "Choose Portrait" there are now two arrows to look at the other faces and keep the one you like best. Your own PNG portraits still work as before.
+- **Options.** On the first page of the options you can turn off the cloud completely, and you can choose how often the neighbors fly over in their planes: often, now and then, or never.
+
+### Changed
+- **Portraits.** The portraits of grown children did not look like the rest of the game, so we made them again from the beginning. There are 18 new faces, each with six moods, and they keep the hair color, the skin, the eyes and the clothes your child already has. They blink, and their mouth moves while they talk.
+- **The shop of your grown child.** Robin builds it now. Your child asks where you want it, Robin comes to the farm and works on it for three days, and the opening day comes when the building is finished. Before, you could see the opening and then find no shop anywhere.
+- **What they sell.** The shelves now hold what your child has really harvested, caught or collected from their animals, and each thing tells you where it comes from.
+- **The opening day.** The scene now happens in front of the same shop that stands on your farm, with the trees and the ground of the game.
+- **The cloud with the straw hat.** She no longer follows you around the farm. If she lives with you, she stays near the house and does her own things. If you want company, talk to her and ask her to come with you.
+
+### Fixed
+- **Land for the garden.** On farms with a lot of green ground, like the Meadowlands Farm, your child could only have a garden on bare soil. Now you can choose land with grass, weeds or trees too, and they clear it and dig it up.
+- Robin never came to work on the shop of your child. Now she does, and if she is busy with another building, your child waits before asking.
+
+### Notes
+- If the shop of your child is already standing, it stays where it is, with its name. If you saw the opening day but there was no building, your child will ask you where you want the shop.
+- **Languages.** A few new lines are still in English in the other languages. Many texts in Japanese and Korean are still in English too. We are working on them.
+
+## 13.0.0 - A Home Full of Life (2026-12-29)
+
+- This update is about your family: the evenings with your husband or wife, your little ones, and the children who already have a life of their own. And there is somebody new at the door.
+
+### New
+- **A cloud on your farm.** One morning somebody knocks on your door. It is the little cloud with the straw hat, and she asks if she can stay. If you say yes, she lives on your farm: she sleeps on your roof, waters a few plants, gets the hiccups and tells very bad jokes. She also knows that this is a game, and that you are on the other side of the screen.
+- **A friend for gray days.** You can tell her that you had a bad day. She listens and keeps you company, and she has a jar where you can keep one good thing from each day, to read it again when you need it. If you say no at the door, that is fine too. You will only see her around town now and then.
+- **A secret.** She has a calendar, and it is the one from the real world. We won't tell you what she is planning. We will only say this: try to play on December 31st. She may also ask you when your birthday is. The date comes from your computer, and what you tell her stays there: the mod never sends it anywhere.
+- **Evenings at home.** From 6 PM, your spouse lights the fire and cooks dinner with something you picked that day. They set the table and call you. If you come home late, your plate is waiting for you, covered, with a note.
+- **They wait for you.** If you come home very late, sometimes you will find your spouse asleep at the table, next to your plate. They wake up when you come closer.
+- **After dinner.** You can watch a film together, dance, or play four in a row with fruit from your farm.
+- **In bed.** Before you go to sleep, the two of you can talk for a while about things that really happened in your game. If they promise you something, they do it the next day.
+- **Things go wrong at home.** Breakfast catches fire, the roof leaks, a hen walks into the kitchen, or somebody uses a whole bottle of dish soap. Before, this was only a text with a question. Now there are 13 scenes that you can see, and you can help: put out the flames, catch the critter, open the jar, or walk around with the TV antenna. If you would rather not help, they still end well.
+- **Things happen on your walks.** When somebody walks with you, you can pick flowers for a crown, look for a four-leaf clover, share an umbrella, or take a picture at sunset and hang it on your wall. There are 7 of these.
+- **Bedtime stories.** Little children ask you for a story from their bed. You choose who is in it, where it happens and what they do, and you watch it inside a cloud. The stories you tell help decide what your child will like when they grow up.
+- **Little ones.** The first word, the first steps, a tooth that falls out, homework, a storm at night, hide and seek, a ride on your shoulders. All of it is kept in a family album that you can open whenever you like.
+- **School.** When your child is old enough, they go to class with Penny on Tuesdays, Wednesdays and Fridays. It is not a cutscene: they walk to the library, sit down with Vincent and Jas, play by the river and come home. You can walk with them, pick them up, or stop by to say hello.
+- **Grown children.** They bring their partner to dinner, ask you for advice before they propose, argue and make up, and one day they give you news. Your grandchildren learn to talk and walk, go to school, and visit you on Sundays.
+- **A real shop.** Your grown child can open a shop next to their cottage. You can go in, buy things, order something for the next day, leave your own things for sale and meet the neighbors who come to buy.
+- **Moving.** When your child moves to another map, their shop, their sheds and their ponds now move with them.
+- **Portraits.** Grown children now have a painted portrait that looks just like them, with the same hair, glasses or beard, and six expressions.
+- **Quieter or louder.** In the options you can choose how much people talk on their own: a lot, normal, a little, or only when you talk to them.
+
+### Changed
+- **Growing up.** The day a child grows up is now a painted scene. You put today's mark on the measuring board, the seasons go by outside the window, and there they are, with the hair, the skin and the colors they had when they were little.
+- **Their cottage.** You give your child the key in front of the house you built for them, and they open the door for the first time.
+- **Words.** Many of you told us that people sounded strange, and you were right. We read everything the mod says and rewrote more than 10,000 texts in English and Spanish, so that neighbors talk like people. German, French, Italian, Portuguese, Russian and Chinese have them too. In Japanese and Korean, many texts are still in English for now.
+- **Grown children at work.** We watched them live for whole weeks, on all eight kinds of farm, and fixed everything that did not make sense. They clear the branches and stones that are in their way, look for good soil a little farther from home, fill their garden again when the season changes, and take care of their indoor pots in winter. At night they call their animals, and they only close the door when everybody is inside. If they have something to tell you, they stop when you come near.
+- **Special moments with your spouse.** Every husband and wife had a line of their own that came back in every scene, week after week. Now you only hear it once in a while, and the scenes take longer to repeat.
+
+### Fixed
+- **Bubbles.** Speech bubbles no longer flicker or start again from the beginning, and a room full of neighbors no longer talks all at once.
+- **Two languages.** If you played with somebody who has the game in another language, some neighbors could talk to you in that other language.
+- Alex no longer lifts his dumbbells in the middle of a special moment.
+- On big farms, your spouse could stand in front of a fence for the whole morning, trying to reach an animal. Now they find the way, or they leave that animal for later.
+- Your spouse could also stop at the door of the coop and block it.
+- Something your spouse said at night could appear again the next morning.
+- **Multiplayer.** If a building was moved to another map, a guest who was inside came out at the old place.
+- Neighbors no longer talk about the raccoon's birthday.
+- **Grown children.** They no longer stand for hours in front of a bush or some branches, buy strawberry seeds for 10 gold, or spend all their savings and have nothing left for seeds.
+- **Languages.** The diary you share with a companion, the savings book of your grown child and some notices could appear in English, or in the language of another player. Now each player reads them in their own.
+- **At the right time.** Neighbors no longer talk about a birthday or a festival as if it were over when it is still that day, say good afternoon at night, or talk about farm work inside the house at midnight. They also repeat the same line a lot less.
+- A neighbor who was spending the day on your farm could suddenly leave for town. Now they stay with you.
+- **Notices.** When your grown child had saved enough for a big house, you got the same notice every single morning. Now it comes back once a week, and the other family notices also wait a few days before they come back.
+- **Little accidents at home.** Breakfast could burn two mornings in a row. Now there are at least two quiet days between one accident and the next.
+- **Chinese and Japanese.** In speech bubbles, a line no longer begins with a comma or a period.
+
+### Good to know
+- **Your family.** If you already have children, small or grown, they keep everything: their cottage, garden, animals, savings and partner. The grown ones will also ask you for a shop when they have earned enough.
+- You can turn each of these things off in the options of the mod, on the page "Clouds, wishes and games". The scenes that go wrong at home and the ones on your walks are on the page "Bubbles and small moments". We do not have a phone, so we tested the phone version on a computer that imitates one. If something looks wrong on yours, please tell us.
+
+## 12.1.4 - Say as Much as You Like (2026-12-28)
+
+- A small update for people who also use AliveNPCs.
+
+### Fixed
+- With "Long lines" turned on in AliveNPCs, only the first line of a talk was long, and every answer after it was short. Valley Buddies was asking the AI for one or two short sentences (`BuildPromptBlock` in `ModEntry.cs`). Now the length depends only on the AliveNPCs options.
+- If you chose a language in AliveNPCs that the game does not have, such as Thai or Vietnamese, Valley Buddies still asked for the language of the game (`Bridge/AliveNpcsLanguage.cs`).
+
+## 12.1.3 - Easier to Touch (2026-12-28)
+
+- The mod is easier to use on phones now, and it works well with AliveNPCs 1.9.0 again. On a computer, everything looks the same as before.
+
+### Fixed
+- With AliveNPCs 1.9.0, talking again to somebody who was walking with you started the conversation over from the first line. Now it continues from where you left it (`Bridge/DialogueBypassPatches.cs`).
+- On Android, some windows did not fit on small screens: the memory tin, the travel passport, the chest notebook and the plane book.
+
+### Changed
+- On Android, the cloud with your companion's face, the wheel of options and the message about a new star keep the same size when you zoom in or out (`Utilities/PhoneScreen.cs`).
+- On Android, the cloud moves aside, so it does not cover your tools or the phone button of AliveNPCs (`Bridge/AliveNpcsButtons.cs`), and its backpack is easier to touch with a finger.
+
+### New
+- On Android, a sword that you can touch appears when your duo strike is ready, and you can choose the size of the cloud in the options.
+
+### Notes
+- We do not have a phone, so we tested the Android changes on a computer that imitates one. A player has confirmed that version 12.1.2 works on a real phone.
+
 ## 12.1.2 - Better on Phones (2026-12-27)
 
 - Mostly for people who play on Android. It also fixes a sound problem on computers.

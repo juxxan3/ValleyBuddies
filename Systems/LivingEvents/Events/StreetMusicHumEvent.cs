@@ -37,7 +37,7 @@ public sealed class StreetMusicHumEvent : ILivingEvent
 
         if (choiceId.Equals("join", StringComparison.OrdinalIgnoreCase))
         {
-            try { npc.currentLocation?.playSound("dwop"); } catch { }
+            try { npc.currentLocation?.playSound("dwop"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
             LivingEventManager.GrantStaminaCoopSafe(owner, npc, 25f);
             npc.doEmote(56);
             owner.changeFriendship(25, npc);
@@ -45,7 +45,7 @@ public sealed class StreetMusicHumEvent : ILivingEvent
         }
         else
         {
-            try { npc.currentLocation?.playSound("healSound"); } catch { }
+            try { npc.currentLocation?.playSound("healSound"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
             npc.doEmote(20);
             owner.changeFriendship(30, npc);
             LivingEventManager.Instance.ShowReactionDialogue(npc, owner, "living.street_music.reply_listen", "$l");

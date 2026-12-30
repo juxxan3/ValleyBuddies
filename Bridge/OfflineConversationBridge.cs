@@ -17,7 +17,7 @@ public sealed class OfflineConversationBridge : IConversationBridge
     public void Initialize(IModHelper helper, IMonitor monitor, Harmony harmony)
     {
         _monitor = monitor;
-        _monitor.Log("[OfflineConversationBridge] Modo Offline Standalone inicializado.", LogLevel.Debug);
+        _monitor.Log("[OfflineConversationBridge] Ready.", LogLevel.Debug);
     }
 
     public void Shutdown()
@@ -36,7 +36,7 @@ public sealed class OfflineConversationBridge : IConversationBridge
         }
         catch (Exception ex)
         {
-            _monitor?.Log($"[OfflineConversationBridge] Error al abrir diálogo vanilla: {ex.Message}", LogLevel.Trace);
+            _monitor?.Log($"[OfflineConversationBridge] Could not open the game dialogue: {ex.Message}", LogLevel.Trace);
         }
         finally
         {
@@ -47,13 +47,13 @@ public sealed class OfflineConversationBridge : IConversationBridge
     public void NotifyCompanionEvent(string eventType, NPC npc, Farmer? owner, string? detail = null)
     {
         // En Bloque 1 queda listo de forma segura sin AliveNpcs para enriquecerlo en Bloque 3
-        _monitor?.Log($"[OfflineConversationBridge] Evento de acompañante: {eventType} para {npc?.displayName} (detalle: {detail})", LogLevel.Trace);
+        _monitor?.Log($"[OfflineConversationBridge] Companion event: {eventType} for {npc?.displayName} (detail: {detail})", LogLevel.Trace);
     }
 
     public void ShowCompanionBubble(NPC npc, string localizedText, int durationMs = 3000)
     {
         if (npc == null || string.IsNullOrWhiteSpace(localizedText)) return;
-        npc.showTextAboveHead(localizedText, duration: durationMs);
+        Systems.Clouds.TalkAmount.Say(npc, localizedText, durationMs);
     }
 
     public void SendMemory(string description, int dailyLimit)

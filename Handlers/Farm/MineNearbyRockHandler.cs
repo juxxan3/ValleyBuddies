@@ -267,7 +267,7 @@ public sealed class MineNearbyRockHandler : INpcJobHandler
                     state.PendingItemsByQid.Clear();
                     state.StoredStone = 0;
 
-                    try { player?.changeFriendship(15, ctx.Npc); } catch { }
+                    try { player?.changeFriendship(15, ctx.Npc); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                     loc.playSound("coin");
                     ctx.RecordMemory(ctx.Npc.Name, $"I helped the farmer by mining {state.MinedCount} rocks/ores and stored {totalStone} stone + {totalOres} ores/gems in the chest.");
 

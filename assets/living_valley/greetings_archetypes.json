@@ -5,144 +5,144 @@
         {
           "id": "arch_warm_bday_1",
           "emote": 20,
-          "en": "Happy birthday to me, seeing your warm smile today is a gift already, {farmer}!",
-          "es": "Feliz cumpleaños para mi... ver tu sonrisa hoy ya es un regalo, {farmer}!"
+          "en": "It's my birthday today, {farmer}! I'm so glad I ran into you.",
+          "es": "¡Hoy es mi cumpleaños, {farmer}! Me alegra mucho haberte encontrado."
         },
         {
           "id": "arch_warm_bday_2",
           "emote": 20,
-          "en": "Thank you for passing by on my birthday, {farmer}! Hope {farm} treats you gently too.",
-          "es": "Gracias por pasarte en mi cumpleaños, {farmer}! Espero que {farm} te trate con cariño."
+          "en": "Thank you for remembering my birthday, {farmer}! How is everything at {farm}?",
+          "es": "¡Gracias por acordarte de mi cumpleaños, {farmer}! ¿Cómo va todo en {farm}?"
         }
       ],
       "green_rain": [
         {
           "id": "arch_warm_gr_1",
           "emote": 32,
-          "en": "What strange emerald rain! Stay safe and dry when you head back to {farm}, {farmer}.",
-          "es": "Que lluvia esmeralda tan extraña! Cuidate mucho al volver a {farm}, {farmer}."
+          "en": "What strange green rain! Be careful on your way back to {farm}, {farmer}.",
+          "es": "¡Qué lluvia verde tan rara! Ten cuidado al volver a {farm}, {farmer}."
         },
         {
           "id": "arch_warm_gr_2",
           "emote": 32,
-          "en": "Everything glows eerie green today, yet seeing a friendly face warms the air, {farmer}.",
-          "es": "Todo brilla de un verde misterioso hoy, pero ver una cara amiga calienta el ambiente, {farmer}."
+          "en": "Everything is green today, and I'm a little scared. I'm glad to see you, {farmer}.",
+          "es": "Hoy todo está verde y me da un poco de miedo. Me alegra verte, {farmer}."
         }
       ],
       "storm": [
         {
           "id": "arch_warm_storm_1",
           "emote": 32,
-          "en": "Thunder shakes the windows! Don't stay out in the lightning too long, {farmer}.",
-          "es": "Los truenos sacuden los cristales! No te quedes mucho bajo los relampagos, {farmer}."
+          "en": "The thunder is shaking the windows! Don't stay out here too long, {farmer}.",
+          "es": "¡Los truenos hacen temblar las ventanas! No te quedes mucho rato aquí afuera, {farmer}."
         },
         {
           "id": "arch_warm_storm_2",
           "emote": 20,
-          "en": "Take care out in this storm, {farmer}. A warm pot of tea awaits at {farm}!",
-          "es": "Ten cuidado con esta tormenta, {farmer}. Un buen te caliente te espera en {farm}!"
+          "en": "Be careful in this storm, {farmer}. Have something hot when you get back to {farm}.",
+          "es": "Ten cuidado con esta tormenta, {farmer}. Toma algo caliente cuando llegues a {farm}."
         }
       ],
       "snow": [
         {
           "id": "arch_warm_snow_1",
           "emote": 32,
-          "en": "Soft snowflakes are drifting down nicely. Wrap your scarf snug, {farmer}!",
-          "es": "Caen copos suaves de nieve. Abrigate bien la bufanda, {farmer}!"
+          "en": "It's snowing! Put your scarf on, {farmer}!",
+          "es": "¡Está nevando! ¡Ponte la bufanda, {farmer}!"
         }
       ],
       "rain": [
         {
           "id": "arch_warm_rain_1",
           "emote": 32,
-          "en": "Gentle rain today, {farmer}. Wonderful weather for a warm cup and peaceful thoughts.",
-          "es": "Lluvia suave hoy, {farmer}. Clima ideal para una taza tibia y pensamientos tranquilos."
+          "en": "On days like this I just want a cup of tea, {farmer}.",
+          "es": "En días así solo quiero una taza de té, {farmer}."
         },
         {
           "id": "arch_warm_rain_2",
           "emote": 20,
           "en": "Watch out for deep puddles along the trail back to {farm}, {farmer}!",
-          "es": "Cuidado con los charcos grandes camino a {farm}, {farmer}!"
+          "es": "¡Cuidado con los charcos grandes camino a {farm}, {farmer}!"
         }
       ],
       "spouse": [
         {
           "id": "arch_warm_spouse_1",
           "emote": 20,
-          "en": "Running into my favorite person makes every errand lighter! Love you, {farmer}.",
-          "es": "Cruzarme con mi persona favorita hace ligero cualquier recado! Te quiero, {farmer}."
+          "en": "You're my favorite person to run into. I love you, {farmer}.",
+          "es": "Eres la persona que más me gusta encontrarme. Te quiero, {farmer}."
         },
         {
           "id": "arch_warm_spouse_2",
           "emote": 20,
           "en": "Take it steady today, sweetheart. I'll see you back home at {farm} soon!",
-          "es": "Llevalo con calma hoy, cariño. Nos vemos pronto en casa, en {farm}!"
+          "es": "Tómalo con calma hoy, cariño. ¡Nos vemos pronto en casa, en {farm}!"
         }
       ],
       "dating": [
         {
           "id": "arch_warm_dating_1",
           "emote": 20,
-          "en": "Oh, hey {farmer}! My heart still jumps a bit every time you walk by.",
-          "es": "Oh, hola {farmer}! El corazon todavia me da un vuelco cada vez que pasas cerca."
+          "en": "Oh, hi, {farmer}! My heart still beats faster every time I see you.",
+          "es": "¡Ay, hola, {farmer}! Todavía me late más rápido el corazón cada vez que te veo."
         },
         {
           "id": "arch_warm_dating_2",
           "emote": 20,
-          "en": "Save a little energy after chores at {farm}, {farmer}, I always love talking to you.",
-          "es": "Guarda algo de energia despues de {farm}, {farmer}... siempre me encanta hablar contigo."
+          "en": "When you finish at {farm}, come and see me, {farmer}. I love talking to you.",
+          "es": "Cuando termines en {farm}, ven a verme, {farmer}. Me encanta hablar contigo."
         }
       ],
       "close_friend": [
         {
           "id": "arch_warm_cf_1",
           "emote": 20,
-          "en": "Always brightens my whole morning spotting you nearby, {farmer}!",
-          "es": "Siempre me alegra toda la mañana verte por aqui cerca, {farmer}!"
+          "en": "I'm always happy to see you around here, {farmer}!",
+          "es": "¡Siempre me alegra verte por aquí, {farmer}!"
         },
         {
           "id": "arch_warm_cf_2",
           "emote": 20,
-          "en": "You keep {farm} and this whole valley humming with kindness, {farmer}.",
-          "es": "Mantienes {farm} y todo este valle llenos de amabilidad, {farmer}."
+          "en": "You're always so kind to everybody, {farmer}. I hope {farm} is doing well.",
+          "es": "Siempre tratas muy bien a todos, {farmer}. Espero que {farm} vaya bien."
         }
       ],
       "friend": [
         {
           "id": "arch_warm_fr_2",
           "emote": 32,
-          "en": "Good to see you out and about! How are things blooming at {farm}?",
-          "es": "Que gusto verte paseando! Como van creciendo las cosas en {farm}?"
+          "en": "It's so nice to see you! How are things at {farm}?",
+          "es": "¡Qué gusto verte! ¿Cómo va todo en {farm}?"
         }
       ],
       "acquaintance": [
         {
           "id": "arch_warm_acq_1",
           "emote": 32,
-          "en": "Warm greetings, {farmer}. Wishing you a peaceful day across the valley.",
-          "es": "Saludos cordiales, {farmer}. Te deseo un dia tranquilo por el valle."
+          "en": "Hello, {farmer}. I hope you have a good day.",
+          "es": "Hola, {farmer}. Que tengas un buen día."
         },
         {
           "id": "arch_warm_acq_2",
           "emote": 32,
-          "en": "Nice seeing our newest neighbor from {farm} around town!",
-          "es": "Que agradable ver por el pueblo a nuestra persona vecina de {farm}!"
+          "en": "Hello! You live at {farm}, don't you? It's nice to see you in town.",
+          "es": "¡Hola! Vives en {farm}, ¿verdad? Qué gusto verte por el pueblo."
         }
       ],
       "spring": [
         {
           "id": "arch_warm_spr_1",
           "emote": 32,
-          "en": "Fresh spring petals make the air smell sweet, don't they, {farmer}?",
-          "es": "Los petalos frescos de primavera perfuman el aire, verdad, {farmer}?"
+          "en": "It smells like flowers everywhere in spring, doesn't it, {farmer}?",
+          "es": "En primavera huele a flores por todas partes, ¿verdad, {farmer}?"
         }
       ],
       "summer": [
         {
           "id": "arch_warm_sum_1",
           "emote": 32,
-          "en": "Drink plenty of cool water under this warm summer sun, {farmer}!",
-          "es": "Bebe bastante agua fresca bajo este sol de verano, {farmer}!"
+          "en": "Drink plenty of water in this heat, {farmer}!",
+          "es": "¡Toma mucha agua con este calor, {farmer}!"
         }
       ],
       "fall": [
@@ -157,32 +157,32 @@
         {
           "id": "arch_warm_win_1",
           "emote": 32,
-          "en": "Nothing beats stepping from frosty air to a kind smile, {farmer}.",
-          "es": "Nada supera pasar del aire helado a una sonrisa amable, {farmer}."
+          "en": "It's freezing out here, {farmer}! But I'm glad I ran into you.",
+          "es": "¡Aquí afuera hace muchísimo frío, {farmer}! Pero me alegra haberte encontrado."
         }
       ],
       "morning": [
         {
           "id": "arch_warm_morn_1",
           "emote": 32,
-          "en": "Good morning, {farmer}! May your day begin with calm and warm tea.",
-          "es": "Buenos dias, {farmer}! Que tu dia empiece con calma y te calentito."
+          "en": "Good morning, {farmer}! Have you had breakfast yet?",
+          "es": "¡Buenos días, {farmer}! ¿Ya desayunaste?"
         }
       ],
       "afternoon": [
         {
           "id": "arch_warm_aft_1",
           "emote": 32,
-          "en": "Good afternoon, {farmer}! Remember to take a breather from {farm}.",
-          "es": "Buenas tardes, {farmer}! Recuerda darte un respiro de {farm}."
+          "en": "Good afternoon, {farmer}! Don't forget to rest a little when you get back to {farm}.",
+          "es": "¡Buenas tardes, {farmer}! No te olvides de descansar un poco cuando vuelvas a {farm}."
         }
       ],
       "evening": [
         {
           "id": "arch_warm_eve_1",
           "emote": 32,
-          "en": "What a gentle twilight over the roofs! Rest well tonight, {farmer}.",
-          "es": "Que atardecer tan sereno sobre los tejados! Descansa bien esta noche, {farmer}."
+          "en": "What a beautiful sunset! Get some rest tonight, {farmer}.",
+          "es": "¡Qué atardecer tan bonito! Descansa bien esta noche, {farmer}."
         }
       ],
       "night": [
@@ -197,8 +197,8 @@
         {
           "id": "arch_warm_gen_1",
           "emote": 32,
-          "en": "Always lovely crossing paths with you, {farmer}.",
-          "es": "Siempre es un encanto cruzarme contigo, {farmer}."
+          "en": "It's always nice to see you, {farmer}.",
+          "es": "Siempre es un gusto verte, {farmer}."
         }
       ]
     },
@@ -207,76 +207,76 @@
         {
           "id": "arch_cheer_bday_1",
           "emote": 20,
-          "en": "Woohoo! Happy birthday to me, high-five, {farmer}!",
-          "es": "Yuju! Feliz cumpleaños para mi... choca esos cinco, {farmer}!"
+          "en": "It's my birthday today! Give me five, {farmer}!",
+          "es": "¡Hoy es mi cumpleaños! ¡Choca esos cinco, {farmer}!"
         },
         {
           "id": "arch_cheer_bday_2",
           "emote": 20,
-          "en": "Best birthday surprise is seeing friends out and about! Looking sharp, {farmer}!",
-          "es": "La mejor sorpresa de cumpleaños es ver amigos por aqui! Que buen animo, {farmer}!"
+          "en": "It's my birthday, {farmer}, and I keep running into friends! What a great day!",
+          "es": "¡Es mi cumpleaños, {farmer}, y no paro de encontrarme con amigos! ¡Qué buen día!"
         }
       ],
       "green_rain": [
         {
           "id": "arch_cheer_gr_1",
           "emote": 32,
-          "en": "Whoa, look at that wild lime-green mist everywhere! Crazy stuff, huh {farmer}?",
-          "es": "Uau, mira esa neblina verde lima por todas partes! Que locura, verdad {farmer}?"
+          "en": "Wow, everything is green! This is crazy, isn't it, {farmer}?",
+          "es": "¡Uau, todo está verde! Qué locura, ¿verdad, {farmer}?"
         }
       ],
       "storm": [
         {
           "id": "arch_cheer_sto_1",
           "emote": 32,
-          "en": "Boom! Lightning makes the whole valley feel electric today, {farmer}!",
-          "es": "Bum! Los rayos llenan todo el valle de electricidad hoy, {farmer}!"
+          "en": "Did you see that lightning, {farmer}? It lit up the whole valley!",
+          "es": "¿Viste ese rayo, {farmer}? ¡Iluminó todo el valle!"
         }
       ],
       "snow": [
         {
           "id": "arch_cheer_sno_1",
           "emote": 32,
-          "en": "Snow day vibes! Careful nobody launches a surprise snowball from behind, {farmer}!",
-          "es": "Dia de nieve! Cuidado que nadie te lance una bola por sorpresa, {farmer}!"
+          "en": "It's snowing, {farmer}! Watch out, somebody might throw a snowball at you!",
+          "es": "¡Está nevando, {farmer}! ¡Cuidado, que alguien te puede tirar una bola de nieve!"
         }
       ],
       "rain": [
         {
           "id": "arch_cheer_rai_1",
           "emote": 32,
-          "en": "Splash, splash! Rain boots are getting a proper workout today, {farmer}!",
-          "es": "Plaf, plaf! Las botas de lluvia si que trabajan hoy, {farmer}!"
+          "en": "My boots are full of water, {farmer}!",
+          "es": "¡Tengo las botas llenas de agua, {farmer}!"
         }
       ],
       "spouse": [
         {
           "id": "arch_cheer_sp_1",
           "emote": 20,
-          "en": "Hey love! Seeing you out in town totally boosts my energy bar!",
-          "es": "Hola amor! Verte por el pueblo me recarga toda la energia!"
+          "en": "Hi, love! I wasn't expecting to see you here!",
+          "es": "¡Hola, amor! ¡No esperaba verte por aquí!"
         },
         {
           "id": "arch_cheer_sp_2",
           "emote": 20,
-          "en": "Look at my favorite farmer conquering the day! Catch you at {farm}, {farmer}!",
-          "es": "Miren a mi granjero favorito conquistando el dia! Nos vemos en {farm}, {farmer}!"
+          "en": "Hi, love! Good luck with your work! I'll see you at {farm}, {farmer}!",
+          "es": "¡Hola, amor! ¡Mucho ánimo con el trabajo! ¡Nos vemos en {farm}, {farmer}!"
         }
       ],
       "dating": [
         {
           "id": "arch_cheer_dt_1",
           "emote": 20,
-          "en": "Heyyy {farmer}! Fancy running into you right when I was thinking about you!",
-          "es": "Holaaa {farmer}! Que casualidad encontrarte justo cuando pensaba en ti!"
+          "en": "Hi, {farmer}! I was just thinking about you!",
+          "es": "¡Hola, {farmer}! ¡Justo estaba pensando en ti!"
         }
       ],
       "close_friend": [
         {
           "id": "arch_cheer_cf_1",
           "emote": 20,
-          "en": "There goes my favorite hero from {farm}! Keep rocking today, {farmer}!",
-          "es": "Ahi va mi heroe favorito de {farm}! Sigue brillando hoy, {farmer}!"
+          "en": "Hi, {farmer}! I told everybody how pretty {farm} is!",
+          "es": "¡Hola, {farmer}! ¡A todos les cuento lo bonita que está {farm}!"
         }
       ],
       "friend": [
@@ -291,8 +291,8 @@
         {
           "id": "arch_cheer_ac_1",
           "emote": 32,
-          "en": "Hi there, {farmer}! Great day to be exploring the valley!",
-          "es": "Hola, {farmer}! Gran dia para explorar el valle!"
+          "en": "Hi, {farmer}! It's a great day for a walk!",
+          "es": "¡Hola, {farmer}! ¡Hoy es un gran día para salir a pasear!"
         }
       ],
       "spring": [
@@ -323,16 +323,16 @@
         {
           "id": "arch_cheer_win_1",
           "emote": 32,
-          "en": "Brrr, cheeks are freezing pink, {farmer}! Keep moving out here!",
-          "es": "Brrr, tengo las mejillas congeladas, {farmer}! A seguir en movimiento!"
+          "en": "Brrr, my cheeks are freezing, {farmer}!",
+          "es": "¡Brrr, tengo las mejillas heladas, {farmer}!"
         }
       ],
       "morning": [
         {
           "id": "arch_cheer_mrn_1",
           "emote": 32,
-          "en": "Rise and shine, {farmer}! Fresh morning off to a flying start!",
-          "es": "Arriba y a brillar, {farmer}! Mañana fresca con buen arranque!"
+          "en": "Good morning, {farmer}! I slept so well last night!",
+          "es": "¡Buenos días, {farmer}! ¡Anoche dormí muy bien!"
         }
       ],
       "afternoon": [
@@ -347,24 +347,24 @@
         {
           "id": "arch_cheer_eve_1",
           "emote": 32,
-          "en": "Golden hour glow looks awesome over the trees tonight, {farmer}!",
-          "es": "La hora dorada luce increible sobre los arboles esta tarde, {farmer}!"
+          "en": "Look at that sunset, {farmer}!",
+          "es": "¡Mira qué atardecer, {farmer}!"
         }
       ],
       "night": [
         {
           "id": "arch_cheer_ngt_1",
           "emote": 32,
-          "en": "Late-night adventure squad! Watch your lantern path back to {farm}, {farmer}!",
-          "es": "Escuadron nocturno! Cuida tu camino con farol hacia {farm}, {farmer}!"
+          "en": "You're still up too, {farmer}? Take a light with you on the way back to {farm}!",
+          "es": "¿Tú tampoco duermes, {farmer}? ¡Lleva una luz para volver a {farm}!"
         }
       ],
       "general": [
         {
           "id": "arch_cheer_gen_1",
           "emote": 32,
-          "en": "Hey {farmer}! Sending sunny vibes your way!",
-          "es": "Hey {farmer}! Te mando buenas vibras hoy!"
+          "en": "Hi, {farmer}! I hope everything goes well for you today!",
+          "es": "¡Hola, {farmer}! ¡Que hoy te salga todo bien!"
         }
       ]
     },
@@ -373,8 +373,8 @@
         {
           "id": "arch_res_bday_1",
           "emote": 20,
-          "en": "Oh... thanks for noticing it's my birthday, {farmer}. Quiet days like this are alright.",
-          "es": "Oh... gracias por notar que es mi cumpleaños, {farmer}. Dias tranquilos asi estan bien."
+          "en": "Oh... thanks for remembering my birthday, {farmer}. I like to spend it quietly.",
+          "es": "Ah... gracias por acordarte de mi cumpleaños, {farmer}. Me gusta pasarlo con calma."
         }
       ],
       "green_rain": [
@@ -389,64 +389,64 @@
         {
           "id": "arch_res_sto_1",
           "emote": 32,
-          "en": "Heavy thunder today. Best not stand near tall metal out there, {farmer}.",
-          "es": "Truenos fuertes hoy. Mejor no acercarse a postes altos, {farmer}."
+          "en": "That thunder is loud. Don't stay out here, {farmer}.",
+          "es": "Qué truenos tan fuertes. No te quedes aquí afuera, {farmer}."
         }
       ],
       "snow": [
         {
           "id": "arch_res_sno_1",
           "emote": 32,
-          "en": "Snow muffles half the town noise. Honestly... kind of peaceful, {farmer}.",
-          "es": "La nieve apaga el ruido del pueblo. La verdad... da mucha paz, {farmer}."
+          "en": "Everything is quiet when it snows. I like it, {farmer}.",
+          "es": "Cuando nieva hay mucho silencio. Me gusta, {farmer}."
         }
       ],
       "rain": [
         {
           "id": "arch_res_rai_1",
           "emote": 32,
-          "en": "Steady rain outside. Suits me fine, {farmer}.",
-          "es": "Lluvia constante afuera. Por mi esta perfecto, {farmer}."
+          "en": "It won't stop raining. That's fine with me, {farmer}.",
+          "es": "No para de llover. A mí me parece bien, {farmer}."
         }
       ],
       "spouse": [
         {
           "id": "arch_res_sp_1",
           "emote": 20,
-          "en": "Hey... glad I bumped into you, {farmer}. Don't push yourself too hard today.",
-          "es": "Hey... me alegro de cruzarme contigo, {farmer}. No te exijas de mas hoy."
+          "en": "Hey... I'm glad I ran into you, {farmer}. Don't work too hard today.",
+          "es": "Oye... me alegra encontrarte, {farmer}. No trabajes demasiado hoy."
         }
       ],
       "dating": [
         {
           "id": "arch_res_dt_1",
           "emote": 20,
-          "en": "Oh, hey {farmer}. Didn't expect to smile this much before noon.",
-          "es": "Oh, hola {farmer}. No esperaba sonreir tanto hoy."
+          "en": "Oh, hi, {farmer}. I was hoping to see you.",
+          "es": "Ah, hola, {farmer}. Tenía ganas de verte."
         }
       ],
       "close_friend": [
         {
           "id": "arch_res_cf_1",
           "emote": 20,
-          "en": "Hey, {farmer}. Good seeing someone I actually trust around here.",
-          "es": "Hey, {farmer}. Da gusto ver a alguien de confianza por aqui."
+          "en": "Hi, {farmer}. It's good to see a friend.",
+          "es": "Hola, {farmer}. Qué bueno ver a alguien de confianza."
         }
       ],
       "friend": [
         {
           "id": "arch_res_fr_1",
           "emote": 32,
-          "en": "Hey {farmer}. Quiet day out on the path?",
-          "es": "Hola {farmer}. Dia tranquilo por el camino?"
+          "en": "Hi, {farmer}. Is your day going well?",
+          "es": "Hola, {farmer}. ¿Va bien tu día?"
         }
       ],
       "acquaintance": [
         {
           "id": "arch_res_ac_1",
           "emote": 32,
-          "en": "Evening, {farmer}. Oh, hi. Everything good at {farm}?",
-          "es": "Buenas, {farmer}. Oh, hola. Todo en orden por {farm}?"
+          "en": "Oh... hi, {farmer}. Is everything all right at {farm}?",
+          "es": "Ah... hola, {farmer}. ¿Todo bien en {farm}?"
         }
       ],
       "spring": [
@@ -469,16 +469,16 @@
         {
           "id": "arch_res_fal_1",
           "emote": 32,
-          "en": "Cooler autumn air feels a lot better to breathe, {farmer}.",
-          "es": "El aire fresco de otoño se respira mucho mejor, {farmer}."
+          "en": "I like this cool weather, {farmer}. I can finally breathe.",
+          "es": "Me gusta este aire fresco, {farmer}. Por fin se respira bien."
         }
       ],
       "winter": [
         {
           "id": "arch_res_win_1",
           "emote": 32,
-          "en": "Cold keeps crowds indoors. Peaceful walk, right, {farmer}?",
-          "es": "El frio deja a la gente en casa. Paseo tranquilo, no, {farmer}?"
+          "en": "Everybody stays home when it's this cold. I like walking alone, {farmer}.",
+          "es": "Con este frío todos se quedan en casa. Así puedo pasear con calma, {farmer}."
         }
       ],
       "morning": [
@@ -486,7 +486,7 @@
           "id": "arch_res_mrn_1",
           "emote": 32,
           "en": "Morning, {farmer}. Still waking up myself.",
-          "es": "Buenos dias, {farmer}. Sigo despertandome."
+          "es": "Buenos días, {farmer}. Yo todavía me estoy despertando."
         }
       ],
       "afternoon": [
@@ -494,23 +494,23 @@
           "id": "arch_res_aft_1",
           "emote": 32,
           "en": "Afternoon, {farmer}. Long day?",
-          "es": "Buenas tardes, {farmer}. Dia largo?"
+          "es": "Buenas tardes, {farmer}. ¿Un día largo?"
         }
       ],
       "evening": [
         {
           "id": "arch_res_eve_1",
           "emote": 32,
-          "en": "Dusk already... days move quick, {farmer}.",
-          "es": "Ya atardece... pasan rapido los dias, {farmer}."
+          "en": "It's getting dark already... The days go by so fast, {farmer}.",
+          "es": "Ya se hace de noche... Qué rápido pasan los días, {farmer}."
         }
       ],
       "night": [
         {
           "id": "arch_res_ngt_1",
           "emote": 32,
-          "en": "Quiet out at this hour, {farmer}. Watch your footing.",
-          "es": "Silencio a estas horas, {farmer}. Cuida tus pasos."
+          "en": "It's very quiet at this hour, {farmer}. Watch your step.",
+          "es": "Qué silencio hay a estas horas, {farmer}. Mira dónde pisas."
         }
       ],
       "general": [
@@ -518,7 +518,7 @@
           "id": "arch_res_gen_1",
           "emote": 32,
           "en": "Hmm? Oh, hi {farmer}.",
-          "es": "Hmm? Oh, hola {farmer}."
+          "es": "¿Mmm? Ah, hola, {farmer}."
         }
       ]
     },
@@ -527,23 +527,23 @@
         {
           "id": "arch_prac_bday_1",
           "emote": 20,
-          "en": "Another year wiser, {farmer}! Nice of you to nod hello on my birthday.",
-          "es": "Un año mas de experiencia, {farmer}! Buen detalle saludar en mi cumpleaños."
+          "en": "Another birthday, {farmer}. Thank you for remembering.",
+          "es": "Otro cumpleaños más, {farmer}. Gracias por acordarte."
         }
       ],
       "green_rain": [
         {
           "id": "arch_prac_gr_1",
           "emote": 32,
-          "en": "Weird moss sprouting everywhere in this green rain, watch your boots on wet stone, {farmer}.",
-          "es": "Brota musgo raro con esta lluvia verde... cuida tus botas al pisar piedra mojada, {farmer}."
+          "en": "This green rain leaves moss everywhere. The ground is slippery, {farmer}.",
+          "es": "Esta lluvia verde deja musgo por todas partes. El suelo resbala, {farmer}."
         }
       ],
       "storm": [
         {
           "id": "arch_prac_sto_1",
           "emote": 32,
-          "en": "I hope you have lightning rods at {farm}, {farmer}. You'll need them today.",
+          "en": "I hope you have lightning rods at {farm}, {farmer}. You're going to need them today.",
           "es": "Espero que tengas pararrayos en {farm}, {farmer}. Hoy te van a hacer falta."
         }
       ],
@@ -567,16 +567,16 @@
         {
           "id": "arch_prac_sp_1",
           "emote": 20,
-          "en": "Keep your pace steady out here, partner. Always proud of your hard work, {farmer}!",
-          "es": "Lleva buen ritmo por aqui, pareja. Siempre orgulloso de tu esfuerzo, {farmer}!"
+          "en": "I'm very proud of how hard you work, {farmer}. But rest a little, okay?",
+          "es": "Me da mucho orgullo ver cuánto trabajas, {farmer}. Pero descansa un poco, ¿sí?"
         }
       ],
       "dating": [
         {
           "id": "arch_prac_dt_1",
           "emote": 20,
-          "en": "Hey {farmer}! Even a busy errand feels worth stopping for when it's you.",
-          "es": "Hola {farmer}! Hasta un recado ocupado merece pausa cuando eres tu."
+          "en": "Hi, {farmer}! I have a lot to do today, but I always have time for you.",
+          "es": "¡Hola, {farmer}! Hoy tengo mucho que hacer, pero para ti siempre tengo tiempo."
         }
       ],
       "close_friend": [
@@ -591,16 +591,16 @@
         {
           "id": "arch_prac_fr_1",
           "emote": 32,
-          "en": "Good day, {farmer}! Getting plenty knocked off your list today?",
-          "es": "Buen dia, {farmer}! Tachando bastantes pendientes de tu lista hoy?"
+          "en": "Good day, {farmer}! Do you still have a lot to do?",
+          "es": "¡Buen día, {farmer}! ¿Todavía te queda mucho por hacer?"
         }
       ],
       "acquaintance": [
         {
           "id": "arch_prac_ac_1",
           "emote": 32,
-          "en": "Afternoon, {farmer}. Keeping {farm} running smoothly?",
-          "es": "Buenas, {farmer}. Todo marchando sobre ruedas en {farm}?"
+          "en": "Hello, {farmer}. Is everything going well at {farm}?",
+          "es": "Hola, {farmer}. ¿Va todo bien en {farm}?"
         }
       ],
       "spring": [
@@ -615,8 +615,8 @@
         {
           "id": "arch_prac_sum_1",
           "emote": 32,
-          "en": "Long daylight hours let us wrap twice the jobs cleanly, {farmer}.",
-          "es": "Los dias largos permiten terminar el doble de tareas sin apuros, {farmer}."
+          "en": "In summer there's time for everything, {farmer}. The days are so long.",
+          "es": "En verano da tiempo de todo, {farmer}. Los días son muy largos."
         }
       ],
       "fall": [
@@ -639,8 +639,8 @@
         {
           "id": "arch_prac_mrn_1",
           "emote": 32,
-          "en": "Early start beats half the valley's delays, {farmer}!",
-          "es": "Madrugar le gana a la mitad de los retrasos del valle, {farmer}!"
+          "en": "If you get up early, there's time for everything, {farmer}.",
+          "es": "Si te levantas temprano, te da tiempo de todo, {farmer}."
         }
       ],
       "afternoon": [
@@ -655,8 +655,8 @@
         {
           "id": "arch_prac_eve_1",
           "emote": 32,
-          "en": "Time to tally the day's work and wind down, {farmer}.",
-          "es": "Hora de cerrar cuentas del dia y descansar un poco, {farmer}."
+          "en": "It's time to stop and rest a little, {farmer}.",
+          "es": "Ya es hora de parar y descansar un poco, {farmer}."
         }
       ],
       "night": [
@@ -671,8 +671,8 @@
         {
           "id": "arch_prac_gen_1",
           "emote": 32,
-          "en": "Keep sharp and stay hydrated out there, {farmer}.",
-          "es": "Manten el ojo atento y buena hidratacion por ahi, {farmer}."
+          "en": "Drink some water, {farmer}. Working people always forget.",
+          "es": "Toma un poco de agua, {farmer}. Cuando uno trabaja, se le olvida."
         }
       ]
     },
@@ -681,24 +681,24 @@
         {
           "id": "arch_poet_bday_1",
           "emote": 20,
-          "en": "Another turn around the golden sun... thank you for crossing my chapter today, {farmer}.",
-          "es": "Otra vuelta alrededor del sol dorado... gracias por cruzar mi capitulo hoy, {farmer}."
+          "en": "It's my birthday today... Thank you for remembering, {farmer}.",
+          "es": "Hoy es mi cumpleaños... Gracias por acordarte, {farmer}."
         }
       ],
       "green_rain": [
         {
           "id": "arch_poet_gr_1",
           "emote": 32,
-          "en": "Emerald mist drapes the valley like an ancient forgotten spell, {farmer}...",
-          "es": "Niebla esmeralda envuelve el valle como un viejo hechizo olvidado, {farmer}..."
+          "en": "I've never seen the valley so green, {farmer}. It looks like another place.",
+          "es": "Nunca había visto el valle tan verde, {farmer}. Parece otro lugar."
         }
       ],
       "storm": [
         {
           "id": "arch_poet_sto_1",
           "emote": 32,
-          "en": "I like to listen to thunder, {farmer}. Everything else seems small next to it.",
-          "es": "Me gusta escuchar los truenos, {farmer}. A su lado todo parece pequeño."
+          "en": "I like listening to the thunder, {farmer}. As long as I'm not outside for long.",
+          "es": "Me gusta escuchar los truenos, {farmer}. Siempre que no esté mucho rato afuera."
         }
       ],
       "snow": [
@@ -713,32 +713,32 @@
         {
           "id": "arch_poet_rai_1",
           "emote": 32,
-          "en": "Listen closely, raindrops tap old stories along the cobblestones, {farmer}.",
-          "es": "Escucha bien... las gotas cuentan viejas historias sobre el empedrado, {farmer}."
+          "en": "I like the sound of the rain on the street, {farmer}.",
+          "es": "Me gusta cómo suena la lluvia en la calle, {farmer}."
         }
       ],
       "spouse": [
         {
           "id": "arch_poet_sp_1",
           "emote": 20,
-          "en": "Even a fleeting glimpse of you rewrites my whole afternoon, {farmer}.",
-          "es": "Hasta una fugaz mirada tuya reescribe toda mi tarde, {farmer}."
+          "en": "Every time I see you, I forget what I was doing, {farmer}.",
+          "es": "Cada vez que te veo se me olvida lo que estaba haciendo, {farmer}."
         }
       ],
       "dating": [
         {
           "id": "arch_poet_dt_1",
           "emote": 20,
-          "en": "Your footsteps feel like my favorite melody returning on the breeze, {farmer}.",
-          "es": "Tus pasos suenan como mi melodia favorita regresando en la brisa, {farmer}."
+          "en": "I recognized your steps before I saw you, {farmer}.",
+          "es": "Reconocí tus pasos antes de verte, {farmer}."
         }
       ],
       "close_friend": [
         {
           "id": "arch_poet_cf_1",
           "emote": 20,
-          "en": "Few souls read the quiet rhythm of this valley like you do, {farmer}.",
-          "es": "Pocas almas leen el ritmo sereno de este valle como tu, {farmer}."
+          "en": "You're one of the few people I can really talk to, {farmer}.",
+          "es": "Eres de las pocas personas con las que puedo hablar de verdad, {farmer}."
         }
       ],
       "friend": [
@@ -753,8 +753,8 @@
         {
           "id": "arch_poet_ac_1",
           "emote": 32,
-          "en": "Greetings, traveler of {farm}. Fine mood across the air today.",
-          "es": "Saludos, caminante de {farm}. Hermoso temple tiene el aire hoy."
+          "en": "Hello. You live at {farm}, right? Welcome.",
+          "es": "Hola. Vives en {farm}, ¿verdad? Me alegra conocerte."
         }
       ],
       "spring": [
@@ -777,8 +777,8 @@
         {
           "id": "arch_poet_fal_1",
           "emote": 32,
-          "en": "Crimson leaves paint fleeting tapestries along the earth, {farmer}.",
-          "es": "Hojas carmesi pintan tapices fugaces sobre la tierra, {farmer}."
+          "en": "I came out to see the red leaves, {farmer}. They don't last long.",
+          "es": "Salí a ver las hojas rojas, {farmer}. Duran muy poco."
         }
       ],
       "winter": [
@@ -794,15 +794,15 @@
           "id": "arch_poet_mrn_1",
           "emote": 32,
           "en": "Good morning, {farmer}. The grass is still wet.",
-          "es": "Buenos días, {farmer}. El pasto todavía está mojado."
+          "es": "Buenos días, {farmer}. La hierba todavía está mojada."
         }
       ],
       "afternoon": [
         {
           "id": "arch_poet_aft_1",
           "emote": 32,
-          "en": "Good afternoon, {farmer}. I was just enjoying the sun.",
-          "es": "Buenas tardes, {farmer}. Estaba disfrutando del sol."
+          "en": "Good afternoon, {farmer}. I'm getting some sun.",
+          "es": "Buenas tardes, {farmer}. Estoy tomando un poco de sol."
         }
       ],
       "evening": [
@@ -835,8 +835,8 @@
         {
           "id": "arch_ch_bday_1",
           "emote": 20,
-          "en": "It's my birthday today!! Wait till you see how giant my cake slice is, {farmer}!",
-          "es": "Hoy es mi cumpleaños!! Espera a ver lo gigante que sera mi rebanada de pastel, {farmer}!"
+          "en": "It's my birthday today! I'm going to eat the biggest piece of cake, {farmer}!",
+          "es": "¡Hoy es mi cumpleaños! ¡Me voy a comer el pedazo de pastel más grande, {farmer}!"
         }
       ],
       "green_rain": [
@@ -851,16 +851,16 @@
         {
           "id": "arch_ch_sto_1",
           "emote": 32,
-          "en": "Boom! Did you count seconds after that huge flash, {farmer}?!",
-          "es": "Bum! Contaste los segundos despues de ese rayo gigante, {farmer}?!"
+          "en": "Boom! Did you see that giant lightning, {farmer}?",
+          "es": "¡Bum! ¿Viste ese rayo gigante, {farmer}?"
         }
       ],
       "snow": [
         {
           "id": "arch_ch_sno_1",
           "emote": 32,
-          "en": "Yay, snow!! Look how fluffy my footprints look, {farmer}!",
-          "es": "Yuju, nieve!! Mira que esponjosas quedan mis huellas, {farmer}!"
+          "en": "It's snowing! Look at my footprints, {farmer}!",
+          "es": "¡Está nevando! ¡Mira mis huellas, {farmer}!"
         }
       ],
       "rain": [
@@ -868,29 +868,29 @@
           "id": "arch_ch_rai_1",
           "emote": 32,
           "en": "I jumped into THREE puddles already, {farmer}! Sploosh!",
-          "es": "Ya salte en TRES charcos hoy, {farmer}! Plas!"
+          "es": "¡Ya salté en TRES charcos, {farmer}! ¡Plas!"
         }
       ],
       "child": [
         {
           "id": "arch_ch_main_1",
           "emote": 32,
-          "en": "Hi, {farmer}! Have you spotted any cool bugs or frogs near {farm} today?!",
-          "es": "Hola, {farmer}! Viste bichos o ranas geniales cerca de {farm} hoy?!"
+          "en": "Hi, {farmer}! Did you see any bugs or frogs at {farm} today?",
+          "es": "¡Hola, {farmer}! ¿Viste hoy bichos o ranas en {farm}?"
         },
         {
           "id": "arch_ch_main_2",
           "emote": 20,
-          "en": "Yay, it's {farmer}! Remember to bring cool shiny rocks from your adventures!",
-          "es": "Yuju, es {farmer}! Acuerdate de traer piedras brillantes geniales de tus aventuras!"
+          "en": "It's {farmer}! Will you bring me a shiny rock from the mine?",
+          "es": "¡Es {farmer}! ¿Me traes una piedra brillante de la mina?"
         }
       ],
       "spring": [
         {
           "id": "arch_ch_spr_1",
           "emote": 32,
-          "en": "Butterflies keep tickling my nose every spring afternoon, {farmer}!",
-          "es": "Las mariposas me hacen cosquillas en la nariz todas las tardes de primavera, {farmer}!"
+          "en": "A butterfly landed on my nose, {farmer}!",
+          "es": "¡Una mariposa se me paró en la nariz, {farmer}!"
         }
       ],
       "summer": [
@@ -905,32 +905,32 @@
         {
           "id": "arch_ch_fal_1",
           "emote": 32,
-          "en": "Crunching big orange leaves is way better than walking smooth paths, {farmer}!",
-          "es": "Pisar hojas grandes naranjas crujientes es mucho mejor que el camino liso, {farmer}!"
+          "en": "Listen to the noise the leaves make when I jump on them, {farmer}!",
+          "es": "¡Escucha el ruido que hacen las hojas cuando salto encima, {farmer}!"
         }
       ],
       "winter": [
         {
           "id": "arch_ch_win_1",
           "emote": 32,
-          "en": "My breath makes mini dragon clouds in the cold air, {farmer}!",
-          "es": "Mi aliento hace nubecitas de dragon en el aire frio, {farmer}!"
+          "en": "When I breathe, smoke comes out, {farmer}! I'm a dragon!",
+          "es": "¡Cuando respiro sale humo, {farmer}! ¡Soy un dragón!"
         }
       ],
       "morning": [
         {
           "id": "arch_ch_mrn_1",
           "emote": 32,
-          "en": "Morning, {farmer}! Watch me race to that next signpost!",
-          "es": "Buenos dias, {farmer}! Mira que rapido corro hasta aquel cartel!"
+          "en": "Good morning, {farmer}! Watch how fast I run to that sign!",
+          "es": "¡Buenos días, {farmer}! ¡Mira qué rápido corro hasta aquel cartel!"
         }
       ],
       "afternoon": [
         {
           "id": "arch_ch_aft_1",
           "emote": 32,
-          "en": "Hi {farmer}! School reading finished early, woohoo!",
-          "es": "Hola {farmer}! Termine la lectura temprano... yuju!"
+          "en": "Hi, {farmer}! I've already finished my homework!",
+          "es": "¡Hola, {farmer}! ¡Ya terminé la tarea!"
         }
       ],
       "evening": [
@@ -954,7 +954,7 @@
           "id": "arch_ch_gen_1",
           "emote": 32,
           "en": "Hi, {farmer}! See ya!",
-          "es": "Hola, {farmer}! Nos vemos!"
+          "es": "¡Hola, {farmer}! ¡Nos vemos!"
         }
       ]
     }

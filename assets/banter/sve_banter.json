@@ -11,20 +11,20 @@
             {
               "speaker": "A",
               "emote": 32,
-              "en": "Did you rest your eyes from those engineering schematics today, sweetheart?",
-              "es": "Descansaste la vista de esos planos de ingenieria hoy, cariño?"
+              "en": "Victor, you've been looking at those plans all day. Take a break, dear.",
+              "es": "Victor, llevas todo el día mirando esos planos. Descansa un poco, cariño."
             },
             {
               "speaker": "B",
               "emote": 28,
-              "en": "Only after fixing that stubborn bridge ratio calculation, Mom.",
-              "es": "Solo despues de resolver aquel calculo terco del puente, mama."
+              "en": "I just finished, Mom! The bridge isn't going to fall down anymore.",
+              "es": "¡Acabo de terminar, mamá! El puente ya no se va a caer."
             },
             {
               "speaker": "A",
               "emote": 20,
-              "en": "Even brilliant minds deserve an afternoon glass of valley wine.",
-              "es": "Hasta las mentes brillantes merecen una copa vespertina de vino del valle."
+              "en": "Then let's celebrate with a glass of wine!",
+              "es": "¡Entonces vamos a celebrarlo con una copa de vino!"
             }
           ]
         },
@@ -35,14 +35,14 @@
             {
               "speaker": "B",
               "emote": 8,
-              "en": "Notice how lively the square feels since the valley grew closer?",
-              "es": "Has notado lo animada que se siente la plaza desde que todo el valle convive mas?"
+              "en": "The square is always full of people now. Have you noticed?",
+              "es": "Ahora la plaza siempre está llena de gente. ¿Te diste cuenta?"
             },
             {
               "speaker": "A",
               "emote": 20,
-              "en": "Yes! Moving here from the capital turned out wonderfully after all.",
-              "es": "Si! Mudarnos aqui desde la capital resulto maravilloso despues de todo."
+              "en": "Yes! I wasn't sure about leaving the city, but I'm glad we came here.",
+              "es": "¡Sí! No estaba segura de irme de la ciudad, pero me alegra que viniéramos."
             }
           ]
         },
@@ -53,20 +53,20 @@
             {
               "speaker": "A",
               "emote": 32,
-              "en": "Victor, darling, you have ink on your chin again. Bridge trusses?",
-              "es": "Victor, cariño, traes tinta en la barbilla otra vez. ¿Planos de puentes?"
+              "en": "Victor, dear, you have ink on your chin again.",
+              "es": "Victor, cariño, otra vez tienes tinta en la barbilla."
             },
             {
               "speaker": "B",
               "emote": 28,
-              "en": "Arch load equations, Mom. They were winning until my second espresso.",
-              "es": "Ecuaciones de carga en arcos, mamá. Me iban ganando hasta el segundo espresso."
+              "en": "I fell asleep on my notebook, Mom.",
+              "es": "Me quedé dormido encima del cuaderno, mamá."
             },
             {
               "speaker": "A",
               "emote": 20,
-              "en": "My brilliant engineer. Come walk the square with me before you turn into a blueprint.",
-              "es": "Mi brillante ingeniero. Camina conmigo antes de convertirte en un plano."
+              "en": "Come and walk with me. The fresh air will wake you up.",
+              "es": "Ven a caminar conmigo. El aire fresco te va a despertar."
             }
           ]
         }
@@ -83,20 +83,20 @@
             {
               "speaker": "A",
               "emote": 8,
-              "en": "Pierre, any aged grape vinegar bottles left on the top shelf?",
-              "es": "Pierre, queda alguna botella de vinagre anejo de uva en el estante alto?"
+              "en": "Pierre, do you have any grape vinegar left?",
+              "es": "Pierre, ¿te queda vinagre de uva?"
             },
             {
               "speaker": "B",
               "emote": 32,
-              "en": "Two reserves waiting right behind the counter for you, Olivia!",
-              "es": "Dos reservas esperando justo detras del mostrador para usted, Olivia!"
+              "en": "Of course, Olivia! I saved two bottles for you.",
+              "es": "¡Claro, Olivia! Te guardé dos botellas."
             },
             {
               "speaker": "A",
               "emote": 20,
-              "en": "Thank you, Gus. I'm always proud to serve your wine to my guests.",
-              "es": "Gracias, Gus. Siempre me enorgullece servir tu vino a mis invitados."
+              "en": "Thank you, Pierre! You always know what I need.",
+              "es": "¡Gracias, Pierre! Siempre sabes lo que necesito."
             }
           ]
         },
@@ -107,14 +107,14 @@
             {
               "speaker": "B",
               "emote": 32,
-              "en": "Wait until you try next season's heritage melon crop from {farm}!",
-              "es": "Espera a probar el melon tradicional de la proxima estacion de {farm}!"
+              "en": "Wait until you try the melons from {farm}!",
+              "es": "¡Espera a probar los melones de {farm}!"
             },
             {
               "speaker": "A",
               "emote": 32,
-              "en": "Count me first in line once crates arrive.",
-              "es": "Cuentame primera en fila en cuanto lleguen las cajas."
+              "en": "Tell me as soon as they arrive. I want the first one!",
+              "es": "Avísame en cuanto lleguen. ¡Quiero el primero!"
             }
           ]
         }
@@ -131,38 +131,39 @@
             {
               "speaker": "A",
               "emote": 32,
-              "en": "Hey, Andy! Your strawberries looked super plump down at the market stand!",
-              "es": "Hola, Andy! Tus fresas se veian super jugosas en el puesto del mercado!"
+              "en": "Hi, Andy! Your strawberries looked so good at the market!",
+              "es": "¡Hola, Andy! ¡Qué buenas se veían tus fresas en el mercado!"
             },
             {
               "speaker": "B",
               "emote": 20,
-              "en": "Why thank ya, Sophia! Wait until you taste how sweet this spring harvest turned out!",
-              "es": "Muchas gracias, Sophia! Espera a probar lo dulces que salieron esta primavera!"
+              "en": "Thanks, Sophia! They came out very sweet this time!",
+              "es": "¡Gracias, Sophia! ¡Esta vez salieron muy dulces!"
             },
             {
               "speaker": "A",
               "emote": 20,
-              "en": "Let us trade a crate for two bottles of Blue Moon Reserve!",
-              "es": "Cambiamos una caja por dos botellas de Reserva Luna Azul!"
+              "en": "I'll trade you two bottles of wine for a box of them!",
+              "es": "¡Te cambio una caja por dos botellas de vino!"
             }
           ]
         },
         {
           "id": "sve_sop_and_2",
+          "when": "rained",
           "childSafe": true,
           "turns": [
             {
               "speaker": "B",
               "emote": 8,
-              "en": "Fence posts along Fairhaven river holding up after that storm?",
-              "es": "Aguantaron los postes junto al rio tras esa tormenta?"
+              "en": "Is your fence still standing after that storm?",
+              "es": "¿Aguantó tu cerca con esa tormenta?"
             },
             {
               "speaker": "A",
               "emote": 32,
-              "en": "Yeah! Even repaired the old trellis vine before breakfast.",
-              "es": "Si! Hasta arregle el viejo emparrado antes del desayuno."
+              "en": "Yes! I was so worried that I went out to check it before breakfast.",
+              "es": "¡Sí! Estaba tan preocupada que salí a revisarla antes de desayunar."
             }
           ]
         }
@@ -179,20 +180,20 @@
             {
               "speaker": "B",
               "emote": 20,
-              "en": "Your Blue Moon vintage pairs like magic with roasted mushroom risotto, Sophia!",
-              "es": "Tu cosecha Luna Azul combina de maravilla con risotto de champinones, Sophia!"
+              "en": "Your wine is perfect with my mushroom risotto, Sophia!",
+              "es": "¡Tu vino va perfecto con mi risotto de hongos, Sophia!"
             },
             {
               "speaker": "A",
               "emote": 20,
-              "en": "Aww, hearing a chef like you say that means the world, Gus!",
-              "es": "Ay, oir eso de un chef como tu significa el mundo para mi, Gus!"
+              "en": "Really? Oh, that makes me so happy, Gus!",
+              "es": "¿De verdad? ¡Ay, qué alegría me das, Gus!"
             },
             {
               "speaker": "B",
               "emote": 32,
-              "en": "Always save me two cases before autumn festivals kick off!",
-              "es": "Guardame siempre dos cajas antes de que empiecen las fiestas de otoño!"
+              "en": "Save me two boxes from the next harvest, please!",
+              "es": "¡Guárdame dos cajas de la próxima cosecha, por favor!"
             }
           ]
         },
@@ -203,14 +204,14 @@
             {
               "speaker": "A",
               "emote": 32,
-              "en": "Still perfecting that sweet blackberry glaze?",
-              "es": "Sigues perfeccionando ese glaseado dulce de moras?"
+              "en": "Are you still working on that blackberry cake?",
+              "es": "¿Sigues haciendo pruebas con ese pastel de zarzamora?"
             },
             {
               "speaker": "B",
               "emote": 32,
-              "en": "Adding a touch of mountain honey this Friday!",
-              "es": "Añadiendo un toque de miel de montaña este viernes!"
+              "en": "Yes! On Friday I'm going to put some honey in it.",
+              "es": "¡Sí! El viernes le voy a poner un poco de miel."
             }
           ]
         }
@@ -227,20 +228,20 @@
             {
               "speaker": "A",
               "emote": 28,
-              "en": "The morning went by so fast today. Does the third register still get stuck?",
-              "es": "Hoy la mañana se pasó volando. ¿La tercera caja se sigue trabando?"
+              "en": "The morning went by so fast! Is register three still acting up?",
+              "es": "¡Qué rápido pasó la mañana! ¿La caja tres sigue fallando?"
             },
             {
               "speaker": "B",
               "emote": 32,
-              "en": "Yes, whenever a coupon is wrinkled! Morris hasn't noticed yet.",
-              "es": "¡Sí, cada vez que un cupón está arrugado! Morris todavía no se ha dado cuenta."
+              "en": "Yes, every time somebody brings a wrinkled coupon! Morris hasn't noticed yet.",
+              "es": "¡Sí, cada vez que alguien trae un cupón arrugado! Morris todavía no se ha dado cuenta."
             },
             {
               "speaker": "A",
               "emote": 32,
-              "en": "Hang in there, kid. Good luck on your midterms this week!",
-              "es": "Aguanta firme, chico. Mucha suerte con tus examenes de esta semana!"
+              "en": "Good luck with your exams this week, Martin!",
+              "es": "¡Mucha suerte con tus exámenes de esta semana, Martin!"
             }
           ]
         },
@@ -251,14 +252,14 @@
             {
               "speaker": "B",
               "emote": 8,
-              "en": "Ever sneak out to catch an afternoon matinee in Zuzu City?",
-              "es": "Alguna vez te escapas a ver una funcion de cine por la tarde en Ciudad Zuzu?"
+              "en": "Do you ever go to the movies in Zuzu City?",
+              "es": "¿Alguna vez vas al cine en Ciudad Zuzu?"
             },
             {
               "speaker": "A",
               "emote": 20,
-              "en": "Every chance I get! Classic theater popcorn fixes anything.",
-              "es": "Siempre que puedo! Las palomitas clasicas de cine arreglan cualquier dia."
+              "en": "Whenever I can! Movie popcorn always puts me in a good mood.",
+              "es": "¡Siempre que puedo! Las palomitas del cine siempre me ponen de buen humor."
             }
           ]
         }
@@ -275,20 +276,20 @@
             {
               "speaker": "B",
               "emote": 20,
-              "en": "Your stage costume stitching looked gorgeous under those velvet curtains, Claire!",
-              "es": "Las costuras de tu vestuario teatral lucian preciosas bajo esas cortinas, Claire!"
+              "en": "You looked so good on that stage, Claire!",
+              "es": "¡Qué bien te veías en ese escenario, Claire!"
             },
             {
               "speaker": "A",
               "emote": 20,
-              "en": "Thank you, Emily! Practicing lines by the river actually calmed my nerves.",
-              "es": "Gracias, Emily! Practicar dialogos junto al rio de verdad me calmo los nervios."
+              "en": "Thank you, Emily! I was so nervous that I practiced by the river all week.",
+              "es": "¡Gracias, Emily! Estaba tan nerviosa que ensayé toda la semana junto al río."
             },
             {
               "speaker": "B",
               "emote": 32,
-              "en": "Next show I will help hem any sequined trim you need!",
-              "es": "En la proxima obra te ayudo a coser todos los bordes de lentejuelas que quieras!"
+              "en": "I'll make your costume for the next play!",
+              "es": "¡Para la próxima obra te hago yo el vestuario!"
             }
           ]
         },
@@ -305,8 +306,8 @@
             {
               "speaker": "B",
               "emote": 20,
-              "en": "Right? Cozy chamomile restores everything.",
-              "es": "Verdad? Una manzanilla tibia lo restaura todo."
+              "en": "Me too! Chamomile tea always helps me relax.",
+              "es": "¡Yo también! La manzanilla siempre me relaja."
             }
           ]
         }
@@ -318,19 +319,20 @@
       "conversations": [
         {
           "id": "sve_and_lew_1",
+          "when": "am",
           "childSafe": true,
           "turns": [
             {
               "speaker": "A",
               "emote": 32,
-              "en": "Morning, Mayor! Fence tax form already stamped and ready on your desk?",
-              "es": "Buenos dias, alcalde! Ya quedo sellado mi formulario en su escritorio?"
+              "en": "Good morning, Mayor! Did you sign the paper for my fence?",
+              "es": "¡Buenos días, alcalde! ¿Ya firmó el papel de mi cerca?"
             },
             {
               "speaker": "B",
               "emote": 32,
-              "en": "It's all in order, Andy! Your fields look better this year, too.",
-              "es": "¡Está todo en orden, Andy! Tus campos también se ven mejor este año."
+              "en": "It's all ready, Andy! And your fields look better this year.",
+              "es": "¡Ya está todo listo, Andy! Y tus campos se ven mejor este año."
             },
             {
               "speaker": "A",
@@ -347,14 +349,14 @@
             {
               "speaker": "B",
               "emote": 8,
-              "en": "Come to Gus's on Friday night! He's opening a new barrel of cider.",
-              "es": "¡Ven donde Gus el viernes por la noche! Va a abrir un barril nuevo de sidra."
+              "en": "Come to the Saloon on Friday! Gus is opening a new barrel of cider.",
+              "es": "¡Ven el viernes al Salón! Gus va a abrir un barril nuevo de sidra."
             },
             {
               "speaker": "A",
               "emote": 32,
-              "en": "Count on it, Lewis! Just save me a quiet seat.",
-              "es": "Cuenta con ello, Lewis! Solo guardame un asiento tranquilo."
+              "en": "I'll be there, Lewis! Save me a seat.",
+              "es": "¡Ahí estaré, Lewis! Guárdame un sitio."
             }
           ]
         }
@@ -371,20 +373,20 @@
             {
               "speaker": "A",
               "emote": 32,
-              "en": "Hey, Marnie! Got two extra strawberry shortcake tins cooling by my rail siding!",
-              "es": "Hola, Marnie! Tengo dos moldes extra de pastel de fresas enfriandose junto a mi taller!"
+              "en": "Hi, Marnie! I made two strawberry pies, and one of them is for you!",
+              "es": "¡Hola, Marnie! Hice dos tartas de fresa, ¡y una es para ti!"
             },
             {
               "speaker": "B",
               "emote": 20,
-              "en": "Oh, Susan! Your baking turns the whole railway hill sweet!",
-              "es": "Ay, Susan! Tu reposteria perfuma toda la colina del ferrocarril!"
+              "en": "Oh, Susan! I can smell them from here!",
+              "es": "¡Ay, Susan! ¡Las huelo desde aquí!"
             },
             {
               "speaker": "A",
               "emote": 20,
-              "en": "Come trade recipes whenever your cows give extra cream!",
-              "es": "Ven a intercambiar recetas cuando tus vacas den crema de sobra!"
+              "en": "Come over when you have time, and I'll give you the recipe!",
+              "es": "¡Ven a verme cuando tengas tiempo y te doy la receta!"
             }
           ]
         },
@@ -395,14 +397,14 @@
             {
               "speaker": "B",
               "emote": 8,
-              "en": "Busy planting heritage berries above the cliff orchard?",
-              "es": "Ocupada plantando bayas tradicionales arriba en el huerto del acantilado?"
+              "en": "Do you have a lot of work in your orchard?",
+              "es": "¿Tienes mucho trabajo en tu huerto?"
             },
             {
               "speaker": "A",
               "emote": 32,
-              "en": "Keeps me busy from sunrise till twilight, and loves every second!",
-              "es": "Me mantiene ocupada del alba al ocaso, y feliz cada segundo!"
+              "en": "I'm there from morning till night, and I love it!",
+              "es": "¡Estoy ahí de la mañana a la noche, y me encanta!"
             }
           ]
         }
@@ -419,8 +421,8 @@
             {
               "speaker": "A",
               "emote": 32,
-              "en": "First Aid Academy scouts report fewer shadows crossing the Highlands pass.",
-              "es": "Los exploradores de la academia reportan menos sombras cruzando el paso de las Tierras Altas."
+              "en": "My people have seen fewer monsters in the Highlands lately.",
+              "es": "Mi gente ha visto menos monstruos en las Tierras Altas últimamente."
             },
             {
               "speaker": "B",
@@ -431,8 +433,8 @@
             {
               "speaker": "A",
               "emote": 20,
-              "en": "Indeed. Should you spot unusual runes on island beasts, send word.",
-              "es": "Cierto. Si ves runas inusuales en bestias de la isla, mandame aviso."
+              "en": "That's true. If you see anything strange on the island, let me know.",
+              "es": "Es verdad. Si ven algo raro en la isla, avísenme."
             }
           ]
         },
@@ -443,14 +445,14 @@
             {
               "speaker": "B",
               "emote": 8,
-              "en": "Take care navigating the castle ruins if fog rolls in deep.",
-              "es": "Cuidado recorriendo las ruinas si baja niebla densa."
+              "en": "Be careful in the ruins when it gets foggy.",
+              "es": "Ten cuidado en las ruinas cuando haya niebla."
             },
             {
               "speaker": "A",
               "emote": 32,
-              "en": "We'll be ready, Commander. I checked every sword myself.",
-              "es": "Estaremos listos, comandante. Revisé yo mismo todas las espadas."
+              "en": "We'll be ready. I checked all the swords myself.",
+              "es": "Estaremos listos. Yo mismo revisé todas las espadas."
             }
           ]
         }
@@ -467,8 +469,8 @@
             {
               "speaker": "A",
               "emote": 32,
-              "en": "Master Rasmodius, the nexus leylines felt remarkably tranquil before dawn.",
-              "es": "Maestro Rasmodius, las lineas ley del nexo se sintieron muy serenas antes del alba."
+              "en": "Master Rasmodius, the magic in the valley was very calm last night.",
+              "es": "Maestro Rasmodius, anoche la magia del valle estaba muy tranquila."
             },
             {
               "speaker": "B",
@@ -479,8 +481,8 @@
             {
               "speaker": "A",
               "emote": 20,
-              "en": "Rarely have I witnessed a farmer earn magic's trust so swiftly.",
-              "es": "Rara vez vi a un granjero ganarse la confianza de la magia tan rapido."
+              "en": "Somebody from a farm, I think. The forest doesn't trust many people that quickly.",
+              "es": "Alguien de una granja, creo. El bosque no confía tan rápido en mucha gente."
             }
           ]
         },
@@ -491,14 +493,14 @@
             {
               "speaker": "B",
               "emote": 8,
-              "en": "Any new arcane reagents blooming out at the Highlands ridge?",
-              "es": "Florece algun reactivo arcano nuevo en la cresta de las Tierras Altas?"
+              "en": "Did you find any new plants up in the Highlands?",
+              "es": "¿Encontraste plantas nuevas allá en las Tierras Altas?"
             },
             {
               "speaker": "A",
               "emote": 32,
-              "en": "Silver-petalled lotus, if you require fresh petals for tinctures.",
-              "es": "Loto de petalos plateados, por si requieres extractos frescos."
+              "en": "Only one, with silver petals. I brought you a few for your potions.",
+              "es": "Solo una, con pétalos plateados. Le traje unos cuantos para sus pociones."
             }
           ]
         }
@@ -515,20 +517,20 @@
             {
               "speaker": "B",
               "emote": 32,
-              "en": "Hey Victor! Think old bridges around town could handle a wooden ramp?",
-              "es": "Oye Victor! Crees que algun puente del pueblo aguantaria una rampa de madera?"
+              "en": "Hey, Victor! Could I put a ramp on one of the old bridges?",
+              "es": "¡Oye, Victor! ¿Podría poner una rampa en uno de los puentes viejos?"
             },
             {
               "speaker": "A",
               "emote": 8,
-              "en": "Wait... for Sam's skateboard or your midnight expeditions?",
-              "es": "Espera... para la patineta de Sam o tus expediciones nocturnas?"
+              "en": "Wait... is it for Sam's skateboard?",
+              "es": "Espera... ¿es para la patineta de Sam?"
             },
             {
               "speaker": "B",
               "emote": 32,
-              "en": "Why not both?! Proper bridge architecture is versatile!",
-              "es": "Por que no ambas?! La buena ingenieria es versatil!"
+              "en": "Maybe! You're the engineer, so just tell me if it's going to break.",
+              "es": "¡Puede ser! Tú eres el ingeniero, así que dime si se va a romper."
             }
           ]
         },
@@ -539,14 +541,14 @@
             {
               "speaker": "A",
               "emote": 20,
-              "en": "Enjoyed comparing mineral notes with you at the museum bench earlier.",
-              "es": "Disfrute comparar apuntes de minerales contigo en la banca del museo."
+              "en": "I had fun looking at stones with you at the museum.",
+              "es": "Me divertí mirando piedras contigo en el museo."
             },
             {
               "speaker": "B",
               "emote": 20,
-              "en": "Same! Always fun nerding out without anybody rolling their eyes.",
-              "es": "Igual! Siempre mola hablar de piedra rara sin que nadie ponga mala cara."
+              "en": "Me too! It's great to talk about rocks with somebody who doesn't get bored.",
+              "es": "¡Yo también! Es genial hablar de piedras con alguien que no se aburre."
             }
           ]
         }
@@ -563,8 +565,8 @@
             {
               "speaker": "A",
               "emote": 8,
-              "en": "Master Rasmodius, my levitation spark flickered purple instead of emerald!",
-              "es": "Maestro Rasmodius, mi chispa de levitacion parpadeo morada en vez de esmeralda!"
+              "en": "Master, my spell turned my hat purple! It was supposed to float!",
+              "es": "¡Maestro, mi hechizo me dejó el sombrero morado! ¡Tenía que flotar!"
             },
             {
               "speaker": "B",
@@ -575,8 +577,8 @@
             {
               "speaker": "A",
               "emote": 20,
-              "en": "Yes, Master! I will practice ten more quiet circles after lunch.",
-              "es": "Si, Maestro! Practicare diez circulos tranquilos mas despues de comer."
+              "en": "Yes, Master! I'll try again after lunch.",
+              "es": "¡Sí, Maestro! Lo intento otra vez después de comer."
             }
           ]
         },
@@ -587,14 +589,14 @@
             {
               "speaker": "B",
               "emote": 32,
-              "en": "Study those moss-covered sigils by Cindersap water tonight.",
-              "es": "Estudia esos sigilos cubiertos de musgo junto al agua esta noche."
+              "en": "Tonight you're going to study the symbols on the old stones by the water.",
+              "es": "Esta noche vas a estudiar los símbolos de las piedras viejas que hay junto al agua."
             },
             {
               "speaker": "A",
               "emote": 32,
-              "en": "Already packed my charcoal notebook and lantern.",
-              "es": "Ya guarde mi libreta de carboncillo y el farol."
+              "en": "I already have my notebook and a lantern!",
+              "es": "¡Ya tengo mi cuaderno y una linterna!"
             }
           ]
         }
@@ -611,14 +613,14 @@
             {
               "speaker": "A",
               "emote": 20,
-              "en": "Hey Penny! Brought sweet pumpkin tea muffins for you and the kids!",
-              "es": "Hola Penny! Traje panecillos dulces de calabaza para ti y los peques!"
+              "en": "Hi, Penny! I brought pumpkin muffins for you and the children!",
+              "es": "¡Hola, Penny! ¡Traje panecillos de calabaza para ti y los niños!"
             },
             {
               "speaker": "B",
               "emote": 20,
-              "en": "Oh, Sophia! You spoil us every time you stop by town library.",
-              "es": "Ay, Sophia! Nos consientes cada vez que pasas por la biblioteca."
+              "en": "Oh, thank you, Sophia! When you don't come, the children always ask about you.",
+              "es": "¡Ay, gracias, Sophia! Cuando no vienes, los niños siempre preguntan por ti."
             }
           ]
         },
@@ -629,8 +631,8 @@
             {
               "speaker": "B",
               "emote": 32,
-              "en": "How is orchard pruning wrapping up at Blue Moon Vineyard?",
-              "es": "Como va la poda de vides en Vinedo Luna Azul?"
+              "en": "How is the work going at your vineyard?",
+              "es": "¿Cómo va el trabajo en tu viñedo?"
             },
             {
               "speaker": "A",
@@ -653,14 +655,14 @@
             {
               "speaker": "A",
               "emote": 32,
-              "en": "Haley!! Your colorful summer skirts looked so cute near the pier!!",
-              "es": "Haley!! Tus faldas coloridas de verano lucian preciosas por el muelle!!"
+              "en": "Haley! Your skirt looked so pretty in that picture on the dock!",
+              "es": "¡Haley! ¡Qué bonita se veía tu falda en esa foto del muelle!"
             },
             {
               "speaker": "B",
               "emote": 20,
-              "en": "Aww, thanks Sophia!! And your cosplays seriously inspire crazy bold lighting ideas!",
-              "es": "Ay, gracias Sophia!! Y tus cosplays inspiran ideas geniales de fotografia!"
+              "en": "Thanks, Sophia! And your costumes are amazing. I want to take pictures of them!",
+              "es": "¡Gracias, Sophia! Y tus disfraces son increíbles. ¡Quiero tomarles fotos!"
             }
           ]
         },
@@ -671,14 +673,14 @@
             {
               "speaker": "B",
               "emote": 8,
-              "en": "Should we trade sunset vineyard shots next sunny weekend?",
-              "es": "Hacemos sesion de fotos en el vinedo al atardecer el proximo fin de semana?"
+              "en": "What if we take some pictures at the vineyard this weekend?",
+              "es": "¿Y si hacemos fotos en el viñedo este fin de semana?"
             },
             {
               "speaker": "A",
               "emote": 20,
-              "en": "Yaaas! Bringing sparkling grape cider!",
-              "es": "Siii! Llevo sidra espumosa de uva!"
+              "en": "Yes! I'll bring something to drink!",
+              "es": "¡Sí! ¡Yo llevo algo para tomar!"
             }
           ]
         }
@@ -695,14 +697,14 @@
             {
               "speaker": "A",
               "emote": 32,
-              "en": "Ever read up on bridge suspension math over midnight coffee, Sebastian?",
-              "es": "Alguna vez lees calculos de puentes colgantes con cafe a medianoche, Sebastian?"
+              "en": "Do you stay up working until midnight too, Sebastian?",
+              "es": "¿Tú también te quedas trabajando hasta medianoche, Sebastian?"
             },
             {
               "speaker": "B",
               "emote": 32,
-              "en": "Not bridges, mostly game server loops. Same quiet vibe though.",
-              "es": "Puentes no, sobre todo servidores y codigo. Pero mismo ambiente nocturno."
+              "en": "Almost every night. Nobody bothers me at that hour.",
+              "es": "Casi todas las noches. A esa hora nadie me molesta."
             }
           ]
         },
@@ -713,14 +715,14 @@
             {
               "speaker": "B",
               "emote": 8,
-              "en": "Do you want to play pool at Gus's when there are fewer people?",
-              "es": "¿Quieres jugar al billar donde Gus cuando haya menos gente?"
+              "en": "Do you want to play pool when there are fewer people at the Saloon?",
+              "es": "¿Quieres jugar al billar cuando haya menos gente en el Salón?"
             },
             {
               "speaker": "A",
               "emote": 20,
-              "en": "Count me in, man.",
-              "es": "Cuenta conmigo, amigo."
+              "en": "Sure, but I'm not very good at it.",
+              "es": "Claro, pero no soy muy bueno."
             }
           ]
         }
@@ -737,14 +739,14 @@
             {
               "speaker": "A",
               "emote": 32,
-              "en": "Your jasmine tea pairing outshone half the Zuzu City tearooms, Caroline.",
-              "es": "Tu maridaje de te con jazmin supero a medio Zuzu City, Caroline."
+              "en": "Your tea is better than the tea I used to drink in Zuzu City, Caroline.",
+              "es": "Tu té es mejor que el que tomaba en Ciudad Zuzu, Caroline."
             },
             {
               "speaker": "B",
               "emote": 20,
-              "en": "Coming from someone with fine city palate, what a warm compliment, Olivia!",
-              "es": "Viniendo de alguien con paladar tan fino, que gran cumplido, Olivia!"
+              "en": "Thank you, Olivia! I grow it myself.",
+              "es": "¡Gracias, Olivia! Lo cultivo yo misma."
             }
           ]
         },
@@ -755,14 +757,14 @@
             {
               "speaker": "B",
               "emote": 32,
-              "en": "Come share sunroom stories whenever rain keeps you indoors.",
-              "es": "Ven a charlar al invernadero cuando la lluvia te deje bajo techo."
+              "en": "Come and see me when it rains. We'll have some tea and talk.",
+              "es": "Ven a verme cuando llueva. Tomamos té y hablamos."
             },
             {
               "speaker": "A",
               "emote": 20,
-              "en": "Delightful. Bringing aged plum reserves!",
-              "es": "Encantada. Llevo reserva de ciruela!"
+              "en": "I'd love to! I'll bring some cookies.",
+              "es": "¡Encantada! Yo llevo galletas."
             }
           ]
         }
@@ -797,14 +799,14 @@
             {
               "speaker": "A",
               "emote": 20,
-              "en": "Should strange monsters stir near highlands mist, alert the Guild immediately.",
-              "es": "Si notas criaturas extrañas cerca de la niebla alta, avisa al gremio enseguida."
+              "en": "If you see any strange creatures in the fog, tell the Guild right away.",
+              "es": "Si ves criaturas raras en la niebla, avisa al Gremio enseguida."
             },
             {
               "speaker": "B",
               "emote": 32,
-              "en": "Steel and quartz packed ready!",
-              "es": "Acero y cuarzo siempre listos!"
+              "en": "I will! And I'll bring my sword, just in case!",
+              "es": "¡Claro! ¡Y llevaré mi espada, por si acaso!"
             }
           ]
         }
@@ -845,8 +847,8 @@
             {
               "speaker": "A",
               "emote": 20,
-              "en": "Amen to honest valley skies!",
-              "es": "Amen por los cielos buenos del valle!"
+              "en": "That's great! This week I can do both.",
+              "es": "¡Qué bien! Esta semana puedo hacer las dos cosas."
             }
           ]
         }
@@ -863,14 +865,14 @@
             {
               "speaker": "A",
               "emote": 32,
-              "en": "Leah!! Trimmed crisp cherry apple wood limbs if your chisel needs fresh grain!",
-              "es": "Leah!! Pode ramas firmes de manzano por si tu formon quiere veta nueva!"
+              "en": "Leah! I cut some branches off my apple tree. Do you want them?",
+              "es": "¡Leah! Corté unas ramas de mi manzano. ¿Las quieres?"
             },
             {
               "speaker": "B",
               "emote": 20,
-              "en": "Oh, Susan, thank you! Apple wood smells so good when I carve it!",
-              "es": "¡Ay, Susan, gracias! ¡La madera de manzano huele riquísimo cuando la tallo!"
+              "en": "Yes, thank you, Susan! Apple wood smells so good when I carve it!",
+              "es": "¡Sí, gracias, Susan! ¡La madera de manzano huele muy bien cuando la tallo!"
             }
           ]
         },
@@ -881,14 +883,14 @@
             {
               "speaker": "B",
               "emote": 32,
-              "en": "Saving cold wild goat cheese for your pie baking weekend.",
-              "es": "Guardando queso fresco de cabra para tu fin de semana de tartas."
+              "en": "I saved some goat cheese for you, Susan.",
+              "es": "Te guardé un poco de queso de cabra, Susan."
             },
             {
               "speaker": "A",
               "emote": 20,
-              "en": "Best barter around northern railway!",
-              "es": "El mejor trueque de todo el ferrocarril norte!"
+              "en": "Perfect! I'm going to make a pie with it.",
+              "es": "¡Perfecto! Voy a hacer una tarta con él."
             }
           ]
         }
@@ -905,14 +907,14 @@
             {
               "speaker": "A",
               "emote": 20,
-              "en": "Haley!! Your garden sunflowers sparkle clear down from road entrance!",
-              "es": "Haley!! Tus girasoles brillan desde la mismisima entrada del camino!"
+              "en": "Haley! I love your bag!",
+              "es": "¡Haley! ¡Me encanta tu bolso!"
             },
             {
               "speaker": "B",
               "emote": 20,
-              "en": "Thanks, Scarlett!! Wait until I catch morning dew sparkles on macro lens.",
-              "es": "Gracias, Scarlett!! Espera a fotografiar las gotas de rocio de cerca."
+              "en": "Thank you, Scarlett! I bought it in Zuzu City.",
+              "es": "¡Gracias, Scarlett! Lo compré en Ciudad Zuzu."
             }
           ]
         },
@@ -923,14 +925,14 @@
             {
               "speaker": "B",
               "emote": 32,
-              "en": "Do you want to look at dresses with me in Grampleton later?",
-              "es": "¿Quieres ir después conmigo a ver vestidos a Grampleton?"
+              "en": "Do you want to come to Grampleton with me to look at dresses?",
+              "es": "¿Quieres venir conmigo a Grampleton a ver vestidos?"
             },
             {
               "speaker": "A",
               "emote": 20,
-              "en": "Yes!! Bringing strawberry lemonade!",
-              "es": "Siii!! Llevo limonada de fresa!"
+              "en": "Yes! I know the best shops there!",
+              "es": "¡Sí! ¡Conozco las mejores tiendas!"
             }
           ]
         }
@@ -947,14 +949,14 @@
             {
               "speaker": "A",
               "emote": 32,
-              "en": "Are you still writing songs between shifts, Sam?",
-              "es": "¿Sigues escribiendo canciones entre turno y turno, Sam?"
+              "en": "Are you still writing songs at work, Sam?",
+              "es": "¿Sigues escribiendo canciones en el trabajo, Sam?"
             },
             {
               "speaker": "B",
               "emote": 32,
-              "en": "Wait till you hear our bridge breakdown, crushes midterms stress fast!",
-              "es": "Espera a oir el puente nuevo de la cancion, quita el estres de golpe!"
+              "en": "Only when nobody's looking! Do you want to hear the last one?",
+              "es": "¡Solo cuando nadie me ve! ¿Quieres oír la última?"
             }
           ]
         },
@@ -965,14 +967,14 @@
             {
               "speaker": "B",
               "emote": 20,
-              "en": "Hang in there with studying this week, buddy.",
-              "es": "Animo con los estudios esta semana, amigo."
+              "en": "Good luck with your exams this week!",
+              "es": "¡Suerte con los exámenes de esta semana!"
             },
             {
               "speaker": "A",
               "emote": 20,
-              "en": "Thanks man, nearly past finals!",
-              "es": "Gracias amigo, casi acabamos finales!"
+              "en": "Thanks! I only have two left!",
+              "es": "¡Gracias! ¡Ya solo me quedan dos!"
             }
           ]
         }
@@ -989,8 +991,8 @@
             {
               "speaker": "A",
               "emote": 20,
-              "en": "Hello, little forest friend! Apples brought you a starfruit!",
-              "es": "¡Hola, amiguito del bosque! ¡Apples te trajo una carambola!"
+              "en": "Hello, Leo! Apples brought you a star fruit!",
+              "es": "¡Hola, Leo! ¡Apples te trajo una carambola!"
             },
             {
               "speaker": "B",
@@ -1031,8 +1033,8 @@
             {
               "speaker": "A",
               "emote": 32,
-              "en": "Still hoarding dusty grimoires above your gloomy spiral staircase, Rasmodius?",
-              "es": "Sigues acumulando grimorios polvorientos arriba de esa escalera oscura, Rasmodius?"
+              "en": "Do you still keep all those old books on the stairs, Rasmodius?",
+              "es": "¿Todavía tienes todos esos libros viejos en la escalera, Rasmodius?"
             },
             {
               "speaker": "B",
@@ -1049,8 +1051,8 @@
             {
               "speaker": "B",
               "emote": 8,
-              "en": "What stirs Castle Village scouts southward today?",
-              "es": "Que trae hacia el sur hoy a las noticias de Aldea Castillo?"
+              "en": "What brings you here from Castle Village?",
+              "es": "¿Qué te trae por aquí desde Aldea Castillo?"
             },
             {
               "speaker": "A",
@@ -1079,8 +1081,8 @@
             {
               "speaker": "B",
               "emote": 20,
-              "en": "Happy helping preserve valley stories right where young eyes shine!",
-              "es": "Encantada de cuidar las historias del valle donde brillan los ojos pequeños!"
+              "en": "You're welcome! The children love coming here.",
+              "es": "¡De nada! A los niños les encanta venir aquí."
             }
           ]
         },
@@ -1091,14 +1093,14 @@
             {
               "speaker": "B",
               "emote": 8,
-              "en": "Notice any bright crystal fossils freshly donated this moon?",
-              "es": "Notaste algun fosil cristalino donado recientemente?"
+              "en": "Has anybody brought any new fossils lately?",
+              "es": "¿Alguien trajo fósiles nuevos últimamente?"
             },
             {
               "speaker": "A",
               "emote": 20,
-              "en": "Yes, on the fourth shelf! I'm very proud of them.",
-              "es": "¡Sí, en el cuarto estante! Estoy muy orgulloso de ellos."
+              "en": "Yes, they're on the fourth shelf! Go and have a look.",
+              "es": "¡Sí, están en el cuarto estante! Ve a verlos."
             }
           ]
         }
@@ -1110,25 +1112,26 @@
       "conversations": [
         {
           "id": "v59_sve_sophia_scarlett_1",
+          "when": "am",
           "childSafe": true,
           "turns": [
             {
               "speaker": "B",
               "emote": 32,
-              "en": "Sophia, be honest... did you stay up till 2 AM sewing tiny cape buttons again?",
-              "es": "Sophia, di la verdad... ¿te quedaste hasta las 2 AM cosiendo botones otra vez?"
+              "en": "Sophia, tell me the truth. Did you stay up sewing until two in the morning again?",
+              "es": "Sophia, dime la verdad. ¿Otra vez te quedaste cosiendo hasta las dos de la mañana?"
             },
             {
               "speaker": "A",
               "emote": 28,
-              "en": "Only till 1:45! And it is screen-accurate, Scarlett, you cannot rush art!",
-              "es": "¡Solo hasta la 1:45! ¡Y es fiel al anime, Scarlett, el arte no se apura!"
+              "en": "No! Only until one thirty... But the costume looks just like the one in the anime!",
+              "es": "¡No! Solo hasta la una y media... ¡Pero el disfraz quedó igual que en el anime!"
             },
             {
               "speaker": "B",
               "emote": 20,
-              "en": "Fine, fine! Grab your sweater, I am buying you the biggest pastry in town.",
-              "es": "¡Está bien! Ponte tu suéter, te invito el pan dulce más grande del pueblo."
+              "en": "Come on, I'm buying you breakfast. You look so tired.",
+              "es": "Vamos, te invito a desayunar. Tienes cara de sueño."
             }
           ]
         }
@@ -1145,20 +1148,20 @@
             {
               "speaker": "A",
               "emote": 32,
-              "en": "Susan, your strawberry jam put my store-bought toast to shame this morning.",
-              "es": "Susan, tu mermelada de fresa dejo en ridiculo mi pan de tienda esta mañana."
+              "en": "Susan, your strawberry jam is the best thing I've eaten all week!",
+              "es": "¡Susan, tu mermelada de fresa es lo mejor que he comido en toda la semana!"
             },
             {
               "speaker": "B",
               "emote": 20,
-              "en": "Ha! Bring me a basket of your sweet berries next harvest and I will jar you three.",
-              "es": "¡Ja! Tráeme una canasta en la próxima cosecha y te envaso tres frascos."
+              "en": "Ha! Bring me a basket of strawberries, and I'll make you three jars.",
+              "es": "¡Ja! Tráeme una canasta de fresas y te hago tres frascos."
             },
             {
               "speaker": "A",
               "emote": 20,
-              "en": "Deal! Best neighbor up by the tracks, hands down.",
-              "es": "¡Trato hecho! La mejor vecina de toda la zona, sin duda."
+              "en": "It's a deal! You're the best neighbor I've ever had!",
+              "es": "¡Trato hecho! ¡Eres la mejor vecina que he tenido!"
             }
           ]
         }
@@ -1175,20 +1178,20 @@
             {
               "speaker": "B",
               "emote": 32,
-              "en": "You look rested, Lance. Quiet week over on Ginger Island?",
-              "es": "Te ves descansado, Lance. ¿Semana tranquila por Isla Jengibre?"
+              "en": "You look well rested, Lance. Was it quiet on Ginger Island?",
+              "es": "Se te ve descansado, Lance. ¿Estuvo tranquila la isla Jengibre?"
             },
             {
               "speaker": "A",
               "emote": 32,
-              "en": "Mostly magma sprites testing my patience, plus one very territorial parrot.",
-              "es": "Sobre todo duendes de magma probando mi paciencia, y un loro muy territorial."
+              "en": "Not really. I fought lava monsters all week, and a parrot stole my lunch.",
+              "es": "No mucho. Peleé toda la semana con monstruos de lava, y un loro me robó el almuerzo."
             },
             {
               "speaker": "B",
               "emote": 20,
-              "en": "Heh. Good to know the island keeps even First Slash veterans sharp.",
-              "es": "Je. Bueno saber que la isla mantiene alertas hasta a los veteranos."
+              "en": "Heh. That island never changes.",
+              "es": "Je. Esa isla no cambia nunca."
             }
           ]
         }
@@ -1209,26 +1212,26 @@
             {
               "speaker": "A",
               "emote": 20,
-              "en": "Mr. Andy, Miss Olivia! My latest Blue Moon vintage is finally aging nicely!",
-              "es": "¡Señor Andy, señorita Olivia! ¡Mi cosecha reciente de Luna Azul por fin madura muy bien!"
+              "en": "Andy, Olivia! My new wine is finally ready!",
+              "es": "¡Andy, Olivia! ¡Por fin está listo mi vino nuevo!"
             },
             {
               "speaker": "B",
               "emote": 32,
-              "en": "Good on ya, kid! Takes real grit to keep a vineyard standing proud.",
-              "es": "¡Bien hecho, muchacha! Hace falta verdadero temple para sacar adelante un viñedo."
+              "en": "Good job, Sophia! A vineyard is a lot of work.",
+              "es": "¡Muy bien, Sophia! Un viñedo da muchísimo trabajo."
             },
             {
               "speaker": "C",
               "emote": 20,
-              "en": "You must save a bottle for the manor, Sophia - your craftsmanship rivals the city cellars.",
-              "es": "Debes guardarme una botella para la mansión, Sophia; tu oficio compite con las bodegas de la ciudad."
+              "en": "Save a bottle for me, Sophia. Your wine is better than what they sell in the city.",
+              "es": "Guárdame una botella, Sophia. Tu vino es mejor que el que venden en la ciudad."
             },
             {
               "speaker": "A",
               "emote": 56,
-              "en": "Ehehe, I will! Maybe {farmer} can join us for a tasting too!",
-              "es": "¡Jejeje, lo haré! ¡Quizá {farmer} también pueda acompañarnos a probarlo!"
+              "en": "Hehe, I will! Maybe {farmer} can come and try it with us!",
+              "es": "¡Jeje, claro! ¡A lo mejor {farmer} puede venir a probarlo con nosotros!"
             }
           ]
         }
@@ -1252,20 +1255,20 @@
             {
               "speaker": "B",
               "emote": 20,
-              "en": "We do try to keep the valley's cultural standards delightfully high, Elliott.",
-              "es": "Procuramos mantener muy alto el nivel cultural del valle, Elliott."
+              "en": "We should do this every week, Elliott!",
+              "es": "¡Deberíamos hacer esto todas las semanas, Elliott!"
             },
             {
               "speaker": "A",
               "emote": 32,
-              "en": "Haha, Mom, do not embarrass me! Though Elliott's latest draft really is captivating.",
-              "es": "¡Jaja, mamá, no me avergüences! Aunque el último borrador de Elliott sí es fascinante."
+              "en": "My mom only says that because she loves your novel.",
+              "es": "Mi mamá lo dice porque le encanta tu novela."
             },
             {
               "speaker": "C",
               "emote": 20,
-              "en": "You flatter a humble writer, Victor! A toast over espresso soon!",
-              "es": "¡Halagas a un humilde escritor, Victor! ¡Brindaremos pronto con un buen café!"
+              "en": "Really? Then I'll read you the next chapter!",
+              "es": "¿De verdad? ¡Entonces les leo el próximo capítulo!"
             }
           ]
         }
@@ -1283,26 +1286,26 @@
             {
               "speaker": "C",
               "emote": 56,
-              "en": "Wait, Lance - did you really fight monsters out past the Highlands?!",
-              "es": "Espera, Lance, ¿de verdad luchaste contra monstruos más allá de las Tierras Altas?"
+              "en": "Wait, Lance, did you really fight monsters up in the Highlands?",
+              "es": "Espera, Lance, ¿de verdad peleaste con monstruos en las Tierras Altas?"
             },
             {
               "speaker": "A",
               "emote": 32,
-              "en": "Indeed. Out there, footwork and discipline matter more than the sharpest steel.",
-              "es": "En efecto. Allá afuera, el juego de pies y la disciplina importan más que el acero más afilado."
+              "en": "Yes. Up there, moving well is more important than having a good sword.",
+              "es": "Sí. Allá arriba, moverse bien importa más que tener una buena espada."
             },
             {
               "speaker": "B",
               "emote": 32,
-              "en": "Listen closely to him, Abigail. A steady guard keeps you alive far longer than bravado.",
-              "es": "Escúchalo bien, Abigail. Una guardia firme te mantiene viva mucho más tiempo que la temeridad."
+              "en": "Listen to him, Abigail. Being careful is what keeps you alive.",
+              "es": "Hazle caso, Abigail. Lo que te mantiene viva es tener cuidado."
             },
             {
               "speaker": "C",
               "emote": 20,
-              "en": "Noted! Next time {farmer} and I hit the caves, we will put that into practice!",
-              "es": "¡Anotado! ¡La próxima vez que {farmer} y yo bajemos a las cuevas lo pondremos en práctica!"
+              "en": "All right! I'll remember that the next time I go down to the mine with {farmer}!",
+              "es": "¡Está bien! ¡Me voy a acordar la próxima vez que baje a la mina con {farmer}!"
             }
           ]
         }
@@ -1320,26 +1323,26 @@
             {
               "speaker": "A",
               "emote": 28,
-              "en": "Long shift today... my feet are ready to clock out before the bus even gets here.",
-              "es": "Turno largo hoy... mis pies ya quieren descansar antes de que llegue el autobús."
+              "en": "What a long shift! My feet hurt so much.",
+              "es": "¡Qué turno tan largo! Me duelen mucho los pies."
             },
             {
               "speaker": "B",
               "emote": 32,
-              "en": "Tell me about it! At least restocking aisle three went faster with all of us helping.",
-              "es": "¡Ni me lo digas! Al menos reponer el pasillo tres fue más rápido ayudándonos entre todos."
+              "en": "Mine too! At least we finished that aisle quickly with three of us.",
+              "es": "¡A mí también! Al menos entre tres terminamos rápido ese pasillo."
             },
             {
               "speaker": "C",
               "emote": 32,
-              "en": "Hang in there, you two. Come outside for a while when you finish.",
-              "es": "Ánimo a los dos. Salgan un rato afuera cuando terminen."
+              "en": "Hang in there. And go home as soon as you can.",
+              "es": "Aguanten. Y váyanse a casa en cuanto puedan."
             },
             {
               "speaker": "A",
               "emote": 20,
-              "en": "True that, Shane. Grabbing a warm meal after work sounds amazing right now.",
-              "es": "Toda la razón, Shane. Cenar algo calientito al salir suena maravilloso ahora mismo."
+              "en": "I will, Shane. I just want to have a hot dinner and go to bed.",
+              "es": "Eso voy a hacer, Shane. Solo quiero cenar algo caliente y dormir."
             }
           ]
         }

@@ -183,8 +183,8 @@ public sealed class GrownChildPortraitBankService
             }
         }
 
-        // Clean nearest-neighbor 4x bust fallback from the CPU-baked 64x128 sprite
-        return BuildSpriteBustFallbackPortrait(appearance, profile?.ChildNpcId ?? "Fallback");
+        // without a picture of their own, one drawn with their hair, their skin, their eyes and their clothes
+        return BuildDrawnPortrait(appearance, profile?.ChildNpcId ?? "Fallback") ?? BuildSpriteBustFallbackPortrait(appearance, profile?.ChildNpcId ?? "Fallback");
     }
 
     /// <summary>
@@ -354,72 +354,43 @@ public sealed class GrownChildPortraitBankService
         return expanded;
     }
 
+    private Texture2D? BuildDrawnPortrait(GrownChildAppearance appearance, string debugName)
+    {
+        try
+        {
+            GrownChildRegistryService.NormalizeAppearanceGender(appearance);
+            if (DrawnPortrait.Paint(_modDir, appearance, debugName) is not { } sheets)
+                return null;
+            var picture = new Texture2D(Game1.graphics.GraphicsDevice, PortraitSheetWidth, PortraitSheetHeight)
+            {
+                Name = $"VB_ChildPortrait_Drawn_{debugName}"
+            };
+            picture.SetData(sheets[0]);
+            LivingFaces.Keep(picture, sheets);
+            return picture;
+        }
+        catch (Exception ex)
+        {
+            ModEntry.ModMonitor?.Log($"[GrownChildPortraits] The portrait of {debugName} could not be drawn, so the older one is used: {ex.Message}", LogLevel.Warn);
+            return null;
+        }
+    }
+
     private static Texture2D BuildSpriteBustFallbackPortrait(GrownChildAppearance appearance, string debugName)
     {
-        Color[] spritePixels = GrownChildSpriteBaker.Instance.GetOrBakePixels(appearance);
-        Color[] portrait = new Color[PortraitSheetWidth * PortraitSheetHeight];
-
-        // Frame 0 (Down facing, top-left 16x32 of 64x128 sheet), sample top 16x16 bust scaled 4x -> 64x64
-        Color bg = new Color(242, 224, 194, 255);
-        Color border = new Color(188, 146, 98, 255);
-
-        for (int cell = 0; cell < 6; cell++)
+        Color[] dressed = GrownChildSpriteBaker.Instance.GetOrBakePixels(appearance), plain = dressed;
+        if (appearance.AccessoryIndex >= 0)
         {
-            int cellX = (cell % 2) * PortraitCellSize;
-            int cellY = (cell / 2) * PortraitCellSize;
-
-            // Cozy parchment backing
-            for (int py = 0; py < PortraitCellSize; py++)
-            {
-                int rowOff = (cellY + py) * PortraitSheetWidth + cellX;
-                bool isEdge = py == 0 || py == PortraitCellSize - 1;
-                for (int px = 0; px < PortraitCellSize; px++)
-                {
-                    portrait[rowOff + px] = (isEdge || px == 0 || px == PortraitCellSize - 1) ? border : bg;
-                }
-            }
-
-            // 4x nearest-neighbor upscale of the 16x16 upper bust (rows 2..17 of Frame 0)
-            for (int sy = 0; sy < 16; sy++)
-            {
-                int spriteY = Math.Clamp(sy + 2, 0, GrownChildSpriteBaker.FrameHeight - 1);
-                for (int sx = 0; sx < 16; sx++)
-                {
-                    Color sp = spritePixels[spriteY * GrownChildSpriteBaker.SheetWidth + sx];
-                    if (sp.A == 0) continue;
-
-                    for (int dy = 0; dy < 4; dy++)
-                    {
-                        int outY = cellY + sy * 4 + dy;
-                        int rowOff = outY * PortraitSheetWidth + cellX + sx * 4;
-                        for (int dx = 0; dx < 4; dx++)
-                        {
-                            if (sp.A == 255)
-                            {
-                                portrait[rowOff + dx] = sp;
-                            }
-                            else
-                            {
-                                Color dp = portrait[rowOff + dx];
-                                float sA = sp.A / 255f;
-                                float inv = 1f - sA;
-                                portrait[rowOff + dx] = new Color(
-                                    (byte)Math.Clamp((int)MathF.Round(sp.R + dp.R * inv), 0, 255),
-                                    (byte)Math.Clamp((int)MathF.Round(sp.G + dp.G * inv), 0, 255),
-                                    (byte)Math.Clamp((int)MathF.Round(sp.B + dp.B * inv), 0, 255),
-                                    (byte)255);
-                            }
-                        }
-                    }
-                }
-            }
+            // the face is painted without the glasses or the beard, which go on top
+            GrownChildAppearance bare = appearance.Clone();
+            bare.AccessoryIndex = -1;
+            plain = GrownChildSpriteBaker.Instance.GetOrBakePixels(bare);
         }
-
         var tex = new Texture2D(Game1.graphics.GraphicsDevice, PortraitSheetWidth, PortraitSheetHeight)
         {
             Name = $"VB_ChildPortrait_Bust_{debugName}"
         };
-        tex.SetData(portrait);
+        tex.SetData(PaintedPortrait.Paint(plain, dressed, GrownChildSpriteBaker.SheetWidth, appearance, GrownChildAppearance.ParseHexColor(appearance.EyeColorHex, new Color(58, 125, 68))));
         return tex;
     }
 

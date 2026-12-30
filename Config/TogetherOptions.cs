@@ -50,6 +50,22 @@ public sealed class TogetherOptions
     public bool TidyOffers { get; set; } = true;
     public bool ChestLabels { get; set; } = true;
 
+    // the evening at home: dinner, the fire and something to do afterwards, and the talk before going to sleep
+    public bool HomeEvenings { get; set; } = true;
+    public bool PillowTalk { get; set; } = true;
+
+    // the little ones ask for a story in bed, and run to the door when you come home
+    public bool BedtimeStories { get; set; } = true;
+
+    // what is lived with them while they are little, and that they grow a little every week
+    public bool ChildMoments { get; set; } = true;
+
+    // the great days of the ones who already have a home: love, their own children, their shop
+    public bool FamilyMoments { get; set; } = true;
+
+    /// <summary>The cloud with the straw hat knocks on the door and asks whether she can stay: she lives in her own corner of the farm, looks for the player, or is not in the game.</summary>
+    public string CloudCompany { get; set; } = CloudCorner;
+
     // striking together
     public bool DuoStrikes { get; set; } = true;
     public KeybindList DuoKey { get; set; } = KeybindList.Parse("R, LeftStick + RightStick");
@@ -69,7 +85,9 @@ public sealed class TogetherOptions
 
     // the valley from the air
     public bool Flights { get; set; } = true;
-    public bool SkyNeighbors { get; set; } = true;
+
+    /// <summary>How often the neighbors go by up there in their planes.</summary>
+    public string SkyTraffic { get; set; } = SkyFew;
     public bool FlightInverted { get; set; }
     public bool FlightMusic { get; set; } = true;
     public int FlightEngineVolume { get; set; } = 70;
@@ -80,6 +98,12 @@ public sealed class TogetherOptions
     /// <summary>With this one whistles for the kart.</summary>
     public KeybindList KartKey { get; set; } = KeybindList.Parse("J");
 
+    // until version 13.0.0 these two could only be on or off: they are still read, so that whoever had turned them off does not have to do it again
+    public bool CloudFriend { get; set; } = true;
+    public bool SkyNeighbors { get; set; } = true;
+
+    public const string CloudCorner = "Corner", CloudOff = "Off";
+    public const string SkyFew = "Few", SkyLots = "Lots", SkyOff = "Off";
     public const string SceneWhole = "Whole", SceneShort = "Short", SceneOff = "Off";
     public const string DetailBig = "Big", DetailFine = "Fine", DetailTiny = "Tiny";
     public const string TalkLots = "Lots", TalkNormal = "Normal", TalkLittle = "Little", TalkOff = "Off";
@@ -109,6 +133,14 @@ public sealed class TogetherOptions
             Current = new TogetherOptions();
             monitor.Log($"{FileName} could not be read, so its options are the default ones for now: {ex.Message}", LogLevel.Warn);
         }
+        if (!Current.CloudFriend)
+            (Current.CloudCompany, Current.CloudFriend) = (CloudOff, true);
+        if (!Current.SkyNeighbors)
+            (Current.SkyTraffic, Current.SkyNeighbors) = (SkyOff, true);
+        if (Current.CloudCompany is not (CloudCorner or CloudOff))
+            Current.CloudCompany = CloudCorner;
+        if (Current.SkyTraffic is not (SkyFew or SkyLots or SkyOff))
+            Current.SkyTraffic = SkyFew;
         Current.CloudVoiceVolume = Math.Clamp(Current.CloudVoiceVolume, 0, 100);
         Current.DuoKey ??= new TogetherOptions().DuoKey;
         Current.KartKey ??= new TogetherOptions().KartKey;

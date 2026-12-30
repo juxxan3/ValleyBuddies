@@ -31,7 +31,7 @@ public sealed class BurnedBreakfastEvent : ILivingEvent
                 LittleThings.Embers(loc, stovePixel, 6);
                 loc.playSound("fireball");
             }
-            catch { }
+            catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         }
 
         // 2. Emote de sudor/tristeza + animación triste y burbuja de queja inicial
@@ -75,7 +75,7 @@ public sealed class BurnedBreakfastEvent : ILivingEvent
 
         if (choiceId.Equals("heal", System.StringComparison.OrdinalIgnoreCase))
         {
-            try { npc.currentLocation?.playSound("healSound"); } catch { }
+            try { npc.currentLocation?.playSound("healSound"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
             try
             {
                 var loc = npc.currentLocation;
@@ -84,7 +84,7 @@ public sealed class BurnedBreakfastEvent : ILivingEvent
                     LittleThings.Hearts(loc, npc.Position + new Vector2(32f, -40f), 4);
                 }
             }
-            catch { }
+            catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
             npc.doEmote(20);
             owner.changeFriendship(25, npc);

@@ -26,7 +26,7 @@ public sealed class TakeBreakHandler : INpcJobHandler
         {
             NpcActionExecutor.TryAwardDailyActivityFriendship(player, ctx.Npc, "take_break", 15, 15);
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         if (Game1.timeOfDay >= 2300)
         {

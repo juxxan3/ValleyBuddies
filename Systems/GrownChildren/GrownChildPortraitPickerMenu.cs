@@ -60,6 +60,11 @@ public sealed class GrownChildPortraitPickerMenu : IClickableMenu
     private Rectangle _confirmButtonBounds;
     private Rectangle _backButtonBounds;
 
+    // the faces that this child can have: first the one that goes with their looks, and then all the drawn ones
+    private readonly List<string> _faces = new();
+    private Rectangle _previousFaceBounds;
+    private Rectangle _nextFaceBounds;
+
     public GrownChildPortraitPickerMenu(
         Farmer owner,
         GrownChildProfile draftProfile,
@@ -77,7 +82,9 @@ public sealed class GrownChildPortraitPickerMenu : IClickableMenu
         // Live reload so community PNGs dropped into custom_portraits/ appear immediately without restart
         GrownChildPortraitBankService.Instance.ReloadCatalog();
         _onlyAuto = GrownChildPortraitBankService.Instance.GetAllEntries().Count == 0;
-        if (_onlyAuto)
+        _faces.Add(string.Empty);
+        _faces.AddRange(DrawnPortrait.HeadsFor(_draftProfile.Appearance.IsMale));
+        if (_onlyAuto && !_faces.Contains(_selectedPortraitId))
             _selectedPortraitId = string.Empty;
 
         RecalculateLayout();
@@ -253,6 +260,8 @@ public sealed class GrownChildPortraitPickerMenu : IClickableMenu
         int scale = Math.Clamp((bottomY - top - 56) / 64, 1, 4);
         int box = scale * 64 + 32;
         _bigPortraitBoxBounds = new Rectangle(xPositionOnScreen + CardPad, top, box, box);
+        _previousFaceBounds = new Rectangle(_bigPortraitBoxBounds.X, _bigPortraitBoxBounds.Bottom + 6, 48, 44);
+        _nextFaceBounds = new Rectangle(_bigPortraitBoxBounds.Right - 48, _previousFaceBounds.Y, 48, 44);
         int panelX = _bigPortraitBoxBounds.Right + 16;
         _rightPanelBounds = new Rectangle(panelX, top, xPositionOnScreen + width - CardPad - panelX, bottomY - top - 16);
 
@@ -274,12 +283,14 @@ public sealed class GrownChildPortraitPickerMenu : IClickableMenu
             b.Draw(_selectedBigTexture, face, new Rectangle(0, 0, 64, 64), Color.White);
         }
 
-        // The name under the portrait
-        string name = ChildName();
-        Vector2 size = Game1.dialogueFont.MeasureString(name);
-        float scale = Math.Min(1f, _bigPortraitBoxBounds.Width / Math.Max(1f, size.X));
-        GrownChildUiText.Draw(b, name, Game1.dialogueFont,
-            new Vector2(_bigPortraitBoxBounds.Center.X - size.X * scale / 2f, _bigPortraitBoxBounds.Bottom + 8), Game1.textColor, scale);
+        // Under the portrait, the arrows that change the face and which one it is
+        DrawNativeArrow(b, _previousFaceBounds, isRight: false, enabled: true, mx, my);
+        DrawNativeArrow(b, _nextFaceBounds, isRight: true, enabled: true, mx, my);
+        string which = FaceCaption(_selectedPortraitId);
+        Vector2 size = Game1.smallFont.MeasureString(which);
+        float scale = Math.Min(1f, (_nextFaceBounds.X - _previousFaceBounds.Right - 8) / Math.Max(1f, size.X));
+        GrownChildUiText.Draw(b, which, Game1.smallFont,
+            new Vector2(_bigPortraitBoxBounds.Center.X - size.X * scale / 2f, _previousFaceBounds.Center.Y - size.Y * scale / 2f + 2), Game1.textColor, scale);
 
         // What the child says, and how to bring portraits of your own
         int textWidth = _rightPanelBounds.Width - 48;
@@ -288,6 +299,20 @@ public sealed class GrownChildPortraitPickerMenu : IClickableMenu
         string hint = Game1.parseText(I18n.Get("grown_child.portraits.empty_hint"), Game1.smallFont, textWidth);
         GrownChildUiText.Draw(b, hint, Game1.smallFont,
             new Vector2(_rightPanelBounds.X + 24, _rightPanelBounds.Bottom - Game1.smallFont.MeasureString(hint).Y - 18), Game1.textColor * 0.8f);
+    }
+
+    private string FaceCaption(string portraitId)
+    {
+        int at = _faces.IndexOf(portraitId);
+        return at <= 0 ? I18n.Get("grown_child.portraits.auto_label") : $"{at} / {_faces.Count - 1}";
+    }
+
+    private void ChangeFace(int step)
+    {
+        int at = Math.Max(0, _faces.IndexOf(_selectedPortraitId));
+        _selectedPortraitId = _faces[(at + step + _faces.Count) % _faces.Count];
+        Game1.playSound("shwip");
+        RebuildSelectedBigTexture();
     }
 
     private string ChildName()
@@ -325,6 +350,8 @@ public sealed class GrownChildPortraitPickerMenu : IClickableMenu
         if (_onlyAuto)
         {
             AddComp(_bigPortraitBoxBounds, "face");
+            AddComp(_previousFaceBounds, "face_previous");
+            AddComp(_nextFaceBounds, "face_next");
         }
         else
         {
@@ -377,6 +404,9 @@ public sealed class GrownChildPortraitPickerMenu : IClickableMenu
         };
 
         _filteredItems = new List<ChildPortraitEntry?> { null }; // Card 0 is always "Auto (from sprite)"
+        string own = _draftProfile.Appearance.IsMale ? "Male" : "Female";
+        if (_activeFilter == "All" || _activeFilter == own)
+            _filteredItems.AddRange(_faces.Skip(1).Select(id => new ChildPortraitEntry { Id = id, Gender = own }));
         _filteredItems.AddRange(source);
 
         int maxPage = Math.Max(0, (_filteredItems.Count - 1) / CardsPerPage);
@@ -459,6 +489,12 @@ public sealed class GrownChildPortraitPickerMenu : IClickableMenu
         {
             Game1.playSound("bigDeSelect");
             CloseAndInvoke(_onCancel);
+            return;
+        }
+
+        if (_onlyAuto && (_previousFaceBounds.Contains(x, y) || _nextFaceBounds.Contains(x, y)))
+        {
+            ChangeFace(_nextFaceBounds.Contains(x, y) ? 1 : -1);
             return;
         }
 
@@ -641,11 +677,12 @@ public sealed class GrownChildPortraitPickerMenu : IClickableMenu
                 card.X, card.Y, card.Width, card.Height,
                 isSelected ? new Color(255, 232, 162) : new Color(248, 236, 212), 1f, drawShadow: false);
 
-            int pSize = Math.Min(64, Math.Min(card.Width - 20, card.Height - 38));
-            Rectangle dst = new Rectangle(card.X + (card.Width - pSize) / 2, card.Y + 10, pSize, pSize);
+            // the empty edge of the picture stays out, so that it fits at twice its size
+            int pSize = 60 * Math.Max(1, Math.Min((card.Width - 20) / 60, (card.Height - 64) / 60));
+            Rectangle dst = new Rectangle(card.X + (card.Width - pSize) / 2, card.Y + 12, pSize, pSize);
             if (tex != null && !tex.IsDisposed)
             {
-                b.Draw(tex, dst, new Rectangle(0, 0, 64, 64), Color.White);
+                b.Draw(tex, dst, new Rectangle(2, 2, 60, 60), Color.White);
             }
 
             ChildPortraitEntry? meta = (startIdx + i < _filteredItems.Count) ? _filteredItems[startIdx + i] : null;
@@ -653,8 +690,11 @@ public sealed class GrownChildPortraitPickerMenu : IClickableMenu
                 ? I18n.Get("grown_child.portraits.auto_label")
                 : (meta.IsCustomUserFile && meta.Id.StartsWith("custom:", StringComparison.OrdinalIgnoreCase)
                     ? meta.Id.Substring(7)
-                    : meta.Id);
-            if (caption.Length > 12) caption = caption.Substring(0, 10) + "..";
+                    : DrawnPortrait.IsHead(meta.Id) ? FaceCaption(meta.Id) : meta.Id);
+            if (meta == null)
+                caption = Game1.parseText(caption, Game1.smallFont, card.Width - 20);
+            else if (caption.Length > 12)
+                caption = caption.Substring(0, 10) + "..";
             Vector2 cSize = Game1.smallFont.MeasureString(caption);
             float cScale = cSize.X > card.Width - 16 ? Math.Clamp((card.Width - 16f) / cSize.X, 0.85f, 1.0f) : 1.0f;
             GrownChildUiText.Draw(b, caption, Game1.smallFont,

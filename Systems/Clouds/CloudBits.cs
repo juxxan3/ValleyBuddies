@@ -15,6 +15,9 @@ internal enum CloudBit
     /// <summary>A breath of wind that is kept, the place that it leaves when it is spent, and the flag of a strip.</summary>
     Puff, PuffHollow, Flag, FlagGold,
 
+    /// <summary>The same two notes in white with a dark edge: they take any color and are seen at night.</summary>
+    NoteBright, NotePairBright,
+
     /// <summary>The key of a keyboard with a zero on it; the other nine come right after.</summary>
     Key0
 }
@@ -65,6 +68,10 @@ internal static class CloudBits
         const string music = "n3E7C8E N8FD0D8";
         Rows(CloudBit.Note, music, "..nnn", "..nNn", "..n..", "..n..", "nnn..", "nNn..", "nnn..");
         Rows(CloudBit.NotePair, music, "..nnnnnn", "..nNNNNn", "..n....n", "..n....n", "nnn..nnn", "nNn..nNn", "nnn..nnn");
+
+        const string song = "o4A3A5C wFFFFFF";
+        Rows(CloudBit.NoteBright, song, "..ooooo", "..owwwo", "..owowo", "..owooo", "ooowo..", "owwwo..", "owwwo..", "ooooo..");
+        Rows(CloudBit.NotePairBright, song, "..oooooooo", "..owwwwwwo", "..owoooowo", "..owo..owo", "ooowo..owo", "owwwooowwo", "owwwoowwwo", "ooooo.oooo");
 
         const string sleep = "z7A68B4";
         Rows(CloudBit.Z, sleep, "zzzzz", "...zz", "..zz.", ".zz..", "zzzzz");

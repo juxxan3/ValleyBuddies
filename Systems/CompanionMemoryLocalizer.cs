@@ -35,6 +35,14 @@ public static class CompanionMemoryLocalizer
     private static readonly Regex JealousySceneRegex = new(@"^We cleared up a jealous misunderstanding about (.+?) and made up warmly\.$", RegexOptions.Compiled);
     private static readonly Regex JealousyPoutRegex = new(@"^We laughed off a silly bout of jealousy about (.+?) and felt closer than ever\.$", RegexOptions.Compiled);
 
+    private static readonly Regex StonesRegex = new(@"^We skipped stones on the water together: (\d+) jumps against (\d+)\.$", RegexOptions.Compiled);
+    private static readonly Regex SnowRegex = new(@"^We had a snowball fight together, (\d+) to (\d+),", RegexOptions.Compiled);
+    private static readonly Regex WaterRegex = new(@"^We had a water balloon fight together in the sun, (\d+) to (\d+),", RegexOptions.Compiled);
+    private static readonly Regex LeavesRegex = new(@"^We caught falling leaves together, (\d+) to (\d+),", RegexOptions.Compiled);
+    private static readonly Regex FlightRegex = new(@"^We flew over the valley together in a plane that looks like a .+?, from .+? to (.+?), with a sea of clouds under us\.$", RegexOptions.Compiled);
+    private static readonly Regex TidyRegex = new(@"^I tidied up the farmer's chests: I moved (\d+) things", RegexOptions.Compiled);
+    private static readonly Regex OwnSceneRegex = new(@"^The farmer and I lived a scene of our own that I will not forget\. I said to them: ""(.*)""$", RegexOptions.Compiled);
+
     public static string FormatMemoryLine(string? rawEntry)
     {
         if (string.IsNullOrWhiteSpace(rawEntry))
@@ -111,6 +119,18 @@ public static class CompanionMemoryLocalizer
             return I18n.Get("journal.mem.spouse_wedding_memory");
         if (body.Equals("We talked warmly about our hopes and plans together for the coming season.", StringComparison.Ordinal))
             return I18n.Get("journal.mem.spouse_season_dreams");
+        if (body.Equals("We shared a quiet, heartwarming moment together at home.", StringComparison.Ordinal))
+            return I18n.Get("journal.mem.spouse_quiet_time");
+        if (body.StartsWith("We danced together until the song was over", StringComparison.Ordinal))
+            return I18n.Get("journal.mem.game_dance");
+        if (body.StartsWith("We went out on the water in a small boat", StringComparison.Ordinal))
+            return I18n.Get("journal.mem.game_boat");
+        if (body.StartsWith("We flew our kites side by side", StringComparison.Ordinal))
+            return I18n.Get("journal.mem.game_kites");
+        if (body.StartsWith("The farmer cooked for me in the workshop kitchen", StringComparison.Ordinal))
+            return I18n.Get("journal.mem.workshop_meal");
+        if (body.Equals("The farmer and I lived a scene of our own that I will not forget.", StringComparison.Ordinal))
+            return I18n.Get("journal.mem.own_scene");
 
         // Parameterized templates
         Match m;
@@ -158,7 +178,22 @@ public static class CompanionMemoryLocalizer
             return I18n.Get("journal.mem.cinematic_outing", new { place = PlaceNames.BeingAt(m.Groups[1].Value) });
         if ((m = OutingDestRegex.Match(body)).Success)
             return I18n.Get("journal.mem.outing_dest", new { place = PlaceNames.GoingTo(m.Groups[1].Value) });
+        if ((m = StonesRegex.Match(body)).Success)
+            return I18n.Get("journal.mem.game_stones", new { mine = m.Groups[1].Value, theirs = m.Groups[2].Value });
+        if ((m = SnowRegex.Match(body)).Success)
+            return I18n.Get("journal.mem.game_snow", new { mine = m.Groups[1].Value, theirs = m.Groups[2].Value });
+        if ((m = WaterRegex.Match(body)).Success)
+            return I18n.Get("journal.mem.game_water", new { mine = m.Groups[1].Value, theirs = m.Groups[2].Value });
+        if ((m = LeavesRegex.Match(body)).Success)
+            return I18n.Get("journal.mem.game_leaves", new { mine = m.Groups[1].Value, theirs = m.Groups[2].Value });
+        if ((m = FlightRegex.Match(body)).Success)
+            return I18n.Get("journal.mem.flight", new { place = PlaceNames.Name(m.Groups[1].Value) });
+        if ((m = TidyRegex.Match(body)).Success)
+            return I18n.Get("journal.mem.tidy_chests", new { count = m.Groups[1].Value });
+        if ((m = OwnSceneRegex.Match(body)).Success)
+            return I18n.Get("journal.mem.own_scene_quote", new { quote = m.Groups[1].Value });
 
-        return body;
+        // a line that is not known here is only shown to whoever reads English, the language it is written in
+        return I18n.GetActiveLanguageCode() == "en" ? body : I18n.Get("journal.mem.other");
     }
 }

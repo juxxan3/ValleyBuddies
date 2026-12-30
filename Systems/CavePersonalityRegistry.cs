@@ -374,7 +374,7 @@ public static class CavePersonalityRegistry
                 return ProfileMinerArtisan;
             }
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         // Fallback seguro estándar
         return ProfileMinerArtisan;

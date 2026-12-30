@@ -158,6 +158,13 @@ public sealed partial class GrownChildRegistryService
         profile.OwnerFarmerId = owner.UniqueMultiplayerID;
         profile.SlotIndex = resolvedSlot;
         profile.SourceChildName = vanillaChild.Name;
+        // the pages of when they were little go on with those of their life
+        if (string.IsNullOrEmpty(profile.Album))
+        {
+            var album = Childhood.ChildAlbum.Of(vanillaChild);
+            album.Add(Childhood.ChildAlbum.Grown, Game1.Date.TotalDays);
+            profile.Album = album.Line();
+        }
         profile.Appearance ??= new GrownChildAppearance();
         NormalizeAppearanceGender(profile.Appearance);
         profile.CareerPath = GrownChildCareerRegistry.NormalizeCareerId(profile.CareerPath);
@@ -349,6 +356,7 @@ public sealed partial class GrownChildRegistryService
         updatedProfile.SentEmpire50kMilestoneLetter = existing.SentEmpire50kMilestoneLetter;
         updatedProfile.NonBuildableRanchStrategy = existing.NonBuildableRanchStrategy ?? string.Empty;
         updatedProfile.BranchCustomName = existing.BranchCustomName ?? string.Empty;
+        updatedProfile.Album = existing.Album ?? string.Empty;
         updatedProfile.BranchFoundedYear = existing.BranchFoundedYear;
         updatedProfile.BranchSignLocationName = existing.BranchSignLocationName ?? string.Empty;
         updatedProfile.BranchSignTileX = existing.BranchSignTileX;

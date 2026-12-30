@@ -104,10 +104,14 @@ internal sealed class TidyMenu : IClickableMenu
             snapToDefaultClickableComponent();
     }
 
+    /// <summary>v12.1.3 Always 1 on a computer. On a phone the notebook keeps one size on the glass, wherever the zoom of the map is.</summary>
+    private static float Size => PhoneScreen.Size;
+
     /// <summary>The notebook is as large as it needs to be, and never larger than the window.</summary>
     private void Arrange()
     {
-        int w = Game1.uiViewport.Width, h = Game1.uiViewport.Height, most = 1;
+        (int w, int h) = PhoneScreen.View(Size);
+        int most = 1;
         foreach (GameLocation place in _places)
             most = Math.Max(most, TidyPlan.AllChests(place));
         int room = Math.Min(1580, w - (_places.Count > 1 ? 176 : 72));
@@ -378,6 +382,7 @@ internal sealed class TidyMenu : IClickableMenu
     // ------------------------------------------------------------------ touching
     public override void performHoverAction(int x, int y)
     {
+        (x, y) = (PhoneScreen.In(x, Size), PhoneScreen.In(y, Size));
         base.performHoverAction(x, y);
         if (_isCarried)
             _heldAt = new Vector2(x, y);
@@ -391,6 +396,7 @@ internal sealed class TidyMenu : IClickableMenu
 
     public override void receiveLeftClick(int x, int y, bool playSound = true)
     {
+        (x, y) = (PhoneScreen.In(x, Size), PhoneScreen.In(y, Size));
         if (_held != null)
         {
             _isCarried = false;
@@ -435,7 +441,7 @@ internal sealed class TidyMenu : IClickableMenu
     {
         if (_held == null || _isCarried)
             return;
-        _heldAt = new Vector2(x, y);
+        _heldAt = new Vector2(PhoneScreen.In(x, Size), PhoneScreen.In(y, Size));
         _hasMoved |= Vector2.Distance(_heldAt, _grabbedAt) > 10f;
     }
 
@@ -447,11 +453,12 @@ internal sealed class TidyMenu : IClickableMenu
         if (!_hasMoved)
             _isCarried = true;
         else
-            Drop(x, y);
+            Drop(PhoneScreen.In(x, Size), PhoneScreen.In(y, Size));
     }
 
     public override void receiveRightClick(int x, int y, bool playSound = true)
     {
+        (x, y) = (PhoneScreen.In(x, Size), PhoneScreen.In(y, Size));
         if (_held != null)
         {
             LetGo();
@@ -634,6 +641,8 @@ internal sealed class TidyMenu : IClickableMenu
         float open = (float)Math.Clamp((now - _openedAt) / OpenMs, 0, 1);
         if (!Game1.options.showClearBackgrounds)
             b.Draw(Game1.fadeToBlackRect, new Rectangle(0, 0, Game1.uiViewport.Width, Game1.uiViewport.Height), Color.Black * (0.55f * open));
+        float phone = Size;
+        PhoneScreen.Open(b, phone);
 
         for (int i = 0; i < _places.Count && _places.Count > 1; i++)
             DrawTab(b, i);
@@ -672,7 +681,8 @@ internal sealed class TidyMenu : IClickableMenu
 
         if (_held != null)
             DrawSticker(b, _held, _heldAt, 1.3f, 1f, isHeld: true);
-        else if (TipFor(_over) is { Length: > 0 } tip)
+        PhoneScreen.Close(b, phone);
+        if (_held == null && TipFor(_over) is { Length: > 0 } tip)
             drawHoverText(b, Game1.parseText(tip, Game1.smallFont, 440), Game1.smallFont);
         drawMouse(b);
     }
@@ -813,7 +823,7 @@ internal sealed class TidyMenu : IClickableMenu
             return I18n.Get("tidy.page.tab", new { where = TidyPlaces.Where(_places[over - Tab]) });
         if (over != Nothing)
             return string.Empty;
-        int at = CellAt(Game1.getMouseX(ui_scale: true), Game1.getMouseY(ui_scale: true));
+        int at = CellAt(PhoneScreen.In(Game1.getMouseX(ui_scale: true), Size), PhoneScreen.In(Game1.getMouseY(ui_scale: true), Size));
         if (at < 0)
             return string.Empty;
         Cell cell = _cells[at];

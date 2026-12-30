@@ -143,7 +143,7 @@ public static class ToolAnimationService
                 };
                 loc.temporarySprites.Add(sprite);
             }
-            catch { }
+            catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         }
 
         // Sparks & rock dust centered cleanly on target tile
@@ -154,7 +154,7 @@ public static class ToolAnimationService
             loc.temporarySprites.Add(CreateCenteredRowSprite(12, sparkCenter, Color.LightGoldenrodYellow, 8, 70f, spriteScale: 1.0f));
             if (broadcast) loc.playSound("daggerswipe");
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         if (broadcast && Game1.IsMultiplayer)
         {
@@ -221,7 +221,7 @@ public static class ToolAnimationService
                 };
                 loc.temporarySprites.Add(sprite);
             }
-            catch { }
+            catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         }
 
         // Woodchips centered on target tile
@@ -231,7 +231,7 @@ public static class ToolAnimationService
             loc.temporarySprites.Add(CreateCenteredRowSprite(12, chipCenter, Color.SandyBrown, 8, 70f, spriteScale: 1.0f));
             if (broadcast && playSound) loc.playSound("axchop");
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         if (broadcast && Game1.IsMultiplayer)
         {
@@ -297,7 +297,7 @@ public static class ToolAnimationService
                 };
                 loc.temporarySprites.Add(sprite);
             }
-            catch { }
+            catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         }
 
         // Fresh soil clods & earth burst centered on tilled tile
@@ -308,7 +308,7 @@ public static class ToolAnimationService
             loc.temporarySprites.Add(CreateCenteredRowSprite(6, tileCenter, Color.BurlyWood * 0.85f, 8, 65f, spriteScale: 1.1f));
             if (broadcast && playSound) loc.playSound("hoeHit", targetTile.ToVector2());
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         if (broadcast && Game1.IsMultiplayer)
         {
@@ -365,7 +365,7 @@ public static class ToolAnimationService
                 };
                 loc.temporarySprites.Add(sprite);
             }
-            catch { }
+            catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         }
 
         // Blue water droplets centered cleanly on the target tile
@@ -377,7 +377,7 @@ public static class ToolAnimationService
             loc.temporarySprites.Add(secondDrop);
             if (broadcast && playSound) loc.playSound("wateringCan");
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         if (broadcast && Game1.IsMultiplayer)
         {
@@ -426,14 +426,14 @@ public static class ToolAnimationService
                 };
                 loc.temporarySprites.Add(sprite);
             }
-            catch { }
+            catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         }
 
         try
         {
             if (broadcast) loc.playSound("daggerswipe");
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         if (broadcast && Game1.IsMultiplayer)
         {
@@ -456,7 +456,7 @@ public static class ToolAnimationService
                 loc.temporarySprites.Add(Effects.LittleThings.Make(Effects.Little.Puff, stovePixel + new Vector2(8f + i % 2 * 12f, -4f), Color.White * (0.75f - i * 0.1f), 3f, delay: i * 190, motion: new Vector2(i % 2 * 0.24f - 0.12f, -0.7f), flipped: i % 2 == 1));
             if (broadcast) loc.playSound("fireball");
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         if (broadcast && Game1.IsMultiplayer)
         {
@@ -491,7 +491,7 @@ public static class ToolAnimationService
                 loc.playSound("waterSlosh");
             }
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         if (broadcast && Game1.IsMultiplayer)
         {
@@ -523,7 +523,7 @@ public static class ToolAnimationService
                 loc.playSound("shiny4");
             }
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         if (broadcast && Game1.IsMultiplayer)
         {
@@ -646,7 +646,7 @@ public static class ToolAnimationService
                 if (!target.IsEmoting) target.doEmote(20);
             }
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         if (broadcast && Game1.IsMultiplayer)
         {
@@ -791,7 +791,7 @@ public static class ToolAnimationService
                 };
                 loc.temporarySprites.Add(sprite);
             }
-            catch { }
+            catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         }
 
         try
@@ -802,7 +802,7 @@ public static class ToolAnimationService
             if (broadcast) loc.playSound("dropItemInWater");
             PlayFishingBobberPulse(loc, waterTile);
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         if (broadcast && Game1.IsMultiplayer)
         {
@@ -821,7 +821,7 @@ public static class ToolAnimationService
         {
             loc.temporarySprites.Add(CreateCenteredRowSprite(29, bobberCenter, Color.LightSkyBlue, 4, 100f, spriteScale: 1.15f));
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
     }
 
     /// <summary>

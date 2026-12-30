@@ -40,6 +40,8 @@ public sealed class CompanionJournalMenu : IClickableMenu
         public string RelationshipKey { get; init; } = "journal.rel.neighbor";
         public Color RelationshipBadgeColor { get; init; } = CompanionUiTheme.BadgeFill;
         public CompanionStatsRecord Stats { get; init; } = new();
+        /// <summary>The last day together and where it was, in the player's language.</summary>
+        public string LastSeen { get; init; } = string.Empty;
         public List<string> Memories { get; init; } = new();
         public bool HasModHistory { get; init; }
     }
@@ -175,6 +177,7 @@ public sealed class CompanionJournalMenu : IClickableMenu
                 RelationshipKey = relKey,
                 RelationshipBadgeColor = relColor,
                 Stats = stats,
+                LastSeen = LastSeenOf(stats),
                 Memories = memories,
                 HasModHistory = hasModHistory
             });
@@ -827,13 +830,8 @@ public sealed class CompanionJournalMenu : IClickableMenu
         string liveLocLine = ResolveLiveLocationText(entry);
         CompanionUiTheme.DrawEllipsisText(b, Game1.smallFont, liveLocLine, new Vector2(headerX, panelY + 68), headerW, new Color(72, 108, 56), 0.72f);
 
-        if (!string.IsNullOrWhiteSpace(entry.Stats.LastActivityDate) || !string.IsNullOrWhiteSpace(entry.Stats.LastLocationName))
-        {
-            string lastMeta = !string.IsNullOrWhiteSpace(entry.Stats.LastLocationName)
-                ? I18n.Get("journal.last_seen", new { date = entry.Stats.LastActivityDate, location = entry.Stats.LastLocationName })
-                : entry.Stats.LastActivityDate;
-            CompanionUiTheme.DrawEllipsisText(b, Game1.smallFont, lastMeta, new Vector2(headerX, panelY + 90), headerW, CompanionUiTheme.MutedText, 0.68f);
-        }
+        if (entry.LastSeen.Length > 0)
+            CompanionUiTheme.DrawEllipsisText(b, Game1.smallFont, entry.LastSeen, new Vector2(headerX, panelY + 90), headerW, CompanionUiTheme.MutedText, 0.68f);
 
         // 6 Visual Stat Cards (3x2 grid)
         int statsY = panelY + portraitBoxSize + 12;
@@ -900,6 +898,13 @@ public sealed class CompanionJournalMenu : IClickableMenu
             b.DrawString(Game1.smallFont, display, new Vector2(panelX, memY), Game1.textColor * 0.95f, 0f, Vector2.Zero, memScale, SpriteEffects.None, 0.92f);
             memY += (int)sz.Y + 6;
         }
+    }
+
+    private static string LastSeenOf(CompanionStatsRecord stats)
+    {
+        string date = stats.LastDay > 0 ? StardewModdingAPI.Utilities.SDate.FromDaysSinceStart(stats.LastDay).ToLocaleString() : stats.LastActivityDate;
+        string place = stats.LastPlace.Length > 0 ? stats.LastPlace : stats.LastLocationName;
+        return string.IsNullOrWhiteSpace(place) ? date : I18n.Get("journal.last_seen", new { date, location = PlaceNames.Name(place) });
     }
 
     private static string ResolveLiveLocationText(JournalEntry entry)

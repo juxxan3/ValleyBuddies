@@ -7,6 +7,7 @@ using StardewModdingAPI;
 using StardewValley;
 using StardewValley.Buildings;
 using StardewValley.Menus;
+using ValleyBuddies.Systems.GrownChildren.Storefront;
 using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Systems.GrownChildren;
@@ -34,7 +35,8 @@ public sealed class GrownChildRanchPlacementMenu : IClickableMenu, IGrownChildAe
     private readonly GrownChildProfile _profile;
     private readonly GameLocation _targetLoc;
     private readonly List<(string Name, Rectangle Bounds)> _siblingTerritories = new();
-    private readonly string _buildingKind; // "Coop" | "Barn" | or buildingType when moving
+    private readonly string _buildingKind; // "Coop" | "Barn" | "ChildShop" | or buildingType when moving
+    private readonly bool _isShop;
     private readonly Building? _buildingToMove;
     private readonly string _buildingDisplayLabel;
     private readonly string _moveTitle = string.Empty;
@@ -84,6 +86,9 @@ public sealed class GrownChildRanchPlacementMenu : IClickableMenu, IGrownChildAe
     {
     }
 
+    /// <summary>v12.1.3 On a phone with the map very near, the screen is less tall than this window used to need.</summary>
+    private static int LeastTall() => Math.Max(PhoneScreen.IsPhone ? 400 : 480, Game1.uiViewport.Height);
+
     public GrownChildRanchPlacementMenu(
         Farmer owner,
         GrownChildProfile profile,
@@ -92,7 +97,7 @@ public sealed class GrownChildRanchPlacementMenu : IClickableMenu, IGrownChildAe
         Action? onAuto = null,
         Action? onCancelled = null,
         Building? buildingToMove = null)
-        : base(0, 0, Math.Max(640, Game1.uiViewport.Width), Math.Max(480, Game1.uiViewport.Height), showUpperRightCloseButton: false)
+        : base(0, 0, Math.Max(640, Game1.uiViewport.Width), LeastTall(), showUpperRightCloseButton: false)
     {
         _owner = owner ?? Game1.player;
         _profile = profile;
@@ -103,7 +108,9 @@ public sealed class GrownChildRanchPlacementMenu : IClickableMenu, IGrownChildAe
         GameLocation? moveDestLoc = _buildingToMove != null && moveHostLoc != null
             ? GrownChildEstateBuilderService.ResolveMoveDestinationLocation(profile, _buildingToMove, moveHostLoc)
             : moveHostLoc;
+        _isShop = _buildingToMove == null && buildingKind == ShopHouse.Kind || ShopHouse.IsOne(_buildingToMove);
         _targetLoc = moveDestLoc
+            ?? (_isShop ? ShopHouse.HomeMap(profile) : null)
             ?? GrownChildTerritoryHelper.ResolveTerritoryLocation(profile)
             ?? Game1.getFarm()
             ?? throw new InvalidOperationException("Target territory location is not loaded.");
@@ -113,10 +120,10 @@ public sealed class GrownChildRanchPlacementMenu : IClickableMenu, IGrownChildAe
             && !string.Equals(_targetLoc.NameOrUniqueName, moveHostLoc.NameOrUniqueName, StringComparison.OrdinalIgnoreCase);
         _buildingKind = _buildingToMove != null
             ? (_buildingToMove.buildingType.Value ?? buildingKind ?? "Shed")
-            : (string.Equals(buildingKind, "Barn", StringComparison.OrdinalIgnoreCase) ? "Barn" : "Coop");
+            : _isShop ? ShopHouse.Kind : (string.Equals(buildingKind, "Barn", StringComparison.OrdinalIgnoreCase) ? "Barn" : "Coop");
         _buildingDisplayLabel = _buildingToMove != null
             ? GrownChildEstateBuilderService.GetLocalizedBuildingName(_buildingToMove)
-            : I18n.Get(_buildingKind == "Barn" ? "grown_child.ranch_place.building.barn" : "grown_child.ranch_place.building.coop");
+            : I18n.Get(_isShop ? "grown_child.ranch_place.building.shop" : _buildingKind == "Barn" ? "grown_child.ranch_place.building.barn" : "grown_child.ranch_place.building.coop");
         // v9.1.1 (Q01): when the camera opens on a map that is not the child's territory (e.g. the Farm while the
         // territory does not allow buildings), the title names that map up front.
         if (_buildingToMove != null)
@@ -168,6 +175,10 @@ public sealed class GrownChildRanchPlacementMenu : IClickableMenu, IGrownChildAe
             _humanDoorOffset = _buildingToMove.humanDoor.Value;
             _animalDoorOffset = _buildingToMove.animalDoor.Value;
         }
+        else if (_isShop)
+        {
+            (_footW, _footH, _humanDoorOffset, _animalDoorOffset) = (ShopHouse.Cols, ShopHouse.Rows, ShopHouse.Door, new Point(-1, -1));
+        }
         else
         {
             GrownChildRanchService.GetRanchFootprint(_buildingKind, out _footW, out _footH, out _humanDoorOffset, out _animalDoorOffset);
@@ -196,7 +207,7 @@ public sealed class GrownChildRanchPlacementMenu : IClickableMenu, IGrownChildAe
                 focusTile = new Point(moveSuggested.X + _footW / 2, moveSuggested.Y + _footH / 2);
             }
         }
-        else if (_profile.PendingRanchTileX >= 0 && _profile.PendingRanchTileY >= 0
+        else if (!_isShop && _profile.PendingRanchTileX >= 0 && _profile.PendingRanchTileY >= 0
             && IsPatchValidForTerritoryAndSiblings(_profile.PendingRanchTileX, _profile.PendingRanchTileY, out _))
         {
             _lockedOriginTile = new Point(_profile.PendingRanchTileX, _profile.PendingRanchTileY);
@@ -245,7 +256,8 @@ public sealed class GrownChildRanchPlacementMenu : IClickableMenu, IGrownChildAe
             }
         }
 
-        if (_profile.Territory != null
+        if (!_isShop
+            && _profile.Territory != null
             && _profile.Territory.HasBounds
             && string.Equals(_targetLoc.NameOrUniqueName, _profile.EffectiveTerritoryLocationName, StringComparison.OrdinalIgnoreCase))
         {
@@ -268,6 +280,10 @@ public sealed class GrownChildRanchPlacementMenu : IClickableMenu, IGrownChildAe
             && _targetLoc.buildings != null
             && _targetLoc.buildings.Contains(_buildingToMove))
             return new Point(_buildingToMove.tileX.Value + _footW / 2, _buildingToMove.tileY.Value + _footH / 2);
+
+        // a shop goes beside the home, on any free land of that map
+        if (_isShop)
+            return GrownChildIndependenceService.GetCottageDoorExteriorTile(_profile);
 
         if (_profile.PendingRanchTileX >= 0 && _profile.PendingRanchTileY >= 0)
             return new Point(_profile.PendingRanchTileX + _footW / 2, _profile.PendingRanchTileY + _footH / 2);
@@ -387,7 +403,7 @@ public sealed class GrownChildRanchPlacementMenu : IClickableMenu, IGrownChildAe
     private void RecalculateLayout()
     {
         int vw = Math.Max(640, Game1.uiViewport.Width);
-        int vh = Math.Max(480, Game1.uiViewport.Height);
+        int vh = LeastTall();
         xPositionOnScreen = 0;
         yPositionOnScreen = 0;
         width = vw;
@@ -462,7 +478,8 @@ public sealed class GrownChildRanchPlacementMenu : IClickableMenu, IGrownChildAe
     private string ResolveHeaderTitle()
     {
         if (!IsMoveMode)
-            return I18n.Get("grown_child.ranch_place.title", new { childName = _profile.DisplayName, building = _buildingDisplayLabel });
+            return _isShop ? I18n.Get("grown_child.ranch_place.title.shop", new { childName = _profile.DisplayName })
+                : I18n.Get("grown_child.ranch_place.title", new { childName = _profile.DisplayName, building = _buildingDisplayLabel });
 
         return !string.IsNullOrEmpty(_moveTitle)
             ? _moveTitle
@@ -774,7 +791,7 @@ public sealed class GrownChildRanchPlacementMenu : IClickableMenu, IGrownChildAe
                 actingFarmer: _owner,
                 showLocalFeedback: true);
         }
-        else
+        else if (!_isShop)
         {
             GrownChildRanchService.Instance.ApplyRanchPlacementAndDispatchToRobin(
                 _profile,
@@ -804,13 +821,16 @@ public sealed class GrownChildRanchPlacementMenu : IClickableMenu, IGrownChildAe
         Game1.playSound("shwip");
         exitThisMenuNoSound();
 
-        GrownChildRanchService.Instance.ApplyRanchPlacementAndDispatchToRobin(
-            _profile,
-            _buildingKind,
-            new Point(-1, -1),
-            useAutoSpot: true,
-            actingFarmer: _owner,
-            showLocalFeedback: true);
+        if (!_isShop)
+        {
+            GrownChildRanchService.Instance.ApplyRanchPlacementAndDispatchToRobin(
+                _profile,
+                _buildingKind,
+                new Point(-1, -1),
+                useAutoSpot: true,
+                actingFarmer: _owner,
+                showLocalFeedback: true);
+        }
 
         try { _onAuto?.Invoke(); }
         catch (Exception ex) { ModEntry.ModMonitor?.Log($"[GrownChildren][RanchPlace] Auto-spot callback failed: {ex}", LogLevel.Error); }

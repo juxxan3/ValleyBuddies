@@ -266,6 +266,7 @@ public sealed partial class GrownChildHouseholdRoutineService
         _robinErrandDeferredToday.Clear();
         _lastSleepEmoteTick.Clear();
         _lastAppliedScheduleBlock.Clear();
+        _standing.Clear();
         _farmScheduleWalk.Clear();
         _activeJourneys.Clear();
         _lastObservedJourneyPos.Clear();

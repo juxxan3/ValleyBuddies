@@ -298,8 +298,7 @@ public sealed class GrownChildFestivalService
             if (player.UniqueMultiplayerID == profile.OwnerFarmerId)
             {
                 actor.jump();
-                string greeting = $"grown_child.greeting.pers.{(profile.PersonalityArchetype ?? "cozy").ToLowerInvariant()}.v2";
-                actor.showTextAboveHead(I18n.Get(greeting, new { parentTitle = GrownChildRegistryService.ResolveEffectiveParentTitle(profile, player) }));
+                actor.showTextAboveHead(I18n.Get(GrownChildVoice.Hello(profile), GrownChildVoice.Words(profile, player)));
             }
             else
             {

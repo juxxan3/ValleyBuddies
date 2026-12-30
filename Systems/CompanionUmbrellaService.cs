@@ -49,7 +49,7 @@ public sealed class CompanionUmbrellaService
             if (_canopyTexture != null && !_canopyTexture.IsDisposed)
                 _canopyTexture.Dispose();
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         _canopyTexture = null;
 
         try
@@ -57,7 +57,7 @@ public sealed class CompanionUmbrellaService
             if (_frameTexture != null && !_frameTexture.IsDisposed)
                 _frameTexture.Dispose();
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         _frameTexture = null;
     }
 

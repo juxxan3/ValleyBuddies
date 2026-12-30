@@ -32,11 +32,14 @@ public sealed class SyncTextAboveHeadDto
     public string LocationName { get; set; } = string.Empty;
     public string Text { get; set; } = string.Empty;
     public int DurationMs { get; set; } = 3500;
+    /// <summary>v13.0.0 Where the words came from, so that everybody reads them in their own language.</summary>
+    public Utilities.LineSeed? Line { get; set; }
 }
 
 public sealed class SyncDynamicMailDto
 {
     public Dictionary<string, string> Entries { get; set; } = new();
+    public Dictionary<string, Utilities.LineSeed>? Lines { get; set; }
 }
 
 public sealed class QueueMailForTomorrowDto
@@ -111,6 +114,7 @@ public sealed class CaveStanceSyncMessage
 public sealed class PrivateNoticeDto
 {
     public string Text { get; set; } = string.Empty;
+    public Utilities.LineSeed? Line { get; set; }
     public bool IsError { get; set; } = true;
     public int HudType { get; set; } = HUDMessage.error_type;
     /// <summary>QA Fix B (Q14) Optional follow-up the Farmhand runs only after the Host confirmed real success ("" = none).</summary>
@@ -155,6 +159,7 @@ public sealed class LivingEventPromptMessage
     public string OptionBId { get; set; } = string.Empty;
     public string OptionBKey { get; set; } = string.Empty;
     public string ItemDisplayName { get; set; } = string.Empty;
+    public Utilities.LineSeed? ItemLine { get; set; }
 }
 
 public sealed class LivingEventChoiceMessage
@@ -172,6 +177,7 @@ public sealed class PortraitDialogueMessage
     public string TextKey { get; set; } = string.Empty;
     public string EmotionTag { get; set; } = string.Empty;
     public string ItemDisplayName { get; set; } = string.Empty;
+    public Utilities.LineSeed? ItemLine { get; set; }
     public int Years { get; set; } = 0;
 }
 
@@ -221,6 +227,7 @@ public sealed class BanterChatMessage
     public string EnTemplate { get; set; } = string.Empty;
     public string EsTemplate { get; set; } = string.Empty;
     public Dictionary<string, string>? ChatTokens { get; set; }
+    public Utilities.LineSeed? Line { get; set; }
     public bool IsCompanionChat { get; set; }
     public bool IsPersonalChatter { get; set; }
     public float MaxDistanceTiles { get; set; } = 15.0f;
@@ -524,6 +531,7 @@ public sealed class MultiplayerSyncService
             new PrivateNoticeDto
             {
                 Text = text,
+                Line = Utilities.SpokenLine.SeedOf(text),
                 IsError = isError,
                 HudType = hudType,
                 FollowUpAction = followUpAction ?? string.Empty,
@@ -639,6 +647,7 @@ public sealed class MultiplayerSyncService
                 NpcName = npc.Name,
                 LocationName = npc.currentLocation.NameOrUniqueName,
                 Text = text,
+                Line = Utilities.SpokenLine.SeedOf(text),
                 DurationMs = durationMs
             },
             MsgSyncText,
@@ -670,6 +679,7 @@ public sealed class MultiplayerSyncService
                 TileX = speaker.TilePoint.X,
                 TileY = speaker.TilePoint.Y,
                 FallbackText = fallbackText ?? string.Empty,
+                Line = Utilities.SpokenLine.SeedOf(fallbackText),
                 EnText = enText ?? string.Empty,
                 EsText = esText ?? string.Empty,
                 EnTemplate = enTemplate ?? string.Empty,
@@ -690,7 +700,7 @@ public sealed class MultiplayerSyncService
         if (!Context.IsMainPlayer || !Context.IsMultiplayer || entries.Count == 0) return;
 
         _helper.Multiplayer.SendMessage(
-            new SyncDynamicMailDto { Entries = new Dictionary<string, string>(entries) },
+            new SyncDynamicMailDto { Entries = new Dictionary<string, string>(entries), Lines = _mailService.LinesOf(entries.Keys) },
             MsgSyncMail,
             modIDs: new[] { _manifest.UniqueID },
             playerIDs: specificPeerId.HasValue ? new[] { specificPeerId.Value } : null
@@ -1302,10 +1312,11 @@ public sealed class MultiplayerSyncService
                 var noticeDto = e.ReadAs<PrivateNoticeDto>();
                 if (noticeDto != null && !string.IsNullOrWhiteSpace(noticeDto.Text))
                 {
+                    string words = Utilities.SpokenLine.InMyWords(noticeDto.Line, noticeDto.Text, orNothing: false) ?? noticeDto.Text;
                     if (noticeDto.IsError)
-                        Utilities.HudNotice.ShowError(noticeDto.Text);
+                        Utilities.HudNotice.ShowError(words);
                     else
-                        Game1.addHUDMessage(new Utilities.HudNotice(noticeDto.Text, noticeDto.HudType));
+                        Game1.addHUDMessage(new Utilities.HudNotice(words, noticeDto.HudType));
                 }
                 // QA Fix B (Q14) + v9.3.1 (P2-14): Host-confirmed follow-up (only accepted from the Host)
                 if (noticeDto != null
@@ -1365,12 +1376,12 @@ public sealed class MultiplayerSyncService
                     if (Game1.player?.currentLocation?.NameOrUniqueName == txtDto.LocationName)
                     {
                         var localNpc = Game1.getCharacterFromName(txtDto.NpcName);
-                        if (localNpc != null)
+                        if (localNpc != null && Utilities.SpokenLine.InMyWords(txtDto.Line, txtDto.Text, orNothing: true) is { } words)
                         {
                             Bridge.TextAboveHeadPatches.IsApplyingRemoteSpeech = true;
                             try
                             {
-                                localNpc.showTextAboveHead(txtDto.Text, duration: txtDto.DurationMs);
+                                localNpc.showTextAboveHead(words, duration: txtDto.DurationMs);
                             }
                             finally
                             {
@@ -1385,7 +1396,7 @@ public sealed class MultiplayerSyncService
                 if (e.FromPlayerID != Game1.MasterPlayer.UniqueMultiplayerID) break;
                 var mailDto = e.ReadAs<SyncDynamicMailDto>();
                 if (mailDto?.Entries == null) break;
-                _mailService.MergeSyncedEntriesFromHost(mailDto.Entries);
+                _mailService.MergeSyncedEntriesFromHost(mailDto.Entries, mailDto.Lines);
                 break;
 
             case MsgQueueMail:
@@ -1532,7 +1543,11 @@ public sealed class MultiplayerSyncService
                     {
                         string activeLang = Utilities.I18n.GetActiveLanguageCode();
                         string line;
-                        if (activeLang == "es")
+                        if (banterChat.Line is { Pieces.Count: > 0 } && Utilities.SpokenLine.InMyWords(banterChat.Line, banterChat.FallbackText, orNothing: true) is { Length: > 0 } mine)
+                        {
+                            line = mine;
+                        }
+                        else if (activeLang == "es")
                         {
                             line = !string.IsNullOrWhiteSpace(banterChat.EsText) ? banterChat.EsText : banterChat.FallbackText;
                         }

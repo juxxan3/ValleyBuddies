@@ -574,7 +574,7 @@ public sealed class CinematicDirectorService
             Game1.player.eventsSeen.Remove("-1");
             Game1.eventsSeenSinceLastLocationChange.Remove("-1");
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         CompleteCinematicCommon(loc, npc, owner, scene, fromOutingInvite);
     }
@@ -617,7 +617,7 @@ public sealed class CinematicDirectorService
 
         NpcActionExecutor.Instance.RecordMemory(npc.Name, $"We shared a memorable moment together during our {scene} outing.");
         var outingLoc = npc.currentLocation ?? owner.currentLocation;
-        ModEntry.Memory?.RecordOutingCompleted(npc.Name, outingLoc?.DisplayName ?? outingLoc?.NameOrUniqueName ?? scene);
+        ModEntry.Memory?.RecordOutingCompleted(npc.Name, outingLoc?.NameOrUniqueName ?? scene);
         Sky.SkyMoments.Tell(owner, npc.Name, "date");
 
         if (fromOutingInvite)
@@ -749,7 +749,7 @@ public sealed class CinematicDirectorService
                     if (furn != null && furn.furniture_type.Value != StardewValley.Objects.Furniture.rug)
                         return false;
                 }
-                catch { }
+                catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
                 var box = new Rectangle(pt.X * 64 + 8, pt.Y * 64 + 8, 48, 48);
                 if (loc.isCollidingWithWarp(box, npc) != null)
@@ -968,7 +968,8 @@ public sealed class CinematicDirectorService
         // Animación nativa SOLO de pie validada (sin animaciones de silla/mueble que sienten en el aire)
         if (NpcAnimationService.TryGetValidatedAnimationFrames(npc, GetCandidateAnimations(npc, scene), out int[] frames, standingOnly: true))
         {
-            cmds.Add($"animate {npc.Name} false true 160 {string.Join(" ", frames)}");
+            // many of these begin with the same picture nine times: here there is only a moment to see the whole gesture
+            cmds.Add($"animate {npc.Name} false true 160 {string.Join(" ", frames.Where((frame, i) => i == 0 || frame != frames[i - 1]))}");
             cmds.Add("pause 1200");
             cmds.Add($"stopAnimation {npc.Name}");
             cmds.Add($"faceDirection {npc.Name} {npcDir}");
@@ -1325,6 +1326,10 @@ public sealed class CinematicDirectorService
         };
     }
 
+    /// <summary>v13.0.0 Nobody lifts weights in the middle of a quiet talk: Alex was left with the dumbbell at his feet.</summary>
+    private static bool IsWorkout(string animation)
+        => animation.Contains("exercise", StringComparison.OrdinalIgnoreCase) || animation.Contains("weights", StringComparison.OrdinalIgnoreCase) || animation.Contains("workout", StringComparison.OrdinalIgnoreCase);
+
     private static string[] GetCandidateAnimations(NPC npc, string scene)
     {
         var candidates = new List<string>();
@@ -1350,11 +1355,11 @@ public sealed class CinematicDirectorService
                 candidates.AddRange(new[] { $"{n}_laugh", $"{n}_photo", $"{n}_flute", $"{n}_guitar", $"{n}_wave", $"{n}_idle" });
                 break;
             default:
-                candidates.AddRange(new[] { $"{n}_laugh", $"{n}_dance", $"{n}_guitar", $"{n}_flute", $"{n}_photo", $"{n}_exercise", $"{n}_wave", $"{n}_idle" });
+                candidates.AddRange(new[] { $"{n}_laugh", $"{n}_dance", $"{n}_guitar", $"{n}_flute", $"{n}_photo", $"{n}_wave", $"{n}_idle" });
                 break;
         }
 
-        return candidates.Where(k => !NpcAnimationService.IsSittingOrFurnitureAnimation(k))
+        return candidates.Where(k => !NpcAnimationService.IsSittingOrFurnitureAnimation(k) && !IsWorkout(k))
                          .Distinct(StringComparer.OrdinalIgnoreCase)
                          .ToArray();
     }

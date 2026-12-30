@@ -72,7 +72,11 @@ public sealed class SeasonalActivitiesService
             if (season is not ("spring" or "summer" or "fall" or "winter"))
                 season = Game1.currentSeason?.ToLowerInvariant() ?? "spring";
 
-            int actionIndex = Game1.random.Next(1, 6);
+            // only what goes with this hour and this weather: no butterflies in the rain and no fireflies at noon
+            var possible = Enumerable.Range(1, 5).Where(each => LineMoment.Fits($"seasonal.{season}.action{each}", candidate, loc) && !LineMoment.WasSaidToday("town", $"seasonal.{season}.action{each}")).ToList();
+            if (possible.Count == 0)
+                continue;
+            int actionIndex = possible[Game1.random.Next(possible.Count)];
             if (ExecuteSeasonalAction(candidate, farmer!, loc, season, actionIndex))
             {
                 ulong cooldown = (ulong)Math.Round(GlobalCooldownTicks / paceFactor);
@@ -162,10 +166,15 @@ public sealed class SeasonalActivitiesService
 
         // v9.3.12 The skipping-pebble line (spring #4) needs water nearby: otherwise re-pick a dry spring action (1-3)
         if (season == "spring" && actionIndex == 4 && !TryFindNearbyWaterPixel(loc, npc.TilePoint, out _))
-            actionIndex = Game1.random.Next(1, 4);
+        {
+            if (!LineMoment.Fits("seasonal.spring.action1", npc, loc))
+                return false;
+            actionIndex = Game1.random.Next(1, 3);
+        }
 
         string pName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, viewer);
         string key = $"seasonal.{season}.action{actionIndex}";
+        LineMoment.IsNewToday("town", key);
 
         switch (season)
         {

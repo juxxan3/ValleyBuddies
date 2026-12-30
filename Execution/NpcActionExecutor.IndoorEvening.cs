@@ -33,7 +33,7 @@ public sealed partial class NpcActionExecutor
 
             npc.isSleeping.Value = false;
             npc.drawOffset = Vector2.Zero;
-            try { npc.Sprite?.StopAnimation(); } catch { }
+            try { npc.Sprite?.StopAnimation(); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
             if (_companions.TryGetValue(job.NpcName, out var comp))
             {
@@ -75,7 +75,7 @@ public sealed partial class NpcActionExecutor
             while (_speechHistory.Count > 5) _speechHistory.Dequeue();
             ModEntry.ConversationBridge.ShowCompanionBubble(npc, text, 3500);
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
     }
 
     /// <summary>
@@ -242,8 +242,8 @@ public sealed partial class NpcActionExecutor
 
         // 2. Despertar y limpiar flags de sueño y movimiento
         npc.isSleeping.Value = false;
-        try { npc.Sprite?.StopAnimation(); } catch { }
-        try { npc.Sprite?.UpdateSourceRect(); } catch { }
+        try { npc.Sprite?.StopAnimation(); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
+        try { npc.Sprite?.UpdateSourceRect(); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         npc.drawOffset = Vector2.Zero;
         // Never straight to zero: the game only lifts its movement freeze when it counts the pause down itself.
         npc.movementPause = Math.Min(npc.movementPause, 1);
@@ -386,7 +386,7 @@ public sealed partial class NpcActionExecutor
         {
             npc.animateInFacingDirection(Game1.currentGameTime);
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         return true;
     }

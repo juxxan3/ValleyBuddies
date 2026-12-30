@@ -8,6 +8,7 @@ using ValleyBuddies.Systems.Clouds;
 using ValleyBuddies.Systems.Crafts.Workshop;
 using ValleyBuddies.Systems.Duo;
 using ValleyBuddies.Systems.Games;
+using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Systems.Air.Flight;
 
@@ -39,7 +40,10 @@ internal abstract class SkyRoom : PaintedRoom
     }
 
     /// <summary>The side of a dot of the signs: they grow with the window, but they never hide the sky.</summary>
-    protected int Unit => Math.Clamp(Px, 3, 6);
+    protected int Unit => Math.Clamp(Px, 3, PhoneScreen.IsPhone ? 12 : 6);
+
+    /// <summary>v12.1.3 The least that a board leaves free over itself. A phone with the map very near has no height to spare.</summary>
+    protected int LeastOver => (PhoneScreen.IsPhone ? 1 : 17) * Unit;
 
     /// <summary>Whether it has a curtain and a window of its own.</summary>
     protected bool HasCurtain { get; }

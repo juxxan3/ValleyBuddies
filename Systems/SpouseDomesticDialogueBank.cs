@@ -163,6 +163,7 @@ public sealed class SpouseDomesticDialogueBank
 
     private string? PickAndFormat(Farmer farmer, NPC spouse, List<string> candidates)
     {
+        candidates.RemoveAll(key => !LineMoment.Fits(key, spouse));
         if (candidates.Count == 0)
             return null;
 

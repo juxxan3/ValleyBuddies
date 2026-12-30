@@ -23,6 +23,7 @@ public sealed class MischievousAnimalEvent : ILivingEvent
     public void TriggerAnimalMischief(NPC npc, Farmer owner, FarmAnimal? animal = null)
     {
         if (npc == null || owner == null) return;
+        if (ValleyBuddies.Systems.Mishaps.MishapModule.Begin(Id, npc, owner)) return;
 
         var resolved = animal ?? FindNearestAnimal(npc.currentLocation, npc.Tile);
         if (resolved != null)
@@ -38,7 +39,7 @@ public sealed class MischievousAnimalEvent : ILivingEvent
                 : "dwop";
             npc.currentLocation?.playSound(sfx);
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         NpcAnimationService.TryPlayEmotionGesture(npc, "surprised");
 
@@ -68,7 +69,7 @@ public sealed class MischievousAnimalEvent : ILivingEvent
 
         if (choiceId.Equals("calm", StringComparison.OrdinalIgnoreCase))
         {
-            try { npc.currentLocation?.playSound("dwop"); } catch { }
+            try { npc.currentLocation?.playSound("dwop"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
             FarmAnimal? animal = FindAnimalByIdOrNearest(npc.currentLocation, targetAnimalId, npc.Tile);
             if (animal != null)

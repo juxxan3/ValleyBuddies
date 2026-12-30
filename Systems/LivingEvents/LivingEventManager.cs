@@ -209,7 +209,7 @@ public sealed class LivingEventManager
         if (ModEntry.Config?.EnableLivingMicroEvents == false) return false;
         if (Game1.eventUp || Utility.isFestivalDay() || Game1.weddingToday) return false;
 
-        if (owner == null || npc == null || owner.currentLocation == null || owner.currentLocation != npc.currentLocation || Games.Puppet.Holds(npc.Name) || Games.Puppet.Rests(npc.Name))
+        if (owner == null || npc == null || owner.currentLocation == null || owner.currentLocation != npc.currentLocation || Games.Puppet.Holds(npc.Name) || Games.Puppet.Rests(npc.Name) || Evenings.EveningModule.IsAtSupper(npc))
         {
             return false;
         }
@@ -217,13 +217,14 @@ public sealed class LivingEventManager
         if (owner.UniqueMultiplayerID == Game1.player.UniqueMultiplayerID)
         {
             // whoever wants to be the one who begins the talks does not get one that opens by itself
-            if (Clouds.TalkAmount.IsSilent || Game1.activeClickableMenu != null || Game1.dialogueUp || !ValleyBuddies.Utilities.Moment.IsFree || Games.GameHost.IsOn)
+            if (Clouds.TalkAmount.IsSilent || Game1.activeClickableMenu != null || Game1.dialogueUp || !ValleyBuddies.Utilities.Moment.IsFree || Games.GameHost.IsOn
+                || HatFriend.HatFriendModule.HasTheFloor || Mishaps.MishapModule.IsOn)
             {
                 return false;
             }
         }
 
-        return ValleyPacingDirector.Instance.CanTriggerMicroEvent(eventId, owner, npc);
+        return ValleyPacingDirector.Instance.CanTriggerMicroEvent(eventId, owner, npc) && Mishaps.MishapModule.IsTime(eventId, owner);
     }
 
     public void RecordEventTriggered(string eventId, long farmerId = 0)
@@ -274,7 +275,7 @@ public sealed class LivingEventManager
         if (owner.UniqueMultiplayerID == Game1.player?.UniqueMultiplayerID)
         {
             Game1.player.addItemByMenuIfNecessaryElseHoldUp(item);
-            try { Game1.playSound("coin"); } catch { }
+            try { Game1.playSound("coin"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         }
         else
         {
@@ -355,7 +356,7 @@ public sealed class LivingEventManager
                 Game1.player.applyBuff(buff);
             }
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
     }
 
     /// <summary>
@@ -504,7 +505,8 @@ public sealed class LivingEventManager
                 OptionAKey = optionAKey,
                 OptionBId = optionBId,
                 OptionBKey = optionBKey,
-                ItemDisplayName = itemDisplayName ?? string.Empty
+                ItemDisplayName = itemDisplayName ?? string.Empty,
+                ItemLine = SpokenLine.SeedOfName(itemDisplayName)
             };
             ModEntry.MultiplayerSync?.SendLivingEventPrompt(msg);
         }
@@ -535,7 +537,8 @@ public sealed class LivingEventManager
                 NpcName = npc.Name,
                 TextKey = textKey,
                 EmotionTag = emotionTag,
-                ItemDisplayName = itemDisplayName ?? string.Empty
+                ItemDisplayName = itemDisplayName ?? string.Empty,
+                ItemLine = SpokenLine.SeedOfName(itemDisplayName)
             });
         }
     }
@@ -557,7 +560,7 @@ public sealed class LivingEventManager
 
         NPC? npc = Game1.getCharacterFromName(msg.NpcName);
         string npcDisplayName = npc?.displayName ?? msg.NpcName;
-        var tokens = new { playerName = Game1.player.displayName ?? Game1.player.Name, npcName = npcDisplayName, itemName = msg.ItemDisplayName };
+        var tokens = new { playerName = Game1.player.displayName ?? Game1.player.Name, npcName = npcDisplayName, itemName = SpokenLine.InMyWords(msg.ItemLine, msg.ItemDisplayName, orNothing: false) };
 
         string promptText = I18n.Get(msg.PromptKey, tokens);
         string optAText = I18n.Get(msg.OptionAKey, tokens);
@@ -609,7 +612,7 @@ public sealed class LivingEventManager
         {
             playerName = Game1.player.displayName ?? Game1.player.Name,
             npcName = npc.displayName,
-            itemName = msg.ItemDisplayName,
+            itemName = SpokenLine.InMyWords(msg.ItemLine, msg.ItemDisplayName, orNothing: false),
             years = msg.Years > 0 ? msg.Years.ToString() : "1"
         });
 

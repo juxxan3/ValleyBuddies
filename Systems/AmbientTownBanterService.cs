@@ -29,6 +29,8 @@ public sealed class BanterConversationData
     public string[]? Locations { get; set; }
     public string[]? Seasons { get; set; }
     public string[]? Weather { get; set; }
+    /// <summary>The hours and places where it is true, with the words of <see cref="LineMoment"/>.</summary>
+    public string? When { get; set; }
     public List<BanterTurnData> Turns { get; set; } = new();
 }
 
@@ -1259,6 +1261,8 @@ public sealed class AmbientTownBanterService
 
     private static bool MatchesBanterContext(BanterConversationData convo, GameLocation loc)
     {
+        if (!string.IsNullOrEmpty(convo.When) && !LineMoment.IsNow(convo.When, null, loc)) return false;
+
         if (convo.Locations != null && convo.Locations.Length > 0)
         {
             string locName = loc.Name ?? string.Empty;
@@ -1750,9 +1754,11 @@ public sealed class AmbientTownBanterService
 
             float maxDist = loc.IsOutdoors ? FarmWorkOutdoorMaxDistanceTiles : FarmWorkIndoorMaxDistanceTiles;
             string witnessName = farmer.displayName ?? farmer.Name ?? "Farmer";
+            // v13.0.0 "Let's finish before it gets dark" is only for people who are working out there, and not for a night at home
+            bool isWorkTime = loc.IsOutdoors && Game1.timeOfDay < 1900;
 
             // Try 3-person farm work banter when enabled and 3 workers are within patio range
-            if (allowGroups && workers.Count >= 3 && _workGroupPools.Count > 0 && Game1.random.NextDouble() < 0.40)
+            if (isWorkTime && allowGroups && workers.Count >= 3 && workers.Any(static each => each.IsActiveWork) && _workGroupPools.Count > 0 && Game1.random.NextDouble() < 0.40)
             {
                 for (int i = 0; i < workers.Count - 2; i++)
                 {
@@ -1793,7 +1799,7 @@ public sealed class AmbientTownBanterService
                         || BubbleBreathingDirector.HasActiveBubble(b.Npc))
                         continue;
 
-                    if (StartFarmWorkBanterInternal(a.Npc, b.Npc, null, a.JobKind, b.JobKind, loc, witnessName, gameTick))
+                    if (StartFarmWorkBanterInternal(a.Npc, b.Npc, null, a.JobKind, b.JobKind, loc, witnessName, gameTick, areWorking: isWorkTime && (a.IsActiveWork || b.IsActiveWork)))
                         return true;
                 }
             }
@@ -1811,7 +1817,8 @@ public sealed class AmbientTownBanterService
         GameLocation loc,
         string witnessName,
         ulong gameTick,
-        bool isTestSession = false)
+        bool isTestSession = false,
+        bool areWorking = true)
     {
         bool involvesChild = IsChildNpc(npcA) || IsChildNpc(npcB) || (npcC != null && IsChildNpc(npcC));
         BanterConversationData? selectedConvo = null;
@@ -1820,7 +1827,7 @@ public sealed class AmbientTownBanterService
         {
             if (_workGroupPools.TryGetValue("general_work_trio", out var trioList))
             {
-                var eligible = trioList.Where(c => c.Turns.Count >= 2 && (!involvesChild || c.ChildSafe)).ToList();
+                var eligible = trioList.Where(c => c.Turns.Count >= 2 && (!involvesChild || c.ChildSafe) && MatchesBanterContext(c, loc)).ToList();
                 selectedConvo = PickNonRecentConversation(eligible);
             }
         }
@@ -1830,17 +1837,17 @@ public sealed class AmbientTownBanterService
             npcB = workFamSpouse;
             selectedConvo = workFamConvo;
         }
-        else
+        else if (areWorking)
         {
             string preferredPool = SelectWorkPoolKey(jobA, jobB);
             if (_workPools.TryGetValue(preferredPool, out var prefList))
             {
-                var eligible = prefList.Where(c => c.Turns.Count >= 2 && (!involvesChild || c.ChildSafe)).ToList();
+                var eligible = prefList.Where(c => c.Turns.Count >= 2 && (!involvesChild || c.ChildSafe) && MatchesBanterContext(c, loc)).ToList();
                 selectedConvo = PickNonRecentConversation(eligible);
             }
             if (selectedConvo == null && _workPools.TryGetValue("general_work", out var genList))
             {
-                var eligible = genList.Where(c => c.Turns.Count >= 2 && (!involvesChild || c.ChildSafe)).ToList();
+                var eligible = genList.Where(c => c.Turns.Count >= 2 && (!involvesChild || c.ChildSafe) && MatchesBanterContext(c, loc)).ToList();
                 selectedConvo = PickNonRecentConversation(eligible);
             }
         }

@@ -12,6 +12,7 @@ using ValleyBuddies.Systems.Games;
 using ValleyBuddies.Systems.GrownChildren;
 using ValleyBuddies.Systems.LivingEvents;
 using ValleyBuddies.Systems.Memories;
+using ValleyBuddies.Systems.Saloon;
 using ValleyBuddies.Systems.Tidy;
 
 namespace ValleyBuddies.Systems.Clouds;
@@ -25,8 +26,13 @@ internal static class TalkAmount
     private const double AnswersForMs = 9000;               // after you call somebody, what is said is an answer
     private const double RemarkGapMs = 24000;               // in a quiet valley, the silence of whoever lives or walks with you
     private const int NormalClouds = 3, NormalLines = 4, FewLines = 2;
+    private const double NewbornMs = 1500;                  // nobody has read a cloud that is younger than this
+    private const double BreathMs = 2500;                   // between two remarks that nobody needs
+    private const double ChoreGapMs = 22000;                // around half an hour of the game
 
     private static readonly PerScreen<double> AnswersUntil = new();
+    private static readonly PerScreen<Dictionary<string, double>> BornAt = new(() => new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase));
+    private static int _ours;
     private static readonly Dictionary<string, double> LastRemark = new(StringComparer.OrdinalIgnoreCase);
 
     private static double Now => Game1.currentGameTime?.TotalGameTime.TotalMilliseconds ?? 0;
@@ -78,6 +84,60 @@ internal static class TalkAmount
         return clouds < (mode == TogetherOptions.TalkNormal ? NormalClouds : 1);
     }
 
+    /// <summary>A line of a conversation that the mod has prepared: it is heard whole, also when the room is full.</summary>
+    internal static void Say(NPC who, string words, int duration)
+    {
+        _ours++;
+        try
+        {
+            who.showTextAboveHead(words, duration: duration);
+        }
+        finally
+        {
+            _ours--;
+        }
+    }
+
+    /// <summary>
+    /// Whether a room is quiet enough for one more remark that nobody needs: nobody is in the middle of a conversation, there
+    /// is one cloud at most, and no other has just been born.
+    /// </summary>
+    internal static bool IsCalm(GameLocation place)
+    {
+        string mode = Mode;
+        if (mode == TogetherOptions.TalkLots)
+            return true;
+        if (mode == TogetherOptions.TalkOff || Newborns(BreathMs) > 0)
+            return false;
+        string map = place.NameOrUniqueName;
+        if (AmbientTownBanterService.Instance.HasActiveSessionInLocation(map) || LivingTownVignetteService.Instance.HasActiveSessionInLocation(map) || SaloonAtmosphereService.Instance.HasActiveSessionInLocation(map))
+            return false;
+        int clouds = 0;
+        foreach (NPC who in place.characters)
+        {
+            if (BubbleBreathingDirector.TimeLeft(who) > CloudSpeech.FarewellMs)
+                clouds++;
+        }
+        return clouds <= 1;
+    }
+
+    private static int Newborns(double within)
+    {
+        double now = Now;
+        int many = 0;
+        foreach (double born in BornAt.Value.Values)
+        {
+            if (now >= born && now - born < within)
+                many++;
+        }
+        return many;
+    }
+
+    private static bool IsNewborn(NPC who) => BornAt.Value.TryGetValue(who.Name, out double born) && Now >= born && Now - born < NewbornMs;
+
+    /// <summary>v13.0.0 Whoever has just said something does the next small thing of the house in silence.</summary>
+    internal static bool SpokeLately(NPC who) => Mode != TogetherOptions.TalkLots && BornAt.Value.TryGetValue(who.Name, out double born) && Now >= born && Now - born < ChoreGapMs;
+
     /// <summary>
     /// Some words are about to be seen. False when nobody asked for them and the valley has to be quiet; and when there are too
     /// many clouds already, the oldest one drifts away.
@@ -96,7 +156,12 @@ internal static class TalkAmount
                 return false;
             LastRemark[speaker.Name] = now;
         }
+        // every ten minutes the game lets a whole room greet at the same time: the first ones are heard, and the others are not
+        // born only to die at once
+        if (mode == TogetherOptions.TalkNormal && _ours == 0 && !IsAnswering && !IsRemark(speaker) && !IsNewborn(speaker) && Newborns(NewbornMs) >= NormalClouds - 1)
+            return false;
         MakeRoom(speaker, mode == TogetherOptions.TalkNormal ? NormalClouds : 1);
+        BornAt.Value[speaker.Name] = Now;
         return true;
     }
 
@@ -126,7 +191,7 @@ internal static class TalkAmount
                 if (left <= CloudSpeech.FarewellMs)
                     continue;
                 clouds++;
-                if (left < least)
+                if (left < least && (most == 1 || !IsNewborn(who)))
                     (oldest, least) = (who, left);
             }
             if (oldest == null || clouds < most || !BubbleBreathingDirector.LetGo(oldest))
@@ -137,6 +202,7 @@ internal static class TalkAmount
     internal static void Forget()
     {
         AnswersUntil.ResetAllScreens();
+        BornAt.ResetAllScreens();
         LastRemark.Clear();
     }
 }

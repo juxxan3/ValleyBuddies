@@ -125,10 +125,10 @@ internal sealed class DanceGame : SeasonGame
     internal override string ProudKind => Medal >= 2 ? "dance.proud" : "dance.clumsy";
 
     // ------------------------------------------------------------------ the floor and the steps
-    /// <summary>The Saloon always has music; anywhere else somebody has to have left a jukebox near.</summary>
+    /// <summary>The Saloon always has music; anywhere else somebody has to have left a jukebox near, or turned the radio on at home.</summary>
     internal static bool HasMusic(GameLocation place, Farmer me)
     {
-        if (place.Name == "Saloon")
+        if (place.Name == "Saloon" || Evenings.EveningModule.IsRadioOn(place))
             return true;
         const int reach = 12;
         Point at = me.TilePoint;

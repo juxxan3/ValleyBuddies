@@ -249,7 +249,7 @@ public static class TextAboveHeadPatches
             if (TextTimerField.GetValue(previousSpeaker) is int remaining && remaining > 600)
                 TextTimerField.SetValue(previousSpeaker, 450);
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
     }
 
     // ── Anti-colisión de burbujas por frame (PerScreen para split-screen seguro) ─
@@ -415,9 +415,9 @@ public static class TextAboveHeadPatches
         put.Tell();
     }
 
-    public static bool ShowTextAboveHead_Prefix(NPC __instance, [HarmonyArgument(0)] ref string text, [HarmonyArgument(3)] ref int duration, out string __state)
+    public static bool ShowTextAboveHead_Prefix(NPC __instance, [HarmonyArgument(0)] ref string text, [HarmonyArgument(3)] ref int duration, float ___textAboveHeadAlpha, int ___textAboveHeadTimer, out (string Words, float Seen) __state)
     {
-        __state = string.Empty;
+        __state = (string.Empty, 0f);
         if (ModEntry.Config?.EnableMod == false) return true;
         // v11.0.0 whoever is in the middle of a game of the season only talks about the game
         if (__instance != null && Systems.Games.GameHost.Silences(__instance))
@@ -433,7 +433,8 @@ public static class TextAboveHeadPatches
             return false; // Cancela por completo la burbuja si solo contenía emojis no renderizables
         }
 
-        __state = cleaned;
+        // the game makes every new line begin at nothing: over another one that is still there, that is a flash
+        __state = (cleaned, ___textAboveHeadTimer > Systems.Clouds.CloudSpeech.FarewellMs ? ___textAboveHeadAlpha : 0f);
 
         // Ancho adaptativo compacto (anti-recorte en pantallas pequeñas/Android/Steam Deck)
         int configuredWidth = Math.Clamp(ModEntry.Config?.BubbleMaxWidthPx ?? 200, 140, 360);
@@ -508,7 +509,7 @@ public static class TextAboveHeadPatches
         {
             Point standingPixel = __instance.StandingPixel;
             Vector2 vector = Game1.GlobalToLocal(new Vector2(standingPixel.X, standingPixel.Y - __instance.Sprite.SpriteHeight * 4 - 64 + __instance.yJumpOffset));
-            if (___textAboveHeadStyle == 0)
+            if (___textAboveHeadStyle == 0 && !Systems.Clouds.CloudSpeech.Enabled)
             {
                 vector += new Vector2(Game1.random.Next(-1, 2), Game1.random.Next(-1, 2));
             }
@@ -677,11 +678,13 @@ public static class TextAboveHeadPatches
         return sb.ToString().Trim();
     }
 
-    public static void ShowTextAboveHead_Postfix(NPC __instance, [HarmonyArgument(0)] string text, [HarmonyArgument(3)] int duration, string? __state)
+    public static void ShowTextAboveHead_Postfix(NPC __instance, [HarmonyArgument(0)] string text, [HarmonyArgument(3)] int duration, ref float ___textAboveHeadAlpha, int ___textAboveHeadPreTimer, int ___textAboveHeadTimer, (string Words, float Seen) __state)
     {
         try
         {
-            string rawText = !string.IsNullOrWhiteSpace(__state) ? __state : StripUnsupportedEmojiCharacters(text);
+            string rawText = !string.IsNullOrWhiteSpace(__state.Words) ? __state.Words : StripUnsupportedEmojiCharacters(text);
+            if (__state.Seen > ___textAboveHeadAlpha && ___textAboveHeadPreTimer <= 0 && ___textAboveHeadTimer > 0)
+                ___textAboveHeadAlpha = __state.Seen;
             if (__instance != null)
                 Systems.Clouds.CloudSpeech.Begin(__instance, rawText);
 
@@ -845,10 +848,30 @@ public static class TextAboveHeadPatches
                     _ = font.MeasureString(c.ToString());
                     sb.Append(c);
                 }
-                catch { }
+                catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
             }
             return sb.ToString();
         }
+    }
+
+    private const string NeverOpensALine = "\uFF0C\u3002\uFF01\uFF1F\u3001\uFF1B\uFF1A\uFF09\u300D\u300F\u201D\u2019\u2026\uFF5E\u30FC.,!?;:)~";
+    private const string NeverClosesALine = "\uFF08\u300C\u300E\u201C\u2018(";
+
+    /// <summary>
+    /// v13.0.0 Where a row of Chinese or Japanese letters is cut when the last one no longer fits: never just before a comma or
+    /// another closing mark, never just after an opening one, and never in the middle of a name written in our alphabet.
+    /// </summary>
+    private static int WhereToBreak(StringBuilder row)
+    {
+        int last = row.Length - 1;
+        for (int cut = last; cut > row.Length / 2; cut--)
+        {
+            char before = row[cut - 1], after = row[cut];
+            bool isSplitWord = before < 128 && after < 128 && char.IsLetterOrDigit(before) && char.IsLetterOrDigit(after);
+            if (!isSplitWord && NeverOpensALine.IndexOf(after) < 0 && NeverClosesALine.IndexOf(before) < 0)
+                return cut;
+        }
+        return last;
     }
 
     public static string WrapToCompactBubble(string text, int maxPixelWidth)
@@ -926,10 +949,9 @@ public static class TextAboveHeadPatches
                         {
                             if (charBuffer.Length > 1)
                             {
-                                charBuffer.Length--;
-                                resultLines.Add(charBuffer.ToString());
-                                charBuffer.Clear();
-                                charBuffer.Append(word[i]);
+                                int cut = WhereToBreak(charBuffer);
+                                resultLines.Add(charBuffer.ToString(0, cut));
+                                charBuffer.Remove(0, cut);
                             }
                             else
                             {

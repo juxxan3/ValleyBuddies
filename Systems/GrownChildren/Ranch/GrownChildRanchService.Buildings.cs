@@ -5,6 +5,7 @@ using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewValley;
 using StardewValley.Buildings;
+using ValleyBuddies.Systems.GrownChildren.Storefront;
 using ValleyBuddies.Execution;
 using ValleyBuddies.Systems.LivingEvents;
 using ValleyBuddies.Utilities;
@@ -422,6 +423,26 @@ public sealed partial class GrownChildRanchService
             || string.Equals(assigned, b.GetIndoorsName(), StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <summary>
+    /// The doors of a building that has just come from <paramref name="from"/> lead to where it stands now. The game itself
+    /// only does this for the doors that led to the Farm, and the others would still open on the old map.
+    /// </summary>
+    internal static void PointExitsHere(Building building, GameLocation from)
+    {
+        GameLocation? inside = building.GetIndoors();
+        building.updateInteriorWarps(inside);
+        if (inside == null || building.GetParentLocation() is not { } here)
+            return;
+        foreach (Warp way in inside.warps)
+        {
+            if (way.TargetName != from.NameOrUniqueName || from.NameOrUniqueName == here.NameOrUniqueName)
+                continue;
+            way.TargetName = here.NameOrUniqueName;
+            way.TargetX = building.humanDoor.X + building.tileX.Value;
+            way.TargetY = building.humanDoor.Y + building.tileY.Value + 1;
+        }
+    }
+
     internal static bool TryRelocateRanchBuildingAcrossMaps(
         GrownChildProfile profile,
         Building building,
@@ -437,7 +458,7 @@ public sealed partial class GrownChildRanchService
             return false;
 
         var indoors = building.GetIndoors();
-        if (indoors != null && (indoors.farmers.Any() || indoors.characters.Any()))
+        if (indoors != null && (indoors.farmers.Any() || indoors.characters.Any() && !ShopHouse.IsOne(building)))
         {
             // v9.3.10 (A3e): say why the building stayed on its old map (retried on the next reconcile)
             ModEntry.ModMonitor?.Log(
@@ -465,10 +486,7 @@ public sealed partial class GrownChildRanchService
         destLoc.buildings.Add(building);
         try
         {
-            if (indoors != null)
-                building.updateInteriorWarps(indoors);
-            else
-                building.updateInteriorWarps();
+            PointExitsHere(building, originLoc);
         }
         catch (Exception ex)
         {
@@ -2494,7 +2512,7 @@ public sealed partial class GrownChildRanchService
                     profile,
                     copayGold,
                     "parent_copay",
-                    I18n.Get("grown_child.ranch.copay.ledger_detail", new { building = buildingLabel }),
+                    LedgerWords.Of("grown_child.ranch.copay.ledger_detail", ("building", isBarn ? "#grown_child.ranch_place.building.barn" : "#grown_child.ranch_place.building.coop")),
                     notifyParentIfSale: false);
             }
         }
@@ -2544,7 +2562,7 @@ public sealed partial class GrownChildRanchService
                     profile,
                     missingGold,
                     "parent_copay",
-                    I18n.Get("grown_child.ranch.copay.ledger_detail", new { building = buildingLabel }),
+                    LedgerWords.Of("grown_child.ranch.copay.ledger_detail", ("building", isBarn ? "#grown_child.ranch_place.building.barn" : "#grown_child.ranch_place.building.coop")),
                     notifyParentIfSale: false);
             }
 
@@ -3093,7 +3111,7 @@ public sealed partial class GrownChildRanchService
                 profile,
                 -paid,
                 "buy_upgrade",
-                buildingName,
+                LedgerWords.Of(detailKey),
                 notifyParentIfSale: false);
         }
         else
@@ -3331,7 +3349,7 @@ public sealed partial class GrownChildRanchService
                 profile,
                 -paid,
                 "buy_upgrade",
-                I18n.Get(isBarn ? "grown_child.ledger.detail.barn" : "grown_child.ledger.detail.coop"),
+                LedgerWords.Of(isBarn ? "grown_child.ledger.detail.barn" : "grown_child.ledger.detail.coop"),
                 notifyParentIfSale: false);
         }
         else

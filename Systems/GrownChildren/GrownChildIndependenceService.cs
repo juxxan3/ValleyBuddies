@@ -58,6 +58,8 @@ public sealed class GrownChildIndependenceService
         {
             ReconcileCottagesOnFarm();
             RetryPendingCottageRelocations();
+            BringShops();
+            GrownChildYard.Morning();
         }
 
         ArmNaturalIndependenceRequestIfEligible();
@@ -1219,11 +1221,14 @@ public sealed class GrownChildIndependenceService
                 if (!Context.IsWorldReady || profile.ThankYouScenePlayed || Game1.currentLocation == null)
                     return;
 
-                var npc = Game1.getCharacterFromName(profile.ChildNpcId, mustBeVillager: false);
-                var menu = new GrownChildCottageThankYouMenu(
+                // whoever gets the key has to be there; if not, another moment will do
+                if (Game1.getCharacterFromName(profile.ChildNpcId, mustBeVillager: false) is not { } npc)
+                    return;
+                var menu = new KeyRoom(
                     owner,
                     profile,
-                    onClosed: () =>
+                    npc,
+                    after: () =>
                     {
                         GrownChildRegistryService.Instance.RecordThankYouSceneClosed(profile.ChildNpcId);
                         if (!Context.IsWorldReady)
@@ -2172,6 +2177,30 @@ public sealed class GrownChildIndependenceService
         }
     }
 
+    /// <summary>Every morning: a shop that is still on the map where the child used to live goes after them as soon as it can.</summary>
+    private static void BringShops()
+    {
+        foreach (GrownChildProfile child in GrownChildRegistryService.Instance.GetAllProfiles().ToArray())
+        {
+            if (GrownChildEstateBuilderService.BringShop(child, out GameLocation? home) == GrownChildEstateBuilderService.ShopMove.Moved)
+                NotifyOwner(child, ShopFeedback(child, GrownChildEstateBuilderService.ShopMove.Moved, home), HUDMessage.newQuest_type);
+        }
+    }
+
+    private static string ShopFeedback(GrownChildProfile child, GrownChildEstateBuilderService.ShopMove what, GameLocation? home) => what switch
+    {
+        GrownChildEstateBuilderService.ShopMove.Moved => I18n.Get("shop.child.hud.moved", ShopTokens(child, home)),
+        GrownChildEstateBuilderService.ShopMove.NoPlace => I18n.Get("shop.child.hud.stays", ShopTokens(child, home)),
+        GrownChildEstateBuilderService.ShopMove.SomebodyInside => I18n.Get("shop.child.hud.tomorrow", ShopTokens(child, home)),
+        _ => string.Empty
+    };
+
+    private static object ShopTokens(GrownChildProfile child, GameLocation? home) => new
+    {
+        childName = child.DisplayName,
+        location = GrownChildTerritoryHelper.ResolveLocationDisplayLabel(home, home?.NameOrUniqueName ?? "Farm")
+    };
+
     /// <summary>
     /// v9.1.1 (Q05) Host-only, after the territory moved off <paramref name="oldLoc"/>: mature crops of the child's old
     /// plot are harvested and sold for the child, the ownership tag is removed from every old plot (the tilled soil and
@@ -2578,6 +2607,8 @@ public sealed class GrownChildIndependenceService
             int movedRanchBuildings = 0;
             int movedEstateBuildings = 0;
             int keptEstateBuildings = 0;
+            var shopMove = GrownChildEstateBuilderService.ShopMove.None;
+            GameLocation? shopHome = null;
             var destLoc = changesMap ? Game1.getLocationFromName(targetLocName) : null;
             if (destLoc != null)
             {
@@ -2590,6 +2621,8 @@ public sealed class GrownChildIndependenceService
                     // v9.1.1 (Q03) Shed / Big Shed, Fish Pond and Shipping Bin follow too (strict footprint validator)
                     movedEstateBuildings = GrownChildEstateBuilderService.RelocateOwnedEstateBuildingsToTerritory(profile, destLoc, out keptEstateBuildings);
                 }
+                // v13.0.0 the shop stands where the child lives
+                shopMove = GrownChildEstateBuilderService.BringShop(profile, out shopHome);
 
                 // v9.1.1 (Q05) Old garden: sell ripe crops, untag old plots, move / return the garden equipment
                 var oldTerrLoc = Game1.getLocationFromName(currentLocName);
@@ -2663,6 +2696,14 @@ public sealed class GrownChildIndependenceService
                     Game1.addHUDMessage(new HudNotice(
                         I18n.Get("grown_child.territory.ranch_buildings_moved", new { childName = profile.DisplayName, location = movedLocLabel }),
                         HUDMessage.achievement_type));
+                }
+                if (shopMove != GrownChildEstateBuilderService.ShopMove.None)
+                {
+                    string shopMsg = ShopFeedback(profile, shopMove, shopHome);
+                    if (showLocalFeedback)
+                        Game1.addHUDMessage(new HudNotice(shopMsg, HUDMessage.newQuest_type));
+                    else if (actingFarmer != null && Game1.player != null && actingFarmer.UniqueMultiplayerID != Game1.player.UniqueMultiplayerID)
+                        ModEntry.MultiplayerSync?.SendPrivateNotice(actingFarmer.UniqueMultiplayerID, shopMsg, isError: false, hudType: HUDMessage.newQuest_type);
                 }
                 if (movedEstateBuildings > 0 || keptEstateBuildings > 0)
                 {
@@ -2948,6 +2989,7 @@ public sealed class GrownChildIndependenceService
             cottage.skinId.Value = skinId;
         }
 
+        GrownChildRanchService.ClearNaturalDebrisUnderRanchFootprint(farm, buildTile.X, buildTile.Y, 5, 3);
         cottage.parentLocationName.Value = farm.NameOrUniqueName;
         cottage.daysOfConstructionLeft.Value = 0;
         cottage.modData[GrownChildLiveQaService.QaTempBuildingModDataKey] = "true";
@@ -3029,48 +3071,9 @@ public sealed class GrownChildIndependenceService
         return count;
     }
 
-    private static bool IsPatchClearForCottage(Farm farm, int originX, int originY)
-    {
-        // Check 5x3 building footprint + 5x2 front apron for door & mini-garden
-        for (int x = originX; x < originX + 5; x++)
-        {
-            for (int y = originY; y < originY + 5; y++)
-            {
-                Vector2 tile = new(x, y);
-                bool isBuildingFootprint = y < originY + 3;
-
-                if (isBuildingFootprint && !farm.isBuildable(tile))
-                    return false;
-
-                if (farm.isWaterTile(x, y))
-                    return false;
-                if (farm.objects.ContainsKey(tile))
-                    return false;
-                if (farm.terrainFeatures.ContainsKey(tile))
-                    return false;
-                if (farm.getBuildingAt(tile) != null)
-                    return false;
-
-                foreach (var clump in farm.resourceClumps)
-                {
-                    if (clump != null && clump.occupiesTile(x, y))
-                        return false;
-                }
-
-                Rectangle tileRect = new(x * 64, y * 64, 64, 64);
-                foreach (var ltf in farm.largeTerrainFeatures)
-                {
-                    if (ltf != null && ltf.getBoundingBox().Intersects(tileRect))
-                        return false;
-                }
-
-                if (!isBuildingFootprint && !GrownChildMiniFarmService.IsTileLayersPassableViewportFree(farm, x, y))
-                    return false;
-            }
-        }
-
-        return true;
-    }
+    /// <summary>The house and one row in front of it. Grass, weeds, twigs and small stones are cleared before building.</summary>
+    private static bool IsPatchClearForCottage(Farm farm, int originX, int originY) =>
+        GrownChildRanchService.IsPatchClearForRanchBuilding(farm, originX, originY, 5, 3, allowClearableNaturalDebris: true);
 
     public static GrownChildProfile? ResolveTargetProfile(string? childNpcId)
     {

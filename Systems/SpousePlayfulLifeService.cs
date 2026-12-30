@@ -302,7 +302,7 @@ public sealed class SpousePlayfulLifeService
             try { Game1.player!.addItemByMenuIfNecessaryElseHoldUp(item); }
             catch
             {
-                try { Game1.player!.addItemToInventoryBool(item); } catch { }
+                try { Game1.player!.addItemToInventoryBool(item); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
             }
         }
         else
@@ -431,7 +431,8 @@ public sealed class SpousePlayfulLifeService
 
             foreach (NPC spouse in EnumerateFarmerSpouses(farmer))
             {
-                if (!IsSpouseAvailableForPlayfulMoment(spouse))
+                // nobody starts a joke in the middle of a game, or while the breakfast is on fire
+                if (!IsSpouseAvailableForPlayfulMoment(spouse) || TogetherModule.Holds(spouse.Name))
                     continue;
                 if (spouse.currentLocation != farmer.currentLocation)
                     continue;
@@ -547,9 +548,6 @@ public sealed class SpousePlayfulLifeService
 
     private void TriggerQuirkyHabit(Farmer farmer, NPC spouse, string pairKey, bool isTest)
     {
-        if (!isTest)
-            _didQuirkToday.Add(pairKey);
-
         GameLocation? loc = spouse.currentLocation;
         Vector2 headPixel = new Vector2(spouse.Position.X + 32f, spouse.Position.Y - 48f);
         string key;
@@ -572,18 +570,23 @@ public sealed class SpousePlayfulLifeService
             };
             key = I18n.Has(archKey) ? archKey : "spouse.fun.quirk.arch.general";
         }
+        // it is not the hour or the weather for it: maybe later
+        if (!isTest && !LineMoment.Fits(key, spouse))
+            return;
+        if (!isTest)
+            _didQuirkToday.Add(pairKey);
 
         // Character-specific micro-FX
         if (spouse.Name.Equals("Maru", StringComparison.OrdinalIgnoreCase))
         {
-            try { loc?.playSound("shiny4"); } catch { }
+            try { loc?.playSound("shiny4"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
             LivingVisualFxService.SpawnDustPuff(loc, headPixel);
             spouse.doEmote(56);
         }
         else if (spouse.Name.Equals("Sam", StringComparison.OrdinalIgnoreCase))
         {
             LivingVisualFxService.SpawnMusicalNote(loc, headPixel, 0);
-            try { loc?.playSound("dwop"); } catch { }
+            try { loc?.playSound("dwop"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
             spouse.doEmote(56);
         }
         else if (spouse.Name.Equals("Alex", StringComparison.OrdinalIgnoreCase))
@@ -615,7 +618,7 @@ public sealed class SpousePlayfulLifeService
 
     private bool TryCheckPrank(Farmer farmer, NPC spouse, string pairKey, float dist)
     {
-        if (_didPrankToday.Contains(pairKey) || _didInteractiveToday.Contains(pairKey)) return false;
+        if (_didPrankToday.Contains(pairKey) || _didInteractiveToday.Contains(pairKey) || Evenings.EveningModule.IsTimeForTwo(spouse)) return false;
         if (Game1.timeOfDay < 1000 || Game1.timeOfDay > 2030) return false;
         if (dist > 6.5f) return false;
 
@@ -671,7 +674,7 @@ public sealed class SpousePlayfulLifeService
             // A) Susto "Boo!"
             spouse.jumpWithoutSound(3.2f);
             spouse.doEmote(16);
-            try { loc?.playSound("dwop"); } catch { }
+            try { loc?.playSound("dwop"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
             string intro = I18n.Get(roommate ? "spouse.fun.prank.boo.intro.roommate" : "spouse.fun.prank.boo.intro", tokens);
             string prompt = I18n.Get("spouse.fun.prank.boo.prompt", tokens);
@@ -686,7 +689,7 @@ public sealed class SpousePlayfulLifeService
                 Farmer target = who ?? farmer;
                 if (ans == "hug")
                 {
-                    try { target.changeFriendship(25, spouse); } catch { }
+                    try { target.changeFriendship(25, spouse); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                     GrantStaminaCoopSafe(target, spouse, 15f);
                     ToolAnimationService.PlayAffectionBurst(loc, spouse, target, isKiss: !roommate, broadcast: true, playPlayerLean: false);
                     PortraitDialogueHelper.ShowPortraitDialogue(
@@ -696,7 +699,7 @@ public sealed class SpousePlayfulLifeService
                 }
                 else if (ans == "faint")
                 {
-                    try { target.changeFriendship(20, spouse); } catch { }
+                    try { target.changeFriendship(20, spouse); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                     spouse.doEmote(16);
                     PortraitDialogueHelper.ShowPortraitDialogue(
                         spouse,
@@ -724,8 +727,8 @@ public sealed class SpousePlayfulLifeService
                 bool guessedRight = Game1.random.Next(2) == 0;
                 string itemId = Game1.random.Next(2) == 0 ? "(O)395" : "(O)223"; // Coffee or Cookie
                 DeliverItemCoopSafe(target, spouse, itemId);
-                try { target.changeFriendship(20, spouse); } catch { }
-                try { loc?.playSound("coin"); } catch { }
+                try { target.changeFriendship(20, spouse); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
+                try { loc?.playSound("coin"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                 spouse.doEmote(20);
 
                 string replyKey = guessedRight ? "spouse.fun.prank.snack.reply_win" : "spouse.fun.prank.snack.reply_tease";
@@ -749,7 +752,7 @@ public sealed class SpousePlayfulLifeService
                 Farmer target = who ?? farmer;
                 if (ans == "pay")
                 {
-                    try { target.changeFriendship(25, spouse); } catch { }
+                    try { target.changeFriendship(25, spouse); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                     ToolAnimationService.PlayAffectionBurst(loc, spouse, target, isKiss: !roommate, broadcast: true, playPlayerLean: false);
                     PortraitDialogueHelper.ShowPortraitDialogue(
                         spouse,
@@ -758,7 +761,7 @@ public sealed class SpousePlayfulLifeService
                 }
                 else if (ans == "stare")
                 {
-                    try { target.changeFriendship(20, spouse); } catch { }
+                    try { target.changeFriendship(20, spouse); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                     bool playerWon = Game1.random.Next(2) == 0;
                     string replyKey = playerWon ? "spouse.fun.prank.toll.reply_stare_win" : "spouse.fun.prank.toll.reply_stare_lose";
                     spouse.doEmote(32);
@@ -781,7 +784,7 @@ public sealed class SpousePlayfulLifeService
         if (dist <= 5.5f && farmer.ActiveItem != null)
         {
             int taste = -1;
-            try { taste = spouse.getGiftTasteForThisItem(farmer.ActiveItem); } catch { }
+            try { taste = spouse.getGiftTasteForThisItem(farmer.ActiveItem); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
             if (taste == NPC.gift_taste_love)
             {
                 TriggerLovedGiftHint(farmer, spouse, pairKey, farmer.ActiveItem.DisplayName, isTest: false);
@@ -917,7 +920,7 @@ public sealed class SpousePlayfulLifeService
             ModEntry.MultiplayerSync?.SendSupportHeal(farmer.UniqueMultiplayerID, healAmount, 0f, spouse.Name);
         }
 
-        try { loc?.playSound("healSound"); } catch { }
+        try { loc?.playSound("healSound"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         ToolAnimationService.PlayAffectionBurst(loc, spouse, farmer, isKiss: false, broadcast: true, playPlayerLean: false);
 
         string key = roommate
@@ -938,6 +941,8 @@ public sealed class SpousePlayfulLifeService
 
     private bool TryCheckDateNight(Farmer farmer, NPC spouse, string pairKey, float dist)
     {
+        // the evening at home already brings films, games and dances, and real ones
+        if (Config.TogetherOptions.Current.HomeEvenings) return false;
         if (_didDateNightToday.Contains(pairKey) || _didInteractiveToday.Contains(pairKey)) return false;
         if (Game1.timeOfDay < 1900 || Game1.timeOfDay > 2200) return false;
         if (dist > 7.5f) return false;
@@ -988,9 +993,9 @@ public sealed class SpousePlayfulLifeService
             Farmer target = who ?? farmer;
             if (ans == "movie")
             {
-                try { loc?.playSound("dwop"); } catch { }
+                try { loc?.playSound("dwop"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                 GrantStaminaCoopSafe(target, spouse, 15f);
-                try { target.changeFriendship(20, spouse); } catch { }
+                try { target.changeFriendship(20, spouse); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                 spouse.doEmote(32);
                 PortraitDialogueHelper.ShowPortraitDialogue(
                     spouse,
@@ -999,8 +1004,8 @@ public sealed class SpousePlayfulLifeService
             }
             else if (ans == "boardgame")
             {
-                try { loc?.playSound("smallSelect"); } catch { }
-                try { target.changeFriendship(25, spouse); } catch { }
+                try { loc?.playSound("smallSelect"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
+                try { target.changeFriendship(25, spouse); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                 bool spouseWon = Game1.random.Next(2) == 0;
                 spouse.doEmote(spouseWon ? 56 : 16);
                 string key = spouseWon ? "spouse.fun.datenight.reply_game_spouse_win" : "spouse.fun.datenight.reply_game_player_win";
@@ -1010,7 +1015,7 @@ public sealed class SpousePlayfulLifeService
             {
                 LivingVisualFxService.SpawnMusicalNotesWave(loc, spouse, 6);
                 GrantStaminaCoopSafe(target, spouse, 20f);
-                try { target.changeFriendship(25, spouse); } catch { }
+                try { target.changeFriendship(25, spouse); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                 spouse.doEmote(20);
 
                 if (target.UniqueMultiplayerID == Game1.player?.UniqueMultiplayerID)
@@ -1026,7 +1031,7 @@ public sealed class SpousePlayfulLifeService
                             effects: new BuffEffects { LuckLevel = { 1f } });
                         Game1.player?.applyBuff(buff);
                     }
-                    catch { }
+                    catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                 }
 
                 PortraitDialogueHelper.ShowPortraitDialogue(
@@ -1091,11 +1096,11 @@ public sealed class SpousePlayfulLifeService
             string sound = (pet.petType.Value ?? string.Empty).Contains("Cat", StringComparison.OrdinalIgnoreCase)
                 ? "cat"
                 : ((pet.petType.Value ?? string.Empty).Contains("Dog", StringComparison.OrdinalIgnoreCase) ? "dog_bark" : "dwop");
-            try { loc?.playSound(sound); } catch { }
+            try { loc?.playSound(sound); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         }
         else
         {
-            try { loc?.playSound("dwop"); } catch { }
+            try { loc?.playSound("dwop"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         }
 
         spouse.doEmote(32);
@@ -1158,7 +1163,7 @@ public sealed class SpousePlayfulLifeService
 
     private bool TryCheckMiniDebate(Farmer farmer, NPC spouse, string pairKey, float dist)
     {
-        if (_didDebateToday.Contains(pairKey) || _didInteractiveToday.Contains(pairKey)) return false;
+        if (_didDebateToday.Contains(pairKey) || _didInteractiveToday.Contains(pairKey) || Evenings.EveningModule.IsTimeForTwo(spouse)) return false;
         if (Game1.timeOfDay < 1600 || Game1.timeOfDay > 2030) return false;
         if (dist > 7.0f) return false;
 
@@ -1211,15 +1216,15 @@ public sealed class SpousePlayfulLifeService
                 if (ans == "pizza")
                 {
                     DeliverItemCoopSafe(target, spouse, "(O)206");
-                    try { target.changeFriendship(15, spouse); } catch { }
-                    try { loc?.playSound("coin"); } catch { }
+                    try { target.changeFriendship(15, spouse); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
+                    try { loc?.playSound("coin"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                     PortraitDialogueHelper.ShowPortraitDialogue(spouse, I18n.Get("spouse.fun.debate.food.reply_pizza", tokens), "$h");
                 }
                 else if (ans == "salad")
                 {
                     DeliverItemCoopSafe(target, spouse, "(O)196");
-                    try { target.changeFriendship(15, spouse); } catch { }
-                    try { loc?.playSound("coin"); } catch { }
+                    try { target.changeFriendship(15, spouse); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
+                    try { loc?.playSound("coin"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                     PortraitDialogueHelper.ShowPortraitDialogue(spouse, I18n.Get("spouse.fun.debate.food.reply_salad", tokens), "$h");
                 }
             });
@@ -1240,15 +1245,15 @@ public sealed class SpousePlayfulLifeService
                 if (ans == "coffee")
                 {
                     DeliverItemCoopSafe(target, spouse, "(O)395");
-                    try { target.changeFriendship(15, spouse); } catch { }
-                    try { loc?.playSound("coin"); } catch { }
+                    try { target.changeFriendship(15, spouse); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
+                    try { loc?.playSound("coin"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                     PortraitDialogueHelper.ShowPortraitDialogue(spouse, I18n.Get("spouse.fun.debate.drink.reply_coffee", tokens), "$h");
                 }
                 else if (ans == "tea")
                 {
                     DeliverItemCoopSafe(target, spouse, "(O)614");
-                    try { target.changeFriendship(15, spouse); } catch { }
-                    try { loc?.playSound("coin"); } catch { }
+                    try { target.changeFriendship(15, spouse); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
+                    try { loc?.playSound("coin"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                     PortraitDialogueHelper.ShowPortraitDialogue(spouse, I18n.Get("spouse.fun.debate.drink.reply_tea", tokens), "$h");
                 }
             });
@@ -1355,7 +1360,7 @@ public sealed class SpousePlayfulLifeService
                 TriggerSeasonWelcome(farmer, spouse, pairKey, isTest: true);
                 DelayedAction.functionAfterDelay(() =>
                 {
-                    try { TriggerMiniDebate(farmer, spouse, pairKey, isTest: true); } catch { }
+                    try { TriggerMiniDebate(farmer, spouse, pairKey, isTest: true); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                 }, 400);
                 report = $"Triggered 'season_debate' (season welcome + dinner/drink mini-debate) for {spouse.Name}{fallbackNote}.";
                 return true;

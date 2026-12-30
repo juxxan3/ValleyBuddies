@@ -274,8 +274,8 @@ public static class GroupTalkPatches
             if (prepareOpening == null || presentMethod == null || mainThread == null)
             {
                 _monitor?.Log("TryStartWith_Prefix: Missing PrepareOpeningAsync, Present, or _mainThread on director; falling back.", LogLevel.Warn);
-                try { cancellation?.Cancel(); } catch { }
-                try { cancellation?.Dispose(); } catch { }
+                try { cancellation?.Cancel(); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
+                try { cancellation?.Dispose(); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                 return true;
             }
 
@@ -371,9 +371,9 @@ public static class GroupTalkPatches
                     pendingField.SetValue(director, null);
                 }
             }
-            catch { }
+            catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
-            try { cancellation?.Dispose(); } catch { }
+            try { cancellation?.Dispose(); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         };
 
         if (mainThread != null)

@@ -302,7 +302,7 @@ public sealed class GrownChildGrowthTriggerService
         }
 
         OpenGrowthCutscene(owner, child, slotIndex);
-        if (Game1.activeClickableMenu is GrownChildGrowthCutsceneMenu)
+        if (Game1.activeClickableMenu is GrowthRoom)
         {
             ClearConfirmedGrowth();
             ModEntry.ModMonitor?.Log($"[GrownChildren][Growth] Growth cutscene opened for '{child.Name}' (slot {slotIndex}).", LogLevel.Info);
@@ -450,7 +450,7 @@ public sealed class GrownChildGrowthTriggerService
     {
         GrownChildMenuLauncher.TryRunImmediate("OpenGrowthCutscene", () =>
         {
-            Game1.activeClickableMenu = new GrownChildGrowthCutsceneMenu(owner, child, slotIndex);
+            GrownChildPromotion.Begin(owner, child, slotIndex);
         });
     }
 
@@ -471,12 +471,12 @@ public sealed class GrownChildGrowthTriggerService
         if (TryFindLocalEligibleToddler(ignoreDaysThreshold: true, out Child? child, out int slot) && child != null)
         {
             OpenGrowthCutscene(Game1.player, child, slot);
-            report = $"Started atmospheric black-screen growth cutscene for toddler '{child.Name}' (slot {slot}, real promotion on confirm).";
+            report = $"Started the growing-up scene for toddler '{child.Name}' (slot {slot}, real promotion on confirm).";
             return true;
         }
 
         OpenGrowthCutscene(Game1.player, null, 0);
-        report = "Started atmospheric black-screen growth cutscene in QA Preview mode (no toddler in FarmHouse; run 'vb_gc_spawn_toddler_test <Name> <male|female>' to test full promotion & Act 4 reveal).";
+        report = "Started the growing-up scene in QA Preview mode (no toddler in FarmHouse; run 'vb_gc_spawn_toddler_test <Name> <male|female>' to test the whole scene).";
         return true;
     }
 
@@ -486,7 +486,7 @@ public sealed class GrownChildGrowthTriggerService
         {
             var menu = GrownChildCreatorMenu.CreateForPromotion(owner, child, slotIndex, confirmedProfile =>
             {
-                GrownChildGrowthCutsceneMenu.CompletePromotionReveal(owner, child, slotIndex, confirmedProfile);
+                GrownChildPromotion.Complete(owner, child, slotIndex, confirmedProfile);
             });
 
             Game1.activeClickableMenu = menu;

@@ -68,7 +68,8 @@ public sealed partial class GrownChildMiniFarmService
             }
         }
 
-        if (farm is Farm farmLoc)
+        // v13.0.0 The bin of the first day is a building like any other: its old place only counts on a farm that has no bin at all
+        if (farm is Farm farmLoc && best == Vector2.Zero)
         {
             Vector2 starterBin = farmLoc.GetStarterShippingBinLocation();
             if (starterBin != Vector2.Zero)
@@ -114,6 +115,111 @@ public sealed partial class GrownChildMiniFarmService
     // Physical Step-by-Step Work Order Picker & Executor (v8.3.0 / v8.9.3)
     // ─────────────────────────────────────────────────────────────────────────
 
+    /// <summary>A garden of this size is worth looking for farther away, up to so many steps from the door, when the ground in front of the house is no good.</summary>
+    private const int DecentGarden = 12, FarGarden = 9;
+
+    /// <summary>A house with grass or rock all around finds fewer plants than this at that distance: then they walk a little more.</summary>
+    private const int PoorGarden = 6, LastGarden = 14;
+
+    private static readonly List<(int dx, int dy)>[] GardenOffsets = new List<(int dx, int dy)>[2];
+    private static readonly (int Near, int Far)[] GardenRings = new (int Near, int Far)[2];
+
+    /// <summary>How big the garden has to be already for the spot number <paramref name="i"/> not to matter any more.</summary>
+    private static int GardenGoal(int i, int near, int far, int most) => i < near ? most : Math.Min(most, i < far ? DecentGarden : PoorGarden);
+
+    /// <summary>
+    /// v13.0.0 Where the garden goes, in order: the rows in front of the house and, from <paramref name="near"/> on, the ground around it, ring by ring.
+    /// From <paramref name="far"/> on, the ground that is only used when there is almost nothing nearer.
+    /// </summary>
+    private static List<(int dx, int dy)> GardenSpots(int maxTiles, out int near, out int far)
+    {
+        int size = maxTiles >= 20 ? 1 : 0;
+        if (GardenOffsets[size] is not { } spots)
+        {
+            spots = EnumerateMiniFarmCandidateOffsets(maxTiles);
+            int front = spots.Count;
+            AddGardenRing(spots, FarGarden);
+            GardenRings[size] = (front, spots.Count);
+            AddGardenRing(spots, LastGarden);
+            GardenOffsets[size] = spots;
+        }
+        (near, far) = GardenRings[size];
+        return spots;
+    }
+
+    private static void AddGardenRing(List<(int dx, int dy)> spots, int reach)
+    {
+        var known = new HashSet<(int dx, int dy)>(spots);
+        var ring = new List<(int dx, int dy)>();
+        for (int dy = -5; dy <= reach; dy++)
+        {
+            for (int dx = -reach; dx <= reach; dx++)
+            {
+                // never behind the house, where nobody sees it, nor on the way to the door
+                if ((dy > 0 || Math.Abs(dx) >= 5) && dx != 0 && !known.Contains((dx, dy)))
+                    ring.Add((dx, dy));
+            }
+        }
+        spots.AddRange(ring.OrderBy(static at => at.dx * at.dx + at.dy * at.dy));
+    }
+
+    /// <summary>The two rows in front of the doors of a map, where nothing is planted. The house of the child has its own rule.</summary>
+    private static List<Rectangle> DoorFronts(GameLocation place)
+    {
+        var fronts = new List<Rectangle>(place.buildings.Count);
+        foreach (Building house in place.buildings)
+        {
+            if (house == null)
+                continue;
+            if (house.humanDoor.Value.X >= 0)
+                fronts.Add(new Rectangle(house.tileX.Value + house.humanDoor.Value.X - 1, house.tileY.Value + house.humanDoor.Value.Y + 1, 3, 2));
+            if (house.animalDoor.Value.X >= 0)
+                fronts.Add(new Rectangle(house.tileX.Value + house.animalDoor.Value.X - 1, house.tileY.Value + house.animalDoor.Value.Y + 1, 3, 2));
+        }
+        return fronts;
+    }
+
+    private static bool IsInFrontOfADoor(List<Rectangle> fronts, Point tile)
+    {
+        for (int i = 0; i < fronts.Count; i++)
+        {
+            if (fronts[i].Contains(tile))
+                return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// v13.0.0 How many plants fit in the garden of a child: the soil that is ready and the soil that only has weeds on it. They buy as many seeds as this.
+    /// </summary>
+    internal static int CountGardenRoom(GameLocation farm, GrownChildProfile profile)
+    {
+        int most = GetMaxMiniFarmTilesForProfile(profile);
+        int room = GetSafeMiniFarmTiles(farm, profile).Count;
+        if (room >= most || ModEntry.Config?.AllowGrownChildClearBlockingDebris == false
+            || GrownChildIndependenceService.GetTerritoryWorkAnchorTile(profile) is var porch && porch == Point.Zero)
+            return Math.Min(room, most);
+        var fronts = DoorFronts(farm);
+        var spots = GardenSpots(most, out int near, out int far);
+        for (int i = 0; i < spots.Count && room < GardenGoal(i, near, far, most); i++)
+        {
+            Point at = new(porch.X + spots[i].dx, porch.Y + spots[i].dy);
+            if (IsWeedyGardenSoil(farm, profile, at) && !IsInFrontOfADoor(fronts, at))
+                room++;
+        }
+        return room;
+    }
+
+    /// <summary>Good soil of this child with a weed, a twig or a small stone on it.</summary>
+    private static bool IsWeedyGardenSoil(GameLocation farm, GrownChildProfile profile, Point at) =>
+        GrownChildTerritoryHelper.IsTileInsideTerritory(profile, at)
+        && farm.objects.TryGetValue(at.ToVector2(), out var thing)
+        && IsClearableNaturalFarmDebris(farm, at.ToVector2(), thing, out _, out _)
+        && !farm.isWaterTile(at.X, at.Y)
+        && farm.doesTileHaveProperty(at.X, at.Y, "Diggable", "Back") != null
+        && !GrownChildTerritoryHelper.IsTileInHouseEntranceSafetyMargin(farm, profile, at.X, at.Y)
+        && !GrownChildTerritoryHelper.DoesRectOverlapAnySiblingTerritory(farm.NameOrUniqueName, new Rectangle(at.X, at.Y, 1, 1), profile.ChildNpcId, out _);
+
     private static List<(int dx, int dy)> EnumerateMiniFarmCandidateOffsets(int maxTiles)
     {
         var offsets = new List<(int dx, int dy)>(48);
@@ -148,8 +254,24 @@ public sealed partial class GrownChildMiniFarmService
     // ─────────────────────────────────────────────────────────────────────────
 
     /// <summary>
+    /// v13.1.0 Ground where a garden can grow. The soil that a hoe opens is always good. The green ground, which is almost everything on some
+    /// farms, is good too when the player chose that place by hand: the child digs it up.
+    /// </summary>
+    private static bool IsGardenGround(GameLocation place, int x, int y, string childNpcId) =>
+        place.doesTileHaveProperty(x, y, "Diggable", "Back") != null || IsGreenGround(place, x, y) && IsChosenByHand(childNpcId, x, y);
+
+    private static bool IsGreenGround(GameLocation place, int x, int y) =>
+        place.IsOutdoors && place.doesTileHaveProperty(x, y, "Type", "Back") is "Grass" or "Dirt" && place.doesTileHaveProperty(x, y, "Water", "Back") == null;
+
+    private static bool IsChosenByHand(string childNpcId, int x, int y) =>
+        GrownChildRegistryService.Instance.TryGetProfile(childNpcId, out GrownChildProfile? profile) && profile != null
+        && (GrownChildTerritoryHelper.HasColoredZones(profile, TerritoryColoredZone.KindCrops)
+            ? GrownChildTerritoryHelper.IsTileInsideColoredZones(profile, TerritoryColoredZone.KindCrops, x, y)
+            : profile.HasCustomMiniFarmZone && profile.GetCustomMiniFarmRect().Contains(x, y));
+
+    /// <summary>
     /// Preview validator for the aerial Farm Zone Picker: returns true for tiles that are already
-    /// safe Diggable mini-farm tiles OR contain only clearable natural farm debris / wild Grass.
+    /// safe mini-farm tiles, for green ground, and for those that contain only clearable natural farm debris / wild Grass.
     /// </summary>
     public static bool IsTileValidForMiniFarmZonePreview(GameLocation? farm, Vector2 tile, string childNpcId)
     {
@@ -167,7 +289,8 @@ public sealed partial class GrownChildMiniFarmService
             return false;
         if (farm.isWaterTile(x, y) || farm.getBuildingAt(tile) != null)
             return false;
-        if (farm.doesTileHaveProperty(x, y, "Diggable", "Back") == null)
+        bool isGreen = farm.doesTileHaveProperty(x, y, "Diggable", "Back") == null;
+        if (isGreen && (!IsGreenGround(farm, x, y) || !IsTileLayersPassableViewportFree(farm, x, y)))
             return false;
 
         foreach (var clump in farm.resourceClumps)
@@ -192,7 +315,7 @@ public sealed partial class GrownChildMiniFarmService
                 || (tf is HoeDirt hd && IsOwnedMiniFarmDirt(hd, childNpcId))
                 || IsChoppableWildZoneTree(farm, tile, out _);
 
-        return false;
+        return isGreen && !GrownChildTerritoryHelper.DoesRectOverlapAnySiblingTerritory(farm.NameOrUniqueName, new Rectangle(x, y, 1, 1), childNpcId, out _);
     }
 
     /// <summary>
@@ -534,13 +657,17 @@ public sealed partial class GrownChildMiniFarmService
         Point porch = GrownChildIndependenceService.GetTerritoryWorkAnchorTile(profile);
         if (porch != Point.Zero)
         {
-            foreach (var (dx, dy) in EnumerateMiniFarmCandidateOffsets(maxTiles))
+            var fronts = DoorFronts(farm);
+            var spots = GardenSpots(maxTiles, out int near, out int far);
+            for (int i = 0; i < spots.Count; i++)
             {
                 if (result.Count >= maxTiles)
                     return result;
+                if (result.Count >= GardenGoal(i, near, far, maxTiles))
+                    break;
 
-                Point pt = new(porch.X + dx, porch.Y + dy);
-                if (pt == porch || !GrownChildTerritoryHelper.IsTileInsideTerritory(profile, pt))
+                Point pt = new(porch.X + spots[i].dx, porch.Y + spots[i].dy);
+                if (pt == porch || !GrownChildTerritoryHelper.IsTileInsideTerritory(profile, pt) || IsInFrontOfADoor(fronts, pt))
                     continue;
                 if (GrownChildTerritoryHelper.IsTileInHouseEntranceSafetyMargin(farm, profile, pt.X, pt.Y))
                     continue;
@@ -761,7 +888,7 @@ public sealed partial class GrownChildMiniFarmService
         {
             if (tf is Grass)
             {
-                if (farm.doesTileHaveProperty(x, y, "Diggable", "Back") == null)
+                if (!IsGardenGround(farm, x, y, childNpcId))
                     return false;
                 hasOwnedDirtOrGrass = true;
             }
@@ -777,7 +904,7 @@ public sealed partial class GrownChildMiniFarmService
         }
         else
         {
-            if (farm.doesTileHaveProperty(x, y, "Diggable", "Back") == null)
+            if (!IsGardenGround(farm, x, y, childNpcId))
                 return false;
         }
 

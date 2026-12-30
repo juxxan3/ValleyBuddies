@@ -55,7 +55,7 @@ public static class PostDialogueInviteMonitor
         _suppressedNpc.Value = npcName;
         _suppressUntilTick.Value = ModEntry.CurrentTick + 240UL;
         _pendingSession.Value = null;
-        _monitor?.Log($"[PostDialogueInviteMonitor] Interacción suprimida para {npcName} (regalo/misión/reacción detectada).", LogLevel.Trace);
+        _monitor?.Log($"[PostDialogueInviteMonitor] Interaction skipped for {npcName} (gift, quest or reaction).", LogLevel.Trace);
     }
 
     private static void OnMenuChanged(object? sender, MenuChangedEventArgs e)
@@ -89,7 +89,7 @@ public static class PostDialogueInviteMonitor
                 {
                     _pendingSession.Value = null;
                     SuppressCurrentInteraction(directSpeaker.Name);
-                    try { directBox.exitThisMenuNoSound(); } catch { }
+                    try { directBox.exitThisMenuNoSound(); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                     Game1.dialogueUp = false;
                     Game1.activeClickableMenu = null;
                     GrownChildren.GrownChildIndependenceService.Instance.TryTriggerThankYouFromDirectTalk(directSpeaker, Game1.player);

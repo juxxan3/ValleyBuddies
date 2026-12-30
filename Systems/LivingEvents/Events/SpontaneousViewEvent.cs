@@ -16,8 +16,9 @@ public sealed class SpontaneousViewEvent : ILivingEvent
     public void TriggerView(NPC npc, Farmer owner)
     {
         if (npc == null || owner == null) return;
+        if (ValleyBuddies.Systems.Mishaps.MishapModule.Begin(Id, npc, owner)) return;
 
-        try { npc.currentLocation?.playSound("wand"); } catch { }
+        try { npc.currentLocation?.playSound("wand"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         npc.doEmote(32);
 
         LivingEventManager.Instance.TriggerPrompt(
@@ -38,7 +39,7 @@ public sealed class SpontaneousViewEvent : ILivingEvent
 
         if (choiceId.Equals("watch", StringComparison.OrdinalIgnoreCase))
         {
-            try { npc.currentLocation?.playSound("healSound"); } catch { }
+            try { npc.currentLocation?.playSound("healSound"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
             if (owner.UniqueMultiplayerID == Game1.player.UniqueMultiplayerID)
             {
@@ -70,7 +71,7 @@ public sealed class SpontaneousViewEvent : ILivingEvent
                         loc.TemporarySprites.Add(flash);
                 }
             }
-            catch { }
+            catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
             npc.doEmote(52);
             owner.changeFriendship(20, npc);

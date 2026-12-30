@@ -1396,7 +1396,7 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
                 savings = p.SavingsGold.ToString("N0")
             });
             string resourcesLine = !string.IsNullOrWhiteSpace(snap.BackpackEmpireLine)
-                ? $"{snap.BackpackEmpireLine} | {bldgSummary}"
+                ? $"{snap.BackpackEmpireLine} | {I18n.Get("grown_child.empire.kpi_buildings")}: {bldgSummary}"
                 : I18n.Get("grown_child.empire.branch_resources", new
                 {
                     wood = terr.WoodCount.ToString(),
@@ -3444,9 +3444,7 @@ public sealed class GrownChildFamilyHubMenu : IClickableMenu
                 b.Draw(Game1.staminaRect, new Rectangle(rx - 4, y - 2, rowW + 8, rowH - 4), new Color(236, 220, 188) * 0.65f);
 
             string dateStr = $"{GetShortSeasonLabel(e.Season)} {e.Day}";
-            string detail = string.IsNullOrWhiteSpace(e.DetailText)
-                ? I18n.Get($"grown_child.ledger.kind.{e.Kind}")
-                : e.DetailText;
+            string detail = LedgerWords.Read(e);
             string amountStr = e.DeltaGold >= 0 ? $"+{e.DeltaGold:N0}g" : $"{e.DeltaGold:N0}g";
             string balStr = $"({e.BalanceAfter:N0}g)";
             Color amtColor = string.Equals(e.Kind, "sale_artisan", StringComparison.OrdinalIgnoreCase)

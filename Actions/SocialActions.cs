@@ -38,7 +38,7 @@ public sealed class GiveItemToPlayerAction : IPhysicalAction
         int qty = Math.Clamp(req.GetInt("quantity", 1), 1, ctx.Config.MaxGiftQuantity);
 
         return ActionResult.Ok($"{req.NpcName} gave {item}")
-            .WithHud("hud.gave-item", new { name = req.NpcName, item });
+            .WithHud("hud.gave-item", new { name = ActionWords.Who(req.NpcName), item = ActionWords.What(item) });
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx)
@@ -153,7 +153,7 @@ public sealed class HugOrCelebrateAction : IPhysicalAction
         if (hearts < GetMinHearts(ctx))
             return ActionResult.Fail($"needs {GetMinHearts(ctx)} hearts for a hug/celebration");
         return ActionResult.Ok($"{req.NpcName} gave a hug")
-            .WithHud("hud.hug", new { name = req.NpcName });
+            .WithHud("hud.hug", new { name = ActionWords.Who(req.NpcName) });
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
@@ -197,7 +197,7 @@ public sealed class MeetAtTimeAction : IPhysicalAction
         if (resolvedLoc == null) return ActionResult.Fail($"unknown location: {loc}");
 
         return ActionResult.Ok($"will meet at {time} in {resolvedLoc.NameOrUniqueName}")
-            .WithHud("hud.meet-time", new { name = req.NpcName, time, location = resolvedLoc.NameOrUniqueName });
+            .WithHud("hud.meet-time", new { name = ActionWords.Who(req.NpcName), time = ActionWords.When(time), location = ActionWords.Where(resolvedLoc.NameOrUniqueName) });
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx)
@@ -229,7 +229,7 @@ public sealed class TakeBreakAction : IPhysicalAction
 
     public ActionResult Validate(ActionRequest req, ActionContext ctx, int hearts) =>
         ActionResult.Ok($"{req.NpcName} took a break with the farmer")
-            .WithHud("hud.take-break", new { name = req.NpcName });
+            .WithHud("hud.take-break", new { name = ActionWords.Who(req.NpcName) });
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
         new() { NpcName = req.NpcName, Kind = JobKind.TakeBreak, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
@@ -247,7 +247,7 @@ public sealed class TakePhotoAction : IPhysicalAction
 
     public ActionResult Validate(ActionRequest req, ActionContext ctx, int hearts) =>
         ActionResult.Ok($"{req.NpcName} posed for a photo with the farmer")
-            .WithHud("hud.take-photo", new { name = req.NpcName });
+            .WithHud("hud.take-photo", new { name = ActionWords.Who(req.NpcName) });
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
         new() { NpcName = req.NpcName, Kind = JobKind.TakePhoto, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
@@ -265,7 +265,7 @@ public sealed class PicnicAction : IPhysicalAction
 
     public ActionResult Validate(ActionRequest req, ActionContext ctx, int hearts) =>
         ActionResult.Ok($"{req.NpcName} is having a picnic with the farmer")
-            .WithHud("hud.picnic", new { name = req.NpcName });
+            .WithHud("hud.picnic", new { name = ActionWords.Who(req.NpcName) });
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
         new() { NpcName = req.NpcName, Kind = JobKind.Picnic, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
@@ -283,7 +283,7 @@ public sealed class AdmireFarmAction : IPhysicalAction
 
     public ActionResult Validate(ActionRequest req, ActionContext ctx, int hearts) =>
         ActionResult.Ok($"{req.NpcName} is admiring the farm flowers")
-            .WithHud("hud.admire", new { name = req.NpcName });
+            .WithHud("hud.admire", new { name = ActionWords.Who(req.NpcName) });
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
         new() { NpcName = req.NpcName, Kind = JobKind.AdmireFarm, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
@@ -305,7 +305,7 @@ public sealed class PlayMusicAction : IPhysicalAction
 
     public ActionResult Validate(ActionRequest req, ActionContext ctx, int hearts) =>
         ActionResult.Ok($"{req.NpcName} played music with the farmer")
-            .WithHud("hud.play-music", new { name = req.NpcName });
+            .WithHud("hud.play-music", new { name = ActionWords.Who(req.NpcName) });
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
         new() { NpcName = req.NpcName, Kind = JobKind.PlayMusic, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
@@ -323,7 +323,7 @@ public sealed class DanceTogetherAction : IPhysicalAction
 
     public ActionResult Validate(ActionRequest req, ActionContext ctx, int hearts) =>
         ActionResult.Ok($"{req.NpcName} danced with the farmer")
-            .WithHud("hud.dance-together", new { name = req.NpcName });
+            .WithHud("hud.dance-together", new { name = ActionWords.Who(req.NpcName) });
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
         new() { NpcName = req.NpcName, Kind = JobKind.DanceTogether, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
@@ -341,7 +341,7 @@ public sealed class StargazeAction : IPhysicalAction
 
     public ActionResult Validate(ActionRequest req, ActionContext ctx, int hearts) =>
         ActionResult.Ok($"{req.NpcName} stargazed with the farmer")
-            .WithHud("hud.stargaze", new { name = req.NpcName });
+            .WithHud("hud.stargaze", new { name = ActionWords.Who(req.NpcName) });
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
         new() { NpcName = req.NpcName, Kind = JobKind.Stargaze, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
@@ -373,13 +373,13 @@ public sealed class SendLetterAction : IPhysicalAction
         }
 
         return ActionResult.Ok($"{req.NpcName} scheduled a letter for tomorrow")
-            .WithHud("hud.send-letter", new { name = req.NpcName });
+            .WithHud("hud.send-letter", new { name = ActionWords.Who(req.NpcName) });
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx)
     {
         var job = new NpcJob { NpcName = req.NpcName, Kind = JobKind.SendLetterTomorrow, CreatedTick = unchecked((int)ModEntry.CurrentTick) };
-        job.Data["title"]   = req.GetStringAny("title", "subject", "titulo") ?? "A letter for you";
+        job.Data["title"]   = req.GetStringAny("title", "subject", "titulo") ?? string.Empty;
         job.Data["message"] = req.GetStringAny("message", "content", "texto") ?? "...";
         string? item = req.GetString("item");
         if (!string.IsNullOrWhiteSpace(item))

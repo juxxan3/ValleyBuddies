@@ -137,7 +137,7 @@ internal static class MemoryTalk
 
     private static bool CanTell(NPC who) =>
         who.IsVillager && !who.IsInvisible && !who.isSleeping.Value && !who.IsEmoting && Utility.isOnScreen(who.Position, 0)
-        && !BubbleBreathingDirector.HasActiveBubble(who) && !CloudThought.IsThinking(who.Name) && !Offers(who) && !TogetherModule.Holds(who.Name);
+        && !BubbleBreathingDirector.HasActiveBubble(who) && !CloudThought.IsThinking(who.Name) && !Offers(who) && !TogetherModule.Holds(who.Name) && !Evenings.EveningModule.IsAtSupper(who);
 
     private static bool Offers(NPC who) => Walking.Offering.IsOpen(who);
 
@@ -321,12 +321,9 @@ internal static class MemoryTalk
     /// </summary>
     internal static bool Answer(ICursorPosition cursor, bool isFree)
     {
-        // with Alive NPCs the talk goes on in its own box, and it already knows what it is about
-        if (Days.Value.Now is not { IsAnswered: false } telling || Clock > telling.AnswerUntil || Clock - telling.Since < WordsAfterMs || Game1.player.ActiveObject != null || AliveVoice.IsHere)
+        if (Fresh() is not { } telling)
             return false;
         NPC who = telling.Who;
-        if (!ReferenceEquals(who.currentLocation, Game1.currentLocation) || Vector2.Distance(who.Tile, Game1.player.Tile) > 3f)
-            return false;
         Vector2 world = cursor.AbsolutePixels, tile = cursor.GrabTile;
         bool isOnThem;
         if (DevicePieces.WasMouseVisible)
@@ -340,7 +337,31 @@ internal static class MemoryTalk
         }
         if (!isOnThem)
             return false;
+        AskBack(telling);
+        return true;
+    }
 
+    /// <summary>The same for whoever the farmer has walked up to on a phone, where there is no pointer to look at any more.</summary>
+    internal static bool Meets(NPC who)
+    {
+        if (Fresh() is not { } telling || !ReferenceEquals(telling.Who, who))
+            return false;
+        AskBack(telling);
+        return true;
+    }
+
+    /// <summary>What somebody near has just remembered, while it can still be answered.</summary>
+    private static Telling? Fresh()
+    {
+        // with Alive NPCs the talk goes on in its own box, and it already knows what it is about
+        if (Days.Value.Now is not { IsAnswered: false } telling || Clock > telling.AnswerUntil || Clock - telling.Since < WordsAfterMs || Game1.player.ActiveObject != null || AliveVoice.IsHere)
+            return null;
+        return ReferenceEquals(telling.Who.currentLocation, Game1.currentLocation) && Vector2.Distance(telling.Who.Tile, Game1.player.Tile) <= 3f ? telling : null;
+    }
+
+    private static void AskBack(Telling telling)
+    {
+        NPC who = telling.Who;
         telling.IsAnswered = true;
         Leave(telling);
         var answers = new[]
@@ -351,7 +372,6 @@ internal static class MemoryTalk
         };
         Game1.currentLocation.createQuestionDialogue(I18n.Get("past.ask.v" + Game1.random.Next(1, 4)), answers, (_, key) => Reply(who, key), who);
         CloudWheel.TakeOver(who, everyAnswer: true);
-        return true;
     }
 
     private static void Reply(NPC who, string key)

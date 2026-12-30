@@ -486,6 +486,8 @@ public sealed class NpcOutingInvitationService
             foreach (string spName in allSpouses)
             {
                 if (claimedNpcs.Contains(spName)) continue;
+                // what was promised last night goes first
+                if (Evenings.Tomorrow.Of(farmer, spName) != Evenings.Promise.None) continue;
                 NPC? candidate = Game1.getCharacterFromName(spName);
                 if (candidate == null || candidate.IsInvisible || candidate.Age == NPC.child) continue;
                 if (UmbraPreDawnGate.IsSuppressedNpc(candidate)) continue;
@@ -911,7 +913,7 @@ public sealed class NpcOutingInvitationService
 
             _invitationsByFarmer.Remove(farmerId);
             npc.followSchedule = true;
-            try { npc.checkSchedule(Game1.timeOfDay); } catch { }
+            try { npc.checkSchedule(Game1.timeOfDay); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         }
     }
 

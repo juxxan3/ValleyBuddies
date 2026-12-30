@@ -20,7 +20,7 @@ internal static class CloudThought
         public int Mood { get; set; }
     }
 
-    private const int BirthFrameMs = 46, BreathFrameMs = 190, FarewellMs = 380;
+    private const int BirthFrameMs = 46, BreathFrameMs = 260, FarewellMs = 380;
     private const int PictureSide = 48;
 
     /// <summary>The size of the cloud, in painted pixels.</summary>
@@ -40,6 +40,9 @@ internal static class CloudThought
     private static readonly List<string> Over = new();
 
     private static double Now => Game1.currentGameTime?.TotalGameTime.TotalMilliseconds ?? 0;
+
+    /// <summary>The people of the place, and the little ones that the game does not know about.</summary>
+    private static IEnumerable<NPC> Everybody() => System.Linq.Enumerable.Concat(System.Linq.Enumerable.Concat(Game1.currentLocation.characters, Childhood.Grandchildren.All), Childhood.SchoolDays.All);
 
     internal static void Initialize() => TogetherPost.On<Note>("Thought", (_, note) => Put(note.Who, note.Picture, note.Ms, (CloudMood)note.Mood));
 
@@ -79,7 +82,7 @@ internal static class CloudThought
         if (Thoughts.Count == 0 || Game1.currentLocation == null)
             return null;
         double now = Now;
-        foreach (NPC who in Game1.currentLocation.characters)
+        foreach (NPC who in Everybody())
         {
             if (Thoughts.TryGetValue(who.Name, out Thought? thought) && now - thought.LastDrawn < 100 && thought.Seen > 0.6f && thought.Box.Contains(worldPixel))
                 return who;
@@ -93,7 +96,7 @@ internal static class CloudThought
         if (Thoughts.Count == 0 || Game1.currentLocation == null || Game1.eventUp || !TogetherOptions.Current.LivingClouds)
             return;
         double now = Now;
-        foreach (NPC who in Game1.currentLocation.characters)
+        foreach (NPC who in Everybody())
         {
             if (!who.IsInvisible && Thoughts.TryGetValue(who.Name, out Thought? thought))
                 Draw(b, who, thought, now);

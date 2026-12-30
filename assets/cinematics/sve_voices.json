@@ -1,40 +1,40 @@
 {
   "Alesia": {
     "Opening": {
-      "en": "Even a sworn defender of the Castle Village needs quiet skies beside a trusted ally, {{playerName}}.",
-      "es": "Hasta una defensora jurada de Aldea Castillo agradece un cielo en calma junto a alguien confiable, {{playerName}}."
+      "en": "At the castle I'm always on guard, {{playerName}}. It feels good to rest for a while with you.",
+      "es": "En el castillo siempre estoy de guardia, {{playerName}}. Qué bueno es descansar un rato contigo."
     },
     "Story": {
-      "en": "After fierce skirmishes across the frontier, stillness like this reminds us what peace actually feels like.",
-      "es": "Después de tantas batallas en la frontera, un silencio así recuerda el sabor real de la paz."
+      "en": "I've been in so many battles that I forgot how quiet a day can be.",
+      "es": "He estado en tantas batallas que ya no recordaba lo tranquilo que puede ser un día."
     },
     "Story2": {
-      "en": "Camilla teases me for keeping my shield spotless during downtime, yet old frontier habits never quite fade.",
-      "es": "Camilla se burla de que limpie mi escudo incluso en días tranquilos, pero las costumbres de guardia nunca se pierden."
+      "en": "Camilla laughs at me because I polish my shield even on my days off.",
+      "es": "Camilla se ríe de mí porque limpio mi escudo hasta en mis días libres."
     },
     "Romance": {
-      "en": "By my blade and oath, standing close beside you makes me feel completely invincible, {{playerName}}.",
-      "es": "Por mi espada y juramento, tenerte así de cerca me hace sentir verdaderamente invencible, {{playerName}}."
+      "en": "I've fought a lot of monsters, {{playerName}}, and none of them made me as nervous as you do.",
+      "es": "He peleado con muchos monstruos, {{playerName}}, y ninguno me puso tan nerviosa como tú."
     },
     "Closing": {
-      "en": "Keep your guard up and your spirit steady until our next patrol!",
-      "es": "¡Mantén la guardia firme y el ánimo sereno hasta nuestra próxima salida!"
+      "en": "I have to go back to work. Take care of yourself, all right?",
+      "es": "Tengo que volver al trabajo. Cuídate, ¿de acuerdo?"
     },
     "PersonalQuestion": {
-      "en": "If we took a frontier mission side by side, {{playerName}}, how should we tackle trouble ahead?",
-      "es": "Si hiciéramos guardia juntos en la frontera, {{playerName}}, ¿cómo enfrentarías un peligro?"
+      "en": "If you and I were on guard and a monster came, {{playerName}}, what would you do?",
+      "es": "Si tú y yo estuviéramos de guardia y viniera un monstruo, {{playerName}}, ¿qué harías?"
     },
     "PersonalOpt1": {
-      "en": "Strike fast together and hold the front line",
-      "es": "Atacar rápido en equipo y sostener el frente"
+      "en": "I'd attack first, with you next to me",
+      "es": "Atacaría primero, contigo al lado"
     },
     "PersonalOpt2": {
       "en": "I'd look around before pulling out my sword",
       "es": "Miraría bien antes de sacar la espada"
     },
     "PersonalReply1": {
-      "en": "Spoken like a true vanguard! With you beside me, nothing crosses our path.",
-      "es": "¡Hablas como un verdadero escudo! Con alguien así al lado, nadie nos detiene."
+      "en": "That's what I like to hear. We'd make a good team!",
+      "es": "Eso me gusta oír. ¡Haríamos un buen equipo!"
     },
     "PersonalReply2": {
       "en": "That's what I would do too. Most fights are won before they start.",
@@ -52,41 +52,41 @@
   },
   "Andy": {
     "Opening": {
-      "en": "Reckon even stubborn old farmhands like me deserve to lean back and admire the valley, {{playerName}}.",
-      "es": "Supongo que hasta un granjero terco como yo merece detenerse a admirar el valle de vez en cuando, {{playerName}}."
+      "en": "I've been working since five, {{playerName}}. I think I've earned a break.",
+      "es": "Llevo trabajando desde las cinco, {{playerName}}. Creo que ya me gané un descanso."
     },
     "Story": {
-      "en": "Fairplay Farm taught me tough lessons, yet having a decent neighbor nearby changes everything.",
-      "es": "Mi granja me enseñó a golpes la vida dura, pero contar contigo de vecino lo cambia todo."
+      "en": "I learned to farm by making mistakes. It would have been easier with somebody like you around.",
+      "es": "Aprendí a cultivar a base de errores. Con alguien como tú cerca habría sido más fácil."
     },
     "Story2": {
-      "en": "Used to measure my worth solely by bushels hauled to market, till you proved honest friendship matters more.",
-      "es": "Antes medía todo por los sacos cosechados, hasta que me demostraste lo que vale un buen amigo."
+      "en": "I used to think only about how much I sold. Now I also like to sit down and talk.",
+      "es": "Antes solo pensaba en cuánto vendía. Ahora también me gusta sentarme a hablar."
     },
     "Romance": {},
     "Closing": {
-      "en": "Much obliged for the good company today, neighbor!",
-      "es": "¡Se agradece mucho la buena compañía hoy, vecino!"
+      "en": "Thanks for the company today!",
+      "es": "¡Gracias por la compañía de hoy!"
     },
     "PersonalQuestion": {
-      "en": "Between soil, sweat, and early dawns, what keeps your boots moving through hard seasons, {{playerName}}?",
-      "es": "Entre tierra, sudor y madrugones, ¿qué te da fuerzas en las temporadas duras, {{playerName}}?"
+      "en": "When the work gets hard, {{playerName}}, what keeps you going?",
+      "es": "Cuando el trabajo se pone difícil, {{playerName}}, ¿qué te ayuda a seguir?"
     },
     "PersonalOpt1": {
-      "en": "Seeing every field thrive day by day",
-      "es": "Ver florecer poco a poco cada parcela"
+      "en": "Seeing my crops grow",
+      "es": "Ver crecer mis cultivos"
     },
     "PersonalOpt2": {
-      "en": "Sharing evening drinks and good company",
-      "es": "Compartir un respiro con buena compañía"
+      "en": "Taking a break with a friend",
+      "es": "Descansar un rato con alguien"
     },
     "PersonalReply1": {
-      "en": "Hah, true farmer grit right down to the bone! Makes me proud to call you neighbor.",
-      "es": "¡Ja, tienes pura madera de agricultor! Da orgullo tenerte de vecino."
+      "en": "Ha! That's how a real farmer talks!",
+      "es": "¡Ja! ¡Así se habla en el campo!"
     },
     "PersonalReply2": {
-      "en": "Amen to that! Next round of ale at Gus's saloon is half on me.",
-      "es": "¡Salud por eso! La próxima bebida en el salón corre a medias."
+      "en": "I agree! Next time we're at the Saloon, the drinks are on me!",
+      "es": "¡Estoy de acuerdo! ¡La próxima vez que vayamos al Salón, yo invito!"
     },
     "PreferredDestinations": [
       "Forest",
@@ -100,12 +100,12 @@
   },
   "Apples": {
     "Opening": {
-      "en": "Peep-chirp! Walking together with a pure forest friend makes the starfruit leaves dance, {{playerName}}!",
-      "es": "¡Pío-chiii! ¡Caminar junto a un buen amigo del bosque hace bailar a las hojas mágicas, {{playerName}}!"
+      "en": "{{playerName}} came! Apples is so happy!",
+      "es": "¡Vino {{playerName}}! ¡Apples está muy feliz!"
     },
     "Story": {
-      "en": "Apples waited patiently among quiet vines until kind footsteps brought warmth back into the vineyard.",
-      "es": "Apples esperó entre las vides silenciosas hasta que tus pasos llenaron todo de alegría."
+      "en": "Apples was waiting here, and then Apples heard your steps!",
+      "es": "¡Apples estaba esperando aquí, y entonces oyó tus pasos!"
     },
     "Story2": {
       "en": "Apples planted a starfruit seed! Apples sings to it every night so it grows!",
@@ -113,24 +113,24 @@
     },
     "Romance": {},
     "Closing": {
-      "en": "Chirpy-peep! Starfruit blessings shine brightly over your boots!",
-      "es": "¡Pío-pío! ¡Que la luz de las frutas estelares brille siempre sobre tus pasos!"
+      "en": "Come back soon! Apples will be waiting!",
+      "es": "¡Vuelve pronto! ¡Apples te va a esperar!"
     },
     "PersonalQuestion": {
-      "en": "Chirp-chirp! If Apples shared one magical forest gift today, what should it be, {{playerName}}?",
-      "es": "¡Pío-pío! Si Apples compartiera un regalo mágico del bosque hoy, ¿qué elegirías, {{playerName}}?"
+      "en": "Apples wants to do something fun with you, {{playerName}}! What do you like more?",
+      "es": "¡Apples quiere hacer algo divertido contigo, {{playerName}}! ¿Qué te gusta más?"
     },
     "PersonalOpt1": {
-      "en": "A sweet starfruit picnic in the grass",
-      "es": "Un picnic dulce entre las hojas"
+      "en": "A picnic under a tree",
+      "es": "Un picnic debajo de un árbol"
     },
     "PersonalOpt2": {
-      "en": "A joyful Junimo dance through the breeze",
-      "es": "Un baile alegre bajo la brisa"
+      "en": "A dance",
+      "es": "Un baile"
     },
     "PersonalReply1": {
-      "en": "Yum-chirp! Starfruits taste twice as bright when shared with good friends!",
-      "es": "¡Ñam-pío! ¡Las frutas saben el doble de ricas compartidas contigo!"
+      "en": "Yum! Fruit tastes better when Apples shares it with you!",
+      "es": "¡Qué rico! ¡La fruta sabe mejor cuando Apples la comparte contigo!"
     },
     "PersonalReply2": {
       "en": "Yay! Apples loves dancing with you!",
@@ -148,40 +148,40 @@
   },
   "Camilla": {
     "Opening": {
-      "en": "Magic lingers sweetly around places untouched by hurry, doesn't it, {{playerName}}?",
-      "es": "La magia permanece siempre con más dulzura en los rincones sin prisa, ¿verdad, {{playerName}}?"
+      "en": "I was going to read today, {{playerName}}, but this is better.",
+      "es": "Hoy pensaba leer, {{playerName}}, pero esto es mejor."
     },
     "Story": {
-      "en": "Few people hold my attention past one conversation, yet walking alongside you feels effortlessly intriguing.",
-      "es": "Pocas personas retienen mi interés más allá de una charla, pero caminar contigo resulta encantador."
+      "en": "Most people bore me very quickly. You don't.",
+      "es": "Casi toda la gente me aburre enseguida. Tú no."
     },
     "Story2": {
       "en": "I always have a potion to finish or a portal to close. It feels strange to just take a walk. I like it.",
       "es": "Siempre tengo una poción que terminar o un portal que cerrar. Es raro salir solo a caminar. Me gusta."
     },
     "Romance": {
-      "en": "Careful now, {{playerName}}... keep captivating me like this and I might never return to Castle Village.",
-      "es": "Cuidado, {{playerName}}... si sigues cautivándome así, tal vez no quiera volver a Aldea Castillo."
+      "en": "If you keep looking at me like that, {{playerName}}, I won't want to go back to Castle Village.",
+      "es": "Si me sigues mirando así, {{playerName}}, no voy a querer volver a Aldea Castillo."
     },
     "Closing": {
-      "en": "Until our paths cross beneath another enchanted breeze.",
-      "es": "Hasta que nuestros caminos se crucen bajo otra brisa encantada."
+      "en": "I left a potion on the fire, so I have to go. See you soon!",
+      "es": "Dejé una poción en el fuego, así que tengo que irme. ¡Hasta pronto!"
     },
     "PersonalQuestion": {
-      "en": "Tell me honestly, {{playerName}}... if I opened a shimmering portal right here, where would you dare step?",
-      "es": "Dime con sinceridad, {{playerName}}... si abriera un portal brillante aquí mismo, ¿adónde cruzarías?"
+      "en": "If I opened a portal right here, {{playerName}}, where would you like to go?",
+      "es": "Si abriera un portal aquí mismo, {{playerName}}, ¿adónde te gustaría ir?"
     },
     "PersonalOpt1": {
-      "en": "Into a hidden realm of ancient magic",
-      "es": "Hacia un reino oculto de magia antigua"
+      "en": "To a place full of magic",
+      "es": "A un lugar lleno de magia"
     },
     "PersonalOpt2": {
-      "en": "Nowhere away from this quiet valley beside you",
-      "es": "A ningún sitio lejos de este momento contigo"
+      "en": "Nowhere. I'm fine here with you",
+      "es": "A ningún sitio. Aquí contigo estoy bien"
     },
     "PersonalReply1": {
-      "en": "Oh, bold and curious! You would fit wonderfully in Castle Village beside me.",
-      "es": "¡Qué audaz y curioso! Encajarías de maravilla a mi lado en Aldea Castillo."
+      "en": "I like curious people. You'd have fun where I live!",
+      "es": "Me gusta la gente curiosa. ¡Te divertirías mucho donde vivo!"
     },
     "PersonalReply2": {
       "en": "What a good answer... You're more charming than you think.",
@@ -199,44 +199,44 @@
   },
   "Claire": {
     "Opening": {
-      "en": "After marathon cashier shifts, stepping out here with you feels like pure gold, {{playerName}}.",
-      "es": "Después de turnos interminables en la caja, compartir un momento aquí contigo vale oro puro, {{playerName}}."
+      "en": "I've been at the cash register all week, {{playerName}}. I really needed this.",
+      "es": "Llevo toda la semana en la caja, {{playerName}}. De verdad necesitaba esto."
     },
     "Story": {
-      "en": "I used to juggle scripts and late buses alone, so having someone genuine beside me feels surreal.",
-      "es": "Antes iba siempre apurada leyendo guiones sola; ahora tenerte conmigo se siente maravilloso."
+      "en": "I used to read my scripts alone on the bus. It's nice to have somebody to talk to.",
+      "es": "Antes leía mis guiones sola en el autobús. Qué bueno es tener con quién hablar."
     },
     "Story2": {
-      "en": "Even rehearsing theatrical lines at sunset gets twice as lively when I imagine you cheering from the front row.",
-      "es": "Incluso ensayar diálogos al atardecer cobra vida cuando te imagino animándome en primera fila."
+      "en": "When I practice my lines, I imagine that you're sitting in the front row.",
+      "es": "Cuando practico mis líneas, me imagino que estás en la primera fila."
     },
     "Romance": {
-      "en": "Forget every romantic movie scene I ever dreamed about, {{playerName}}... nothing beats this real moment with you.",
-      "es": "Olvida cualquier escena de cine con la que soñé, {{playerName}}... nada supera este momento real contigo."
+      "en": "I've seen a hundred love movies, {{playerName}}, and I like this better.",
+      "es": "He visto cien películas de amor, {{playerName}}, y esto me gusta más."
     },
     "Closing": {
-      "en": "Break a leg out there! Let's take another break soon.",
-      "es": "¡Mucha suerte en todo hoy! Tomemos otro respiro pronto."
+      "en": "Good luck today! Let's do this again soon!",
+      "es": "¡Que te vaya bien hoy! ¡Repitamos esto pronto!"
     },
     "PersonalQuestion": {
-      "en": "If we starred in our own cozy valley film scene right now, {{playerName}}, what genre fits us?",
-      "es": "Si filmáramos nuestra propia escena de cine aquí ahora mismo, {{playerName}}, ¿qué género sería?"
+      "en": "If somebody made a movie about us, {{playerName}}, what kind of movie would it be?",
+      "es": "Si alguien hiciera una película sobre nosotros, {{playerName}}, ¿de qué tipo sería?"
     },
     "PersonalOpt1": {
-      "en": "An unforgettable indie slice of valley life",
-      "es": "Una cálida historia cotidiana junto al valle"
+      "en": "A quiet movie about life in the valley",
+      "es": "Una película tranquila sobre la vida en el valle"
     },
     "PersonalOpt2": {
-      "en": "A grand romantic adventure with a happy ending",
-      "es": "Una gran aventura con final de película"
+      "en": "An adventure with a big ending",
+      "es": "Una de aventuras con un gran final"
     },
     "PersonalReply1": {
-      "en": "Yes! You didn't pretend at all. The critics would love that.",
-      "es": "¡Sí! No fingiste nada. A los críticos les encantaría."
+      "en": "I'd go and see that one! And I'd cry at the end, I always do.",
+      "es": "¡Yo iría a verla! Y lloraría al final, siempre lloro."
     },
     "PersonalReply2": {
-      "en": "Ooh, you already stole the best leading role right beside me!",
-      "es": "¡Ay, ya te robaste el mejor papel protagonista a mi lado!"
+      "en": "Yes! But I want to do the dangerous scenes myself!",
+      "es": "¡Sí! ¡Pero las escenas peligrosas las hago yo!"
     },
     "PreferredDestinations": [
       "Town",
@@ -251,12 +251,12 @@
   },
   "GuntherSilvian": {
     "Opening": {
-      "en": "Cataloging history matters deeply, {{playerName}}, yet living history unfolds right outside the museum doors.",
-      "es": "Catalogar la historia importa mucho, {{playerName}}, pero la historia viva ocurre justo aquí fuera contigo."
+      "en": "I needed a break, {{playerName}}. I was reading a diary with terrible handwriting.",
+      "es": "Necesitaba un descanso, {{playerName}}. Estaba leyendo un diario con una letra malísima."
     },
     "Story": {
-      "en": "Every artifact you bring me speaks of ancient hands, and today we add one more fine memory to the valley.",
-      "es": "Cada reliquia que me traes narra voces antiguas, y hoy sumamos otro grato recuerdo al valle."
+      "en": "I write a card for everything in the museum, with the name of the person who found it.",
+      "es": "En el museo escribo una tarjeta para cada cosa, con el nombre de quien la encontró."
     },
     "Story2": {
       "en": "I spend my days with very old things. It's nice to go out and talk to somebody who's alive!",
@@ -264,28 +264,28 @@
     },
     "Romance": {},
     "Closing": {
-      "en": "Do stop by the library shelves whenever curiosity strikes!",
-      "es": "¡Pásate por el museo cuando la curiosidad llame a tu puerta!"
+      "en": "Come by the museum whenever you like!",
+      "es": "¡Pásate por el museo cuando quieras!"
     },
     "PersonalQuestion": {
-      "en": "From all the relics buried beneath Stardew Valley, {{playerName}}, which mystery intrigues you most?",
-      "es": "De todas las reliquias ocultas bajo el valle, {{playerName}}, ¿qué misterio te intriga más?"
+      "en": "If you could find one thing in this valley, {{playerName}}, what would you like to find?",
+      "es": "Si pudieras encontrar una sola cosa en este valle, {{playerName}}, ¿qué te gustaría encontrar?"
     },
     "PersonalOpt1": {
-      "en": "Old Dwarvish scrolls and tools",
-      "es": "Pergaminos y herramientas de los enanos"
+      "en": "Something made by the dwarves",
+      "es": "Algo hecho por los enanos"
     },
     "PersonalOpt2": {
-      "en": "Forgotten stories of the people who walked here first",
-      "es": "Las historias olvidadas de quienes vivieron antes"
+      "en": "The diary of somebody who lived here long ago",
+      "es": "El diario de alguien que vivió aquí hace mucho"
     },
     "PersonalReply1": {
       "en": "I'd choose that too! Every scroll tells us something new about them.",
       "es": "¡Yo también elegiría eso! Cada pergamino nos cuenta algo nuevo de ellos."
     },
     "PersonalReply2": {
-      "en": "Indeed! History lives brightest in the hearts and dreams of past generations.",
-      "es": "¡Así es! La historia brilla más cuando recordamos a quienes la vivieron."
+      "en": "Me too! I'd like to know what they had for breakfast.",
+      "es": "¡A mí también! Me gustaría saber qué desayunaban."
     },
     "PreferredDestinations": [
       "ArchaeologyHouse",
@@ -299,37 +299,37 @@
   },
   "Isaac": {
     "Opening": {
-      "en": "Keeping a level head out on the frontier takes discipline, {{playerName}}, and moments of trust like this.",
-      "es": "Mantener la calma en las fronteras requiere temple, {{playerName}}, y momentos de confianza como este."
+      "en": "I don't get many quiet moments, {{playerName}}. This is a good one.",
+      "es": "No tengo muchos momentos tranquilos, {{playerName}}. Este es bueno."
     },
     "Story": {
-      "en": "We have weathered tough storms across the highlands, so enjoying calm sunlight beside a comrade feels earned.",
-      "es": "Hemos resistido tormentas duras allá fuera, así que disfrutar la calma con un aliado se agradece el doble."
+      "en": "I've spent whole nights in the rain, watching a road. This is much better.",
+      "es": "He pasado noches enteras bajo la lluvia, vigilando un camino. Esto es mucho mejor."
     },
     "Story2": {
-      "en": "I've been sharpening weapons all afternoon. I'd much rather talk to you.",
-      "es": "Llevo toda la tarde afilando armas. Prefiero mucho más hablar contigo."
+      "en": "I've been sharpening swords since I woke up. I'd much rather talk to you.",
+      "es": "Llevo afilando espadas desde que me desperté. Prefiero mucho más hablar contigo."
     },
     "Romance": {},
     "Closing": {
-      "en": "Stay vigilant out there, partner. Until next time.",
-      "es": "Mantente atento ahí fuera, compañero. Hasta la próxima."
+      "en": "Be careful out there. See you.",
+      "es": "Ten cuidado por ahí. Nos vemos."
     },
     "PersonalQuestion": {
-      "en": "Out in rough territory, {{playerName}}, what matters more for a fighter's survival?",
-      "es": "En territorio peligroso, {{playerName}}, ¿qué importa más para volver a salvo?"
+      "en": "When you're somewhere dangerous, {{playerName}}, what matters most?",
+      "es": "Cuando estás en un sitio peligroso, {{playerName}}, ¿qué es lo más importante?"
     },
     "PersonalOpt1": {
-      "en": "Trusting the companion guarding your flank",
-      "es": "Confiar en el compañero que cubre tu espalda"
+      "en": "Trusting the person who is with you",
+      "es": "Confiar en quien va contigo"
     },
     "PersonalOpt2": {
-      "en": "Staying calm when monsters swarm in",
-      "es": "Mantener la mente fría cuando atacan"
+      "en": "Staying calm",
+      "es": "No perder la calma"
     },
     "PersonalReply1": {
-      "en": "True words! A reliable ally at your side is worth ten gilded shields.",
-      "es": "¡Gran verdad! Un aliado leal a tu lado vale más que diez escudos."
+      "en": "Yes. I wouldn't go anywhere with somebody I don't trust.",
+      "es": "Sí. Yo no iría a ningún sitio con alguien en quien no confío."
     },
     "PersonalReply2": {
       "en": "Staying calm is the hardest part. You'd be a good guard.",
@@ -347,44 +347,44 @@
   },
   "Lance": {
     "Opening": {
-      "en": "Across every realm and outpost I have patrolled, few instants rival standing beside someone dependable, {{playerName}}.",
-      "es": "En todas las tierras que he recorrido, pocos instantes igualan estar junto a alguien tan confiable, {{playerName}}."
+      "en": "I've been to a lot of places, {{playerName}}, and I keep coming back to this valley.",
+      "es": "He estado en muchos lugares, {{playerName}}, y siempre vuelvo a este valle."
     },
     "Story": {
-      "en": "Guild duties keep my cloak stained with soot and sea spray, yet right here beside you every burden lifts.",
-      "es": "Los encargos me llevan por cuevas e islas lejanas, pero a tu lado el cansancio desaparece al instante."
+      "en": "My last job was inside a cave, and I didn't see the sun for five days.",
+      "es": "Mi último trabajo fue en una cueva, y pasé cinco días sin ver el sol."
     },
     "Story2": {
-      "en": "From crimson caldera ridges to forgotten monster dens, I never imagined serene valley breezes would anchor me so deeply.",
-      "es": "Entre volcanes lejanos y fortalezas arcanas, jamás creí que una brisa tranquila del valle me anclaría tanto."
+      "en": "I used to get bored when nothing happened. Now I like it.",
+      "es": "Antes me aburría cuando no pasaba nada. Ahora me gusta."
     },
     "Romance": {
-      "en": "No expedition across Ginger Island or the Highlands pulls my heart home like your smile does, {{playerName}}.",
-      "es": "Ninguna expedición me llama tanto de regreso a casa como tu sonrisa, {{playerName}}."
+      "en": "When I'm far away, {{playerName}}, I count the days until I see you again.",
+      "es": "Cuando estoy lejos, {{playerName}}, cuento los días que faltan para volver a verte."
     },
     "Closing": {
-      "en": "Wait well until I warp back to your side, comrade.",
-      "es": "Hasta que vuelva a aparecer a tu lado, compañero."
+      "en": "Take care until I come back.",
+      "es": "Cuídate hasta que vuelva."
     },
     "PersonalQuestion": {
-      "en": "Between the Highlands, Ginger Island, and quiet valley trails, {{playerName}}, where does your heart belong?",
-      "es": "Entre las Tierras Altas, la Isla y estos senderos tranquilos, {{playerName}}, ¿dónde se siente en paz tu espíritu?"
+      "en": "Where do you feel better, {{playerName}}, on the road or at home?",
+      "es": "¿Dónde te sientes mejor, {{playerName}}, de viaje o en casa?"
     },
     "PersonalOpt1": {
-      "en": "Wherever our next daring quest leads",
-      "es": "Dondequiera que nos lleve la próxima misión"
+      "en": "On the road. There's always something new",
+      "es": "De viaje. Siempre hay algo nuevo"
     },
     "PersonalOpt2": {
-      "en": "Right here sharing stillness beside you",
-      "es": "Justo aquí disfrutando la calma contigo"
+      "en": "At home. That's where my people are",
+      "es": "En casa. Ahí está mi gente"
     },
     "PersonalReply1": {
-      "en": "Ha! Say the word and I shall warp to your flank with my blade ready.",
-      "es": "¡Ja! Solo dilo y apareceré a tu lado con la espada lista."
+      "en": "Ha! Then tell me before your next trip. I'll bring my sword.",
+      "es": "¡Ja! Entonces avísame antes de tu próximo viaje. Yo llevo la espada."
     },
     "PersonalReply2": {
-      "en": "My thoughts precisely... peace beside you is worth defending across every realm.",
-      "es": "Pienso exactamente igual... esta paz contigo merece protegerse en cada mundo."
+      "en": "I'm starting to think the same. It must be nice when somebody waits for you.",
+      "es": "Empiezo a pensar lo mismo. Debe ser bonito que alguien te espere."
     },
     "PreferredDestinations": [
       "Mountain",
@@ -403,37 +403,37 @@
       "es": "Me gusta caminar contigo, {{playerName}}. No te asustas fácilmente."
     },
     "Story": {
-      "en": "Years guarding Pelican Town taught me that strength isn't loud; it stands beside friends day after day.",
-      "es": "Años vigilando el valle me enseñaron que la verdadera fuerza está en cuidar a los tuyos cada día."
+      "en": "I've been watching over this valley for so many years that I know every stone.",
+      "es": "Llevo tantos años cuidando este valle que ya conozco cada piedra."
     },
     "Story2": {
-      "en": "Gil still grumbles from his rocking chair, yet he'd admit in heartbeat that you're the Guild's pride.",
-      "es": "Gil sigue refunfuñando en su mecedora, pero en el fondo presume a todo el mundo tus hazañas."
+      "en": "Gil complains all day in his rocking chair, but he tells everybody about you.",
+      "es": "Gil se pasa el día quejándose en su mecedora, pero le habla de ti a todo el mundo."
     },
     "Romance": {},
     "Closing": {
-      "en": "Keep your lantern bright and your blade balanced!",
-      "es": "¡Mantén la antorcha encendida y el pulso firme!"
+      "en": "If you go to the mines, take a torch and don't stay down there too long.",
+      "es": "Si vas a la mina, lleva una antorcha y no te quedes mucho tiempo allí abajo."
     },
     "PersonalQuestion": {
-      "en": "What drives someone deep underground time after time without backing down, {{playerName}}?",
-      "es": "¿Qué impulsa a alguien a bajar una y otra vez a las profundidades sin rendirse, {{playerName}}?"
+      "en": "Why do you think people go down to the mines, {{playerName}}?",
+      "es": "¿Por qué crees que la gente baja a la mina, {{playerName}}?"
     },
     "PersonalOpt1": {
-      "en": "The thrill of discovering rare treasure below",
-      "es": "La emoción de descubrir tesoros ocultos"
+      "en": "To see what's down there",
+      "es": "Para ver qué hay allí abajo"
     },
     "PersonalOpt2": {
-      "en": "Protecting Pelican Town and its people",
-      "es": "Proteger Pueblo Pelícano y a nuestra gente"
+      "en": "To keep the town safe",
+      "es": "Para que el pueblo esté a salvo"
     },
     "PersonalReply1": {
-      "en": "That's brave! Watch out for the serpents down there.",
-      "es": "¡Eso es valentía! Ten cuidado con las serpientes de ahí abajo."
+      "en": "That's how I started too. Just be careful with the serpents.",
+      "es": "Así empecé yo también. Pero ten cuidado con las serpientes."
     },
     "PersonalReply2": {
-      "en": "Spoken like a true Guild pillar. The valley sleeps safer thanks to you.",
-      "es": "Hablas como un verdadero guardián. Todo el valle descansa más tranquilo gracias a ti."
+      "en": "That's how somebody from the Guild talks. I'm glad you're here.",
+      "es": "Así habla alguien del Gremio. Me alegra que estés aquí."
     },
     "PreferredDestinations": [
       "Mountain",
@@ -447,41 +447,41 @@
   },
   "Martin": {
     "Opening": {
-      "en": "Whoa, stepping out between classes and town shifts feels way cooler when hanging out with you, {{playerName}}!",
-      "es": "¡Vaya, salir a dar una vuelta entre mis clases y el trabajo se siente mil veces mejor contigo, {{playerName}}!"
+      "en": "Between my classes and my job, I never have time for this, {{playerName}}!",
+      "es": "¡Entre mis clases y el trabajo nunca tengo tiempo para esto, {{playerName}}!"
     },
     "Story": {
-      "en": "Writing stories in my notebook is cool, yet seeing real friendships grow in the valley beats fiction.",
-      "es": "Escribir historias en mi libreta está bien, pero vivir amistades reales en el valle lo supera todo."
+      "en": "I write stories in my notebook, but nothing ever happens in them. I should go out more!",
+      "es": "Escribo historias en mi cuaderno, pero nunca pasa nada en ellas. ¡Debería salir más!"
     },
     "Story2": {
-      "en": "Juggling Joja shelves, library books, and sketches keeps me swamped, so fresh air clears out brain fog fast.",
-      "es": "Entre estantes, libros y cuadernos voy a mil por hora, así que respirar fuera despeja la mente al tiro."
+      "en": "I fell asleep on my books last night. I woke up with a page stuck to my face!",
+      "es": "Anoche me dormí encima de los libros. ¡Me desperté con una hoja pegada en la cara!"
     },
     "Romance": {},
     "Closing": {
-      "en": "See ya around town! Let's hang out again soon!",
-      "es": "¡Nos vemos por el pueblo! Repitamos pronto."
+      "en": "See you around town! Let's do this again!",
+      "es": "¡Nos vemos por el pueblo! ¡Hay que repetirlo!"
     },
     "PersonalQuestion": {
-      "en": "If I wrote you into my adventure notebook right now, {{playerName}}, what title would your chapter get?",
-      "es": "Si te incluyera en mi libreta de historias ahora mismo, {{playerName}}, ¿qué título tendría tu capítulo?"
+      "en": "I want to write a story about you, {{playerName}}! What should I call it?",
+      "es": "¡Quiero escribir una historia sobre ti, {{playerName}}! ¿Cómo la llamo?"
     },
     "PersonalOpt1": {
-      "en": "Farmer of the Golden Dawn",
-      "es": "El Guardián del Amanecer Dorado"
+      "en": "The Farm at the End of the Road",
+      "es": "La granja al final del camino"
     },
     "PersonalOpt2": {
-      "en": "The hero nobody expected in Pelican Town",
-      "es": "El héroe que nadie esperaba en Pueblo Pelícano"
+      "en": "The Legend of Pelican Town",
+      "es": "La leyenda de Pueblo Pelícano"
     },
     "PersonalReply1": {
-      "en": "Ooh, heroic sound! Let me jot that phrase down before I forget!",
-      "es": "¡Uf, suena épico! ¡Déjame apuntarlo rápido antes de que se me olvide!"
+      "en": "I like it! Let me write it down before I forget!",
+      "es": "¡Me gusta! ¡Déjame escribirlo antes de que se me olvide!"
     },
     "PersonalReply2": {
-      "en": "Haha, classic understated legend! Folks love stories that start on humble soil.",
-      "es": "¡Jaja, todo un clásico! Las mejores leyendas nacen en la tierra sencilla."
+      "en": "Haha! Then I have to put a dragon in it!",
+      "es": "¡Jaja! ¡Entonces tengo que poner un dragón!"
     },
     "PreferredDestinations": [
       "Town",
@@ -499,25 +499,25 @@
       "es": "¿Sientes la magia en el viento, {{playerName}}? ¡Necesitaba salir un rato de la torre!"
     },
     "Story": {
-      "en": "Master Rasmodius watches the elements closely, and he says kind farmers carry natural magic of their own.",
-      "es": "El maestro dice que quienes cuidan la tierra con cariño llevan su propia magia natural."
+      "en": "Rasmodius says that farmers have their own kind of magic. I think he's right!",
+      "es": "Rasmodius dice que la gente del campo tiene su propia magia. ¡Creo que tiene razón!"
     },
     "Story2": {
-      "en": "I've been learning spells all evening, and my head hurts. I'd rather chase fireflies!",
-      "es": "Llevo toda la tarde aprendiendo hechizos y me duele la cabeza. ¡Prefiero perseguir luciérnagas!"
+      "en": "I've been learning spells all day and my head hurts. I'd rather chase fireflies!",
+      "es": "Llevo todo el día aprendiendo hechizos y me duele la cabeza. ¡Prefiero perseguir luciérnagas!"
     },
     "Romance": {},
     "Closing": {
-      "en": "Try not to trip over any mischievous forest sprites on your way home!",
-      "es": "¡Ten cuidado con los espíritus traviesos de regreso a casa!"
+      "en": "If you see a frog with a hat on your way home, please don't touch it!",
+      "es": "Si ves una rana con sombrero de camino a casa, ¡no la toques, por favor!"
     },
     "PersonalQuestion": {
-      "en": "If you could cast one neat everyday spell out on your farm, {{playerName}}, which charm sounds cooler?",
-      "es": "Si pudieras lanzar un truco mágico en tu granja cada día, {{playerName}}, ¿cuál elegirías?"
+      "en": "If you could do one spell every day at your farm, {{playerName}}, which one would it be?",
+      "es": "Si pudieras hacer un hechizo cada día en tu granja, {{playerName}}, ¿cuál sería?"
     },
     "PersonalOpt1": {
-      "en": "A cloud that waters the crops by itself",
-      "es": "Una nube que riegue sola los cultivos"
+      "en": "A cloud that waters the crops",
+      "es": "Una nube que riegue los cultivos"
     },
     "PersonalOpt2": {
       "en": "A spell to talk to the animals",
@@ -528,8 +528,8 @@
       "es": "¡Qué gran idea! ¡A mi maestro también le gustaría!"
     },
     "PersonalReply2": {
-      "en": "Hehe, your chickens probably gossip about your awesome snacks already!",
-      "es": "¡Jeje, seguro tus gallinas ya comentan lo bien que las cuidas!"
+      "en": "Hehe! The cows would tell you everything!",
+      "es": "¡Jeje! ¡Las vacas te lo contarían todo!"
     },
     "PreferredDestinations": [
       "Forest",
@@ -543,25 +543,25 @@
   },
   "MorrisTod": {
     "Opening": {
-      "en": "Even an exhausted corporate manager must admit... there is unexpected clarity out here away from ledgers, {{playerName}}.",
-      "es": "Incluso un antiguo gerente debe admitir... que aquí lejos de las cuentas se respira una claridad inesperada, {{playerName}}."
+      "en": "I do not take many breaks, {{playerName}}. I must say, this is pleasant.",
+      "es": "No suelo descansar, {{playerName}}. Debo decir que esto es agradable."
     },
     "Story": {
       "en": "Perhaps not everything important can be written down in a sales report.",
       "es": "Quizá no todo lo importante cabe en un informe de ventas."
     },
     "Story2": {
-      "en": "Chasing five-year expansion quotas blinded me to simple sunlight. Funny how a valley teaches humility.",
-      "es": "Perseguir metas trimestrales me impidió ver el sol cada mañana. Qué lección de humildad da este valle."
+      "en": "I have worked so much that I cannot remember my last day off.",
+      "es": "He trabajado tanto que no recuerdo mi último día libre."
     },
     "Romance": {},
     "Closing": {
-      "en": "A surprisingly productive respite. Good day to you.",
-      "es": "Una pausa sorprendentemente grata. Que tengas buen día."
+      "en": "I must go back to work. Have a nice day.",
+      "es": "Tengo que volver al trabajo. Que tenga un buen día."
     },
     "PersonalQuestion": {
-      "en": "Between endless commerce and serene community roots, {{playerName}}, what builds lasting success?",
-      "es": "Entre la ambición comercial y los lazos humanos, {{playerName}}, ¿qué construye el éxito duradero?"
+      "en": "Tell me, {{playerName}}, what do you think matters most in a job?",
+      "es": "Dígame, {{playerName}}, ¿qué cree que es lo más importante en un trabajo?"
     },
     "PersonalOpt1": {
       "en": "Working with people you like",
@@ -572,12 +572,12 @@
       "es": "Tener tiempo para vivir, no solo para trabajar"
     },
     "PersonalReply1": {
-      "en": "Touché. No profit margin ever matched real goodwill from this town.",
-      "es": "Acertado. Ninguna cifra en el libro iguala el aprecio sincero del pueblo."
+      "en": "I had never thought about that. I should learn the names of my employees.",
+      "es": "Nunca lo había pensado. Debería aprenderme los nombres de mis empleados."
     },
     "PersonalReply2": {
-      "en": "Sound philosophy. I am still learning to put the stopwatch down myself.",
-      "es": "Buena filosofía. Todavía practico soltar un poco el reloj."
+      "en": "Time to live? I would have to write that on my calendar.",
+      "es": "¿Tiempo para vivir? Tendría que anotarlo en mi calendario."
     },
     "PreferredDestinations": [
       "Town",
@@ -590,44 +590,44 @@
   },
   "Olivia": {
     "Opening": {
-      "en": "This place possesses timeless grace, {{playerName}}... though your thoughtful company elevates every detail.",
-      "es": "Este rincón guarda un encanto atemporal, {{playerName}}... aunque tu compañía realza cada detalle por completo."
+      "en": "What a lovely place, {{playerName}}. And I'm in very good company!",
+      "es": "Qué lugar tan bonito, {{playerName}}. ¡Y estoy en muy buena compañía!"
     },
     "Story": {
-      "en": "Fine wine and music in the city never quite quieted the heart the way one serene afternoon here does.",
-      "es": "Las veladas en la ciudad nunca trajeron tanta calma al corazón como una tarde tranquila aquí contigo."
+      "en": "In the city I went to a party every week, and I was always in a hurry to leave.",
+      "es": "En la ciudad iba a una fiesta cada semana, y siempre tenía prisa por irme."
     },
     "Story2": {
-      "en": "Even Victor seems steadier lately, and seeing real warmth around our veranda makes this new chapter worth every mile.",
-      "es": "Hasta Victor luce más sereno últimamente, y ver tanta calidez en nuestra terraza da sentido a este hogar."
+      "en": "Victor plays the piano when he thinks I can't hear him. I always hear him.",
+      "es": "Victor toca el piano cuando cree que no lo oigo. Yo siempre lo oigo."
     },
     "Romance": {
-      "en": "My dear {{playerName}}, choosing to share my quiet evenings with you remains the finest decision of my life.",
-      "es": "Querido {{playerName}}, compartir mis tardes contigo sigue siendo la mejor decisión de toda mi vida."
+      "en": "I didn't think I would fall in love again, {{playerName}}. And then I met you.",
+      "es": "No creía que me volvería a enamorar, {{playerName}}. Y entonces te conocí."
     },
     "Closing": {
-      "en": "Do join Victor and me for tea on the veranda sometime soon.",
-      "es": "Acompáñanos a tomar el té en la terraza pronto cuando gustes."
+      "en": "Come and have tea with us one of these days!",
+      "es": "¡Ven a tomar el té con nosotros un día de estos!"
     },
     "PersonalQuestion": {
-      "en": "Care to join me for a refined evening pastime later, {{playerName}}? What sounds most inviting?",
-      "es": "Si compartiéramos una velada tranquila pronto, {{playerName}}, ¿qué plan elegirías?"
+      "en": "If you came to our house one evening, {{playerName}}, what would you like to do?",
+      "es": "Si vinieras una noche a nuestra casa, {{playerName}}, ¿qué te gustaría hacer?"
     },
     "PersonalOpt1": {
-      "en": "A wine tasting by candlelight",
-      "es": "Una cata de vinos a la luz de las velas"
+      "en": "Try some of your wines",
+      "es": "Probar algunos de tus vinos"
     },
     "PersonalOpt2": {
-      "en": "Quiet afternoon tea watching the sunset",
-      "es": "Té de la tarde mirando caer el sol"
+      "en": "Have some tea and talk",
+      "es": "Tomar un té y hablar"
     },
     "PersonalReply1": {
-      "en": "Delightful taste, my dear! I shall uncork my finest reserve just for us.",
-      "es": "¡Qué gusto tan refinado! Abriré mi mejor reserva solo para los dos."
+      "en": "Then I'll open the best bottle I have!",
+      "es": "¡Entonces abriré la mejor botella que tengo!"
     },
     "PersonalReply2": {
-      "en": "Nothing soothes the spirit faster than unhurried tea beside someone special.",
-      "es": "Nada reconforta tanto como un té tranquilo junto a alguien tan especial."
+      "en": "That sounds perfect. I'll bake the cookies myself!",
+      "es": "Me parece perfecto. ¡Las galletas las hago yo!"
     },
     "PreferredDestinations": [
       "Saloon",
@@ -642,44 +642,44 @@
   },
   "Scarlett": {
     "Opening": {
-      "en": "Picking grapes back home keeps my hands stained purple, so getting out here with you is a breath of pure summer, {{playerName}}!",
-      "es": "Cosechar uvas todo el día cansa bastante, así que pasear contigo se siente como aire puro de verano, {{playerName}}!"
+      "en": "At home I'd be carrying boxes right now, {{playerName}}. This is much better!",
+      "es": "En casa ahora estaría cargando cajas, {{playerName}}. ¡Esto es mucho mejor!"
     },
     "Story": {
-      "en": "Sophia always tells me how generous you are, and spending real time beside you proves every word.",
-      "es": "Sophia siempre me cuenta lo atento que eres, y pasar un rato contigo confirma cada palabra."
+      "en": "Sophia talks about you all the time, so I feel like I've known you for years!",
+      "es": "Sophia habla de ti todo el tiempo, ¡así que siento que te conozco desde hace años!"
     },
     "Story2": {
-      "en": "Helping keep Blue Moon Vineyard glowing leaves little free time, so afternoons out like this feel like playing hooky!",
-      "es": "Ayudar en el viñedo deja pocos respiros, ¡así que escapar a pasear así parece una travesura deliciosa!"
+      "en": "I should be helping Sophia right now. Don't tell her you saw me!",
+      "es": "Ahora mismo debería estar ayudando a Sophia. ¡No le digas que me viste!"
     },
     "Romance": {
-      "en": "Wait, why is my heart fluttering so fast just walking next to you, {{playerName}}?",
-      "es": "Ay, ¿por qué me late tan rápido el corazón solo por caminar a tu lado, {{playerName}}?"
+      "en": "Why is my heart beating so fast, {{playerName}}? We're just talking!",
+      "es": "¿Por qué me late tan rápido el corazón, {{playerName}}? ¡Si solo estamos hablando!"
     },
     "Closing": {
-      "en": "Let's trade orchard stories again real soon, okay?",
-      "es": "¡Intercambiemos historias del viñedo y tu granja muy pronto, sí?"
+      "en": "I have to go, but we're doing this again!",
+      "es": "Me tengo que ir, ¡pero esto lo repetimos!"
     },
     "PersonalQuestion": {
-      "en": "Speaking as fellow orchard lovers, {{playerName}}, what's your secret for keeping cheerful after harvest crunch?",
-      "es": "De agricultora a granjero, {{playerName}}, ¿cuál es tu secreto para sonreír tras una cosecha agotadora?"
+      "en": "After a whole day of work, {{playerName}}, what do you do to feel better?",
+      "es": "Después de todo un día de trabajo, {{playerName}}, ¿qué haces para sentirte mejor?"
     },
     "PersonalOpt1": {
-      "en": "Eat something sweet and stretch my legs outside",
-      "es": "Comer algo dulce y estirar las piernas afuera"
+      "en": "I eat something sweet outside",
+      "es": "Como algo dulce al aire libre"
     },
     "PersonalOpt2": {
-      "en": "Hanging out with bright friends like you",
-      "es": "Pasar el rato con gente tan alegre como tú"
+      "en": "I spend some time with people like you",
+      "es": "Paso un rato con gente como tú"
     },
     "PersonalReply1": {
       "en": "Right?! A few berries and some sun, and I'm as good as new!",
       "es": "¿Verdad que sí? ¡Unas bayas y un poco de sol, y quedo como nueva!"
     },
     "PersonalReply2": {
-      "en": "Aw, you smooth talker! Always brightening my day effortlessly.",
-      "es": "¡Ay, qué encanto! Siempre logras sacarme una sonrisa enorme."
+      "en": "Aww! Now you have to stay a little longer!",
+      "es": "¡Ay! ¡Ahora tienes que quedarte un poco más!"
     },
     "PreferredDestinations": [
       "Forest",
@@ -694,44 +694,44 @@
   },
   "Sophia": {
     "Opening": {
-      "en": "Everything feels softer and gentler right now, like a cozy chapter from my favorite story, {{playerName}}!",
-      "es": "¡Todo se siente tan suave y lindo ahora mismo, como un capítulo acogedor de mi historia favorita, {{playerName}}!"
+      "en": "Um... I'm really happy you're here, {{playerName}}!",
+      "es": "Eh... ¡me alegra mucho que estés aquí, {{playerName}}!"
     },
     "Story": {
-      "en": "Tending Blue Moon Vineyard used to feel so lonely until friends like you showed up smiling at my gate.",
-      "es": "Cuidar el viñedo se sentía tan solitario antes de que llegaras con tu sonrisa sincera."
+      "en": "I used to spend whole weeks alone at the vineyard. I don't feel so alone now.",
+      "es": "Antes pasaba semanas enteras sola en el viñedo. Ahora ya no me siento tan sola."
     },
     "Story2": {
-      "en": "Sometimes I still hug my plushie after rainy days, though knowing you're nearby gives me way more warmth.",
-      "es": "A veces sigo abrazando mis peluches cuando llueve, pero saber que estás cerca me da mucha más fuerza."
+      "en": "When there's a storm, I still hug my stuffed animals. Please don't tell anybody!",
+      "es": "Cuando hay tormenta todavía abrazo a mis peluches. ¡No se lo digas a nadie, por favor!"
     },
     "Romance": {
-      "en": "When you hold my hand or walk this close, {{playerName}}, my whole shy heart feels brave.",
-      "es": "Cuando caminas así de cerca conmigo, {{playerName}}, hasta mi corazón tímido se llena de valentía."
+      "en": "My hands are shaking, {{playerName}}. But, um... don't go away.",
+      "es": "Me tiemblan las manos, {{playerName}}. Pero, eh... no te vayas."
     },
     "Closing": {
-      "en": "Thank you for making me feel so safe and happy today!",
-      "es": "¡Gracias por hacerme sentir tan tranquila y feliz hoy!"
+      "en": "Thank you for staying with me! I had a really nice time!",
+      "es": "¡Gracias por quedarte conmigo! ¡La pasé muy bien!"
     },
     "PersonalQuestion": {
-      "en": "Um... if we spent a cozy day indoors on rainy afternoons, {{playerName}}, what would we do first?",
-      "es": "Esto... si pasáramos una tarde tranquila bajo lluvia en casa, {{playerName}}, ¿qué haríamos?"
+      "en": "Um... if it rained all day, {{playerName}}, what would you like to do with me?",
+      "es": "Eh... si lloviera todo el día, {{playerName}}, ¿qué te gustaría hacer conmigo?"
     },
     "PersonalOpt1": {
-      "en": "Watch anime with you and share some snacks",
-      "es": "Ver anime contigo y compartir algo rico"
+      "en": "Watch anime and eat something good",
+      "es": "Ver anime y comer algo rico"
     },
     "PersonalOpt2": {
       "en": "Make grape juice and do nothing else",
       "es": "Hacer jugo de uva y nada más"
     },
     "PersonalReply1": {
-      "en": "Eee! Yes please!! I'll even bring homemade fairy bread and cozy blankets!",
-      "es": "¡Síii, por favor!! ¡Llevaré mantas calentitas y dulces riquísimos!"
+      "en": "Yes! I'll bring the blankets, and you choose the first episode!",
+      "es": "¡Sí! ¡Yo llevo las mantas y tú eliges el primer capítulo!"
     },
     "PersonalReply2": {
-      "en": "Aww... sipping sweet grape juice right beside you sounds pure perfection!",
-      "es": "Ay... beber jugo dulce a tu lado suena a pura felicidad."
+      "en": "I'd like that a lot. I have too many grapes anyway!",
+      "es": "Eso me gustaría mucho. ¡Además, tengo demasiadas uvas!"
     },
     "PreferredDestinations": [
       "Forest",
@@ -750,21 +750,21 @@
       "es": "¡Qué bien sienta dejar de trabajar y solo caminar un rato, {{playerName}}!"
     },
     "Story": {
-      "en": "Working Emerald Farm alone takes grit, yet swapping harvests and stories with you makes it twice as rewarding.",
-      "es": "Llevar Emerald Farm exige carácter, pero compartir historias entre granjeros hace todo más grato."
+      "en": "It's hard to run my farm alone, so I like talking to somebody who understands.",
+      "es": "Es difícil llevar mi granja sola, así que me gusta hablar con alguien que me entiende."
     },
     "Story2": {
-      "en": "Up by the tracks it gets mighty quiet during snowstorms, so neighborly visits brighten the whole hillside.",
-      "es": "Allá arriba junto a las vías todo queda muy callado en invierno, así que las visitas alegran la colina."
+      "en": "Nobody comes up to the railroad in winter, so I end up talking to my trees.",
+      "es": "En invierno nadie sube hasta las vías del tren, así que termino hablando con mis árboles."
     },
     "Romance": {},
     "Closing": {
-      "en": "Keep those crops thriving and drop by the tracks anytime!",
-      "es": "¡Que sigan floreciendo tus cultivos y pásate cuando gustes!"
+      "en": "Come and see me whenever you like. There's always pie!",
+      "es": "Ven a verme cuando quieras. ¡Siempre hay tarta!"
     },
     "PersonalQuestion": {
-      "en": "One grower to another, {{playerName}}: what's the secret to getting top-quality heirloom crops?",
-      "es": "De agricultora a agricultor, {{playerName}}: ¿cuál es el truco para lograr cosechas estrella?"
+      "en": "Tell me, {{playerName}}, what's the secret of a good harvest?",
+      "es": "Dime, {{playerName}}, ¿cuál es el secreto de una buena cosecha?"
     },
     "PersonalOpt1": {
       "en": "Good compost and a little care every day",
@@ -794,40 +794,40 @@
   },
   "Victor": {
     "Opening": {
-      "en": "Stepping outside with you reminds me that the best future is built one genuine day at a time, {{playerName}}.",
-      "es": "Salir aquí contigo me recuerda que el mejor futuro se construye un día sincero a la vez, {{playerName}}."
+      "en": "I've been drawing since I got up, {{playerName}}. My eyes needed a break.",
+      "es": "Llevo dibujando desde que me levanté, {{playerName}}. Mis ojos necesitaban un descanso."
     },
     "Story": {
-      "en": "For a long time I felt stuck sketching blueprints without a blueprint for living... until you arrived in the valley.",
-      "es": "Durante mucho tiempo me sentí perdido dibujando planos... hasta que llegaste tú a darle rumbo al valle."
+      "en": "I studied for years, and I still don't know what I want to do. It helps to talk about it with you.",
+      "es": "Estudié durante años y todavía no sé qué quiero hacer. Me ayuda hablarlo contigo."
     },
     "Story2": {
-      "en": "Looking at bridges and stone arches out here gives me way warmer ideas than sitting over blank paper inside.",
-      "es": "Admirar los puentes y senderos aquí fuera inspira ideas mucho más vivas que mirar hojas en blanco."
+      "en": "I stop and look at every bridge I see. I can't help it.",
+      "es": "Me paro a mirar todos los puentes que veo. No puedo evitarlo."
     },
     "Romance": {
-      "en": "Every plan I care about sketching now starts and ends with you right beside me, {{playerName}}.",
-      "es": "Todos los planes que ahora me ilusiona construir empiezan y terminan contigo a mi lado, {{playerName}}."
+      "en": "I always knew how to plan a bridge, {{playerName}}, but not my life. Now I know I want you in it.",
+      "es": "Siempre supe planear un puente, {{playerName}}, pero no mi vida. Ahora sé que quiero que estés en ella."
     },
     "Closing": {
-      "en": "Let's make time for another quiet stroll whenever we can.",
-      "es": "Saquemos tiempo para otro paseo tranquilo siempre que podamos."
+      "en": "Let's do this again when you have time.",
+      "es": "Repitamos esto cuando tengas tiempo."
     },
     "PersonalQuestion": {
-      "en": "If we designed a new shared landmark right across the valley, {{playerName}}, what would we build?",
-      "es": "Si diseñáramos juntos un rincón especial en el valle, {{playerName}}, ¿qué construiríamos?"
+      "en": "If we built something in the valley, {{playerName}}, what should it be?",
+      "es": "Si construyéramos algo en el valle, {{playerName}}, ¿qué debería ser?"
     },
     "PersonalOpt1": {
-      "en": "A wooden scenic overlook bench for sunsets",
-      "es": "Un mirador de madera para ver atardeceres"
+      "en": "A wooden tower to watch the sunset",
+      "es": "Una torre de madera para ver la puesta de sol"
     },
     "PersonalOpt2": {
-      "en": "A quiet stone gazebo surrounded by flowers",
-      "es": "Una glorieta de piedra rodeada de flores"
+      "en": "A small house with a big garden",
+      "es": "Una casa pequeña con un jardín grande"
     },
     "PersonalReply1": {
-      "en": "I'm already sketching the beams in my head... and saving the best seat for you.",
-      "es": "Ya estoy trazando las vigas en mi mente... y reservándote el mejor asiento."
+      "en": "I can already see it! I'll draw the stairs tonight.",
+      "es": "¡Ya me la imagino! Esta noche dibujo la escalera."
     },
     "PersonalReply2": {
       "en": "I like that. A house should make the people in it happy.",

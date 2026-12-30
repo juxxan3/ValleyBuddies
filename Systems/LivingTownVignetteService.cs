@@ -195,7 +195,7 @@ public sealed class LivingTownVignetteService
                     filesToLoad.Add(fileName);
             }
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         foreach (string fileName in filesToLoad)
         {
@@ -657,7 +657,7 @@ public sealed class LivingTownVignetteService
 
         if (!string.IsNullOrWhiteSpace(beat.Sound))
         {
-            try { loc.playSound(beat.Sound); } catch { }
+            try { loc.playSound(beat.Sound); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         }
 
         if (!string.IsNullOrWhiteSpace(beat.Fx))
@@ -669,9 +669,9 @@ public sealed class LivingTownVignetteService
         string activeLang = ValleyBuddies.Utilities.I18n.GetActiveLanguageCode();
         // v9.0.2: {farm}/{farmer}/{pet} fallbacks localized for all 11 languages via i18n
         string? rawFarm = wf?.farmName?.Value;
-        string farmNameEn = ValleyBuddies.Utilities.AssetLocalizationService.ResolveFarmNameOrDefault(rawFarm, "en");
-        string farmNameEs = ValleyBuddies.Utilities.AssetLocalizationService.ResolveFarmNameOrDefault(rawFarm, "es");
-        string farmNameLocal = ValleyBuddies.Utilities.AssetLocalizationService.ResolveFarmNameOrDefault(rawFarm, activeLang);
+        string farmNameEn = ValleyBuddies.Utilities.AssetLocalizationService.FormatFarmLabel(rawFarm, "en");
+        string farmNameEs = ValleyBuddies.Utilities.AssetLocalizationService.FormatFarmLabel(rawFarm, "es");
+        string farmNameLocal = ValleyBuddies.Utilities.AssetLocalizationService.FormatFarmLabel(rawFarm, activeLang);
         string farmerName = wf?.displayName ?? wf?.Name ?? ValleyBuddies.Utilities.AssetLocalizationService.GetFarmerFallback(activeLang);
         string petName = session.NearPet?.displayName ?? session.NearPet?.Name ?? ValleyBuddies.Utilities.AssetLocalizationService.GetPetFallback(activeLang);
 
@@ -740,7 +740,7 @@ public sealed class LivingTownVignetteService
                     break;
             }
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
     }
 
     private static void EchoVignetteToNearbyFarmers(
@@ -890,8 +890,7 @@ public sealed class LivingTownVignetteService
     }
 
     private static string FormatTokens(string template, string farmerName, string farmName, string petName)
-        => (template ?? string.Empty)
+        => Utilities.AssetLocalizationService.PutToken((template ?? string.Empty)
             .Replace("{farmer}", farmerName, StringComparison.OrdinalIgnoreCase)
-            .Replace("{farm}", farmName, StringComparison.OrdinalIgnoreCase)
-            .Replace("{pet}", petName, StringComparison.OrdinalIgnoreCase);
+            .Replace("{pet}", petName, StringComparison.OrdinalIgnoreCase), "{farm}", farmName);
 }

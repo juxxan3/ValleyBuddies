@@ -1094,8 +1094,8 @@ public sealed class GrownChildFamilyStatusService
         bool needsMaterials = GrownChildResourceGatheringService.TryGetMaterialNeedForChild(
             profile, out bool needsWood, out bool needsStone, out _, out _);
 
-        string lblWood = I18n.Get("grown_child.qol.material.wood");
-        string lblStone = I18n.Get("grown_child.qol.material.stone");
+        string lblWood = Capital(I18n.Get("grown_child.qol.material.wood"));
+        string lblStone = Capital(I18n.Get("grown_child.qol.material.stone"));
         string lblFiber = I18n.Get("grown_child.backpack.fiber");
         string lblSeeds = I18n.Get("grown_child.backpack.seeds");
         string lblHarvest = I18n.Get("grown_child.backpack.harvest");
@@ -1170,6 +1170,9 @@ public sealed class GrownChildFamilyStatusService
 
         return I18n.Get("grown_child.backpack.prefix", new { items = string.Join(" | ", parts) });
     }
+
+    /// <summary>These words are also used in the middle of a sentence, and here they begin one.</summary>
+    private static string Capital(string word) => word.Length == 0 ? word : char.ToUpper(word[0]) + word[1..];
 
     private static void CountOwnedArtisanMachineStatus(GameLocation? loc, string childNpcId, ref int working, ref int ready)
     {
@@ -1763,9 +1766,20 @@ public sealed class GrownChildFamilyStatusService
 
     private string? BuildMorningDigestIfNotable(Farmer owner)
     {
+        foreach ((string what, int every, string text) in MorningNews(owner))
+        {
+            if (News.IsNew(owner, what, every))
+                return text;
+        }
+        return null;
+    }
+
+    /// <summary>What there is to say this morning, the most important first, with how many days it waits before it is said again.</summary>
+    private IEnumerable<(string What, int Every, string Text)> MorningNews(Farmer owner)
+    {
         var snapshots = GetFamilySnapshots(owner);
         if (snapshots.Count == 0)
-            return null;
+            yield break;
 
         // 1. Vanilla child ready to grow or <= 3 days away
         foreach (var snap in snapshots)
@@ -1773,9 +1787,9 @@ public sealed class GrownChildFamilyStatusService
             if (snap.IsGrown || snap.IsDeferredToday)
                 continue;
             if (snap.DaysUntilGrowth <= 0)
-                return I18n.Get("grown_child.digest.toddler_ready", new { childName = snap.DisplayName });
-            if (snap.DaysUntilGrowth <= 3)
-                return I18n.Get("grown_child.digest.toddler_soon", new { childName = snap.DisplayName, days = snap.DaysUntilGrowth.ToString() });
+                yield return ("grows:" + snap.DisplayName, 3, I18n.Get("grown_child.digest.toddler_ready", new { childName = snap.DisplayName }));
+            else if (snap.DaysUntilGrowth <= 3)
+                yield return ($"soon{snap.DaysUntilGrowth}:{snap.DisplayName}", 7, I18n.Get("grown_child.digest.toddler_soon", new { childName = snap.DisplayName, days = snap.DaysUntilGrowth.ToString() }));
         }
 
         // 2. Grown children notable milestones
@@ -1786,13 +1800,13 @@ public sealed class GrownChildFamilyStatusService
             var p = snap.Profile;
 
             if (p.IsIndependent && !p.ThankYouScenePlayed)
-                return I18n.Get("grown_child.digest.cottage_ready", new { childName = p.DisplayName });
+                yield return ("cottage:" + p.DisplayName, 3, I18n.Get("grown_child.digest.cottage_ready", new { childName = p.DisplayName }));
 
             if (p.BigCottageUpgraded && !p.BigCottageCelebrationPlayed)
-                return I18n.Get("grown_child.digest.big_cottage_done", new { childName = p.DisplayName });
+                yield return ("bighouse:" + p.DisplayName, 60, I18n.Get("grown_child.digest.big_cottage_done", new { childName = p.DisplayName }));
 
             if (GrownChildExpansionService.IsEligibleForExpansionProposal(p))
-                return I18n.Get("grown_child.qol.digest.expansion_ready", new { childName = p.DisplayName });
+                yield return ("grow:" + p.DisplayName, 7, I18n.Get("grown_child.qol.digest.expansion_ready", new { childName = p.DisplayName }));
 
             if (p.IsExpansionActive
                 && p.Territory != null
@@ -1801,7 +1815,7 @@ public sealed class GrownChildFamilyStatusService
             {
                 var terrLoc = GrownChildTerritoryHelper.ResolveTerritoryLocation(p);
                 string locLabel = GrownChildTerritoryHelper.ResolveLocationDisplayLabel(terrLoc, p.EffectiveTerritoryLocationName);
-                return I18n.Get("grown_child.qol.digest.estate_built", new { childName = p.DisplayName, location = locLabel });
+                yield return ("built:" + p.DisplayName, 3, I18n.Get("grown_child.qol.digest.estate_built", new { childName = p.DisplayName, location = locLabel }));
             }
 
             if (!p.IsIndependent && !p.IndependenceApproved && !p.IndependenceDeclinedStayHome)
@@ -1809,22 +1823,20 @@ public sealed class GrownChildFamilyStatusService
                 int daysGrown = Math.Max(0, Game1.Date.TotalDays - p.GrownOnTotalDay);
                 int reqDays = GrownChildIndependenceService.GetConfiguredDaysBeforeIndependence();
                 if (daysGrown >= reqDays)
-                    return I18n.Get("grown_child.digest.independence_ready", new { childName = p.DisplayName });
+                    yield return ("leaves:" + p.DisplayName, 3, I18n.Get("grown_child.digest.independence_ready", new { childName = p.DisplayName }));
             }
 
             int bigGoal = GrownChildEconomyService.GetConfiguredBigCottageGoal();
             if (p.IsIndependent && !p.BigCottageUpgraded && !p.BigCottageUpgradeRequested && p.SavingsGold >= bigGoal)
-                return I18n.Get("grown_child.digest.big_cottage_goal", new { childName = p.DisplayName, goal = bigGoal.ToString("N0") });
+                yield return ("saved:" + p.DisplayName, 7, I18n.Get("grown_child.digest.big_cottage_goal", new { childName = p.DisplayName, goal = bigGoal.ToString("N0") }));
 
             if (p.IsIndependent && p.IsFarmer && p.FarmZonePrompted && !Game1.IsWinter)
             {
                 int cheapSeed = GrownChildEconomyService.GetCheapestSeasonalSeedPrice(Game1.currentSeason, isJojaMart: false, owner);
                 if (p.SavingsGold < cheapSeed && p.GetSeasonalSeedsCount(Game1.currentSeason) <= 0)
-                    return I18n.Get("grown_child.digest.low_funds", new { childName = p.DisplayName });
+                    yield return ("poor:" + p.DisplayName, 7, I18n.Get("grown_child.digest.low_funds", new { childName = p.DisplayName }));
             }
         }
-
-        return null;
     }
 
     private static bool TryGetActiveRobinConstruction(GrownChildProfile profile, out string buildingName, out int daysLeft)
@@ -1905,6 +1917,7 @@ public sealed class GrownChildFamilyStatusService
             "robin_errand" or GrownChildRobinMaterialsService.ActivityTag => I18n.Get("grown_child.family_hub.act.visiting_robin"),
             "shopping_seeds" => I18n.Get("grown_child.family_hub.act.buying_seeds"),
             "shopping_marnie" => I18n.Get("grown_child.family_hub.act.visiting_marnie"),
+            "shop_counter" => I18n.Get("grown_child.family_hub.act.keeping_shop"),
             "visiting_willy" => I18n.Get("grown_child.family_hub.act.visiting_willy"),
             "gathering_wood_forest" => I18n.Get("grown_child.family_hub.act.gathering_wood_forest"),
             "gathering_stone_quarry" => I18n.Get("grown_child.family_hub.act.gathering_stone_quarry"),

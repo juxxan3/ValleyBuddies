@@ -295,6 +295,7 @@ public sealed partial class GrownChildMiniFarmService
         _qaRoutineActiveUntilTick.Clear();
         _year1HelpSessionUntilTick.Clear();
         _helpWaterCountToday.Clear();
+        _helpDoneAt.Clear();
         _helpPetCountToday.Clear();
         _didShopBubbleToday.Clear();
         _didPlantBubbleToday.Clear();
@@ -496,6 +497,7 @@ public sealed partial class GrownChildMiniFarmService
         _qaRoutineActiveUntilTick.Clear();
         _year1HelpSessionUntilTick.Clear();
         _helpWaterCountToday.Clear();
+        _helpDoneAt.Clear();
         _helpPetCountToday.Clear();
         _didShopBubbleToday.Clear();
         _didPlantBubbleToday.Clear();
@@ -746,6 +748,8 @@ public sealed partial class GrownChildMiniFarmService
             // clear active A* orders and let GrownChildOffscreenSimService advance crops every 10 minutes!
             if (!qaRoutineForced && !GrownChildTerritoryHelper.HasAnyOnlineFarmerInTerritoryOrHome(profile, farm))
             {
+                if (farm is Farm && Game1.timeOfDay is >= 1100 and < 1430)
+                    _helpDoneAt.TryAdd(profile.ChildNpcId, Game1.timeOfDay);
                 FlushPendingBinSaleIfAny(profile, gameTick);
                 _activeWorkOrders.Remove(profile.ChildNpcId);
                 EndGardenSession(profile.ChildNpcId, "offscreen");
@@ -794,9 +798,9 @@ public sealed partial class GrownChildMiniFarmService
             bool isWinter = string.Equals(Game1.currentSeason, "winter", StringComparison.OrdinalIgnoreCase);
             bool allSeason = IsAllSeasonTerritory(farm);
 
-            // 4. Expanded Mini-Garden physical routine (06:30-17:00 continuously in territory; all-season on IslandWest)
+            // 4. Expanded Mini-Garden physical routine (06:30-19:00 continuously in territory; all-season on IslandWest)
             bool inGardenWindow = qaRoutineForced
-                || ((allSeason || !isWinter) && Game1.timeOfDay >= 630 && Game1.timeOfDay <= 1700);
+                || ((allSeason || !isWinter) && Game1.timeOfDay >= 630 && Game1.timeOfDay <= 1900);
 
             // Morning primary-vocation priority: secondary Act 3 farming yields to a Rancher's morning animal care (07:30-10:30)
             if (!qaRoutineForced
@@ -957,11 +961,13 @@ public sealed partial class GrownChildMiniFarmService
                     var helpOrder = TryPickNextParentFarmHelpOrder(parentFarm, npc, profile, owner, parentPorch, gameTick);
                     if (helpOrder != null)
                     {
+                        _helpDoneAt.Remove(profile.ChildNpcId);
                         helpOrder.LocationName = terrLocName;
                         _activeWorkOrders[profile.ChildNpcId] = helpOrder;
                         TickPhysicalWorkOrder(parentFarm, npc, profile, owner, helpOrder, gameTick);
                         continue;
                     }
+                    _helpDoneAt.TryAdd(profile.ChildNpcId, Game1.timeOfDay);
                 }
                 _pauseUntilTickByChild[profile.ChildNpcId] = gameTick + 120UL;
             }

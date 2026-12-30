@@ -857,9 +857,7 @@ public sealed class GrownChildLedgerMenu : IClickableMenu
 
             string seasonShort = GetShortSeasonLabel(e.Season);
             string dateStr = $"{seasonShort} {e.Day}";
-            string detail = string.IsNullOrWhiteSpace(e.DetailText)
-                ? I18n.Get($"grown_child.ledger.kind.{e.Kind}")
-                : e.DetailText;
+            string detail = LedgerWords.Read(e);
             string amountStr = e.DeltaGold >= 0 ? $"+{e.DeltaGold:N0}g" : $"{e.DeltaGold:N0}g";
             string balStr = $"({e.BalanceAfter:N0}g)";
 

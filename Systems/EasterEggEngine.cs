@@ -152,7 +152,7 @@ public static partial class EasterEggEngine
             loc.playSound("coin");
             loc.playSound("waterSlosh");
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         SpeakEasterEgg(npc, "easter_egg.town_fountain", emote: 20, tokens: new { playerName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, player) });
         return true;
@@ -204,7 +204,7 @@ public static partial class EasterEggEngine
             return false;
         if (!TryUseDaily($"Easy_CommunityCenter_{npc.Name}")) return false;
 
-        try { player.changeFriendship(15, npc); } catch { }
+        try { player.changeFriendship(15, npc); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         SpeakEasterEgg(npc, "easter_egg.community_center", emote: 20, tokens: new { playerName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, player) });
         return true;
     }
@@ -234,7 +234,7 @@ public static partial class EasterEggEngine
             loc.playSound("yoba");
             player.changeFriendship(30, npc);
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         SpeakEasterEgg(npc, "easter_egg.birthday_walk", emote: 20, tokens: new { playerName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, player) });
         return true;
@@ -281,7 +281,7 @@ public static partial class EasterEggEngine
                 SpeakEasterEgg(npc, angler ? "easter_egg.holding_fish_angler" : "easter_egg.holding_fish_general", emote: angler ? 20 : 16, tokens: new { fishName = player.ActiveItem?.DisplayName ?? "Fish" });
                 break;
             case "town_fountain":
-                try { loc.playSound("coin"); loc.playSound("waterSlosh"); } catch { }
+                try { loc.playSound("coin"); loc.playSound("waterSlosh"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                 SpeakEasterEgg(npc, "easter_egg.town_fountain", emote: 20, tokens: new { playerName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, player) });
                 break;
             case "graveyard_night":
@@ -295,14 +295,14 @@ public static partial class EasterEggEngine
                 SpeakEasterEgg(npc, "easter_egg.beach_pier", emote: 32);
                 break;
             case "community_center":
-                try { player.changeFriendship(15, npc); } catch { }
+                try { player.changeFriendship(15, npc); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                 SpeakEasterEgg(npc, "easter_egg.community_center", emote: 20, tokens: new { playerName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, player) });
                 break;
             case "greet_pet":
                 SpeakEasterEgg(npc, "easter_egg.greet_pet", emote: 20, tokens: new { petName = loc.characters.OfType<Pet>().FirstOrDefault()?.displayName ?? "Buddy" });
                 break;
             case "birthday_walk":
-                try { loc.playSound("yoba"); player.changeFriendship(30, npc); } catch { }
+                try { loc.playSound("yoba"); player.changeFriendship(30, npc); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                 SpeakEasterEgg(npc, "easter_egg.birthday_walk", emote: 20, tokens: new { playerName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, player) });
                 break;
             default:
@@ -359,7 +359,7 @@ public static partial class EasterEggEngine
             loc.playSound("cameraNoise");
             npc.doEmote(32);
             npc.showTextAboveHead(Utilities.I18n.Get("easter_egg.haley_golden_hour"), duration: 3500);
-            try { player.changeFriendship(30, npc); } catch { }
+            try { player.changeFriendship(30, npc); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
             return true;
         }
         return false;

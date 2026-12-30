@@ -47,7 +47,7 @@ public static class ShopDutyDetector
                     }
                 }
             }
-            _monitor?.Log($"[ShopDutyDetector] Data/Shops cargado: {_cachedShops?.Count ?? 0} tiendas y {_knownShopOwners.Count} propietarios registrados.", LogLevel.Trace);
+            _monitor?.Log($"[ShopDutyDetector] Data/Shops loaded: {_cachedShops?.Count ?? 0} shops and {_knownShopOwners.Count} owners.", LogLevel.Trace);
         }
         catch (Exception ex)
         {
@@ -60,7 +60,7 @@ public static class ShopDutyDetector
     {
         if (e.NamesWithoutLocale.Any(name => name.IsEquivalentTo("Data/Shops")))
         {
-            _monitor?.Log("[ShopDutyDetector] Data/Shops invalidado. Recargando caché de tiendas...", LogLevel.Trace);
+            _monitor?.Log("[ShopDutyDetector] Data/Shops changed. Reading the shops again.", LogLevel.Trace);
             LoadShops(helper);
         }
     }
@@ -69,7 +69,7 @@ public static class ShopDutyDetector
     {
         _cachedShops = null;
         _knownShopOwners.Clear();
-        _monitor?.Log("[ShopDutyDetector] Caché de tiendas limpiada.", LogLevel.Trace);
+        _monitor?.Log("[ShopDutyDetector] Shops forgotten.", LogLevel.Trace);
     }
 
     /// <summary>
@@ -267,7 +267,7 @@ public static class ShopDutyDetector
                 if (loadedMods.Any(m => string.Equals(m.Manifest.UniqueID, modId, StringComparison.OrdinalIgnoreCase)))
                 {
                     monitor.Log(
-                        $"[Valley Buddies] Se detectó el mod '{modId}' instalado. Se recomienda no reclutar al mismo aldeano simultáneamente en ambos mods para evitar conflictos de comportamiento.",
+                        $"[Valley Buddies] The mod '{modId}' is also installed. Please don't ask the same villager to come with you in both mods at once, or they may not know whom to follow.",
                         LogLevel.Warn);
                 }
             }

@@ -15,9 +15,10 @@ public sealed class KindUmbrellaShareEvent : ILivingEvent
     public void TriggerUmbrella(NPC npc, Farmer owner)
     {
         if (npc == null || owner == null) return;
+        if (ValleyBuddies.Systems.Mishaps.MishapModule.Begin(Id, npc, owner)) return;
 
         LivingVisualFxService.SpawnRainSplashAndSteam(npc.currentLocation, (npc.Position + owner.Position) / 2f);
-        try { npc.currentLocation?.playSound("waterSlosh"); } catch { }
+        try { npc.currentLocation?.playSound("waterSlosh"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         npc.doEmote(20);
 
         LivingEventManager.Instance.TriggerPrompt(
@@ -38,7 +39,7 @@ public sealed class KindUmbrellaShareEvent : ILivingEvent
 
         if (choiceId.Equals("close", StringComparison.OrdinalIgnoreCase))
         {
-            try { npc.currentLocation?.playSound("healSound"); } catch { }
+            try { npc.currentLocation?.playSound("healSound"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
             LivingEventManager.GrantStaminaCoopSafe(owner, npc, 20f);
             npc.doEmote(20);
             owner.changeFriendship(30, npc);
@@ -46,7 +47,7 @@ public sealed class KindUmbrellaShareEvent : ILivingEvent
         }
         else
         {
-            try { npc.currentLocation?.playSound("waterSlosh"); } catch { }
+            try { npc.currentLocation?.playSound("waterSlosh"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
             LivingEventManager.GrantBuffCoopSafe(owner, "speed");
             npc.jump();
             npc.doEmote(32);

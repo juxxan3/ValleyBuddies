@@ -140,7 +140,7 @@ public static class WarpTracePatches
 
             RecordLine(line);
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
     }
 
     internal static void RecordExplicitAuditNote(string note)

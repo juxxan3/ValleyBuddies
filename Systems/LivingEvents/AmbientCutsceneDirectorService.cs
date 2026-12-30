@@ -472,6 +472,9 @@ public sealed class AmbientCutsceneDirectorService
 
     private bool IsWorldSafeForCutscene(GameLocation loc)
     {
+        // while a child of the family is there because of the school, they are part of what happens, and a scene would leave them out
+        if (Childhood.SchoolDays.All.Count > 0)
+            return false;
         if (loc == null || _isStartingFade) return false;
         if (ValleyBuddies.Utilities.UmbraPreDawnGate.IsSuppressedLocation(loc)) return false;
         if (Game1.fadeToBlack || Game1.globalFade || Game1.isWarping || Game1.eventUp || Game1.CurrentEvent != null || loc.currentEvent != null)
@@ -823,12 +826,11 @@ public sealed class AmbientCutsceneDirectorService
             string? rawSceneFarm = Game1.MasterPlayer?.farmName?.Value;
             if (string.IsNullOrWhiteSpace(rawSceneFarm))
                 rawSceneFarm = player.farmName?.Value;
-            string farmName = ValleyBuddies.Utilities.AssetLocalizationService.ResolveFarmNameOrDefault(rawSceneFarm, activeSceneLang);
+            string farmName = ValleyBuddies.Utilities.AssetLocalizationService.FormatFarmLabel(rawSceneFarm, activeSceneLang);
 
             static string ApplySceneTokens(string text, string pName, string fName)
             {
-                return text.Replace("{farmer}", pName, StringComparison.OrdinalIgnoreCase)
-                           .Replace("{farm}", fName, StringComparison.OrdinalIgnoreCase);
+                return ValleyBuddies.Utilities.AssetLocalizationService.PutToken(text.Replace("{farmer}", pName, StringComparison.OrdinalIgnoreCase), "{farm}", fName);
             }
 
             // 4. Líneas del guion (sin 'move' para evitar congelamientos)
@@ -1004,7 +1006,7 @@ public sealed class AmbientCutsceneDirectorService
                 }
             }
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
     }
 
     private static NPC? ResolveSpeaker(string spec, List<(string RawSpec, NPC Actor, Point Tile, int Dir)> placedActors)
@@ -1083,7 +1085,7 @@ public sealed class AmbientCutsceneDirectorService
                         if (furn != null && furn.furniture_type.Value != StardewValley.Objects.Furniture.rug)
                             continue;
                     }
-                    catch { }
+                    catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
                     var box = new Rectangle(cand.X * 64 + 8, cand.Y * 64 + 8, 48, 48);
                     if (loc.isCollidingWithWarp(box, npc) != null)

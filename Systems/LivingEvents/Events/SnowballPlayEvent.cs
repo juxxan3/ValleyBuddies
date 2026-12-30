@@ -58,7 +58,7 @@ public sealed class SnowballPlayEvent : ILivingEvent
         }
         else
         {
-            try { npc.currentLocation?.playSound("gulp"); } catch { }
+            try { npc.currentLocation?.playSound("gulp"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
             LivingEventManager.GiveItemCoopSafe(owner, npc, "(O)614"); // Té Verde
             npc.doEmote(20);
             owner.changeFriendship(25, npc);

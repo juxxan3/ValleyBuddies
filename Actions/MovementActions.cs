@@ -26,7 +26,7 @@ public sealed class FollowPlayerAction : IPhysicalAction
         int minH = GetMinHearts(ctx);
         if (hearts < minH) return ActionResult.Fail($"needs {minH} hearts to follow");
         return ActionResult.Ok("will follow player")
-            .WithHud("hud.following", new { name = req.NpcName });
+            .WithHud("hud.following", new { name = ActionWords.Who(req.NpcName) });
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
@@ -44,7 +44,7 @@ public sealed class StopFollowingAction : IPhysicalAction
 
     public ActionResult Validate(ActionRequest req, ActionContext ctx, int hearts) =>
         ActionResult.Ok("stopped following")
-            .WithHud("hud.stop-following", new { name = req.NpcName });
+            .WithHud("hud.stop-following", new { name = ActionWords.Who(req.NpcName) });
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx)
     {
@@ -63,7 +63,7 @@ public sealed class ComeHereAction : IPhysicalAction
 
     public ActionResult Validate(ActionRequest req, ActionContext ctx, int hearts) =>
         ActionResult.Ok("walking to player")
-            .WithHud("hud.come-here", new { name = req.NpcName });
+            .WithHud("hud.come-here", new { name = ActionWords.Who(req.NpcName) });
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
         new()
@@ -89,7 +89,7 @@ public sealed class GoToLocationAction : IPhysicalAction
         var resolvedLoc = LocationResolver.Resolve(loc);
         if (resolvedLoc == null) return ActionResult.Fail($"unknown location '{loc}'");
 
-        return ActionResult.Ok($"going to {resolvedLoc.NameOrUniqueName}").WithHud("hud.go-location", new { name = req.NpcName, location = resolvedLoc.NameOrUniqueName });
+        return ActionResult.Ok($"going to {resolvedLoc.NameOrUniqueName}").WithHud("hud.go-location", new { name = ActionWords.Who(req.NpcName), location = ActionWords.Where(resolvedLoc.NameOrUniqueName) });
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx)
@@ -122,7 +122,7 @@ public sealed class VisitFarmAction : IPhysicalAction
         var npc = Game1.getCharacterFromName(req.NpcName);
         if (Execution.NpcActionExecutor.IsMarriedToAnyFarmer(npc))
             return ActionResult.Fail("already lives on the farm as spouse/roommate");
-        return ActionResult.Ok("visiting farm").WithHud("hud.visit-farm", new { name = req.NpcName });
+        return ActionResult.Ok("visiting farm").WithHud("hud.visit-farm", new { name = ActionWords.Who(req.NpcName) });
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx)
@@ -188,7 +188,7 @@ public sealed class EscortHomeAction : IPhysicalAction
     {
         if (hearts < GetMinHearts(ctx))
             return ActionResult.Fail($"needs {GetMinHearts(ctx)} hearts to escort home");
-        return ActionResult.Ok("escorting home").WithHud("hud.escort-home", new { name = req.NpcName });
+        return ActionResult.Ok("escorting home").WithHud("hud.escort-home", new { name = ActionWords.Who(req.NpcName) });
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>

@@ -16,6 +16,7 @@ public sealed class WildflowerCrownEvent : ILivingEvent
     public void TriggerCrown(NPC npc, Farmer owner)
     {
         if (npc == null || owner == null) return;
+        if (ValleyBuddies.Systems.Mishaps.MishapModule.Begin(Id, npc, owner)) return;
 
         LivingVisualFxService.SpawnPetalShower(npc.currentLocation, (npc.Position + owner.Position) / 2f, greenLeaves: false);
         npc.doEmote(20);
@@ -38,7 +39,7 @@ public sealed class WildflowerCrownEvent : ILivingEvent
 
         if (choiceId.Equals("wear", StringComparison.OrdinalIgnoreCase))
         {
-            try { npc.currentLocation?.playSound("healSound"); } catch { }
+            try { npc.currentLocation?.playSound("healSound"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
             LivingEventManager.GrantStaminaCoopSafe(owner, npc, 25f);
             npc.doEmote(20);
             owner.changeFriendship(30, npc);

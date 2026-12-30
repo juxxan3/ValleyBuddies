@@ -59,10 +59,13 @@ internal static class CloudMedallion
     /// up from behind the bank.
     /// </summary>
     internal static void Draw(SpriteBatch b, NPC who, int face, SkyKind sky, CloudMood clouds, Vector2 center, float scale, float open, float strength, double now, float hop = 0f, float gauge = -1f)
-        => Draw(b, who.Portrait, who.Sprite?.Texture, face, sky, clouds, center, scale, open, strength, now, hop, gauge);
+        => Draw(b, who.Portrait, who.Sprite?.Texture, face, sky, clouds, center, scale, open, strength, now, hop, gauge, Whole(who));
+
+    /// <summary>Who has no portrait is seen whole: somebody small standing, or a baby lying down.</summary>
+    private static Rectangle Whole(NPC who) => who.Sprite is { SpriteHeight: < 32 } baby ? baby.SourceRect : new Rectangle(0, 0, 16, 32);
 
     /// <summary>The same with their pictures alone, for where there are no neighbors yet.</summary>
-    internal static void Draw(SpriteBatch b, Texture2D? portrait, Texture2D? figure, int face, SkyKind sky, CloudMood clouds, Vector2 center, float scale, float open, float strength, double now, float hop = 0f, float gauge = -1f)
+    internal static void Draw(SpriteBatch b, Texture2D? portrait, Texture2D? figure, int face, SkyKind sky, CloudMood clouds, Vector2 center, float scale, float open, float strength, double now, float hop = 0f, float gauge = -1f, Rectangle? piece = null)
     {
         if (open <= 0f || strength <= 0f)
             return;
@@ -95,7 +98,8 @@ internal static class CloudMedallion
             else if (figure != null)
             {
                 // somebody without a portrait: their own figure, larger
-                b.Draw(figure, Snap(center + new Vector2(-16f, -30f + down) * size), new Rectangle(0, 0, 16, 32), white * Math.Min(1f, rise * 2f), 0f, Vector2.Zero, size * 2f, SpriteEffects.None, 1f);
+                Rectangle whole = piece ?? new Rectangle(0, 0, 16, 32);
+                b.Draw(figure, Snap(center + new Vector2(-whole.Width, 26f - whole.Height * 2f + (whole.Height < 32 ? 0f : 8f) + down) * size), whole, white * Math.Min(1f, rise * 2f), 0f, Vector2.Zero, size * 2f, SpriteEffects.None, 1f);
             }
         }
 
@@ -120,10 +124,10 @@ internal static class CloudMedallion
 
     /// <summary>Only the head, in a small ring of cloud: for a corner where several people have to fit.</summary>
     internal static void DrawSmall(SpriteBatch b, NPC who, int face, SkyKind sky, CloudMood clouds, Vector2 center, float open, float strength, double now, float hop = 0f, float gauge = -1f, float scale = 1f)
-        => DrawSmall(b, who.Portrait, who.Sprite?.Texture, face, sky, clouds, center, open, strength, now, hop, gauge, scale);
+        => DrawSmall(b, who.Portrait, who.Sprite?.Texture, face, sky, clouds, center, open, strength, now, hop, gauge, scale, Whole(who));
 
     /// <summary>The same with their pictures alone: for the cloud with the hat, that is nobody's neighbor.</summary>
-    internal static void DrawSmall(SpriteBatch b, Texture2D? portrait, Texture2D? body, int face, SkyKind sky, CloudMood clouds, Vector2 center, float open, float strength, double now, float hop = 0f, float gauge = -1f, float scale = 1f)
+    internal static void DrawSmall(SpriteBatch b, Texture2D? portrait, Texture2D? body, int face, SkyKind sky, CloudMood clouds, Vector2 center, float open, float strength, double now, float hop = 0f, float gauge = -1f, float scale = 1f, Rectangle? piece = null)
     {
         if (open <= 0f || strength <= 0f)
             return;
@@ -140,7 +144,9 @@ internal static class CloudMedallion
         }
         else if (portrait == null && body != null)
         {
-            b.Draw(body, Snap(center + new Vector2(-16f, -26f + down) * size), new Rectangle(0, 0, 16, 24), white * rise, 0f, Vector2.Zero, size * 2f, SpriteEffects.None, 1f);
+            Rectangle whole = piece ?? new Rectangle(0, 0, 16, 32);
+            whole.Height = Math.Min(whole.Height, 24);
+            b.Draw(body, Snap(center + new Vector2(-whole.Width, (whole.Height < 24 ? -14f : -26f) + down) * size), whole, white * rise, 0f, Vector2.Zero, size * 2f, SpriteEffects.None, 1f);
         }
 
         SmallRing(b, clouds, center, size, white, now);

@@ -305,7 +305,7 @@ public sealed class ChopTreesHandler : INpcJobHandler
                     state.GatheredWood = 0;
                     state.GatheredHardwood = 0;
 
-                    try { player?.changeFriendship(20, ctx.Npc); } catch { }
+                    try { player?.changeFriendship(20, ctx.Npc); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                     loc.playSound("coin");
                     ctx.RecordMemory(ctx.Npc.Name, $"I helped the farmer chop down {state.ChoppedCount} wild trees on the farm ({storedW} wood) and stored the wood in the outdoor chest.");
 

@@ -11,8 +11,8 @@
             {
               "speaker": "A",
               "emote": 32,
-              "en": "We have two more boxes of soda to put away, and then it's break time, Shane!",
-              "es": "¡Nos quedan dos cajas de refrescos por acomodar y después toca descanso, Shane!"
+              "en": "There are only two boxes of soda left, and then we can rest, Shane!",
+              "es": "¡Solo quedan dos cajas de refrescos y después descansamos, Shane!"
             },
             {
               "speaker": "B",
@@ -65,14 +65,14 @@
             {
               "speaker": "A",
               "emote": 32,
-              "en": "Registers balanced down to every crisp bronze coin today, Morris!",
-              "es": "Cajas cuadradas hasta la ultima moneda de bronce hoy, Morris!"
+              "en": "I counted the money in all the registers, sir! Nothing is missing.",
+              "es": "¡Conté el dinero de todas las cajas, señor! No falta nada."
             },
             {
               "speaker": "B",
               "emote": 20,
-              "en": "Impeccable diligence as always, Claire! Exemplary front-counter form.",
-              "es": "Diligencia impecable como siempre, Claire! Gran ejemplo en mostrador."
+              "en": "Very good, Claire. I wish everybody worked like you.",
+              "es": "Muy bien, Claire. Ojalá todos trabajaran como usted."
             }
           ],
           "locations": [
@@ -119,14 +119,14 @@
             {
               "speaker": "A",
               "emote": 20,
-              "en": "Wait, let's mix sweet fairy-rose pigment with crushed grape skins on canvas, Scarlett!",
-              "es": "Oye... mezclemos pigmento de rosa hada con piel de uva en lienzo, Scarlett!"
+              "en": "Wait! What if we make the paint with flowers and grape skins, Scarlett?",
+              "es": "¡Espera! ¿Y si hacemos la pintura con flores y piel de uva, Scarlett?"
             },
             {
               "speaker": "B",
               "emote": 20,
-              "en": "Ooh, great idea! It's the same purple as the sky over Blue Moon!",
-              "es": "¡Oh, qué buena idea! ¡Es el mismo morado del cielo de Blue Moon!"
+              "en": "What a good idea! It'll look like the sky over your vineyard!",
+              "es": "¡Qué buena idea! ¡Va a parecer el cielo de tu viñedo!"
             }
           ],
           "locations": [
@@ -148,8 +148,8 @@
             {
               "speaker": "A",
               "emote": 32,
-              "en": "Be careful with the shadow creatures in the castle ruins, Isaac.",
-              "es": "Ten cuidado con las criaturas de sombra en las ruinas del castillo, Isaac."
+              "en": "Be careful in the castle ruins, Isaac. There are shadow creatures there.",
+              "es": "Ten cuidado en las ruinas del castillo, Isaac. Hay criaturas de sombra."
             },
             {
               "speaker": "B",
@@ -176,8 +176,8 @@
             {
               "speaker": "A",
               "emote": 32,
-              "en": "There is a lot of magic in this fog, Razmodius. Can you feel it?",
-              "es": "Hay mucha magia en esta niebla, Razmodius. ¿La sientes?"
+              "en": "There's a lot of magic in this fog, Rasmodius. Can you feel it?",
+              "es": "Hay mucha magia en esta niebla, Rasmodius. ¿La sientes?"
             },
             {
               "speaker": "B",

@@ -111,11 +111,11 @@ public sealed class BubbleBreathingDirector
         if (loc == null || npc == null || string.IsNullOrWhiteSpace(npc.Name))
             return false;
 
-        if (!Clouds.TalkAmount.LetsStart(loc, isGoingOn: ignoreMapGapForMultiTurnContinuation))
+        if (!Clouds.TalkAmount.LetsStart(loc, isGoingOn: ignoreMapGapForMultiTurnContinuation) || !ignoreMapGapForMultiTurnContinuation && !Clouds.TalkAmount.IsCalm(loc))
             return false;
 
         // Whoever is playing (v11.0.0) only talks about the game, also right after it, and nobody interrupts a keepsake
-        if (Games.Puppet.Holds(npc.Name) || Games.Puppet.Rests(npc.Name) || Games.GameKeepsakes.IsTelling)
+        if (Games.Puppet.Holds(npc.Name) || Games.Puppet.Rests(npc.Name) || Games.GameKeepsakes.IsTelling || Evenings.EveningModule.IsAtSupper(npc))
             return false;
 
         // Hard anti-overlap check: never stamp over a currently visible overhead bubble

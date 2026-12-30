@@ -82,7 +82,7 @@ public sealed partial class NpcActionExecutor
             : Utilities.I18n.Get("bubble.feed_already_full"), duration: 3000);
         if (fedCount > 0)
         {
-            try { TryAwardDailyActivityFriendship(player, npc, "feed_animals", 15, 15); } catch { }
+            try { TryAwardDailyActivityFriendship(player, npc, "feed_animals", 15, 15); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         }
         CompleteJob(job, npc);
     }
@@ -135,7 +135,7 @@ public sealed partial class NpcActionExecutor
             loc.playSound("coin");
             npc.doEmote(32);
             npc.showTextAboveHead(Utilities.I18n.Get("bubble.collect_done", new { count = collected }), duration: 3000);
-            try { TryAwardDailyActivityFriendship(player, npc, "collect_animal_products", 15, 15); } catch { }
+            try { TryAwardDailyActivityFriendship(player, npc, "collect_animal_products", 15, 15); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         }
         else
         {
@@ -164,7 +164,7 @@ public sealed partial class NpcActionExecutor
             loc.playSound("glug");
             npc.doEmote(20);
             npc.showTextAboveHead(Utilities.I18n.Get("bubble.petbowl_filled"), duration: 3000);
-            try { TryAwardDailyActivityFriendship(player, npc, "water_pet_bowl", 10, 10); } catch { }
+            try { TryAwardDailyActivityFriendship(player, npc, "water_pet_bowl", 10, 10); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         }
         else
         {
@@ -227,7 +227,7 @@ public sealed partial class NpcActionExecutor
                 {
                     machine.checkForAction(player, justCheckingForActivity: false);
                 }
-                catch { }
+                catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
                 if (!machine.readyForHarvest.Value && wasReady)
                 {
@@ -386,7 +386,7 @@ public sealed partial class NpcActionExecutor
             loc.playSound("axchop");
             npc.doEmote(32);
             npc.showTextAboveHead(Utilities.I18n.Get("bubble.fence_repaired", new { count = repaired }), duration: 3000);
-            try { TryAwardDailyActivityFriendship(player, npc, "repair_fences", 15, 15); } catch { }
+            try { TryAwardDailyActivityFriendship(player, npc, "repair_fences", 15, 15); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         }
         else
         {
@@ -405,7 +405,7 @@ public sealed partial class NpcActionExecutor
         npc.doEmote(16);
         loc.playSound("swordswipe");
         npc.showTextAboveHead(Utilities.I18n.Get("bubble.combat_assist"), duration: 2500);
-        try { TryAwardDailyActivityFriendship(player, npc, "combat_assist", 10, 10); } catch { }
+        try { TryAwardDailyActivityFriendship(player, npc, "combat_assist", 10, 10); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         CompleteJob(job, npc);
     }
 
@@ -422,7 +422,7 @@ public sealed partial class NpcActionExecutor
             loc.playSound("dropItemInWater");
             npc.doEmote(56);
             npc.showTextAboveHead(Utilities.I18n.Get("bubble.fish_together"), duration: 3500);
-            try { TryAwardDailyActivityFriendship(player, npc, "fish_together", 15, 15); } catch { }
+            try { TryAwardDailyActivityFriendship(player, npc, "fish_together", 15, 15); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
             CompleteJob(job, npc);
             return;
         }
@@ -475,7 +475,7 @@ public sealed partial class NpcActionExecutor
         npc.doEmote(16);
         loc.playSound("discoverMineral");
         npc.showTextAboveHead(Utilities.I18n.Get("bubble.scout_mines"), duration: 3000);
-        try { TryAwardDailyActivityFriendship(player, npc, "scout_mines", 15, 15); } catch { }
+        try { TryAwardDailyActivityFriendship(player, npc, "scout_mines", 15, 15); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         CompleteJob(job, npc);
     }
 
@@ -506,7 +506,7 @@ public sealed partial class NpcActionExecutor
             var snack = ItemRegistry.Create(dishQid, 1, allowNull: true) ?? ItemRegistry.Create("(O)196", 1);
             if (snack != null)
                 GiveItemToFarmerDirectly(player, snack);
-            try { TryAwardDailyActivityFriendship(player, npc, "cook_meal", 20, 20); } catch { }
+            try { TryAwardDailyActivityFriendship(player, npc, "cook_meal", 20, 20); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         }
 
         npc.showTextAboveHead(Utilities.I18n.Get("bubble.cook_meal"), duration: 3500);
@@ -522,7 +522,7 @@ public sealed partial class NpcActionExecutor
         loc.playSound("flute");
         npc.doEmote(56);
         npc.showTextAboveHead(Utilities.I18n.Get("bubble.music"), duration: 3500);
-        try { TryAwardDailyActivityFriendship(player, npc, "play_music", 15, 15); } catch { }
+        try { TryAwardDailyActivityFriendship(player, npc, "play_music", 15, 15); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         CompleteJob(job, npc);
     }
 
@@ -535,7 +535,7 @@ public sealed partial class NpcActionExecutor
         loc.playSound("yoba");
         npc.doEmote(32);
         npc.showTextAboveHead(Utilities.I18n.Get("bubble.dance"), duration: 3500);
-        try { TryAwardDailyActivityFriendship(player, npc, "dance_together", 20, 20); } catch { }
+        try { TryAwardDailyActivityFriendship(player, npc, "dance_together", 20, 20); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         CompleteJob(job, npc);
     }
 
@@ -545,22 +545,22 @@ public sealed partial class NpcActionExecutor
         npc.faceDirection(0);
         npc.doEmote(20);
         npc.showTextAboveHead(Utilities.I18n.Get("bubble.stargaze"), duration: 4000);
-        try { TryAwardDailyActivityFriendship(player, npc, "stargaze", 20, 20); } catch { }
+        try { TryAwardDailyActivityFriendship(player, npc, "stargaze", 20, 20); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         CompleteJob(job, npc);
     }
 
     private void TickSendLetterTomorrow(NpcJob job, NPC npc)
     {
         var player = GetJobFarmer(job) ?? Game1.player;
-        string title = job.Data.TryGetValue("title", out var t) ? (t?.ToString() ?? Utilities.I18n.Get("mail.default_friend_title")) : Utilities.I18n.Get("mail.default_friend_title");
-        string message = job.Data.TryGetValue("message", out var m) ? (m?.ToString() ?? Utilities.I18n.Get("mail.default_friend_message")) : Utilities.I18n.Get("mail.default_friend_message");
+        string title = job.Data.TryGetValue("title", out var t) && t?.ToString() is { } named && !string.IsNullOrWhiteSpace(named) ? named : Utilities.I18n.Get("mail.default_friend_title");
+        string message = job.Data.TryGetValue("message", out var m) && m?.ToString() is { } written && written.Trim().Trim('.').Length > 0 ? written : Utilities.I18n.Get("mail.default_friend_message");
         string? item = job.Data.TryGetValue("item", out var it) ? it?.ToString() : null;
 
         DynamicMailService.Instance?.QueueLetter(npc.Name, title, message, item, player.UniqueMultiplayerID, _multiplayerSync);
 
         npc.doEmote(20);
         npc.showTextAboveHead(Utilities.I18n.Get("bubble.letter_tomorrow"), duration: 3000);
-        try { TryAwardDailyActivityFriendship(player, npc, "send_letter_tomorrow", 15, 15); } catch { }
+        try { TryAwardDailyActivityFriendship(player, npc, "send_letter_tomorrow", 15, 15); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         CompleteJob(job, npc);
     }
 }

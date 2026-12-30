@@ -42,7 +42,7 @@ public sealed class HugOrCelebrateHandler : INpcJobHandler
         if (!ctx.Job.Data.ContainsKey("played") && !state.Played)
         {
             ctx.Npc.doEmote(20);
-            try { NpcActionExecutor.TryAwardDailyActivityFriendship(player, ctx.Npc, "hug_celebrate", 20, 20); } catch { }
+            try { NpcActionExecutor.TryAwardDailyActivityFriendship(player, ctx.Npc, "hug_celebrate", 20, 20); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
             state.Played = true;
             ctx.Job.Data["played"] = true;
             ctx.Job.Done = true;

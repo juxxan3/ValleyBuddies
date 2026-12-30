@@ -48,7 +48,7 @@ internal static class GrownChildConsoleCommands
                 monitor.Log("    vb_gc_open_creator [slotIndex|childId]  -> Opens Creator Menu (Edit / Create / QA Preview).", LogLevel.Info);
                 monitor.Log("    vb_gc_open_portraits [childNpcId]       -> Opens Portrait Picker (5 filters, 6 expressions, custom_portraits).", LogLevel.Info);
                 monitor.Log("    vb_gc_trigger_morning_prompt            -> Triggers natural morning toddler growth dialogue.", LogLevel.Info);
-                monitor.Log("    vb_gc_test_growth_cutscene              -> Plays the atmospheric 4-act black-screen growth cutscene.", LogLevel.Info);
+                monitor.Log("    vb_gc_test_growth_cutscene              -> Plays the growing-up scene.", LogLevel.Info);
                 monitor.Log("  [Phase 2 & v8.2.0–v8.4.0 — Independence, Vocations, Ranch, Marriage & Live QA]", LogLevel.Info);
                 monitor.Log("    vb_gc_ask_independence [childNpcId]     -> Triggers cottage request dialogue (3 choices).", LogLevel.Info);
                 monitor.Log("    vb_gc_unlock_robin [childNpcId]         -> Unlocks Child Cottage blueprint + 6 skins at Robin's shop.", LogLevel.Info);
@@ -183,7 +183,7 @@ internal static class GrownChildConsoleCommands
                     IsMale = isMale,
                     Pronouns = isMale ? "Male" : "Female",
                     SkinIndex = chosen.Child.darkSkinned.Value ? 12 : 1,
-                    HairStyle = isMale ? 4 : 18,
+                    HairStyle = isMale ? 4 : 24,
                     HairColorHex = "#5A3825",
                     EyeColorHex = "#3A7D44",
                     ShirtId = ValleyBuddies.Systems.GrownChildren.GrownChildSpriteBaker.ResolveDefaultDyeableShirtId(isMale),
@@ -505,7 +505,7 @@ internal static class GrownChildConsoleCommands
             });
 
         helper.ConsoleCommands.Add("vb_gc_test_growth_cutscene",
-            "QA: Immediately plays the atmospheric 4-act black-screen growth cutscene (promotes toddler if present, or opens QA Preview). Usage: vb_gc_test_growth_cutscene",
+            "QA: Immediately plays the growing-up scene (promotes toddler if present, or opens QA Preview). Usage: vb_gc_test_growth_cutscene",
             (_, _) =>
             {
                 if (ValleyBuddies.Systems.GrownChildren.GrownChildGrowthTriggerService.Instance.TryTriggerGrowthCutsceneForQa(out string report))

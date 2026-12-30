@@ -293,14 +293,14 @@ public sealed partial class NpcActionExecutor
             npc.faceDirection(2);
             npc.isSleeping.Value = true;
             npc.drawOffset = Vector2.Zero;
-            try { npc.playSleepingAnimation(); } catch { }
+            try { npc.playSleepingAnimation(); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
             if (!npc.IsEmoting) npc.doEmote(24);
         }
         else if (comp.NightState == NightLifecycleState.DaytimeActive)
         {
             npc.isSleeping.Value = false;
             npc.drawOffset = Vector2.Zero;
-            try { npc.Sprite?.StopAnimation(); } catch { }
+            try { npc.Sprite?.StopAnimation(); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         }
     }
 
@@ -349,11 +349,11 @@ public sealed partial class NpcActionExecutor
                     npc.addedSpeed = 0;
                     if (npc.currentLocation is not Beach)
                     {
-                        try { npc.shouldWearIslandAttire.Value = false; } catch { }
+                        try { npc.shouldWearIslandAttire.Value = false; } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                     }
                     npc.isSleeping.Value = false;
                     npc.drawOffset = Vector2.Zero;
-                    try { npc.Sprite?.StopAnimation(); } catch { }
+                    try { npc.Sprite?.StopAnimation(); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                 }
 
                 if (_overnightGuests.TryRemove(npcName, out var guestInfo))
@@ -637,6 +637,8 @@ public sealed partial class NpcActionExecutor
                 if (!string.IsNullOrEmpty(extra) && extra != "Farm")
                 {
                     targetMap = FindLocationByNameOrPlayer(extra, targetFarmer);
+                    if (targetMap != null && !IsHomeGround(targetMap))
+                        targetMap = null;
                 }
                 if (targetMap == null)
                 {

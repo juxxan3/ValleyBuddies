@@ -87,7 +87,7 @@ internal sealed class PlaneBook : SkyRoom
     protected override void Arrange()
     {
         base.Arrange();
-        _corner = new Point(width - (BoardWide + 9) * Unit, Math.Max(17 * Unit, (height - (BoardTall + 14) * Unit) / 2 + 5 * Unit));
+        _corner = new Point(width - (BoardWide + 9) * Unit, Math.Max(LeastOver, (height - (BoardTall + 14) * Unit) / 2 + 5 * Unit));
         Connect();
     }
 

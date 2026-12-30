@@ -6,6 +6,7 @@ using StardewValley;
 using StardewValley.Locations;
 using StardewValley.Objects;
 using ValleyBuddies.Execution;
+using ValleyBuddies.Systems.GrownChildren.Storefront;
 
 namespace ValleyBuddies.Systems.GrownChildren;
 
@@ -1134,6 +1135,7 @@ public sealed partial class GrownChildHouseholdRoutineService
         if (currentLoc.IsOutdoors
             && (currentLoc is Farm
                 || string.Equals(currentLoc.NameOrUniqueName, profile.EffectiveTerritoryLocationName, StringComparison.OrdinalIgnoreCase)
+                || ShopHouse.Is(nextLoc)
                 || (IsProfileHomeInterior(nextLoc, profile)
                     && string.Equals(currentLoc.NameOrUniqueName, GrownChildTerritoryHelper.ResolveHomeExteriorLocationName(profile), StringComparison.OrdinalIgnoreCase))))
         {

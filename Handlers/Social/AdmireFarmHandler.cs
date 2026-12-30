@@ -58,7 +58,7 @@ public sealed class AdmireFarmHandler : INpcJobHandler
         {
             NpcActionExecutor.TryAwardDailyActivityFriendship(player, ctx.Npc, "admire_farm", 15, 15);
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         ctx.Npc.showTextAboveHead(PlaceAwarePhrases.SayOneOf("admire", loc, "bubble.activity.admire_", 3, 1, 2), duration: 4000);
         ctx.RecordMemory(ctx.Npc.Name, PlaceAwarePhrases.IsOnFarm(loc)

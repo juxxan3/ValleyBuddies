@@ -152,19 +152,23 @@ public sealed class ModEntry : Mod
                         int hearts = farmhand?.getFriendshipHeartLevelForNPC(dto.NpcName) ?? 0;
                         if (!act.IsEnabled(_context))
                         {
-                            _multiplayerSync?.SendPrivateNotice(dto.OwnerPlayerId, Utilities.I18n.Get("mp.action.disabled", new { action = act.Name }));
+                            _multiplayerSync?.SendPrivateNotice(dto.OwnerPlayerId, Utilities.I18n.Get("hud.refused", new { name = Actions.ActionWords.Who(dto.NpcName) }));
                             return;
                         }
                         if (hearts < act.GetMinHearts(_context))
                         {
-                            _multiplayerSync?.SendPrivateNotice(dto.OwnerPlayerId, Utilities.I18n.Get("mp.action.needs_hearts", new { npcName = dto.NpcName, hearts = act.GetMinHearts(_context), action = act.Name }));
+                            string shown = Actions.ActionWords.Who(dto.NpcName);
+                            _multiplayerSync?.SendPrivateNotice(dto.OwnerPlayerId, Actions.ActionWords.Task(act.Name) is { } task
+                                ? Utilities.I18n.Get("mp.action.needs_hearts", new { npcName = shown, hearts = act.GetMinHearts(_context), action = task })
+                                : Utilities.I18n.Get("hud.refused", new { name = shown }));
                             return;
                         }
                         var validation = act.Validate(req, _context, hearts);
                         if (!validation.IsSuccess)
                         {
-                            if (!string.IsNullOrWhiteSpace(validation.Message))
-                                _multiplayerSync?.SendPrivateNotice(dto.OwnerPlayerId, validation.Message);
+                            // the reason is written for the log, in English; the player reads that the neighbour will not do it
+                            Monitor.Log($"[MP] {dto.NpcName} will not do '{act.Name}' for a guest: {validation.Message}", LogLevel.Trace);
+                            _multiplayerSync?.SendPrivateNotice(dto.OwnerPlayerId, Utilities.I18n.Get("hud.refused", new { name = Actions.ActionWords.Who(dto.NpcName) }));
                             return;
                         }
 
@@ -397,14 +401,12 @@ public sealed class ModEntry : Mod
         // 1. ALWAYS ACTIVE Harmony Patches (Offline & Integrated)
         Parts.Do("PreventObjectDestructionPatches", () => PreventObjectDestructionPatches.Apply(_coreHarmony, Monitor));
         Parts.Do("TextAboveHeadPatches", () => TextAboveHeadPatches.Apply(_coreHarmony, Monitor));
+        Parts.Do("TallerChildren", () => Systems.Childhood.TallerChildren.Apply(_coreHarmony, Monitor));
         Parts.Do("PathfindingSafetyPatches", () => PathfindingSafetyPatches.Apply(_coreHarmony, Monitor));
+        Parts.Do("BedtimePatches", () => BedtimePatches.Apply(_coreHarmony, Monitor));
         Parts.Do("WarpTracePatches", () => WarpTracePatches.Apply(_coreHarmony, Monitor));
 
         Parts.Do("DialogueBypassPatches", () => DialogueBypassPatches.Apply(_coreHarmony, Monitor));
-        if (_config.BypassDailyLimitWhenFollowing)
-        {
-            TryHookDialogueManager();
-        }
 
         // 2. Conversation Bridge (con soporte a runtime toggle via GMCM)
         Parts.Do("ConversationBridge", ApplyConversationBridgeMode);
@@ -508,44 +510,17 @@ public sealed class ModEntry : Mod
                 if (!patched)
                     throw new InvalidOperationException("ParseReactionResponse no quedo parcheado por el puente");
 
-                Monitor.Log("Valley Buddies: Modo Integrado con AliveNpcs activo.", LogLevel.Info);
+                Monitor.Log("Valley Buddies: working together with AliveNpcs.", LogLevel.Info);
             }
             catch (Exception ex)
             {
-                Monitor.Log($"AliveNpcs bridge falló ({ex.GetType().Name}: {ex.Message}). Degradando a Offline.", LogLevel.Warn);
+                Monitor.Log($"The AliveNpcs bridge failed ({ex.GetType().Name}: {ex.Message}). Working without it.", LogLevel.Warn);
                 try { ConversationBridge?.Shutdown(); } catch (Exception shutdownEx) { Monitor.Log($"Shutdown del puente fallido: {shutdownEx.Message}", LogLevel.Trace); }
                 try { _aliveNpcsHarmony.UnpatchAll(_aliveNpcsHarmony.Id); } catch (Exception unpatchEx) { Monitor.Log($"Unpatch del puente fallido: {unpatchEx.Message}", LogLevel.Trace); }
                 var fallback = new OfflineConversationBridge();
                 fallback.Initialize(Helper, Monitor, _aliveNpcsHarmony);
                 ConversationBridge = fallback;
             }
-        }
-    }
-
-    private void TryHookDialogueManager()
-    {
-        try
-        {
-            var aliveMod = Helper.ModRegistry.Get("Lucas.AliveNpcs");
-            if (aliveMod != null)
-            {
-                var modInstanceProp = aliveMod.GetType().GetProperty("Mod");
-                var modInstance = modInstanceProp?.GetValue(aliveMod);
-                if (modInstance != null)
-                {
-                    var field = AccessTools.Field(modInstance.GetType(), "_dialogues");
-                    var dm = field?.GetValue(modInstance);
-                    if (dm != null)
-                    {
-                        DialogueBypassPatches.SetDialogueManager(dm);
-                        Monitor.Log("DialogueManager hooked for unlimited follower conversation.", LogLevel.Debug);
-                    }
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            Monitor.Log("TryHookDialogueManager error (ignored): " + ex.Message, LogLevel.Trace);
         }
     }
 
@@ -611,27 +586,10 @@ public sealed class ModEntry : Mod
                 sb.AppendLine($"  - {a.Name} | Schema: {a.PromptSchema} | When: {a.PromptDescription}");
         }
 
-        string activeLangCode = Utilities.I18n.GetActiveLanguageCode();
-        string activeLangName = activeLangCode switch
-        {
-            "es" => "Spanish (es)",
-            "zh" => "Simplified Chinese (zh)",
-            "pt" => "Brazilian Portuguese (pt-BR)",
-            "ru" => "Russian (ru)",
-            "de" => "German (de)",
-            "fr" => "French (fr)",
-            "it" => "Italian (it)",
-            "ja" => "Japanese (ja)",
-            "ko" => "Korean (ko)",
-            "en" => "English (en)",
-            _ => $"{Utilities.I18n.EnglishNameOf(activeLangCode)} ({activeLangCode})"
-        };
-
+        // How long the answers are is for AliveNPCs to say: its player has two options for that. Until v12.1.3 a rule of ours asked
+        // for "1 to 2 short sentences" here, so the greeting was as long as the player wanted and every answer after it was short.
         sb.AppendLine();
-        sb.AppendLine("CONCISE DIALOGUE STYLE RULE:");
-        sb.AppendLine("Keep your spoken dialogue natural, concise, and punchy (1 to 2 short sentences, maximum 25-30 words).");
-        sb.AppendLine("Do NOT write long paragraphs, monologues, or speeches. Speak like a real person talking face-to-face!");
-        sb.AppendLine($"LANGUAGE RULE: Always write all spoken dialogue strictly in the player's active game language: {activeLangName}. Never switch to another language unless the player explicitly asks you to.");
+        sb.AppendLine($"LANGUAGE RULE: Always write all spoken dialogue strictly in {Bridge.AliveNpcsLanguage.Name}. Never switch to another language unless the player explicitly asks you to.");
         sb.AppendLine();
         sb.AppendLine("CRITICAL ACTION SELECTION RULES:");
         sb.AppendLine("0. STRICT CONSENT RULE: NEVER emit 'follow_player', 'visit_player_farm', 'come_here', 'escort_home', or 'go_to_location' spontaneously during casual greetings or normal chat. ONLY emit movement or following actions if the player EXPLICITLY asks or invites you to follow them, go with them, or visit their farm in their message. For normal conversation, emit \"npc_action\": null.");
@@ -984,7 +942,7 @@ public sealed class ModEntry : Mod
     {
         if (Game1.player == null) return;
 
-        NPC? bdayNpc = Utility.getTodaysBirthdayNPC();
+        NPC? bdayNpc = ValleyBuddies.Utilities.Birthday.Today();
         if (bdayNpc != null)
         {
             string bdayName = bdayNpc.displayName ?? bdayNpc.Name;
@@ -1065,6 +1023,7 @@ public sealed class ModEntry : Mod
         if (!Context.IsMainPlayer && Context.IsSplitScreen)
         {
             if (!_active || !Context.IsWorldReady) return;
+            Parts.Do("LivingFaces", static () => ValleyBuddies.Systems.GrownChildren.LivingFaces.Update());
             Parts.Do("GrownChildFamilyStatusService", static now => ValleyBuddies.Systems.GrownChildren.GrownChildFamilyStatusService.Instance.Update(now), e.Ticks);
             if (e.IsMultipleOf(300) && _config.EnableCompanionBuffs)
             {
@@ -1079,6 +1038,7 @@ public sealed class ModEntry : Mod
         CurrentTick = e.Ticks;
         if (!_active || !Context.IsWorldReady) return;
         Parts.Do("ConversationBridge", static () => ConversationBridge.DrainQueue());
+        Parts.Do("LivingFaces", static () => ValleyBuddies.Systems.GrownChildren.LivingFaces.Update()); // the portraits are seen in menus, so before the pause
         Parts.Do("MoneyOriginService", static () => ValleyBuddies.Systems.MoneyOriginService.Update()); // must also run under menus: that is where honest money comes from
         Parts.Do("TownWhispersService", static now => ValleyBuddies.Systems.TownWhispersService.Update(now), e.Ticks);
         if (!Context.IsMultiplayer && (Game1.paused || Game1.activeClickableMenu != null || Game1.eventUp))
@@ -1434,7 +1394,9 @@ public sealed class ModEntry : Mod
         if (!ValleyBuddies.Utilities.Moment.IsFree || Systems.Games.GameHost.IsOn) return;
 
         // Direct click on Companion Mini-HUD (left click = Quick Bar, right click = Full Action Hub)
-        if (e.Button == SButton.MouseLeft)
+        // v12.1.3 On a phone, a touch that another mod already took for one of its buttons is not ours
+        bool isTaken = Utilities.PhoneScreen.IsPhone && Helper.Input.IsSuppressed(e.Button);
+        if (e.Button == SButton.MouseLeft && !isTaken)
         {
             Vector2 uiCursor = Utility.ModifyCoordinatesForUIScale(e.Cursor.ScreenPixels);
             int uiX = (int)Math.Round(uiCursor.X);
@@ -1460,8 +1422,8 @@ public sealed class ModEntry : Mod
         // v9.1.0 Protected interaction with a Grown Child's vanilla Branch Signboard ((BC)37):
         // Suppress BEFORE vanilla overwrites the sign's displayItem with the player's held item.
         if (_config.EnableGrownChildren
-            && (e.Button.IsActionButton() || e.Button == SButton.MouseRight)
-            && ValleyBuddies.Systems.GrownChildren.GrownChildBranchSignService.Instance.TryHandleSignInteraction(e.Cursor.GrabTile, e.Cursor.Tile))
+            && !isTaken && (Utilities.PhoneScreen.IsAction(e.Button) || e.Button == SButton.MouseRight)
+            && ValleyBuddies.Systems.GrownChildren.GrownChildBranchSignService.Instance.TryHandleSignInteraction(Utilities.PhoneScreen.TileOf(e), e.Cursor.Tile))
         {
             Helper.Input.Suppress(e.Button);
             return;
@@ -2288,7 +2250,7 @@ public sealed class ModEntry : Mod
                     Monitor.Log(
                         $"[Stats] {target}: DaysTogether={rec.DaysTogether}, Outings={rec.OutingsCount}, Picnics={rec.PicnicsCount}, " +
                         $"MineFloors={rec.MineFloorsExplored}, FarmTasks={rec.FarmTasksHelped}, GiftsWitnessed={rec.GiftsWitnessed}, " +
-                        $"LastLoc='{rec.LastLocationName}', LastDate='{rec.LastActivityDate}'.",
+                        $"LastPlace='{rec.LastPlace}{rec.LastLocationName}', LastDay={rec.LastDay}.",
                         LogLevel.Info);
                     return;
                 }
@@ -2314,7 +2276,7 @@ public sealed class ModEntry : Mod
                     var (name, r) = all[i];
                     Monitor.Log(
                         $"  {i + 1,2}. {name}: Days={r.DaysTogether}, Outings={r.OutingsCount}, Picnics={r.PicnicsCount}, " +
-                        $"Mines={r.MineFloorsExplored}, Farm={r.FarmTasksHelped}, Gifts={r.GiftsWitnessed} ({r.LastActivityDate})",
+                        $"Mines={r.MineFloorsExplored}, Farm={r.FarmTasksHelped}, Gifts={r.GiftsWitnessed} (day {r.LastDay})",
                         LogLevel.Info);
                 }
             });
@@ -2344,7 +2306,7 @@ public sealed class ModEntry : Mod
 
                 Monitor.Log("========== VALLEY BUDDIES — LIVE NARRATIVE RAM AUDIT ==========", LogLevel.Info);
                 Monitor.Log($"  Pares Banter:      {banter.LoadedPairsCount} pairs (Vanilla={banter.VanillaLoadedPairs}, SVE={banter.SveLoadedPairs}, Custom={banter.CustomLoadedPairs}) | Total convos={banter.LoadedConversationsCount}, turns={banter.LoadedTurnsCount}", LogLevel.Info);
-                Monitor.Log($"  Tríos Banter:      {banter.LoadedGroupsCount} named trios | Group convos={banter.LoadedGroupConversationsCount} | Group pools={banter.LoadedGroupPoolsCount}", LogLevel.Info);
+                Monitor.Log($"  Trios Banter:      {banter.LoadedGroupsCount} named trios | Group convos={banter.LoadedGroupConversationsCount} | Group pools={banter.LoadedGroupPoolsCount}", LogLevel.Info);
                 Monitor.Log($"  Pools:             {banter.LoadedPoolCount} pools | {banter.LoadedPoolConversationsCount} conversations", LogLevel.Info);
                 Monitor.Log($"  WorkPools:         {banter.LoadedWorkPoolCount} pair pools + {banter.LoadedWorkGroupPoolsCount} group pools | {banter.LoadedWorkConversationsCount} work conversations", LogLevel.Info);
                 Monitor.Log($"  CharacterChatter:  {chatter.LoadedCharacterCount} characters (Vanilla={chatter.VanillaCharactersLoaded}, SVE={chatter.SveCharactersLoaded}, Custom={chatter.CustomCharactersLoaded}) + {chatter.LoadedArchetypeCount} archetypes | {chatter.TotalLinesLoaded} lines", LogLevel.Info);
@@ -2803,6 +2765,8 @@ public sealed class ModEntry : Mod
                 setValue: v => _config.DismissKey = v.IsBound ? v.Keybinds[0].Buttons[0].ToString() : string.Empty,
                 name: () => Utilities.I18n.Get("config.DismissKey.label"),
                 tooltip: () => Utilities.I18n.Get("config.DismissKey.desc"));
+
+            TogetherPage.AddFirst(gmcm, Helper.ModRegistry.GetApi<IConfigStageApi>("spacechase0.GenericModConfigMenu"), ModManifest);
 
             gmcm.AddSectionTitle(
                 ModManifest,
@@ -3380,6 +3344,18 @@ public sealed class ModEntry : Mod
                 tooltip: () => Utilities.I18n.Get("config.MiniHudPosition.desc"),
                 allowedValues: new[] { "TopLeft", "BottomLeft" },
                 formatAllowedValue: v => Utilities.I18n.Get($"config.MiniHudPosition.{v}"));
+            if (Utilities.PhoneScreen.IsPhone)
+            {
+                gmcm.AddNumberOption(ModManifest,
+                    getValue: () => _config.PhoneCornerSize,
+                    setValue: v => _config.PhoneCornerSize = v,
+                    name: () => Utilities.I18n.Get("config.PhoneCornerSize.label"),
+                    tooltip: () => Utilities.I18n.Get("config.PhoneCornerSize.desc"),
+                    min: 60,
+                    max: 180,
+                    interval: 5,
+                    formatValue: v => $"{v}%");
+            }
             gmcm.AddBoolOption(ModManifest,
                 getValue: () => _config.ShowCompanionRadarArrow,
                 setValue: v => _config.ShowCompanionRadarArrow = v,

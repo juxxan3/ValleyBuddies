@@ -53,7 +53,7 @@ public static class LivingVisualFxService
             {
                 var cb = _scheduled[i].Callback;
                 _scheduled.RemoveAt(i);
-                try { cb(); } catch { }
+                try { cb(); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
             }
         }
 
@@ -66,7 +66,7 @@ public static class LivingVisualFxService
                 var loc = Game1.getLocationFromName(proj.LocationName);
                 if (loc != null)
                 {
-                    try { proj.OnImpact?.Invoke(loc); } catch { }
+                    try { proj.OnImpact?.Invoke(loc); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                 }
             }
         }

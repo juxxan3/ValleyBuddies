@@ -348,11 +348,12 @@ internal static class StarBirth
     /// <summary>What is free at the top of the screen, between the cards of the companions and the clock with its marks.</summary>
     private static (int From, int To) FreeTop()
     {
-        int cards = HudCorner.GetTakenCorner().X;
-        return (cards > 0 ? cards + 20 : 20, Game1.uiViewport.Width - 304 - (IsNarrow ? 26 : 100));
+        float size = PhoneScreen.Size;                              // always 1 on a computer
+        int cards = PhoneScreen.In(HudCorner.GetTakenCorner().X, size), wide = PhoneScreen.View(size).X;
+        return (cards > 0 ? cards + 20 : 20, wide - 304 - (IsNarrow ? 26 : 100));
     }
 
-    private static bool IsNarrow => Game1.uiViewport.Width < 1180;
+    private static bool IsNarrow => PhoneScreen.View(PhoneScreen.Size).X < 1180;
 
     /// <summary>Where the sign is on the screen, for the clouds that would end up behind it.</summary>
     internal static Rectangle SignArea => SignBox.Value;
@@ -386,12 +387,15 @@ internal static class StarBirth
         float words = Math.Max(birth.Title!.Width, Math.Max(birth.What!.Width, birth.Count!.Width + 44f)), rows = birth.Title.Height + birth.What.Height + birth.Count.Height + gap * 2;
         int wide = (SmallSkyWide + 26 + (int)words + 26 + 3) / 4 * 4, tall = ((int)Math.Max(SmallSkyTall + 12, rows + 42) + 3) / 4 * 4;
         (int from, int to) = FreeTop();
-        int x = Math.Clamp((Game1.uiViewport.Width - wide) / 2, Math.Min(from, to - wide), Math.Max(from, to - wide)), rest = HudCorner.BelowToolbar(40, x, wide);
+        float size = PhoneScreen.Size;
+        int x = Math.Clamp((PhoneScreen.View(size).X - wide) / 2, Math.Min(from, to - wide), Math.Max(from, to - wide));
+        int rest = PhoneScreen.IsPhone ? PhoneScreen.BelowTools(40, x, wide, size) : HudCorner.BelowToolbar(40, x, wide);
         float slide = (float)Math.Clamp(Math.Min(age, length - age) / SlideMs, 0, 1);
         slide = 1f + 1.6f * MathF.Pow(slide - 1f, 3f) + 0.6f * MathF.Pow(slide - 1f, 2f);
         float y = MathF.Round(MathHelper.Lerp(-tall - 90f, rest, slide) + MathF.Sin((float)now * 0.0019f) * 2f);
         var body = new Rectangle(x, (int)y, wide, tall);
-        SignBox.Value = body;
+        SignBox.Value = PhoneScreen.Out(body, size);
+        PhoneScreen.Open(b, size);
 
         CloudSheet sheet = CloudSpeech.SheetFor(new Point(wide / 4, tall / 4), CloudMood.Night, 0);
         Rectangle source = sheet.Breath((int)(now / 190));
@@ -413,6 +417,7 @@ internal static class StarBirth
         float tap = MathF.Max(0f, MathF.Sin((float)now * 0.006f)) * 3f;
         birth.Count.Draw(b, new Vector2(center - 20f, at + birth.Count.Height / 2f), ink * 0.75f);
         b.Draw(Game1.mouseCursors, new Vector2(MathF.Round(center + birth.Count.Width / 2f - 8f), MathF.Round(at + birth.Count.Height / 2f - 16f - tap)), new Rectangle(DevicePieces.GrabCursor * 16, 0, 16, 16), Color.White, 0f, Vector2.Zero, 2f, SpriteEffects.None, 1f);
+        PhoneScreen.Close(b, size);
     }
 
     private static Vector2 Spot(Birth birth, int star) => new(MathF.Round(birth.Figure.Stars[star].X * Unit), MathF.Round(birth.Figure.Stars[star].Y * Unit));

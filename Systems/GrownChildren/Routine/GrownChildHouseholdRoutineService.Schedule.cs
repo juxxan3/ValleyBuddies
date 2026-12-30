@@ -6,6 +6,7 @@ using StardewModdingAPI;
 using StardewValley;
 using StardewValley.Locations;
 using ValleyBuddies.Execution;
+using ValleyBuddies.Systems.GrownChildren.Storefront;
 
 namespace ValleyBuddies.Systems.GrownChildren;
 
@@ -161,6 +162,20 @@ public sealed partial class GrownChildHouseholdRoutineService
         {
             return new ChildScheduledStop(cottage, safeIndoor, 2, "cottage_morning", 700);
         }
+
+        // v13.0.0 In the afternoon they are behind the counter of their shop
+        if (ShopHouse.CounterStop(profile, timeOfDay) is { } counter)
+            return counter;
+
+        // v13.0.0 Before the night, the animals: the last ones come in and the doors are closed. Whoever is far away sets off earlier.
+        bool hasShopToday = timeOfDay is >= 1700 and < 1930 && ShopHouse.OpensToday(profile);
+        if ((hasShopToday || timeOfDay is >= 1730 and < 2030 || timeOfDay >= 1700 && IsAwayFrom(terrMap, profile)) && GrownChildRanchService.Instance.NeedsEveningRound(profile))
+        {
+            Point ranch = GrownChildRanchService.GetRanchAnchorTile(profile);
+            return new ChildScheduledStop(terrMap, ranch != Point.Zero ? ranch : porch, 2, "ranch_morning", 1700);
+        }
+        if (hasShopToday && !profile.IsFisher)
+            return ResolveAfterClosing(profile, timeOfDay, terrLoc, terrMap, porch, cottage, safeIndoor, siblingOffsetX, staysIn: isWinter || terrRaining);
 
         // v9.0.0 New-zone morning shift (06:30-13:00): clear the territory before seed runs, forage, walks or expeditions
         if (TryResolveNewZoneWorkStop(profile, terrLoc, terrMap, porch, timeOfDay, isFestivalDay, out var zoneWork))
@@ -354,10 +369,29 @@ public sealed partial class GrownChildHouseholdRoutineService
 
         bool isHelpDay = canReachMainFarm
             && (dow == 2 || dow == 5 || dow == 0)
-            && (ModEntry.Config?.EnableIndependentChildFarmHelp != false);
+            && (ModEntry.Config?.EnableIndependentChildFarmHelp != false)
+            && !GrownChildMiniFarmService.Instance.IsHelpOver(profile.ChildNpcId);
 
         return ResolveIndependentStopByCareer(profile, timeOfDay, owner, farm, isFestivalDay, parentPorchStand, siblingOffsetX,
             terrLoc, terrMap, cottage, safeIndoor, porch, dow, ranchRoutine, hasCompletedRanchBuilding, isHelpDay);
+    }
+
+    /// <summary>v13.0.0 Whoever closes their shop at five sees to the garden first, if it needs anything, and then goes for a walk before supper.</summary>
+    private ChildScheduledStop ResolveAfterClosing(
+        GrownChildProfile profile, int timeOfDay, GameLocation? terrLoc, string terrMap, Point porch, string cottage, Point safeIndoor, int siblingOffsetX, bool staysIn)
+    {
+        if (timeOfDay < 1900 && GrownChildMiniFarmService.GardenCalls(terrLoc, profile))
+        {
+            Point garden = GrownChildMiniFarmService.GetMiniFarmWalkAnchorTile(terrLoc, profile);
+            return new ChildScheduledStop(terrMap, garden != Point.Zero ? garden : porch, 2, "minifarm_afternoon", 1700);
+        }
+        if (staysIn)
+            return new ChildScheduledStop(cottage, safeIndoor, 2, "cottage_evening", 1700);
+        // whoever is still on the farm at six because the animals or the garden needed them does not set off for a walk that late
+        if (timeOfDay >= 1800 && !IsAwayFrom(terrMap, profile))
+            return new ChildScheduledStop(terrMap, porch, 2, "cottage_porch", 1800);
+        var (map, tile, facing, tag) = ResolveDailyValleyOutingStops(profile, isSecondLeg: true, siblingOffsetX);
+        return new ChildScheduledStop(map, tile, facing, tag, 1700);
     }
 
     /// <summary>Second half of <see cref="ResolveIndependentStop"/>: the day of each career, hour by hour.</summary>
@@ -560,6 +594,10 @@ public sealed partial class GrownChildHouseholdRoutineService
             return new ChildScheduledStop("AnimalShop", new Point(12, 16), 0, "shopping_marnie", 800);
         }
 
+        // v13.0.0 In the afternoon they are behind the counter of their shop
+        if (ShopHouse.CounterStop(profile, timeOfDay) is { } counter)
+            return counter;
+
         // v9.0.0 New-zone morning shift (06:30-13:00): clear the territory before any valley trip
         if (TryResolveNewZoneWorkStop(profile, terrLoc, terrMap, porch, timeOfDay, isFestivalDay, out var extZoneWork))
             return extZoneWork;
@@ -696,7 +734,8 @@ public sealed partial class GrownChildHouseholdRoutineService
         bool isWillyDay = !isFestivalDay && (dowFish == 1 || dowFish == 4);
         bool isHelpDayFish = canReachMainFarm
             && (dowFish == 2 || dowFish == 5 || dowFish == 0)
-            && (ModEntry.Config?.EnableIndependentChildFarmHelp != false);
+            && (ModEntry.Config?.EnableIndependentChildFarmHelp != false)
+            && !GrownChildMiniFarmService.Instance.IsHelpOver(profile.ChildNpcId);
 
         // v9.3.6 Brief morning Parent Farm watering help (06:30-09:00, INCLUDING festival mornings like Spring 24!)
         // for a Fisher living on Farm before starting their main fishing / porch routine.
@@ -1356,6 +1395,38 @@ public sealed partial class GrownChildHouseholdRoutineService
     /// <summary>
     /// Applies the current Host-scheduled stop to a free grown child NPC cleanly without SpaceCore/vanilla schedules.
     /// </summary>
+    private static bool IsAwayFrom(string map, GrownChildProfile profile) =>
+        GrownChildRegistryService.Instance.GetChildNpcCached(profile.ChildNpcId)?.currentLocation is { } where
+        && !string.Equals(where.NameOrUniqueName, map, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Where each child was the last time the clock moved, and how many times it has moved with them on the same tile.</summary>
+    private readonly Dictionary<string, (string Map, Point Tile, int Times)> _standing = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// v13.0.0 True when the work, or somebody, took the child away from their place and they have been standing there with nothing
+    /// to do for half an hour: they go back to their place.
+    /// </summary>
+    private bool IsLeftBehind(NPC npc, GrownChildProfile profile, ChildScheduledStop stop)
+    {
+        string map = npc.currentLocation?.NameOrUniqueName ?? string.Empty;
+        bool isSame = _standing.TryGetValue(profile.ChildNpcId, out var last) && last.Map == map && last.Tile == npc.TilePoint && npc.controller == null;
+        _standing[profile.ChildNpcId] = (map, npc.TilePoint, isSame ? last.Times + 1 : 0);
+        if (!isSame || last.Times < 2 || !profile.IsIndependent || !npc.currentLocation!.IsOutdoors)
+            return false;
+        if (Vector2.Distance(npc.Tile, stop.TargetTile.ToVector2()) <= 6f)
+            return false;
+        _standing[profile.ChildNpcId] = (map, npc.TilePoint, 0);
+        return true;
+    }
+
+    /// <summary>v13.0.0 True when the child has set off for a walk but is still at home at an hour when nobody sets off any more.</summary>
+    private bool StaysHomeNow(NPC npc, GrownChildProfile profile) =>
+        profile.IsIndependent && Game1.timeOfDay is >= 1800 and < 2130
+        && !IsAwayFrom(profile.EffectiveTerritoryLocationName, profile)
+        && _activeJourneys.TryGetValue(profile.ChildNpcId, out var walk)
+        && GrownChildEconomyService.IsPublicForageableValleyMap(walk.FinalMap)
+        && string.IsNullOrWhiteSpace(profile.PendingRobinErrandKind);
+
     public void ApplyScheduleStepForChild(NPC npc, GrownChildProfile profile, bool forceReapply = false)
     {
         if (npc == null || profile == null || !Context.IsMainPlayer)
@@ -1368,11 +1439,15 @@ public sealed partial class GrownChildHouseholdRoutineService
                 return;
             }
 
+            bool stays = !forceReapply && StaysHomeNow(npc, profile);
             // v9.3.6 (P1-B17-07) Never interrupt an active daytime physical work order (ZoneClearing / MiniFarm / Ranch / Fisher)
             // or ongoing walk with an unforced schedule warp before bedtime (21:30).
             if (!forceReapply
                 && Game1.timeOfDay < 2130
-                && GrownChildControlArbiter.IsBusyForWarpOrRespawn(profile.ChildNpcId))
+                && GrownChildControlArbiter.IsBusyForWarpOrRespawn(profile.ChildNpcId)
+                // v13.0.0 A walk to somewhere else ends when it is time to open the shop or to call the animals home
+                && !((stays || ShopHouse.IsDue(profile.ChildNpcId) || GrownChildRanchService.Instance.NeedsEveningRound(profile))
+                    && GrownChildControlArbiter.GetActiveOwner(profile.ChildNpcId) == ChildControlOwner.MultiMapJourney))
             {
                 return;
             }
@@ -1392,6 +1467,15 @@ public sealed partial class GrownChildHouseholdRoutineService
                 && (string.Equals(npc.currentLocation.NameOrUniqueName, targetLoc.NameOrUniqueName, StringComparison.OrdinalIgnoreCase)
                     || string.Equals(npc.currentLocation.Name, stop.LocationName, StringComparison.OrdinalIgnoreCase));
 
+            if (stays && sameMap)
+            {
+                _activeJourneys.Remove(profile.ChildNpcId);
+                _lastObservedJourneyPos.Remove(profile.ChildNpcId);
+                _lastAppliedScheduleBlock.Remove(profile.ChildNpcId);
+                npc.controller = null;
+                npc.Halt();
+            }
+
             if (!forceReapply
                 && sameMap
                 && HasActiveSocialStrollInMap(profile.ChildNpcId, targetLoc.NameOrUniqueName))
@@ -1404,7 +1488,8 @@ public sealed partial class GrownChildHouseholdRoutineService
                 && sameMap
                 && _lastAppliedScheduleBlock.TryGetValue(profile.ChildNpcId, out var prev)
                 && prev.BlockKey == stop.BlockKey
-                && string.Equals(prev.LocationName, targetLoc.NameOrUniqueName, StringComparison.OrdinalIgnoreCase))
+                && string.Equals(prev.LocationName, targetLoc.NameOrUniqueName, StringComparison.OrdinalIgnoreCase)
+                && !IsLeftBehind(npc, profile, stop))
             {
                 return;
             }

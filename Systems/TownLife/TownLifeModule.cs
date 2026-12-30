@@ -25,7 +25,11 @@ public sealed class WeekFacts
     public int MineFloors { get; set; }
     public int Buildings { get; set; }
     public int Gold { get; set; }
+    /// <summary>The key of the festival, like "spring13": everybody reads its name in their own language.</summary>
     public string Festival { get; set; } = string.Empty;
+    /// <summary>The day of the last festival and of the last storm. People talk about them on the days after.</summary>
+    public int FestivalDay { get; set; } = -99;
+    public int StormDay { get; set; } = -99;
     public List<string> Birthdays { get; set; } = new();
     public List<string> BirthdayGifts { get; set; } = new();
     public Dictionary<string, int> Shipped { get; set; } = new();
@@ -47,6 +51,8 @@ public sealed class TownLifeState
     public int SeenBuildings { get; set; }
     public int SeenChildren { get; set; }
     public string SeenSpouse { get; set; } = string.Empty;
+    /// <summary>What the town has already said, and in which week: a piece of news is not told twice in the same words.</summary>
+    public Dictionary<string, int> Told { get; set; } = new();
 }
 
 /// <summary>One thing a villager says. It travels as a key and its ingredients, so every player reads it in their own language.</summary>
@@ -214,6 +220,9 @@ internal static partial class TownLifeModule
         ResetDay();
         MenuByKeeper.Clear();
         PlaceBoard(Game1.currentLocation);
+        int week = Game1.Date.TotalDays / 7;
+        foreach (string old in _state.Told.Where(one => one.Value < week - 1).Select(static one => one.Key).ToList())
+            _state.Told.Remove(old);
         if (!Context.IsMainPlayer)
             return;
 
@@ -223,10 +232,9 @@ internal static partial class TownLifeModule
         {
             _state.Primed = true;
             Snapshot(player);
-            _state.Week = Game1.Date.TotalDays / 7;
+            _state.Week = week;
         }
 
-        int week = Game1.Date.TotalDays / 7;
         if (week != _state.Week)
         {
             _state.LastWeek = _state.ThisWeek;
@@ -235,32 +243,31 @@ internal static partial class TownLifeModule
             SendGazette();
         }
 
+        // what has not ended yet (a storm, a festival, a birthday) is written down at night: nobody talks about it as if it were over
         WeekFacts facts = _state.ThisWeek;
-        if (Game1.isLightning)
-            facts.Storm++;
-        else if (Game1.isRaining)
+        if (Game1.isRaining && !Game1.isLightning)
             facts.Rain++;
         else if (Game1.isSnowing)
             facts.Snow++;
         if (Game1.dayOfMonth == 1)
             facts.SeasonStart = true;
-        if (Utility.isFestivalDay())
-        {
-            try
-            {
-                if (DataLoader.Festivals_FestivalDates(Game1.temporaryContent).TryGetValue(Game1.currentSeason + Game1.dayOfMonth, out string? name) && !string.IsNullOrWhiteSpace(name))
-                    facts.Festival = name;
-            }
-            catch (Exception ex)
-            {
-                _monitor?.Log($"[TownLife] Could not read today's festival name: {ex.Message}", LogLevel.Trace);
-            }
-        }
-
-        NPC? birthday = Utility.getTodaysBirthdayNPC();
-        if (birthday != null && !facts.Birthdays.Contains(birthday.Name))
-            facts.Birthdays.Add(birthday.Name);
         ShareWeek();
+    }
+
+    /// <summary>The name of a festival in the language of this computer. Old saves kept the name itself.</summary>
+    private static string FestivalName(string key)
+    {
+        if (key.Length == 0)
+            return key;
+        try
+        {
+            return DataLoader.Festivals_FestivalDates(Game1.temporaryContent).TryGetValue(key, out string? name) && !string.IsNullOrWhiteSpace(name) ? name : key;
+        }
+        catch (Exception ex)
+        {
+            _monitor?.Log($"[TownLife] Could not read the name of the festival: {ex.Message}", LogLevel.Trace);
+            return key;
+        }
     }
 
     private static void OnDayEnding()
@@ -270,6 +277,11 @@ internal static partial class TownLifeModule
             return;
         Farmer player = Game1.player;
         WeekFacts facts = _state.ThisWeek;
+        int today = Game1.Date.TotalDays;
+        if (Game1.isLightning)
+            (facts.Storm, facts.StormDay) = (facts.Storm + 1, today);
+        if (Utility.isFestivalDay())
+            (facts.Festival, facts.FestivalDay) = (Game1.currentSeason + Game1.dayOfMonth, today);
 
         foreach (Item? item in Game1.getFarm().getShippingBin(player))
         {
@@ -295,7 +307,9 @@ internal static partial class TownLifeModule
         if (Game1.timeOfDay >= 2600 || player.stamina <= 0f)
             facts.PassedOut++;
 
-        NPC? birthday = Utility.getTodaysBirthdayNPC();
+        NPC? birthday = ValleyBuddies.Utilities.Birthday.Today();
+        if (birthday != null && !facts.Birthdays.Contains(birthday.Name))
+            facts.Birthdays.Add(birthday.Name);
         foreach (string name in player.friendshipData.Keys)
         {
             int gifts = player.friendshipData[name].GiftsToday;
@@ -351,6 +365,46 @@ internal static partial class TownLifeModule
         return list;
     }
 
+    /// <summary>Who or what a piece of news is about.</summary>
+    private static string SubjectOf(string topic, WeekFacts facts) => topic switch
+    {
+        "birthday" => facts.Birthdays[^1],
+        "birthday_gift" => facts.BirthdayGifts[^1],
+        "shipped" => TopShipped(facts),
+        _ => string.Empty
+    };
+
+    /// <summary>A way to tell it that has not been heard yet. Nothing, when the town has already said it in every way.</summary>
+    private static string? Fresh(string stem, int count, string about)
+    {
+        int start = Game1.random.Next(count);
+        for (int i = 0; i < count; i++)
+        {
+            string key = $"{stem}.v{1 + ((start + i) % count)}";
+            if (!_state.Told.ContainsKey(key + "|" + about))
+                return key;
+        }
+        return null;
+    }
+
+    private static List<string> NewsNow(WeekFacts facts, GameLocation here)
+    {
+        List<string> topics = TopicsOf(facts);
+        topics.RemoveAll(topic => !IsTimely(topic, facts, here) || Fresh($"townlife.week.{topic}", 3, SubjectOf(topic, facts)) == null);
+        return topics;
+    }
+
+    /// <summary>People talk about the weather that they see, about a storm on the day after it, and about a festival for a few days.</summary>
+    private static bool IsTimely(string topic, WeekFacts facts, GameLocation here) => topic switch
+    {
+        "storm" => Game1.Date.TotalDays - facts.StormDay == 1 && !Game1.isLightning,
+        "festival" => Game1.Date.TotalDays - facts.FestivalDay is >= 1 and <= 4,
+        "rain" => here.IsRainingHere(),
+        "snow" => here.IsSnowingHere(),
+        "season" => Game1.dayOfMonth <= 4,
+        _ => true
+    };
+
     private static string TopShipped(WeekFacts facts) => facts.Shipped.OrderByDescending(static pair => pair.Value).First().Key;
 
     /// <summary>Fills a line with what a topic of a week needs to be told.</summary>
@@ -359,8 +413,8 @@ internal static partial class TownLifeModule
         line.Festival = facts.Festival;
         switch (topic)
         {
-            case "birthday_gift": line.Npc = facts.BirthdayGifts[0]; break;
-            case "birthday": line.Npc = facts.Birthdays[0]; break;
+            case "birthday_gift": line.Npc = facts.BirthdayGifts[^1]; break;
+            case "birthday": line.Npc = facts.Birthdays[^1]; break;
             case "shipped":
                 line.Item = TopShipped(facts);
                 line.Count = facts.Shipped[line.Item];
@@ -393,7 +447,7 @@ internal static partial class TownLifeModule
             npc = Display(line.Npc),
             item = ItemName(line.Item),
             count = line.Count,
-            festival = line.Festival,
+            festival = FestivalName(line.Festival),
             keeper = Display(line.Keeper),
             customer = Display(line.Customer),
         });
@@ -477,7 +531,9 @@ internal static partial class TownLifeModule
                     Play(e.ReadAs<TownAct>());
                     break;
                 case WeekMessage when !Context.IsMainPlayer:
+                    Dictionary<string, int> told = _state.Told;
                     _state = e.ReadAs<TownLifeState>() ?? _state;
+                    _state.Told = told;
                     break;
             }
         }
@@ -509,6 +565,8 @@ internal static partial class TownLifeModule
     {
         if (line == null)
             return;
+        if (line.Key.StartsWith("townlife.week.", StringComparison.Ordinal) || line.Key.StartsWith("townlife.sold.", StringComparison.Ordinal))
+            _state.Told[line.Key + "|" + line.Npc + line.Item] = Game1.Date.TotalDays / 7;
         if (line.Delay > 0)
             DelayedAction.functionAfterDelay(() => Show(line), line.Delay);
         else
@@ -528,7 +586,7 @@ internal static partial class TownLifeModule
         if (line.Toward.Length > 0 && !npc.isMoving() && here.getCharacterFromName(line.Toward) is { } other)
             npc.faceGeneralDirection(other.getStandingPosition());
         if (!Clouds.TalkAmount.IsSilent)
-            npc.showTextAboveHead(words, duration: line.Duration);
+            Clouds.TalkAmount.Say(npc, words, line.Duration);
         if (line.Emote >= 0 && !npc.isMoving())
             npc.doEmote(line.Emote);
     }
@@ -592,8 +650,10 @@ internal static partial class TownLifeModule
     {
         return npc != null && npc.IsVillager && !npc.IsInvisible && !npc.isSleeping.Value && npc is not TravelGuestNpc
             && !string.IsNullOrEmpty(npc.Name) && !NpcActionExecutor.Instance.IsManagedCompanion(npc.Name)
-            && !LivingEvents.BubbleBreathingDirector.HasActiveBubble(npc);
+            && !LivingEvents.BubbleBreathingDirector.HasActiveBubble(npc) && !Evenings.EveningModule.IsAtSupper(npc);
     }
+
+    private static bool IsOfTheFamily(NPC npc) => npc is StardewValley.Characters.Child || GrownChildren.GrownChildRegistryService.Instance.IsPlayerChildNpc(npc);
 
     /// <summary>A variant of a line that nobody has said yet today, while there is one left.</summary>
     private static string Pick(string stem, int count)
@@ -705,7 +765,7 @@ internal static partial class TownLifeModule
             written = Written(_state.LastWeek, 5);
         lines.Add(written.Count == 0 ? I18n.Get("townlife.board.quiet") : I18n.Get("townlife.board.week"));
         lines.AddRange(written);
-        NPC? birthday = Utility.getTodaysBirthdayNPC();
+        NPC? birthday = ValleyBuddies.Utilities.Birthday.Today();
         if (birthday != null)
         {
             lines.Add(string.Empty);

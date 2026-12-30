@@ -377,7 +377,7 @@ public sealed class ValleyWorldReactionsService
         string line = I18n.Get(key, new { playerName = pName, npcName = npc.displayName });
         if (string.IsNullOrWhiteSpace(line) || line == key) return;
 
-        try { loc.playSound(Game1.random.NextDouble() < 0.5 ? "gulp" : "dwop"); } catch { }
+        try { loc.playSound(Game1.random.NextDouble() < 0.5 ? "gulp" : "dwop"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         npc.doEmote(Game1.random.NextDouble() < 0.5 ? 32 : 20);
         ModEntry.ConversationBridge.ShowCompanionBubble(npc, line, 3800);
         BubbleBreathingDirector.Instance.RecordSpeech(loc, npc, gameTick, 3800);
@@ -547,7 +547,7 @@ public sealed class ValleyWorldReactionsService
             // 1. Morning Birthday Reminder (06:30–11:30, max 1/day)
             if (!_didBirthdayReminderToday && Game1.timeOfDay >= 630 && Game1.timeOfDay <= 1130)
             {
-                var bdayNpc = Utility.getTodaysBirthdayNPC();
+                var bdayNpc = ValleyBuddies.Utilities.Birthday.Today();
                 if (bdayNpc != null)
                 {
                     NPC? speaker = follower;
@@ -734,7 +734,7 @@ public sealed class ValleyWorldReactionsService
         switch (kind)
         {
             case "birthday":
-                var bday = Utility.getTodaysBirthdayNPC() ?? Game1.getCharacterFromName("Abigail") ?? npc;
+                var bday = ValleyBuddies.Utilities.Birthday.Today() ?? Game1.getCharacterFromName("Abigail") ?? npc;
                 EmitBirthdayReminder(npc, bday, farmer, loc, tick, recordHistory: false);
                 report = $"Triggered birthday reminder ({bday.displayName}) for {npc.Name}.";
                 return true;

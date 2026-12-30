@@ -621,8 +621,14 @@ internal static class DuoModule
         DrawKey(b, at, swell, open);
     }
 
-    /// <summary>The key of the strike, as it is on the keyboard or on the gamepad.</summary>
-    internal static void DrawKey(SpriteBatch b, Vector2 at, float swell, float open) => DrawCap(b, KeyName(), at, swell, open);
+    /// <summary>The key of the strike, as it is on the keyboard or on the gamepad. A phone has none: there it is the sword to touch in the corner.</summary>
+    internal static void DrawKey(SpriteBatch b, Vector2 at, float swell, float open)
+    {
+        if (PhoneScreen.IsPhone)
+            CloudIcons.Draw(b, "(W)4", at, 48, Color.White * open, swell);
+        else
+            DrawCap(b, KeyName(), at, swell, open);
+    }
 
     /// <summary>Any key, drawn as the ones of a keyboard.</summary>
     internal static void DrawCap(SpriteBatch b, string key, Vector2 at, float swell, float open)

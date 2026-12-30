@@ -514,7 +514,7 @@ public sealed partial class GrownChildHomeDecorService
                 profile,
                 -WallpaperAndFloorCostGold,
                 "buy_decor",
-                detail,
+                LedgerWords.Of("grown_child.decor.step.wallpaper_floor"),
                 notifyParentIfSale: false);
             NotifyParentDecorUpdate(profile, detail);
         }
@@ -1177,7 +1177,7 @@ public sealed partial class GrownChildHomeDecorService
                     profile,
                     -step.CostGold,
                     "buy_decor",
-                    stepLabel,
+                    LedgerWords.Of(step.LabelI18nKey),
                     notifyParentIfSale: false);
             }
             else

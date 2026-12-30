@@ -111,7 +111,7 @@ public sealed class AliveNpcsConversationBridge : IConversationBridge
     public void ShowCompanionBubble(NPC npc, string localizedText, int durationMs = 3000)
     {
         if (npc == null || string.IsNullOrWhiteSpace(localizedText)) return;
-        npc.showTextAboveHead(localizedText, duration: durationMs);
+        Systems.Clouds.TalkAmount.Say(npc, localizedText, durationMs);
     }
 
     public void SendMemory(string description, int dailyLimit)

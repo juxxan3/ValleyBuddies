@@ -108,7 +108,7 @@ public sealed class PetAnimalsHandler : INpcJobHandler
                 }
                 state.PendingItems.Clear();
 
-                try { player?.changeFriendship(15, ctx.Npc); } catch { }
+                try { player?.changeFriendship(15, ctx.Npc); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                 farmWork.playSound("coin");
                 ctx.RecordMemory(ctx.Npc.Name, $"I tended the animals and stored {state.CollectedProductsCount} animal products safely in the chest.");
                 state.CompletionMsg = state.CollectedProductsCount > 0
@@ -181,7 +181,7 @@ public sealed class PetAnimalsHandler : INpcJobHandler
 
                     if (player != null && !unpettedInAh.wasPet.Value)
                     {
-                        try { unpettedInAh.pet(player, is_auto_pet: false); } catch { }
+                        try { unpettedInAh.pet(player, is_auto_pet: false); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                     }
 
                     if (!unpettedInAh.wasPet.Value)
@@ -422,7 +422,7 @@ public sealed class PetAnimalsHandler : INpcJobHandler
                 }
                 if (state.PettedCount > 0)
                 {
-                    try { player?.changeFriendship(15, ctx.Npc); } catch { }
+                    try { player?.changeFriendship(15, ctx.Npc); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                     ctx.RecordMemory(ctx.Npc.Name, $"I visited the farm animals and pets, giving love and petting {state.PettedCount} of them.");
                     state.CompletionMsg = Utilities.I18n.Get("bubble.pet_done", new { count = state.PettedCount, activity = Utilities.I18n.Get("activity.petting") });
                     state.Phase = "returning";
@@ -472,7 +472,7 @@ public sealed class PetAnimalsHandler : INpcJobHandler
                         }
                         if (player != null)
                         {
-                            try { sdvPet.lastPetDay[player.UniqueMultiplayerID] = (int)Game1.Date.TotalDays; } catch { }
+                            try { sdvPet.lastPetDay[player.UniqueMultiplayerID] = (int)Game1.Date.TotalDays; } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                         }
                     }
                 }
@@ -484,7 +484,7 @@ public sealed class PetAnimalsHandler : INpcJobHandler
 
                     if (player != null && !targetFarmAnimal.wasPet.Value)
                     {
-                        try { targetFarmAnimal.pet(player, is_auto_pet: false); } catch { }
+                        try { targetFarmAnimal.pet(player, is_auto_pet: false); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                     }
 
                     if (!targetFarmAnimal.wasPet.Value)
@@ -612,7 +612,7 @@ public sealed class PetAnimalsHandler : INpcJobHandler
 
         if (state.PettedCount > 0 || state.CollectedProductsCount > 0)
         {
-            try { player?.changeFriendship(15, ctx.Npc); } catch { }
+            try { player?.changeFriendship(15, ctx.Npc); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
             ctx.RecordMemory(ctx.Npc.Name, $"I visited the farm animals and pets, giving love and petting {state.PettedCount} of them.");
             state.CompletionMsg = Utilities.I18n.Get("bubble.pet_done", new { count = Math.Max(1, state.PettedCount + state.CollectedProductsCount), activity = Utilities.I18n.Get("activity.petting") });
             state.Phase = "returning";

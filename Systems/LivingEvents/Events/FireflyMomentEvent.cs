@@ -26,7 +26,7 @@ public sealed class FireflyMomentEvent : ILivingEvent
                 LivingVisualFxService.SpawnFirefliesSwarm(loc, (npc.Position + owner.Position) / 2f, 9);
             }
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         npc.doEmote(32);
 
@@ -48,7 +48,7 @@ public sealed class FireflyMomentEvent : ILivingEvent
 
         if (choiceId.Equals("wish", StringComparison.OrdinalIgnoreCase))
         {
-            try { npc.currentLocation?.playSound("yoba"); } catch { }
+            try { npc.currentLocation?.playSound("yoba"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
             LivingEventManager.GrantBuffCoopSafe(owner, "firefly_luck");
             npc.doEmote(20);
             owner.changeFriendship(20, npc);
@@ -56,7 +56,7 @@ public sealed class FireflyMomentEvent : ILivingEvent
         }
         else
         {
-            try { npc.currentLocation?.playSound("healSound"); } catch { }
+            try { npc.currentLocation?.playSound("healSound"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
             LivingEventManager.GrantStaminaCoopSafe(owner, npc, 20f);
             npc.doEmote(20);
             owner.changeFriendship(30, npc);

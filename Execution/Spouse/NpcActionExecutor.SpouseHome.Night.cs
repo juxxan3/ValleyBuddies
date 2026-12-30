@@ -20,7 +20,7 @@ public sealed partial class NpcActionExecutor
     /// </summary>
     private void TickSpouseAsleep(Farmer owner, NPC spouse, SpouseHomeState state, ulong gameTick)
     {
-        if (spouse.currentLocation is not FarmHouse home || gameTick < _dayStartedTick + 50)
+        if (spouse.currentLocation is not FarmHouse home || gameTick < _dayStartedTick + 50 || Systems.TogetherModule.Holds(spouse.Name))
             return;
 
         bool isInBed = IsNpcInsideBedFootprint(spouse, home, out _) || state.AsleepAt is { } spot && Vector2.DistanceSquared(spouse.Position, spot) < 64f * 64f;
@@ -38,6 +38,16 @@ public sealed partial class NpcActionExecutor
             spouse.Halt();
         }
         state.AsleepAt ??= spouse.Position;
+
+        // once in a long while they get up without waking, and afterwards they go back to bed
+        if (gameTick % 600 == 0 && owner.currentLocation == home && Systems.Mishaps.MishapModule.WalksAsleep(owner, spouse))
+        {
+            state.AsleepAt = null;
+            state.Phase = SpouseHomePhase.GoingToBed;
+            state.BedEdge = null;
+            state.NextActionTick = 0;
+            return;
+        }
         if (Vector2.DistanceSquared(spouse.Position, state.AsleepAt.Value) > 1f)
             spouse.Position = state.AsleepAt.Value;
 
@@ -100,7 +110,6 @@ public sealed partial class NpcActionExecutor
         npc.controller = null;
         npc.temporaryController = null;
         state.CurrentNavTarget = null;
-        state.CurrentWaypoint = null;
         state.BedSlideOutTargetTile = new Point((int)(spot.X / 64f), (int)(spot.Y / 64f));
         state.BedSlideOutTargetPixel = spot;
         state.BedSlideOutTicksRemaining = SlideTime(npc.Position, spot);

@@ -183,6 +183,20 @@ public sealed class GrownChildOffscreenSimService
                     }
                 }
 
+                // v13.0.0 The pots inside their cottage. While the player was out on the farm nobody was looking at them, and they
+                // stayed without seeds and without water the whole winter.
+                if (ModEntry.Config?.EnableIndependentChildMiniFarm != false
+                    && npcLoc != null
+                    && string.Equals(npcLoc.NameOrUniqueName, profile.AssignedCottageIndoorsName, StringComparison.OrdinalIgnoreCase)
+                    && !HasAnyOnlineFarmerInLocation(npcLoc)
+                    && GrownChildMiniFarmService.ShouldUseIndoorPots(terrLoc, profile))
+                {
+                    var potResult = new OffscreenSimTickResult();
+                    RunIndoorPotFarmingBatch(profile, npcLoc, terrLoc, owner, potResult);
+                    if (potResult.AnyChange)
+                        GrownChildRegistryService.Instance.MarkProfileDirtyForCoalescedSave(profile);
+                }
+
                 if (GrownChildTerritoryHelper.CanPerformFishing(profile)
                     && profile.IsFisher
                     && !Game1.isLightning

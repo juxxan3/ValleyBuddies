@@ -277,7 +277,7 @@ public sealed class NpcScheduleResumeService
         if (latestKeyNow.HasValue && entry.SourceScheduleKey >= 0 && latestKeyNow.Value > entry.SourceScheduleKey)
         {
             FinalizeNpcAtScheduleSpot(npc, entry.ReturnFacingDirection);
-            try { npc.checkSchedule(latestKeyNow.Value); } catch { }
+            try { npc.checkSchedule(latestKeyNow.Value); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
             _pending.Remove(key);
             return;
         }
@@ -377,7 +377,7 @@ public sealed class NpcScheduleResumeService
 
         if (npc.Schedule == null || npc.Schedule.Count == 0)
         {
-            try { npc.TryLoadSchedule(); } catch { }
+            try { npc.TryLoadSchedule(); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         }
 
         int? latestScheduleKey = FindLatestScheduleKey(npc);
@@ -385,7 +385,7 @@ public sealed class NpcScheduleResumeService
 
         if (latestScheduleKey.HasValue)
         {
-            try { npc.checkSchedule(latestScheduleKey.Value); } catch { }
+            try { npc.checkSchedule(latestScheduleKey.Value); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
             if (npc.Schedule != null && npc.Schedule.TryGetValue(latestScheduleKey.Value, out pathDesc) && pathDesc != null && npc.controller == null)
             {
@@ -395,13 +395,13 @@ public sealed class NpcScheduleResumeService
 
                 if (differentMap || farFromTarget)
                 {
-                    try { npc.checkSchedule(Game1.timeOfDay); } catch { }
+                    try { npc.checkSchedule(Game1.timeOfDay); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                 }
             }
         }
         else
         {
-            try { npc.checkSchedule(Game1.timeOfDay); } catch { }
+            try { npc.checkSchedule(Game1.timeOfDay); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         }
 
         bool hasActiveControllerRoute = npc.controller?.pathToEndPoint != null && npc.controller.pathToEndPoint.Count > 0;

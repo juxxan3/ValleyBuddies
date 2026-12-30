@@ -22,8 +22,13 @@ namespace ValleyBuddies.Bridge;
 public static class DialogueBypassPatches
 {
     private static IMonitor? _monitor;
-    private static object?   _dialogueManagerInstance;
-    private static MethodInfo? _getDialogueStateMethod;
+    private static FieldInfo? _aliveTalks;
+    private static MethodInfo? _isAiOut;
+    private static MethodInfo? _canStartTalk;
+    private static MethodInfo? _canResumeTalk;
+    private static MethodInfo? _talkOfToday;
+    private static MethodInfo? _forgetTalk;
+    private static readonly Dictionary<string, Dialogue> _linesPutBack = new(StringComparer.OrdinalIgnoreCase);
     private static PropertyInfo? _currentNpcProp;
     private static readonly HashSet<string> _dailyAiTalkedPlayers = new(StringComparer.OrdinalIgnoreCase);
 
@@ -44,6 +49,7 @@ public static class DialogueBypassPatches
     public static void ResetDaily()
     {
         _dailyAiTalkedPlayers.Clear();
+        _linesPutBack.Clear();
     }
 
     /// <summary>
@@ -95,6 +101,8 @@ public static class DialogueBypassPatches
             var put = new GamePatch(harmony, typeof(DialogueBypassPatches), monitor);
             put.On("NPC.checkAction", static () => AccessTools.Method(typeof(NPC), nameof(NPC.checkAction), new[] { typeof(Farmer), typeof(GameLocation) }),
                 prefix: nameof(CheckAction_Prefix), postfix: nameof(CheckAction_Postfix));
+            put.On("Child.checkAction", static () => AccessTools.DeclaredMethod(typeof(StardewValley.Characters.Child), "checkAction", new[] { typeof(Farmer), typeof(GameLocation) }),
+                prefix: nameof(ChildAction_Prefix));
             put.Tell();
 
             // 2. AliveNpcs specific patches (if AliveNpcs is present) — isolated try/catch per patch so one failure never aborts the rest
@@ -102,6 +110,7 @@ public static class DialogueBypassPatches
             if (dialoguePatchesType != null)
             {
                 _currentNpcProp = AccessTools.Property(dialoguePatchesType, "CurrentNpc");
+                _aliveTalks = AccessTools.Field(dialoguePatchesType, "_dialogueManager");
 
                 try
                 {
@@ -129,12 +138,14 @@ public static class DialogueBypassPatches
             Type? dialogueManagerType = AccessTools.TypeByName("AliveNpcs.Managers.DialogueManager");
             if (dialogueManagerType != null)
             {
+                _isAiOut = AccessTools.Method(dialogueManagerType, "IsAiDialogueUnavailableNow", Type.EmptyTypes);
+                _canStartTalk = AccessTools.Method(dialogueManagerType, "CanStartDailyDialogue", new[] { typeof(string) });
+                _canResumeTalk = AccessTools.Method(dialogueManagerType, "CanResumeDailyConversation", new[] { typeof(string) });
                 try
                 {
-                    var canStartMethod = AccessTools.Method(dialogueManagerType, "CanStartDailyDialogue", new[] { typeof(string) });
-                    if (canStartMethod != null)
+                    if (_canStartTalk != null)
                     {
-                        harmony.Patch(canStartMethod,
+                        harmony.Patch(_canStartTalk,
                             prefix: new HarmonyMethod(typeof(DialogueBypassPatches), nameof(CanStartDailyDialogue_Prefix)));
                     }
                 }
@@ -142,17 +153,20 @@ public static class DialogueBypassPatches
 
                 try
                 {
-                    var canResumeMethod = AccessTools.Method(dialogueManagerType, "CanResumeDailyConversation", new[] { typeof(string) });
-                    if (canResumeMethod != null)
+                    _talkOfToday = AccessTools.Method(dialogueManagerType, "GetNpcDialogueState", new[] { typeof(string) });
+                    _forgetTalk = AccessTools.Method(dialogueManagerType, "InvalidateNpcDialogueCache", new[] { typeof(string) });
+                    var newTalkMethod = AccessTools.Method(dialogueManagerType, "GenerateOnDemandDialogueAsync");
+                    if (newTalkMethod != null && _talkOfToday != null && _forgetTalk != null)
                     {
-                        harmony.Patch(canResumeMethod,
-                            prefix: new HarmonyMethod(typeof(DialogueBypassPatches), nameof(CanResumeDailyConversation_Prefix)));
+                        harmony.Patch(newTalkMethod,
+                            prefix: new HarmonyMethod(typeof(DialogueBypassPatches), nameof(GenerateOnDemandDialogue_Prefix)));
+                    }
+                    else
+                    {
+                        _monitor.Log("This version of AliveNpcs starts its talks in another way, so companions keep its daily limit.", LogLevel.Warn);
                     }
                 }
-                catch (Exception ex) { _monitor.Log($"DialogueBypassPatches CanResumeDailyConversation note: {ex.Message}", LogLevel.Warn); }
-
-                _getDialogueStateMethod = AccessTools.Method(dialogueManagerType, "GetNpcDialogueState", new[] { typeof(string) })
-                    ?? AccessTools.FirstMethod(dialogueManagerType, m => m.Name == "GetNpcDialogueState");
+                catch (Exception ex) { _monitor.Log($"DialogueBypassPatches GenerateOnDemandDialogueAsync note: {ex.Message}", LogLevel.Warn); }
             }
         }
         catch (Exception ex)
@@ -198,6 +212,13 @@ public static class DialogueBypassPatches
                 return false;
             }
 
+            // v13.1.1 a phone: what they wanted to tell the player goes before the wheel of clouds and before any other talk
+            if (IsToldFirst(__instance, who))
+            {
+                __result = true;
+                return false;
+            }
+
             if (ModEntry.ConversationBridge.Mode == ConversationBridgeMode.OfflineStandalone)
             {
                 if (OfflineConversationBridge.AllowVanillaTalkOnce)
@@ -240,7 +261,12 @@ public static class DialogueBypassPatches
                 return true;
             }
 
-            // Integrated mode (AliveNpcs): also capture gift telemetry for CompanionGiftReactionService
+            // Integrated mode: this only runs when AliveNpcs leaves the answer to the base game (its AI is off, or it failed),
+            // so a companion needs a normal line to say
+            if (who.ActiveObject == null && (IsFreeChatTriggered || HasNoDailyLimit(__instance.Name)))
+                RestoreVanillaDialogue(__instance, who);
+
+            // Also capture gift telemetry for CompanionGiftReactionService
             CaptureGiftInteractionTelemetry(who, __instance);
         }
         catch (Exception ex)
@@ -249,6 +275,26 @@ public static class DialogueBypassPatches
         }
 
         return true;
+    }
+
+    private static bool IsToldFirst(NPC npc, Farmer who) =>
+        Utilities.PhoneScreen.IsPhone && who.IsLocalPlayer && !IsFreeChatTriggered && !OfflineConversationBridge.AllowVanillaTalkOnce && Systems.TogetherModule.Greets(npc);
+
+    /// <summary>v13.1.1 The little ones answer in their own way when the game talks to them, so on a phone what they want is asked here.</summary>
+    public static bool ChildAction_Prefix(StardewValley.Characters.Child __instance, [HarmonyArgument(0)] Farmer who, ref bool __result)
+    {
+        try
+        {
+            if (ModEntry.Config?.EnableMod == false || __instance == null || who == null || !IsToldFirst(__instance, who))
+                return true;
+            __result = true;
+            return false;
+        }
+        catch (Exception ex)
+        {
+            _monitor?.Log($"Error in ChildAction_Prefix: {ex}", LogLevel.Trace);
+            return true;
+        }
     }
 
     private static void CaptureGiftInteractionTelemetry(Farmer who, NPC npc)
@@ -371,45 +417,75 @@ public static class DialogueBypassPatches
                 }
             }
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         return progress;
     }
 
-    public static void SetDialogueManager(object manager)
-    {
-        _dialogueManagerInstance = manager;
-    }
-
-    public static bool CanStartDailyDialogue_Prefix(string npcName, ref bool __result)
+    /// <summary>Whether AliveNpcs still has something to say for this neighbor today: a talk to go on with, or a new one.</summary>
+    private static bool HasMoreToSay(string npcName)
     {
         try
         {
-            if (ModEntry.Config?.BypassDailyLimitWhenFollowing != true) return true;
+            object? talks = _aliveTalks?.GetValue(null);
+            if (talks == null || _isAiOut?.Invoke(talks, null) is not false) return false;
 
-            if (NpcActionExecutor.Instance != null && NpcActionExecutor.Instance.IsManagedCompanion(npcName))
+            object[] who = { npcName };
+            return _canStartTalk?.Invoke(talks, who) is true || _canResumeTalk?.Invoke(talks, who) is true;
+        }
+        catch (Exception ex)
+        {
+            _monitor?.LogOnce($"AliveNpcs could not be asked whether it has more to say: {ex.Message}", LogLevel.Trace);
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// The normal line of the day, which is put back after each talk, is only for when AliveNpcs has nothing else to say.
+    /// If it stayed there, the neighbor would say it again instead of going on with the talk.
+    /// </summary>
+    private static void TakeAwayLinePutBack(NPC npc)
+    {
+        if (_linesPutBack.TryGetValue(npc.Name, out var line) && npc.CurrentDialogue is { Count: > 0 } lines
+            && ReferenceEquals(lines.Peek(), line) && HasMoreToSay(npc.Name))
+            lines.Clear();
+    }
+
+    private static bool HasNoDailyLimit(string npcName) =>
+        ModEntry.Config?.BypassDailyLimitWhenFollowing == true && NpcActionExecutor.Instance?.IsManagedCompanion(npcName) == true;
+
+    public static bool CanStartDailyDialogue_Prefix([HarmonyArgument(0)] string npcName, ref bool __result)
+    {
+        try
+        {
+            if (HasNoDailyLimit(npcName))
             {
                 __result = true;
                 return false;
             }
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         return true;
     }
 
-    public static bool CanResumeDailyConversation_Prefix(string npcName, ref bool __result)
+    /// <summary>
+    /// AliveNpcs decides by itself whether a talk was left halfway, and goes on with it from the last line. It only comes here for a new talk.
+    /// If today's talk with a companion is already over, it is put away first, so the next one starts with a new line that knows
+    /// what was said before, and not with the first line of the day again.
+    /// </summary>
+    public static void GenerateOnDemandDialogue_Prefix(object __instance, [HarmonyArgument(0)] string npcName)
     {
         try
         {
-            if (ModEntry.Config?.BypassDailyLimitWhenFollowing != true) return true;
+            if (!HasNoDailyLimit(npcName)) return;
 
-            if (NpcActionExecutor.Instance != null && NpcActionExecutor.Instance.IsManagedCompanion(npcName))
-            {
-                __result = true;
-                return false;
-            }
+            object? talk = _talkOfToday?.Invoke(__instance, new object[] { npcName });
+            if (talk != null && AccessTools.Property(talk.GetType(), "TalkedToday")?.GetValue(talk) is true)
+                _forgetTalk?.Invoke(__instance, new object[] { npcName });
         }
-        catch { }
-        return true;
+        catch (Exception ex)
+        {
+            _monitor?.LogOnce($"The next talk with {npcName} could not be prepared: {ex.Message}", LogLevel.Trace);
+        }
     }
 
     public static bool DialoguePatches_NpcCheckAction_Prefix([HarmonyArgument("__instance")] NPC? npc, Farmer who, GameLocation l, ref bool __result)
@@ -427,9 +503,16 @@ public static class DialogueBypassPatches
                 __result = false;
                 return false;
             }
+            // v13.1.1 a phone: what they wanted to tell the player goes first here as well
+            if (who != null && IsToldFirst(npc, who))
+            {
+                __result = false;
+                return false;
+            }
             AwardDailyTalkFriendshipIfNeeded(npc, who);
+            TakeAwayLinePutBack(npc);
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         return true;
     }
 
@@ -452,7 +535,7 @@ public static class DialogueBypassPatches
             AwardDailyTalkFriendshipIfNeeded(npc, player);
             RestoreVanillaDialogue(npc, player);
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
     }
 
     /// <summary>
@@ -495,6 +578,7 @@ public static class DialogueBypassPatches
                     if (st != null && st.Count > 0)
                     {
                         npc.CurrentDialogue = st;
+                        _linesPutBack[npc.Name] = st.Peek();
                         return;
                     }
                 }
@@ -512,17 +596,18 @@ public static class DialogueBypassPatches
                     {
                         npc.CurrentDialogue = new Stack<Dialogue>();
                         npc.CurrentDialogue.Push(new Dialogue(npc, null, line));
+                        _linesPutBack[npc.Name] = npc.CurrentDialogue.Peek();
                     }
                 }
             }
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
     }
 
     public static bool IsFreeChatTriggered { get; set; } = false;
 
     /// <summary>
-    /// Resets the daily talked state for the follower in AliveNpcs and initiates conversation.
+    /// Starts to talk with a companion, or goes on with the talk that was left halfway: AliveNpcs knows which of the two it is.
     /// </summary>
     public static void TriggerFreeChat(NPC npc, Farmer? targetFarmer = null)
     {
@@ -560,23 +645,6 @@ public static class DialogueBypassPatches
                 {
                     fd.TalkedToToday = false;
                 }
-
-                if (_dialogueManagerInstance != null && _getDialogueStateMethod != null)
-                {
-                    try
-                    {
-                        object? state = _getDialogueStateMethod.Invoke(_dialogueManagerInstance, new object[] { npc.Name });
-                        if (state != null)
-                        {
-                            var pTalked = state.GetType().GetProperty("TalkedToday");
-                            pTalked?.SetValue(state, false);
-
-                            var pCompletion = state.GetType().GetProperty("CompletionRecorded");
-                            pCompletion?.SetValue(state, false);
-                        }
-                    }
-                    catch { }
-                }
             }
 
             RestoreVanillaDialogue(npc, who);
@@ -592,7 +660,8 @@ public static class DialogueBypassPatches
                 }
                 fdPost.TalkedToToday = true;
             }
-            if (!actionHandled && Game1.activeClickableMenu == null && npc.CurrentDialogue != null && npc.CurrentDialogue.Count > 0)
+            // The normal line is for when AliveNpcs cannot talk. If it can, it may still be thinking of what to say, and nothing else is opened in the meantime
+            if (!actionHandled && !HasMoreToSay(npc.Name) && Game1.activeClickableMenu == null && npc.CurrentDialogue != null && npc.CurrentDialogue.Count > 0)
             {
                 var d = npc.CurrentDialogue.Pop();
                 Game1.activeClickableMenu = new DialogueBox(d);
@@ -614,7 +683,7 @@ public static class DialogueBypassPatches
                     npc.checkAction(who, loc);
                 }
             }
-            catch { }
+            catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         }
         finally
         {

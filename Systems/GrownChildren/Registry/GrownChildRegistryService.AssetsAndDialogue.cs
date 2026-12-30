@@ -174,7 +174,12 @@ public sealed partial class GrownChildRegistryService
                 if (string.IsNullOrEmpty(e.Name.LocaleCode) && e.NameWithoutLocale.IsEquivalentTo($"Portraits/{profile.ChildNpcId}"))
                 {
                     var captured = profile;
-                    e.LoadFrom(() => GrownChildPortraitBankService.Instance.LoadOrFallbackPortrait(captured), AssetLoadPriority.Medium);
+                    e.LoadFrom(() =>
+                    {
+                        var portrait = GrownChildPortraitBankService.Instance.LoadOrFallbackPortrait(captured);
+                        LivingFaces.Belongs(captured.ChildNpcId, portrait);
+                        return portrait;
+                    }, AssetLoadPriority.Medium);
                     return;
                 }
 
@@ -507,12 +512,11 @@ public sealed partial class GrownChildRegistryService
             _ => "220 221 614 340"                // Chocolate Cake, Pink Cake, Green Tea, Honey
         };
 
-        string g = ResolveGenderSuffix(profile);
-        string loveMsg = I18n.Get($"grown_child.gift.love.{g}");
-        string likeMsg = I18n.Get($"grown_child.gift.like.{g}");
-        string dislikeMsg = I18n.Get($"grown_child.gift.dislike.{g}");
-        string hateMsg = I18n.Get($"grown_child.gift.hate.{g}");
-        string neutralMsg = I18n.Get($"grown_child.gift.neutral.{g}");
+        string loveMsg = GrownChildVoice.Gift(profile, "love");
+        string likeMsg = GrownChildVoice.Gift(profile, "like");
+        string dislikeMsg = GrownChildVoice.Gift(profile, "dislike");
+        string hateMsg = GrownChildVoice.Gift(profile, "hate");
+        string neutralMsg = GrownChildVoice.Gift(profile, "neutral");
 
         return $"{loveMsg}/{loved}/{likeMsg}/-79 -80 -26/{dislikeMsg}/-20 -16/{hateMsg}/168 169 170 171 172/{neutralMsg}/ /";
     }
@@ -543,46 +547,7 @@ public sealed partial class GrownChildRegistryService
 
         var dict = new Dictionary<string, string>
         {
-            ["Introduction"] = I18n.Get("grown_child.dialogue.intro_parent", tokens),
-            ["Mon"] = I18n.Get($"grown_child.dialogue.{g}.mon", tokens),
-            ["Tue"] = hasSpouse
-                ? I18n.Get("grown_child.dialogue.stage1.spouse", tokens)
-                : I18n.Get($"grown_child.dialogue.{g}.tue", tokens),
-            ["Wed"] = I18n.Get($"grown_child.dialogue.{g}.wed", tokens),
-            ["Thu"] = I18n.Get($"grown_child.dialogue.{g}.thu", tokens),
-            ["Fri"] = hasSpouse
-                ? I18n.Get("grown_child.dialogue.spouse_mention.v2", tokens)
-                : I18n.Get($"grown_child.dialogue.{g}.fri", tokens),
-            ["Sat"] = I18n.Get($"grown_child.dialogue.{g}.sat", tokens),
-            ["Sun"] = I18n.Get($"grown_child.dialogue.{g}.sun", tokens),
-            ["Mon4"] = I18n.Get($"grown_child.dialogue.{g}.mon4", tokens),
-            ["Tue4"] = I18n.Get($"grown_child.dialogue.{g}.tue4", tokens),
-            ["Wed6"] = I18n.Get($"grown_child.dialogue.{g}.wed6", tokens),
-            ["Thu6"] = I18n.Get($"grown_child.dialogue.{g}.thu6", tokens),
-            ["Fri8"] = I18n.Get($"grown_child.dialogue.{g}.fri8", tokens),
-            ["Sat8"] = I18n.Get($"grown_child.dialogue.{g}.sat8", tokens),
-            ["Sun10"] = I18n.Get($"grown_child.dialogue.{g}.sun10", tokens),
-            ["spring_Mon"] = I18n.Get($"grown_child.dialogue.{g}.spring_mon", tokens),
-            ["spring_Wed"] = I18n.Get($"grown_child.dialogue.{g}.spring_wed", tokens),
-            ["spring_Thu"] = I18n.Get($"grown_child.dialogue.{g}.spring_thu", tokens),
-            ["spring_Sat"] = I18n.Get($"grown_child.dialogue.{g}.spring_sat", tokens),
-            ["summer_Mon"] = I18n.Get($"grown_child.dialogue.{g}.summer_mon", tokens),
-            ["summer_Tue"] = I18n.Get($"grown_child.dialogue.{g}.summer_tue", tokens),
-            ["summer_Thu"] = I18n.Get($"grown_child.dialogue.{g}.summer_thu", tokens),
-            ["summer_Fri"] = I18n.Get($"grown_child.dialogue.{g}.summer_fri", tokens),
-            ["fall_Mon"] = I18n.Get($"grown_child.dialogue.{g}.fall_mon", tokens),
-            ["fall_Tue"] = I18n.Get($"grown_child.dialogue.{g}.fall_tue", tokens),
-            ["fall_Thu"] = I18n.Get($"grown_child.dialogue.{g}.fall_thu", tokens),
-            ["fall_Fri"] = I18n.Get($"grown_child.dialogue.{g}.fall_fri", tokens),
-            ["winter_Mon"] = I18n.Get($"grown_child.dialogue.{g}.winter_mon", tokens),
-            ["winter_Tue"] = I18n.Get($"grown_child.dialogue.{g}.winter_tue", tokens),
-            ["winter_Thu"] = I18n.Get($"grown_child.dialogue.{g}.winter_thu", tokens),
-            ["winter_Sat"] = I18n.Get($"grown_child.dialogue.{g}.winter_sat", tokens),
-            ["rain"] = I18n.Get("grown_child.dialogue.rain_parent", tokens),
-            ["spring_1"] = I18n.Get("grown_child.dialogue.spring", tokens),
-            ["summer_1"] = I18n.Get("grown_child.dialogue.summer", tokens),
-            ["fall_1"] = I18n.Get("grown_child.dialogue.fall", tokens),
-            ["winter_1"] = I18n.Get("grown_child.dialogue.winter", tokens),
+            ["Introduction"] = I18n.Get("grown_child.voice.first", tokens),
             ["spring_13"] = I18n.Get($"grown_child.festival.egg.{g}", tokens),
             ["spring_24"] = I18n.Get($"grown_child.festival.flower_dance.{g}", tokens),
             ["summer_11"] = I18n.Get($"grown_child.festival.luau.{g}", tokens),
@@ -595,94 +560,21 @@ public sealed partial class GrownChildRegistryService
 
         dict[bdayKey] = I18n.Get($"grown_child.celebration.birthday_dialogue.{g}", tokens);
 
-        if (profile.IsIndependent && !string.IsNullOrWhiteSpace(profile.AssignedCottageIndoorsName))
+        // each day of the week has the line of the next time it comes, and these are written again every morning
+        int today = Game1.Date.TotalDays;
+        for (int ahead = 0; ahead < 7; ahead++)
         {
-            string cottageMapKey = profile.BigCottageUpgraded ? "FarmHouse1" : "Shed";
-            int stage = Math.Clamp(profile.GrowthStage, 2, 4);
-            string stageMonLine;
-            string stageThuLine;
-            string stageHomeLine;
-            if (stage >= 4 || profile.BigCottageUpgraded)
-            {
-                stageMonLine = I18n.Get(hasSpouse ? "grown_child.dialogue.stage4.spouse" : $"grown_child.dialogue.{g}.stage4", tokens);
-                stageThuLine = I18n.Get("grown_child.dialogue.stage4.savings", tokens);
-                stageHomeLine = I18n.Get($"grown_child.dialogue.{g}.stage4", tokens);
-            }
-            else if (stage == 3)
-            {
-                stageMonLine = I18n.Get(hasSpouse ? "grown_child.dialogue.stage3.spouse" : $"grown_child.dialogue.{g}.stage3", tokens);
-                stageThuLine = I18n.Get("grown_child.dialogue.stage3.savings", tokens);
-                stageHomeLine = I18n.Get($"grown_child.dialogue.{g}.stage3", tokens);
-            }
-            else
-            {
-                stageMonLine = I18n.Get(hasSpouse ? "grown_child.dialogue.stage2.spouse" : $"grown_child.dialogue.{g}.stage2", tokens);
-                stageThuLine = I18n.Get("grown_child.dialogue.cottage.v2", tokens);
-                stageHomeLine = I18n.Get($"grown_child.dialogue.{g}.stage2", tokens);
-            }
-
-            // Override higher-priority heart/seasonal keys on Mon & Thu so stage progression is never eclipsed at 4-10 hearts
-            dict["Mon"] = stageMonLine;
-            dict["Mon4"] = stageMonLine;
-            dict.Remove("spring_Mon");
-            dict.Remove("summer_Mon");
-            dict.Remove("fall_Mon");
-            dict.Remove("winter_Mon");
-            dict["Thu"] = stageThuLine;
-            dict["Thu6"] = stageThuLine;
-            dict.Remove("spring_Thu");
-            dict.Remove("summer_Thu");
-            dict.Remove("fall_Thu");
-            dict.Remove("winter_Thu");
-            dict["Sun"] = stageHomeLine;
-            dict[cottageMapKey] = stageHomeLine;
-
-            // v8.2.0/v8.3.0/v8.4.0 Career-flavored dialogues on Tue4/Fri8 (and Tue/Fri when solo parent so spouse mention is never eclipsed)
-            // Rancher children without a completed Coop yet use warm pre-Coop lines instead of talking about animals they don't own yet.
-            string careerLine1;
-            string careerLine2;
-            if (profile.IsRancher && !GrownChildRanchService.HasCompletedCoop(profile))
-            {
-                careerLine1 = I18n.Get("grown_child.dialogue.rancher_pre_coop.v1", tokens);
-                careerLine2 = I18n.Get("grown_child.dialogue.rancher_pre_coop.v2", tokens);
-            }
-            else
-            {
-                string careerKey = GrownChildCareerRegistry.Resolve(profile).CareerI18nSlug;
-                careerLine1 = I18n.Get($"grown_child.dialogue.career.{careerKey}.{g}.v1", tokens);
-                careerLine2 = I18n.Get($"grown_child.dialogue.career.{careerKey}.{g}.v2", tokens);
-            }
-            dict["Tue4"] = careerLine1;
-            dict["Fri8"] = careerLine2;
-            if (!hasSpouse)
-            {
-                dict["Tue"] = careerLine1;
-                dict["Fri"] = careerLine2;
-            }
+            string line = GrownChildVoice.Daily(profile, owner, today + ahead);
+            if (line.Length > 0)
+                dict[new[] { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" }[(today + ahead) % 7]] = line;
         }
+        if (profile.IsIndependent && !string.IsNullOrWhiteSpace(profile.AssignedCottageIndoorsName))
+            dict[profile.BigCottageUpgraded ? "FarmHouse1" : "Shed"] = GrownChildVoice.Line(profile, owner, GrownChildVoice.MannerOf(profile) + ".home", today + 1);
 
         if (profile.IsMarried && !string.IsNullOrWhiteSpace(profile.PartnerNpcId))
         {
             var partnerNpc = Game1.getCharacterFromName(profile.PartnerNpcId, mustBeVillager: false);
             string partnerName = partnerNpc?.displayName ?? profile.PartnerNpcId;
-            var marriedTokens = new
-            {
-                parentTitle,
-                spouseParentTitle = hasSpouse ? spouseParentTitle : parentTitle,
-                childName = safeChildName,
-                partnerName,
-                savings = profile.SavingsGold.ToString()
-            };
-            string marriedMain = I18n.Get($"grown_child.dialogue.{g}.married", marriedTokens);
-            string marriedSat = I18n.Get("grown_child.dialogue.married.v2", marriedTokens);
-            dict["Wed"] = marriedMain;
-            dict["Wed6"] = marriedMain;
-            dict.Remove("spring_Wed");
-            dict["Sat"] = marriedSat;
-            dict["Sat8"] = marriedSat;
-            dict.Remove("spring_Sat");
-            dict.Remove("winter_Sat");
-            dict["FarmHouse1"] = marriedMain;
 
             if (GrownChildCelebrationsService.IsWeddingAnniversaryToday(profile, out int annivYears))
             {
@@ -704,46 +596,12 @@ public sealed partial class GrownChildRegistryService
             var terrLoc = GrownChildTerritoryHelper.ResolveTerritoryLocation(profile);
             string terrName = profile.EffectiveTerritoryLocationName;
             string locLabel = GrownChildTerritoryHelper.ResolveLocationDisplayLabel(terrLoc, terrName);
-            var empireTokens = new
-            {
-                parentTitle,
-                spouseParentTitle = hasSpouse ? spouseParentTitle : parentTitle,
-                childName = safeChildName,
-                location = locLabel,
-                savings = profile.SavingsGold.ToString()
-            };
-
             bool isIslandHome = string.Equals(terrName, "IslandWest", StringComparison.OrdinalIgnoreCase);
-            bool isEmpireOrExternal = profile.IsExpansionActive
-                || !string.Equals(terrName, "Farm", StringComparison.OrdinalIgnoreCase);
-
+            string manner = GrownChildVoice.MannerOf(profile);
             if (isIslandHome)
-            {
-                dict["IslandWest"] = I18n.Get($"grown_child.dialogue.island.{g}.v1", empireTokens);
-                dict["IslandFarmHouse"] = I18n.Get($"grown_child.dialogue.island.{g}.v2", empireTokens);
-                dict["Sun10"] = I18n.Get($"grown_child.dialogue.island.{g}.v3", empireTokens);
-                dict["Tue6"] = I18n.Get($"grown_child.dialogue.island.{g}.v4", empireTokens);
-            }
-
-            if (isEmpireOrExternal)
-            {
-                bool hasMovableBuildings = profile.Territory?.UsesExistingHouse != true && terrLoc?.IsBuildableLocation() == true;
-                dict["Mon6"] = I18n.Get($"grown_child.dialogue.empire.{g}.v1", empireTokens);
-                dict["Thu8"] = I18n.Get($"grown_child.dialogue.empire.{g}.v2", empireTokens);
-                if (hasMovableBuildings)
-                    dict["Fri10"] = I18n.Get($"grown_child.dialogue.empire.{g}.v3", empireTokens);
-                dict["Sat10"] = I18n.Get($"grown_child.dialogue.empire.{g}.v4", empireTokens);
-                if (!isIslandHome && !string.IsNullOrWhiteSpace(terrName))
-                    dict[terrName] = I18n.Get($"grown_child.dialogue.empire.{g}.v1", empireTokens);
-            }
-
-            // v9.0 Family pride: a warm word about how the family business keeps growing (Thursday at 10 hearts,
-            // rotated daily across 3 variants; assets are rebuilt every morning so the line never repeats 2 days in a row)
-            if (profile.IsExpansionActive)
-            {
-                int prideVariant = (Math.Max(0, Game1.Date.TotalDays) % 3) + 1;
-                dict["Thu10"] = I18n.Get($"grown_child.empire.family_pride.v{prideVariant}", empireTokens);
-            }
+                dict["IslandWest"] = dict["IslandFarmHouse"] = GrownChildVoice.Line(profile, owner, manner + ".island", today + 1);
+            else if (!string.IsNullOrWhiteSpace(terrName) && !string.Equals(terrName, "Farm", StringComparison.OrdinalIgnoreCase))
+                dict[terrName] = GrownChildVoice.Line(profile, owner, manner + ".far", today + 1);
 
             // v9.0 New home: on the day of a real move to another map and the next day, the child's first line
             // of the day welcomes the parent to the new address (birthday / anniversary lines keep priority).

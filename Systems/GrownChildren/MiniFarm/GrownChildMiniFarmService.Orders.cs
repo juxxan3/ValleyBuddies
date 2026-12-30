@@ -589,6 +589,32 @@ public sealed partial class GrownChildMiniFarmService
         return false;
     }
 
+    /// <summary>
+    /// v13.0.0 Whether the garden needs the child right now: something to pick, something dry, or seeds in the bag and a place for them.
+    /// Weeds can wait, so they do not count.
+    /// </summary>
+    internal static bool GardenCalls(GameLocation? farm, GrownChildProfile profile)
+    {
+        if (farm == null || !GrownChildTerritoryHelper.CanPerformFarming(profile) || !IsAllSeasonTerritory(farm) && Game1.season == Season.Winter)
+            return false;
+        bool isDry = !farm.IsRainingHere();
+        foreach (var (_, dirt) in GetOwnedMiniFarmPlots(farm, profile.ChildNpcId))
+        {
+            if (IsChildHarvestableCrop(dirt, profile.ChildNpcId) || isDry && dirt.crop is { } crop && !crop.dead.Value && dirt.state.Value == HoeDirt.dry)
+                return true;
+        }
+        return GrownChildTerritoryHelper.IsFarmingWorkUnlocked(profile)
+            && TryPeekOwnedSeasonalSeed(profile, isIndoorPot: false, out _, farm)
+            && TryFindNearestPlantTarget(farm, profile, GetSafeMiniFarmTiles(farm, profile), Vector2.Zero, isSkipped: null, firstMatch: true, out _, out _, out _);
+    }
+
+    /// <summary>v13.0.0 When a child who has come to help their parents found nothing left to do, and how long they still stay to keep them company.</summary>
+    private readonly Dictionary<string, int> _helpDoneAt = new(StringComparer.OrdinalIgnoreCase);
+    private const int HelpStay = 40;
+
+    internal bool IsHelpOver(string childNpcId) =>
+        _helpDoneAt.TryGetValue(childNpcId, out int since) && Utility.CalculateMinutesBetweenTimes(since, Game1.timeOfDay) >= HelpStay;
+
     private static bool TryPickMiniFarmCandidateDebrisTile(GameLocation farm, GrownChildProfile profile, Vector2 npcTile, out Vector2 debrisTile, ulong gameTick = 0UL)
     {
         debrisTile = Vector2.Zero;
@@ -635,7 +661,7 @@ public sealed partial class GrownChildMiniFarmService
                         Vector2 tile = new(x, y);
                         if (!farm.isTileOnMap(tile) || farm.isWaterTile(x, y) || farm.getBuildingAt(tile) != null)
                             continue;
-                        if (farm.doesTileHaveProperty(x, y, "Diggable", "Back") == null)
+                        if (!IsGardenGround(farm, x, y, profile.ChildNpcId))
                             continue;
 
                         bool isClearableObj = farm.objects.TryGetValue(tile, out var obj) && obj != null
@@ -709,7 +735,7 @@ public sealed partial class GrownChildMiniFarmService
                         continue;
                     if (!farm.isTileOnMap(tile) || farm.isWaterTile(x, y) || farm.getBuildingAt(tile) != null)
                         continue;
-                    if (farm.doesTileHaveProperty(x, y, "Diggable", "Back") == null)
+                    if (!IsGardenGround(farm, x, y, profile.ChildNpcId))
                         continue;
 
                     bool isClearableObj = farm.objects.TryGetValue(tile, out var obj) && obj != null
@@ -765,14 +791,20 @@ public sealed partial class GrownChildMiniFarmService
         if (porch == Point.Zero)
             return false;
 
-        var candidates = EnumerateMiniFarmCandidateOffsets(maxTiles);
+        var fronts = DoorFronts(farm);
+        var spots = GardenSpots(maxTiles, out int near, out int far);
 
-        foreach (var (dx, dy) in candidates)
+        for (int i = 0; i < spots.Count; i++)
         {
-            Vector2 tile = new(porch.X + dx, porch.Y + dy);
+            // v13.0.0 The ground farther away only matters when the garden in front of the house is too small
+            if ((i == near || i == far) && (found || GetSafeMiniFarmTiles(farm, profile).Count >= GardenGoal(i, near, far, maxTiles)))
+                break;
+            Vector2 tile = new(porch.X + spots[i].dx, porch.Y + spots[i].dy);
             int x = (int)tile.X;
             int y = (int)tile.Y;
             Point pt = new(x, y);
+            if (IsInFrontOfADoor(fronts, pt))
+                continue;
             if (!GrownChildTerritoryHelper.IsTileInsideTerritory(profile, pt))
                 continue;
             if (GrownChildTerritoryHelper.IsTileInHouseEntranceSafetyMargin(farm, profile, x, y))
@@ -785,7 +817,7 @@ public sealed partial class GrownChildMiniFarmService
                 continue;
             if (!farm.isTileOnMap(tile) || farm.isWaterTile(x, y))
                 continue;
-            if (farm.doesTileHaveProperty(x, y, "Diggable", "Back") == null)
+            if (!IsGardenGround(farm, x, y, profile.ChildNpcId))
                 continue;
 
             bool isClearableObj = farm.objects.TryGetValue(tile, out var obj) && obj != null
@@ -1162,7 +1194,7 @@ public sealed partial class GrownChildMiniFarmService
                         continue;
                     if (!farm.isTileOnMap(tile) || farm.isWaterTile(x, y) || farm.getBuildingAt(tile) != null)
                         continue;
-                    if (farm.doesTileHaveProperty(x, y, "Diggable", "Back") == null)
+                    if (!IsGardenGround(farm, x, y, profile.ChildNpcId))
                         continue;
                     if (!IsChoppableWildZoneTree(farm, tile, out _))
                         continue;

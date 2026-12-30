@@ -377,7 +377,7 @@ public static class CraftsModule
     /// <summary>Using the bench opens the choice of trades. No patch: the action button is read here.</summary>
     private static void OnButtonPressed(object? sender, ButtonPressedEventArgs e)
     {
-        if (!ValleyBuddies.Utilities.Moment.IsFree || !e.Button.IsActionButton() || Game1.player.ActiveObject?.QualifiedItemId == "(BC)" + BenchId)
+        if (!ValleyBuddies.Utilities.Moment.IsFree || !ValleyBuddies.Utilities.PhoneScreen.IsAction(e.Button) || Game1.player.ActiveObject?.QualifiedItemId == "(BC)" + BenchId)
             return;
 
         GameLocation where = Game1.currentLocation;
@@ -390,7 +390,9 @@ public static class CraftsModule
             2 => new Vector2(0, 1),
             _ => new Vector2(-1, 0),
         };
-        foreach (Vector2 tile in new[] { e.Cursor.GrabTile, Game1.player.GetGrabTile(), ahead })
+        // a finger touches the bench or the picture of its upper half, and it is for nothing else
+        Vector2[] tiles = ValleyBuddies.Utilities.PhoneScreen.IsTap(e.Button) ? new[] { e.Cursor.Tile, e.Cursor.Tile + Vector2.UnitY } : new[] { e.Cursor.GrabTile, Game1.player.GetGrabTile(), ahead };
+        foreach (Vector2 tile in tiles)
         {
             if (where.Objects.TryGetValue(tile, out StardewValley.Object? thing) && thing.QualifiedItemId == "(BC)" + BenchId
                 && Vector2.Distance(tile, Game1.player.Tile) <= 2.2f)

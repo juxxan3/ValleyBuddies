@@ -178,7 +178,11 @@ public static class NpcPersonalityDialogueService
 
         string archetype = GetPersonalityArchetype(npc);
         int variant = Game1.random.Next(1, 3);
+        if (!LineMoment.Fits($"season.{seasonKey}.{archetype}.v{variant}", npc, loc))
+            variant = 3 - variant;
         string key = $"season.{seasonKey}.{archetype}.v{variant}";
+        if (!LineMoment.Fits(key, npc, loc))
+            return string.Empty;
         var tokens = new { playerName = GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, owner), npcName = npc.displayName };
 
         string line = I18n.Get(key, tokens);
@@ -246,7 +250,7 @@ public static class NpcPersonalityDialogueService
                 }
             }
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         return "chill";
     }

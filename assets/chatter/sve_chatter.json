@@ -4,60 +4,61 @@
       "companion_stroll": [
         {
           "emote": 32,
-          "en": "Nice to walk a peaceful path with you for a change, {farmer}.",
-          "es": "Qué agradable recorrer un camino tranquilo contigo para variar, {farmer}.",
+          "en": "It's nice to walk without having to look for monsters, {farmer}.",
+          "es": "Qué bueno es caminar sin tener que buscar monstruos, {farmer}.",
           "id": "ch_s_alesia_companion_stroll_1"
         },
         {
           "emote": 20,
-          "en": "You move with confidence out here - reminds me of the best scouts back home.",
-          "es": "Te mueves con mucha seguridad allá afuera, como los mejores exploradores.",
+          "en": "You walk like somebody who has been exploring for years.",
+          "es": "Caminas como alguien que lleva años explorando.",
           "id": "ch_s_alesia_companion_stroll_2"
         },
         {
           "id": "alesia_v59_2",
           "emote": 20,
-          "en": "You move quieter than half our Castle Village recruits, {farmer}.",
-          "es": "Te mueves más sigiloso que medio batallon de Aldea Castillo, {farmer}."
+          "en": "You make less noise than half of our new fighters, {farmer}. That's a good thing.",
+          "es": "Haces menos ruido que la mitad de nuestros reclutas, {farmer}. Eso es bueno."
         },
         {
           "id": "v64_ch_s_alesia_companion_stroll_1",
           "emote": 32,
-          "en": "Good pace, {farmer}. Always smart to scout the roads with a reliable blade nearby.",
-          "es": "Buen ritmo, {farmer}. Siempre es sensato explorar los caminos con una buena hoja cerca."
+          "en": "I always carry my sword, {farmer}. You never know what is on the road.",
+          "es": "Siempre llevo mi espada, {farmer}. Nunca se sabe qué hay en el camino."
         }
       ],
       "town_solo": [
         {
           "emote": 32,
-          "en": "Stardew Valley has a gentle rhythm that grows on you fast.",
-          "es": "Stardew Valley tiene un ritmo tranquilo al que uno le toma cariño muy rápido.",
+          "en": "This town is so calm. I could get used to it.",
+          "es": "Este pueblo es muy tranquilo. Podría acostumbrarme.",
           "id": "ch_s_alesia_town_solo_4"
         },
         {
           "emote": 20,
-          "en": "I should restock my supplies before heading back toward Castle Village.",
-          "es": "Debería reponer provisiones antes de volver hacia el Castillo.",
-          "id": "ch_s_alesia_town_solo_5"
+          "en": "I should buy some food before I go back to the castle.",
+          "es": "Debería comprar comida antes de volver al castillo.",
+          "id": "ch_s_alesia_town_solo_5",
+          "when": "away early"
         },
         {
           "id": "alesia_v59_1",
           "emote": 32,
-          "en": "No ambush points on this lane... though I still check rooftops out of habit.",
-          "es": "Sin puntos de emboscada aquí... aunque sigo mirando tejados por costumbre."
+          "en": "I always look at the roofs in case somebody is hiding. It's an old habit.",
+          "es": "Siempre miro los tejados por si alguien se esconde. Es una vieja costumbre."
         }
       ],
       "rain": [
         {
           "emote": 20,
-          "en": "Rain is soothing when you are not marching through mud in full armor.",
-          "es": "La lluvia relaja mucho cuando no tienes que marchar entre el lodo con armadura.",
+          "en": "Rain is much nicer when you aren't wearing armor.",
+          "es": "La lluvia es mucho mejor cuando no llevas armadura.",
           "id": "ch_s_alesia_rain_6"
         },
         {
           "emote": 32,
-          "en": "The mist over the trees looks lovely in this weather.",
-          "es": "La neblina sobre los árboles se ve preciosa con este clima.",
+          "en": "I like how the trees look when it rains.",
+          "es": "Me gusta cómo se ven los árboles cuando llueve.",
           "id": "ch_s_alesia_rain_7"
         }
       ],
@@ -72,38 +73,40 @@
       "evening": [
         {
           "emote": 20,
-          "en": "The stars come out so bright over this valley at night.",
-          "es": "Las estrellas brillan muchísimo sobre este valle por la noche.",
-          "id": "ch_s_alesia_evening_9"
+          "en": "You can see so many stars from here.",
+          "es": "Desde aquí se ven muchísimas estrellas.",
+          "id": "ch_s_alesia_evening_9",
+          "when": "out dry night"
         },
         {
           "id": "v64_ch_s_alesia_evening_3",
           "emote": 20,
-          "en": "Quiet valley evenings are a rare luxury after Castle Village shifts.",
-          "es": "Las tardes tranquilas del valle son un lujo raro tras los turnos en Castle Village."
+          "en": "I never have quiet evenings like this at the castle.",
+          "es": "En el castillo nunca tengo noches tan tranquilas como esta."
         }
       ],
       "farm": [
         {
           "emote": 20,
-          "en": "You keep {farm} in wonderful shape, {farmer}. I admire your dedication.",
-          "es": "Mantienes {farm} en un estado impecable, {farmer}. Admiro tu dedicación.",
+          "en": "You take good care of {farm}, {farmer}. I can see how hard you work.",
+          "es": "Cuidas muy bien {farm}, {farmer}. Se nota cuánto trabajas.",
           "id": "ch_s_alesia_farm_10"
         }
       ],
       "saloon": [
         {
           "emote": 32,
-          "en": "The Stardrop Saloon is a warm refuge after miles on the road.",
-          "es": "El Salón Fruta Estelar es un refugio muy cálido después de tanto camino.",
-          "id": "ch_s_alesia_saloon_11"
+          "en": "I walked all day to get here. Now I'm going to sit down and eat.",
+          "es": "Caminé todo el día para llegar. Ahora voy a sentarme a comer.",
+          "id": "ch_s_alesia_saloon_11",
+          "when": "late"
         }
       ],
       "beach": [
         {
           "emote": 20,
-          "en": "Listening to the surf is a welcome break from Guild patrols.",
-          "es": "Escuchar las olas es un respiro muy agradable después de las patrullas.",
+          "en": "I could listen to the waves for hours.",
+          "es": "Podría escuchar las olas durante horas.",
           "id": "ch_s_alesia_beach_12"
         }
       ],
@@ -111,16 +114,16 @@
         {
           "id": "alesia_v59_4",
           "emote": 32,
-          "en": "Good footing on volcanic rock, zero fog... I could scout this island blindfolded.",
-          "es": "Buen agarre en roca volcánica y cero niebla... exploraría esta isla a ciegas."
+          "en": "The rocks here aren't slippery at all. This is a good place to explore.",
+          "es": "Aquí las rocas no resbalan nada. Es un buen sitio para explorar."
         }
       ],
       "desert": [
         {
           "id": "alesia_v59_5",
           "emote": 32,
-          "en": "Dry heat sharpens focus. Just remember to shake scorpions out of your boots.",
-          "es": "El calor seco afila la mente. Solo sacude los escorpiones de tus botas."
+          "en": "Check your boots before you put them on. There are scorpions here.",
+          "es": "Revisa tus botas antes de ponértelas. Aquí hay escorpiones."
         }
       ]
     },
@@ -128,124 +131,126 @@
       "companion_stroll": [
         {
           "emote": 32,
-          "en": "Nothing beats a good walk around the valley to stretch these old knees, {farmer}.",
-          "es": "No hay nada como una buena caminata por el valle para estirar las piernas, {farmer}.",
+          "en": "It's good to walk a little and stretch my legs, {farmer}.",
+          "es": "Qué bien viene caminar un poco y estirar las piernas, {farmer}.",
           "id": "ch_s_andy_companion_stroll_1"
         },
         {
           "emote": 20,
-          "en": "You remind me of myself back when I first started working the soil!",
-          "es": "¡Me recuerdas a mí cuando empecé a trabajar la tierra!",
+          "en": "You remind me of myself when I started farming!",
+          "es": "¡Me recuerdas a mí cuando empecé en el campo!",
           "id": "ch_s_andy_companion_stroll_2"
         },
         {
           "id": "andy_v59_2",
           "emote": 32,
-          "en": "Alright, {farmer}, I admit it... your farm rows are straighter than mine.",
-          "es": "Vale, {farmer}, lo admito... tus surcos estan más rectos que los mios."
+          "en": "All right, {farmer}, I'll say it. Your rows are straighter than mine.",
+          "es": "Está bien, {farmer}, lo reconozco. Tus surcos están más rectos que los míos."
         },
         {
           "id": "v64_ch_s_andy_companion_stroll_1",
           "emote": 32,
-          "en": "Stretching my back away from Fairhaven Farm feels downright nice, {farmer}.",
-          "es": "Estirar la espalda lejos de Fairhaven Farm se siente bastante bien, {farmer}."
+          "en": "My back hurts less when I'm away from Fairhaven Farm, {farmer}.",
+          "es": "La espalda me duele menos cuando salgo de la granja Fairhaven, {farmer}."
         }
       ],
       "town_solo": [
         {
           "emote": 32,
-          "en": "Fairhaven Farm keeps me busy, but a man still needs to chat with his neighbors.",
-          "es": "La granja me mantiene ocupado, pero siempre hace bien charlar con los vecinos.",
-          "id": "ch_s_andy_town_solo_4"
+          "en": "There's always work at the farm, but I like to stop and talk to people.",
+          "es": "En la granja siempre hay trabajo, pero me gusta parar a hablar con la gente.",
+          "id": "ch_s_andy_town_solo_4",
+          "when": "away"
         },
         {
           "emote": 20,
-          "en": "Hope the weather holds up for this week's crops.",
-          "es": "Ojalá aguante el buen clima para los cultivos de esta semana.",
+          "en": "I hope the weather stays good for my crops this week.",
+          "es": "Ojalá siga el buen tiempo esta semana, por mis cultivos.",
           "id": "ch_s_andy_town_solo_5"
         },
         {
           "id": "andy_v59_1",
           "emote": 28,
-          "en": "My back aches and my tractor groans, yet I still beat the sunrise every morning.",
-          "es": "Me duele la espalda y mi tractor cruje, pero igual le gano al amanecer."
+          "en": "My back hurts and my tractor is old, but I still get up before the sun.",
+          "es": "Me duele la espalda y mi tractor es viejo, pero sigo levantándome antes que el sol."
         }
       ],
       "rain": [
         {
           "emote": 20,
-          "en": "Free watering from the sky! That is the kind of rain every farmer likes to see.",
-          "es": "¡Riego gratis del cielo! Esa es la lluvia que a todo granjero le alegra ver.",
+          "en": "It's raining, so I don't have to water anything today!",
+          "es": "¡Está lloviendo, así que hoy no tengo que regar nada!",
           "id": "ch_s_andy_rain_6"
         },
         {
           "emote": 32,
-          "en": "My boots are muddy already, but the soil sure needed this rain.",
-          "es": "Ya traigo las botas llenas de lodo, pero la tierra sí necesitaba esta lluvia.",
+          "en": "My boots are full of mud, but the ground needed this rain.",
+          "es": "Tengo las botas llenas de barro, pero la tierra necesitaba esta lluvia.",
           "id": "ch_s_andy_rain_7"
         },
         {
           "id": "andy_v59_5",
           "emote": 28,
-          "en": "Free irrigation from the sky. Saves my old knees from hauling buckets.",
-          "es": "Riego gratis del cielo. Les ahorra a mis rodillas cargar cubetas."
+          "en": "I don't have to carry water today, and my knees are glad.",
+          "es": "Hoy no tengo que cargar agua, y mis rodillas lo agradecen."
         },
         {
           "id": "v64_ch_s_andy_rain_2",
           "emote": 20,
-          "en": "Good soaking rain like this saves an old farmer half a morning of watering!",
-          "es": "¡Una lluvia buena como esta le ahorra a un viejo granjero media mañana de riego!"
+          "en": "A good rain like this saves me half a morning of work!",
+          "es": "¡Una buena lluvia como esta me ahorra media mañana de trabajo!"
         }
       ],
       "snow": [
         {
           "emote": 32,
-          "en": "Winter gives the fields a well-earned rest, and gives me an excuse to drink hot cider.",
-          "es": "El invierno le da un buen descanso a la tierra y a mí me da excusa para tomar sidra caliente.",
+          "en": "Nothing grows in winter, so I can sit down with a cup of hot cider.",
+          "es": "En invierno no crece nada, así que puedo sentarme a tomar sidra caliente.",
           "id": "ch_s_andy_snow_8"
         }
       ],
       "evening": [
         {
           "emote": 20,
-          "en": "Sun is going down... nothing feels better than finishing an honest day's work.",
-          "es": "Ya cae el sol... nada se siente mejor que terminar un buen día de trabajo.",
-          "id": "ch_s_andy_evening_9"
+          "en": "The sun is going down. I worked hard today, and that feels good.",
+          "es": "Ya se pone el sol. Hoy trabajé mucho, y eso me hace sentir bien.",
+          "id": "ch_s_andy_evening_9",
+          "when": "dusk dry"
         }
       ],
       "farm": [
         {
           "emote": 20,
-          "en": "Now that is a proper farm you have got here at {farm}, {farmer}!",
-          "es": "¡Esa sí que es una granja bien cuidada la que tienes en {farm}, {farmer}!",
+          "en": "{farm} looks great, {farmer}! You really know what you're doing!",
+          "es": "¡Qué bien se ve {farm}, {farmer}! ¡Se nota que sabes lo que haces!",
           "id": "ch_s_andy_farm_10"
         },
         {
           "id": "v64_ch_s_andy_farm_3",
           "emote": 20,
-          "en": "Gotta hand it to ya, {farmer} - {farm} is looking sharper every season!",
-          "es": "Hay que reconocértelo, {farmer}: ¡{farm} luce mejor cada estación!"
+          "en": "I have to say it, {farmer}. {farm} looks better every season!",
+          "es": "Tengo que decirlo, {farmer}. ¡Cada estación se ve mejor {farm}!"
         }
       ],
       "saloon": [
         {
           "emote": 32,
-          "en": "A cold pint at Gus's after working the fields? Now you are talking!",
-          "es": "¿Una bebida fría donde Gus después de trabajar el campo? ¡Eso sí que suena bien!",
+          "en": "A cold drink after a day in the field. That's what I need!",
+          "es": "Una bebida fría después de un día en el campo. ¡Eso es lo que necesito!",
           "id": "ch_s_andy_saloon_11"
         },
         {
           "id": "andy_v59_4",
           "emote": 32,
-          "en": "One cold mug and a quiet stool. Do not talk politics with me till glass two.",
-          "es": "Una jarra fría y un taburete tranquilo. Cero política hasta el segundo trago."
+          "en": "I'm just here for a drink, so please don't talk to me about politics.",
+          "es": "Solo vine a beber algo, así que no me hablen de política, por favor."
         }
       ],
       "beach": [
         {
           "emote": 20,
-          "en": "Salty air feels pretty nice once in a while, even for an inland farmer like me.",
-          "es": "El aire del mar cae bien de vez en cuando, incluso para un granjero como yo.",
+          "en": "I'm a farmer, but I like the sea too.",
+          "es": "Soy granjero, pero el mar también me gusta.",
           "id": "ch_s_andy_beach_12"
         }
       ]
@@ -254,106 +259,108 @@
       "companion_stroll": [
         {
           "emote": 32,
-          "en": "Squeak! Walking with {farmer} is the best adventure ever!",
-          "es": "¡Cui! ¡Caminar con {farmer} es la mejor aventura del mundo!",
+          "en": "Walking with {farmer} is the best adventure ever!",
+          "es": "¡Caminar con {farmer} es la mejor aventura del mundo!",
           "id": "ch_s_apples_companion_stroll_1"
         },
         {
           "emote": 20,
-          "en": "Look! Every leaf and flower in the valley looks happy today!",
-          "es": "¡Mira! ¡Todas las hojas y flores del valle se ven súper felices hoy!",
+          "en": "Look! Apples found a flower! And another one!",
+          "es": "¡Mira! ¡Apples encontró una flor! ¡Y otra más!",
           "id": "ch_s_apples_companion_stroll_2"
         },
         {
           "emote": 32,
-          "en": "Boing, boing! Where are we exploring next, {farmer}?",
-          "es": "¡Boin, boin! ¿A dónde vamos a explorar ahora, {farmer}?",
+          "en": "Where are we going now, {farmer}? Apples wants to know!",
+          "es": "¿A dónde vamos ahora, {farmer}? ¡Apples quiere saberlo!",
           "id": "ch_s_apples_companion_stroll_3"
         },
         {
           "id": "apples_v59_2",
           "emote": 20,
-          "en": "Hop, hop, bounce! Walking with {farmer} is my favorite forest game!",
-          "es": "¡Salto, salto, rebote! ¡Caminar con {farmer} es mi juego favorito del bosque!"
+          "en": "Jump, jump, jump! Can {farmer} jump too?",
+          "es": "¡Salta, salta, salta! ¿{farmer} también puede saltar?"
         },
         {
           "id": "v64_ch_s_apples_companion_stroll_1",
           "emote": 56,
-          "en": "Peep-peep! Walking with {farmer} makes the grass tickle my tiny feet!",
-          "es": "¡Pío, pío! ¡Caminar con {farmer} hace que el pasto me dé cosquillas en los piecitos!"
+          "en": "The grass tickles Apples' feet, {farmer}!",
+          "es": "¡La hierba le hace cosquillas en los pies a Apples, {farmer}!"
         }
       ],
       "town_solo": [
         {
           "emote": 20,
-          "en": "Apples hopes everyone in the valley has a sweet, starfruit-sized smile today!",
-          "es": "¡Apples espera que todos en el valle tengan una gran sonrisa hoy!",
+          "en": "Apples is going to say hello to everybody today!",
+          "es": "¡Hoy Apples va a saludar a todo el mundo!",
           "id": "ch_s_apples_town_solo_5"
         },
         {
           "id": "apples_v59_1",
           "emote": 20,
-          "en": "Starfruit smells like sunshine! Did you bring any sweet snacks in your pocket?",
-          "es": "¡La carambola huele a sol! ¿Traes algún bocadillo dulce en el bolsillo?"
+          "en": "Does anybody have something sweet for Apples?",
+          "es": "¿Alguien tiene algo dulce para Apples?"
         }
       ],
       "rain": [
         {
           "emote": 32,
-          "en": "Splashy puddles everywhere! Junimos love rainy days!",
+          "en": "Puddles everywhere! Junimos love rainy days!",
           "es": "¡Charcos por todos lados! ¡A los Junimos nos encantan los días de lluvia!",
           "id": "ch_s_apples_rain_7"
         },
         {
           "id": "apples_v59_4",
           "emote": 20,
-          "en": "Raindrops tickle my leaf! Plip, plop, splash!",
-          "es": "¡Las gotitas me hacen cosquillas en la hoja! ¡Plip, plop, splash!"
+          "en": "The rain tickles Apples' leaf!",
+          "es": "¡La lluvia le hace cosquillas en la hoja a Apples!"
         },
         {
           "id": "v64_ch_s_apples_rain_2",
           "emote": 20,
-          "en": "Raindrops! Starfruit rain-dance time! Peep!",
-          "es": "¡Gotitas de lluvia! ¡Hora del baile de fruta estelar bajo la lluvia! ¡Pío!"
+          "en": "It's raining! Apples is going to dance!",
+          "es": "¡Está lloviendo! ¡Apples va a bailar!"
         }
       ],
       "snow": [
         {
           "emote": 32,
-          "en": "Fluffy cold white dust falling from the sky! Catch one on your nose!",
-          "es": "¡Polvito blanco y esponjoso cayendo del cielo! ¡Atrapa un copo!",
-          "id": "ch_s_apples_snow_8"
+          "en": "It's snowing! Apples caught a snowflake!",
+          "es": "¡Está nevando! ¡Apples atrapó un copo de nieve!",
+          "id": "ch_s_apples_snow_8",
+          "when": "out"
         }
       ],
       "evening": [
         {
           "emote": 20,
-          "en": "Twinkling stars are waking up! Nighttime in the valley is so magical!",
-          "es": "¡Las estrellitas están despertando! ¡La noche en el valle es mágica!",
-          "id": "ch_s_apples_evening_9"
+          "en": "The stars are waking up! Apples is going to count them!",
+          "es": "¡Las estrellas se están despertando! ¡Apples va a contarlas!",
+          "id": "ch_s_apples_evening_9",
+          "when": "out dry"
         }
       ],
       "farm": [
         {
           "id": "v64_ch_s_apples_farm_3",
           "emote": 20,
-          "en": "Apples loves smelling all the sweet berries growing on {farm}!",
-          "es": "¡A Apples le encanta oler todas las bayas dulces que crecen en {farm}!"
+          "en": "{farm} smells so good! Apples likes this place!",
+          "es": "¡Qué bien huele {farm}! ¡A Apples le gusta este lugar!"
         }
       ],
       "saloon": [
         {
           "emote": 32,
-          "en": "Ooh, yummy pie smells coming from the kitchen! Squeak!",
-          "es": "¡Ooh, qué rico huele el pastel que viene de la cocina! ¡Cui!",
+          "en": "Something smells so good in the kitchen! Is it cake?",
+          "es": "¡Qué bien huele la cocina! ¿Será un pastel?",
           "id": "ch_s_apples_saloon_11"
         }
       ],
       "beach": [
         {
           "emote": 20,
-          "en": "Big splashy blue water! The shells look like tiny forest treasures!",
-          "es": "¡Agua azul gigante con olas! ¡Las conchitas parecen tesoros!",
+          "en": "So much water! And there are shells everywhere!",
+          "es": "¡Cuánta agua! ¡Y hay conchas por todos lados!",
           "id": "ch_s_apples_beach_12"
         }
       ],
@@ -361,8 +368,8 @@
         {
           "id": "apples_v59_5",
           "emote": 20,
-          "en": "Warm island breeze and giant pineapples! Best playground ever!",
-          "es": "¡Brisa tibia de la isla y piñas gigantes! ¡El mejor parque de juegos!"
+          "en": "The pineapples here are bigger than Apples!",
+          "es": "¡Aquí las piñas son más grandes que Apples!"
         }
       ]
     },
@@ -370,118 +377,120 @@
       "companion_stroll": [
         {
           "emote": 32,
-          "en": "How refreshing to wander the valley together without any rush, {farmer}.",
-          "es": "Qué agradable pasear por el valle sin prisa contigo, {farmer}.",
+          "en": "It's nice to walk with you and not be in a hurry, {farmer}.",
+          "es": "Qué gusto caminar contigo sin prisa, {farmer}.",
           "id": "ch_s_camilla_companion_stroll_1"
         },
         {
           "emote": 20,
-          "en": "This valley holds older magic than most townsfolk realize.",
-          "es": "Este valle guarda una magia más antigua de lo que la gente imagina.",
+          "en": "The magic in this valley is older than the town itself.",
+          "es": "La magia de este valle es más vieja que el propio pueblo.",
           "id": "ch_s_camilla_companion_stroll_2"
         },
         {
           "emote": 32,
-          "en": "You have an intriguing aura, {farmer} - pleasant company indeed.",
-          "es": "Tienes un aura muy interesante, {farmer}; da gusto pasear contigo.",
+          "en": "I like walking with you, {farmer}. You never ask me to turn people into frogs.",
+          "es": "Me gusta caminar contigo, {farmer}. Tú nunca me pides que convierta a nadie en rana.",
           "id": "ch_s_camilla_companion_stroll_3"
         },
         {
           "id": "camilla_v59_2",
           "emote": 20,
-          "en": "You carry an amusing spark of wild magic around you, {farmer}. Stay interesting.",
-          "es": "Llevas una chispa curiosa de magia silvestre, {farmer}. No pierdas ese encanto."
+          "en": "There's a little magic in you, {farmer}. I noticed it the first day.",
+          "es": "Tienes un poco de magia, {farmer}. Lo noté desde el primer día."
         },
         {
           "id": "v64_ch_s_camilla_companion_stroll_1",
           "emote": 32,
-          "en": "A charming little valley stroll with you, {farmer} - quite refreshing.",
-          "es": "Un encantador paseo por el valle contigo, {farmer}... bastante refrescante."
+          "en": "I should go out more often, {farmer}. I spend too much time with my potions.",
+          "es": "Debería salir más, {farmer}. Paso demasiado tiempo con mis pociones."
         }
       ],
       "town_solo": [
         {
           "emote": 32,
-          "en": "Pelican Town is charmingly peaceful compared to Castle Village.",
-          "es": "Pueblo Pelícano tiene una calma encantadora comparado con la Aldea del Castillo.",
+          "en": "Pelican Town is much quieter than Castle Village.",
+          "es": "Pueblo Pelícano es mucho más tranquilo que Aldea Castillo.",
           "id": "ch_s_camilla_town_solo_4"
         },
         {
           "emote": 20,
-          "en": "I should drop by Rasmodius's tower later for tea and conversation.",
-          "es": "Luego debería pasar por la torre de Rasmodius a tomar té y charlar.",
-          "id": "ch_s_camilla_town_solo_5"
+          "en": "Later I should visit Rasmodius and have some tea with him.",
+          "es": "Luego debería visitar a Rasmodius y tomar un té con él.",
+          "id": "ch_s_camilla_town_solo_5",
+          "when": "early"
         }
       ],
       "rain": [
         {
           "emote": 20,
-          "en": "Rain awakens the earth's quiet magic. A wonderful afternoon.",
-          "es": "La lluvia despierta la magia tranquila de la tierra. Qué linda tarde.",
+          "en": "I can feel the magic in the ground when it rains.",
+          "es": "Cuando llueve puedo sentir la magia de la tierra.",
           "id": "ch_s_camilla_rain_6"
         },
         {
           "emote": 32,
-          "en": "I have always enjoyed the scent of rain drifting through the pines.",
-          "es": "Siempre me ha gustado el olor de la lluvia entre los pinos.",
+          "en": "I've always liked the smell of wet pine trees.",
+          "es": "Siempre me ha gustado el olor de los pinos mojados.",
           "id": "ch_s_camilla_rain_7"
         },
         {
           "id": "v64_ch_s_camilla_rain_2",
           "emote": 20,
-          "en": "Storm clouds always carry a delicious crackle of untamed magic.",
-          "es": "Las nubes de tormenta siempre traen un chisporroteo delicioso de magia indómita."
+          "en": "There's a lot of magic in storm clouds. I wish I could keep some of it.",
+          "es": "Hay mucha magia en las nubes de tormenta. Me gustaría guardar un poco."
         }
       ],
       "snow": [
         {
           "emote": 32,
-          "en": "Snow drapes the valley in silver stillness... truly enchanting.",
-          "es": "La nieve cubre el valle de silencio y calma... es realmente encantador.",
+          "en": "Everything gets so quiet when it snows. I love it.",
+          "es": "Todo se queda muy callado cuando nieva. Me encanta.",
           "id": "ch_s_camilla_snow_8"
         }
       ],
       "evening": [
         {
           "emote": 20,
-          "en": "Twilight is the hour when the veil feels lightest and the sky glows softly.",
-          "es": "El anochecer es mi hora favorita, cuando el cielo brilla con suavidad.",
+          "en": "This is my favorite time of the day.",
+          "es": "Esta es mi hora favorita del día.",
           "id": "ch_s_camilla_evening_9"
         },
         {
           "id": "camilla_v59_3",
           "emote": 32,
-          "en": "Twilight is when the veil thins and the valley reveals its true colors.",
-          "es": "Al crepusculo el velo se adelgaza y el valle muestra sus verdaderos colores."
+          "en": "Magic is easier to see when the sun goes down.",
+          "es": "La magia se ve mejor cuando se pone el sol.",
+          "when": "dusk"
         },
         {
           "id": "v64_ch_s_camilla_evening_3",
           "emote": 20,
-          "en": "Moonlight suits Pelican Town far better than harsh noon sun, does it not?",
-          "es": "La luz de la luna le sienta mucho mejor a Pueblo Pelícano que el sol de mediodía, ¿no?"
+          "en": "I like this town more at night than in the morning.",
+          "es": "Este pueblo me gusta más de noche que por la mañana."
         }
       ],
       "farm": [
         {
           "emote": 20,
-          "en": "{farm} radiates warmth and vitality, {farmer}. You have a true gift.",
-          "es": "{farm} irradia vida y armonía, {farmer}. Tienes un verdadero don.",
+          "en": "I can feel how alive {farm} is, {farmer}. That's because of you.",
+          "es": "Siento mucha vida en {farm}, {farmer}. Eso es gracias a ti.",
           "id": "ch_s_camilla_farm_10"
         }
       ],
       "saloon": [
         {
           "emote": 32,
-          "en": "Even a witch appreciates a lively hearth and warm company now and then.",
-          "es": "Incluso una bruja disfruta de un lugar alegre y cálido de vez en cuando.",
+          "en": "Even a witch likes to eat out sometimes.",
+          "es": "Hasta a una bruja le gusta salir a cenar de vez en cuando.",
           "id": "ch_s_camilla_saloon_11"
         }
       ],
       "beach": [
         {
           "emote": 20,
-          "en": "The ocean tide carries its own ancient rhythm. So calming.",
-          "es": "La marea del océano tiene su propio ritmo antiguo. Da mucha paz.",
+          "en": "I come to the sea when I want to think.",
+          "es": "Vengo al mar cuando quiero pensar.",
           "id": "ch_s_camilla_beach_12"
         }
       ],
@@ -489,16 +498,17 @@
         {
           "id": "camilla_v59_4",
           "emote": 32,
-          "en": "This island has both fire and sea. I could make wonderful potions here.",
-          "es": "Esta isla tiene fuego y mar. Aquí podría preparar pociones maravillosas."
+          "en": "There's a volcano and an ocean here. I could make wonderful potions!",
+          "es": "Aquí hay un volcán y un océano. ¡Podría hacer unas pociones maravillosas!"
         }
       ],
       "desert": [
         {
           "id": "camilla_v59_5",
+          "when": "day",
           "emote": 32,
-          "en": "Even the desert mirage bows to a well-spoken enchantment, darling.",
-          "es": "Hasta los espejismos del desierto se inclinan ante un buen hechizo, cariño."
+          "en": "It's too hot here. I'm going to make some shade with a spell.",
+          "es": "Aquí hace demasiado calor. Voy a hacer un hechizo para tener sombra."
         }
       ]
     },
@@ -506,124 +516,129 @@
       "companion_stroll": [
         {
           "emote": 32,
-          "en": "Getting out into the fresh air beats staring at store shelves all day, {farmer}.",
-          "es": "Salir a respirar aire fresco le gana mil veces a pasar el día acomodando estantes, {farmer}.",
+          "en": "This is so much better than filling shelves all day, {farmer}.",
+          "es": "Esto es mucho mejor que llenar estantes todo el día, {farmer}.",
           "id": "ch_s_claire_companion_stroll_1"
         },
         {
           "emote": 20,
-          "en": "It is nice having some real company on a walk for once.",
-          "es": "Qué gusto caminar acompañada de verdad por una vez.",
+          "en": "I usually walk home alone, so this is nice.",
+          "es": "Casi siempre camino sola, así que esto me gusta mucho.",
           "id": "ch_s_claire_companion_stroll_2"
         },
         {
           "emote": 32,
-          "en": "I love how quiet the valley feels when we just take our time.",
-          "es": "Me encanta lo tranquilo que se siente el valle cuando vamos sin prisa.",
+          "en": "I like it when we walk and nobody is in a hurry.",
+          "es": "Me gusta cuando caminamos y nadie tiene prisa.",
           "id": "ch_s_claire_companion_stroll_3"
         },
         {
           "id": "claire_v59_2",
           "emote": 20,
-          "en": "Thanks for slowing down for me, {farmer}. I forgot what an unhurried walk feels like.",
-          "es": "Gracias por ir a mi ritmo, {farmer}. Olvidé lo que es caminar sin prisa."
+          "en": "Thanks for walking slowly with me, {farmer}. My feet still hurt from work.",
+          "es": "Gracias por caminar despacio conmigo, {farmer}. Todavía me duelen los pies del trabajo."
         },
         {
           "id": "v64_ch_s_claire_companion_stroll_1",
+          "when": "day dry out",
           "emote": 20,
-          "en": "Getting to walk outdoors with you instead of staring at shelves feels amazing, {farmer}!",
-          "es": "¡Poder caminar al aire libre contigo en vez de mirar estantes se siente increíble, {farmer}!"
+          "en": "I spend all day under those ugly lights, {farmer}. It's so good to see the sun!",
+          "es": "Paso todo el día bajo esas luces feas, {farmer}. ¡Qué bueno es ver el sol!"
         }
       ],
       "town_solo": [
         {
           "emote": 32,
-          "en": "Long shifts are exhausting, so I try to enjoy every free minute I get in town.",
-          "es": "Los turnos largos cansan muchísimo, así que aprovecho cada minuto libre en el pueblo.",
-          "id": "ch_s_claire_town_solo_4"
+          "en": "I'm tired after work, but I don't want to go home yet.",
+          "es": "El trabajo me dejó cansada, pero todavía no quiero irme a casa.",
+          "id": "ch_s_claire_town_solo_4",
+          "when": "away"
         },
         {
           "emote": 20,
-          "en": "I have been practicing my lines in my head all morning... maybe one day I will get back on stage.",
-          "es": "Llevo toda la mañana repasando mis líneas en la cabeza... ojalá algún día vuelva al teatro.",
+          "en": "I've been practicing my lines all morning. One day I'm going to be on a stage.",
+          "es": "Llevo toda la mañana practicando mis líneas. Un día voy a actuar en un teatro.",
           "id": "ch_s_claire_town_solo_5"
         }
       ],
       "rain": [
         {
           "emote": 20,
-          "en": "I actually like the rain when I do not have to rush for the bus.",
-          "es": "La verdad me gusta la lluvia cuando no tengo que correr para alcanzar el autobús.",
+          "en": "I like the rain when I don't have to run for the bus.",
+          "es": "Me gusta la lluvia cuando no tengo que correr detrás del autobús.",
           "id": "ch_s_claire_rain_6"
         },
         {
           "emote": 32,
-          "en": "Rainy afternoons always make me want a hot cup of tea and a good movie.",
-          "es": "Las tardes de lluvia siempre me dan ganas de un té caliente y una buena película.",
+          "en": "Rain makes me want to stay home with some tea and a good movie.",
+          "es": "Cuando llueve me dan ganas de quedarme en casa con un té y una buena película.",
           "id": "ch_s_claire_rain_7"
         },
         {
           "id": "v64_ch_s_claire_rain_2",
           "emote": 20,
-          "en": "Honestly, listening to rain without fluorescent lights buzzing overhead is heaven.",
-          "es": "Sinceramente, oír la lluvia sin luces fluorescentes zumbando encima es el paraíso."
+          "en": "I can hear the rain! At work, all I hear is the lights buzzing.",
+          "es": "¡Puedo oír la lluvia! En el trabajo solo oigo el ruido de las luces."
         }
       ],
       "snow": [
         {
           "emote": 32,
-          "en": "Everything looks so calm under the snow... just have to watch my step on the ice.",
-          "es": "Todo se ve tan en calma bajo la nieve... solo hay que tener cuidado de no resbalar.",
-          "id": "ch_s_claire_snow_8"
+          "en": "The snow is so pretty. I just hope I don't slip again.",
+          "es": "La nieve es muy bonita. Solo espero no resbalarme otra vez.",
+          "id": "ch_s_claire_snow_8",
+          "when": "out"
         }
       ],
       "evening": [
         {
           "emote": 20,
-          "en": "Evenings in Pelican Town are my favorite part of the day - no rush, just quiet.",
-          "es": "Los atardeceres en Pueblo Pelícano son mi parte favorita del día: sin prisas y en paz.",
+          "en": "I love this time of the day. Nobody is in a hurry.",
+          "es": "Me encanta esta hora del día. Nadie tiene prisa.",
           "id": "ch_s_claire_evening_9"
         },
         {
           "id": "claire_v59_3",
           "emote": 20,
-          "en": "Rehearsing an old theater monologue in my head while the breeze cools down.",
-          "es": "Ensayo un viejo monólogo de teatro en mí mente mientras refresca la brisa."
+          "en": "\"I have always waited for you...\" No, I have to say it more slowly.",
+          "es": "\"Siempre te he esperado...\" No, tengo que decirlo más despacio."
         },
         {
           "id": "v64_ch_s_claire_evening_3",
           "emote": 32,
-          "en": "Maybe I will rehearse a couple of stage lines once I get home tonight!",
-          "es": "¡Quizá ensaye un par de diálogos de teatro cuando llegue a casa esta noche!"
+          "en": "I'm going to practice my lines when I get home tonight!",
+          "es": "¡Esta noche voy a practicar mis líneas cuando llegue a casa!",
+          "when": "away"
         }
       ],
       "farm": [
         {
           "emote": 20,
-          "en": "Working out here on {farm} looks way more rewarding than working behind a register.",
-          "es": "Trabajar aquí en {farm} se ve mil veces más bonito que estar detrás de una caja.",
-          "id": "ch_s_claire_farm_10"
+          "en": "Working at {farm} looks so much nicer than my job.",
+          "es": "Trabajar en {farm} parece mucho mejor que mi trabajo.",
+          "id": "ch_s_claire_farm_10",
+          "when": "away"
         }
       ],
       "saloon": [
         {
           "emote": 32,
-          "en": "A warm meal at the saloon after work really hits the spot.",
-          "es": "Una buena cena en el Salón después del trabajo cae de maravilla.",
+          "en": "I've been thinking about this dinner since noon.",
+          "es": "Llevo pensando en esta cena desde el mediodía.",
           "id": "ch_s_claire_saloon_11"
         },
         {
           "id": "claire_v59_5",
           "emote": 32,
-          "en": "One warm dinner I did not have to microwave myself... pure luxury.",
-          "es": "Una cena caliente que no tuve que calentar en microondas... puro lujo."
+          "en": "A hot dinner that didn't come out of a microwave!",
+          "es": "¡Una cena caliente que no salió de un microondas!"
         }
       ],
       "beach": [
         {
           "emote": 20,
-          "en": "The sea breeze clears my head better than anything else.",
-          "es": "La brisa del mar me despeja la mente mejor que cualquier otra cosa.",
+          "en": "The sea helps me think about something else after work.",
+          "es": "El mar me ayuda a pensar en otra cosa después del trabajo.",
           "id": "ch_s_claire_beach_12"
         }
       ],
@@ -631,8 +646,8 @@
         {
           "id": "claire_v59_4",
           "emote": 20,
-          "en": "A real vacation day with no register shift? Pinch me before the alarm rings!",
-          "es": "¿Un día libre de verdad sin turno en caja? ¡Pellízcame antes de que suene la alarma!"
+          "en": "A real day off, and I'm on an island! I hope my boss doesn't call me.",
+          "es": "¡Un día libre de verdad, y en una isla! Espero que mi jefe no me llame."
         }
       ]
     },
@@ -640,106 +655,109 @@
       "companion_stroll": [
         {
           "emote": 32,
-          "en": "It does me good to step out of the library and enjoy the sunlight, {farmer}!",
+          "en": "It's good to leave the library for a while and get some sun, {farmer}!",
           "es": "¡Qué bien me hace salir un rato de la biblioteca y tomar el sol, {farmer}!",
-          "id": "ch_s_gunthersilvian_companion_stroll_1"
+          "id": "ch_s_gunthersilvian_companion_stroll_1",
+          "when": "day dry out"
         },
         {
           "emote": 20,
-          "en": "Who knows what piece of valley history might be hiding right under our boots!",
-          "es": "¡Quién sabe qué pedacito de historia del valle habrá escondido por aquí!",
+          "en": "Keep your eyes open, {farmer}. There are old things buried all over this valley!",
+          "es": "Mira bien el suelo, {farmer}. ¡Este valle está lleno de cosas antiguas!",
           "id": "ch_s_gunthersilvian_companion_stroll_2"
         },
         {
           "id": "gunthersilvian_v59_2",
           "emote": 20,
-          "en": "Every artifact you bring turns my quiet library into a living storybook, {farmer}.",
-          "es": "Cada artefacto que traes vuelve mi biblioteca un libro vivo, {farmer}."
+          "en": "I still have room in the museum, {farmer}, in case you find something.",
+          "es": "Todavía me queda sitio en el museo, {farmer}, por si encuentras algo."
         },
         {
           "id": "v64_ch_s_gunthersilvian_companion_stroll_1",
           "emote": 32,
-          "en": "Stepping outside the museum walls reminds me how much history lies right under our boots, {farmer}.",
-          "es": "Salir del museo me recuerda cuánta historia descansa justo bajo nuestras botas, {farmer}."
+          "en": "There could be an old coin right under our feet, {farmer}.",
+          "es": "Podría haber una moneda antigua justo debajo de nuestros pies, {farmer}."
         }
       ],
       "town_solo": [
         {
           "emote": 32,
-          "en": "I love seeing the museum shelves fill up little by little.",
-          "es": "Me encanta ver cómo las vitrinas del museo se van llenando poco a poco.",
+          "en": "I like to look at the display cases and remember who found each thing.",
+          "es": "Me gusta mirar las vitrinas y recordar quién encontró cada cosa.",
           "id": "ch_s_gunthersilvian_town_solo_4"
         },
         {
           "emote": 20,
-          "en": "I need to organize those old valley journals when I get back to my desk.",
-          "es": "Cuando vuelva a mi escritorio tengo que ordenar unos diarios antiguos del valle.",
-          "id": "ch_s_gunthersilvian_town_solo_5"
+          "en": "I have to put some old diaries in order when I get back to my desk.",
+          "es": "Cuando vuelva a mi escritorio tengo que ordenar unos diarios viejos.",
+          "id": "ch_s_gunthersilvian_town_solo_5",
+          "when": "away"
         },
         {
           "id": "v64_ch_s_gunthersilvian_town_solo_3",
           "emote": 32,
-          "en": "I really should polish the amethyst display case before tomorrow's visitors arrive.",
-          "es": "Debería pulir la vitrina de amatistas antes de que lleguen los visitantes de mañana."
+          "en": "I should clean the glass of the display cases before tomorrow.",
+          "es": "Debería limpiar los cristales de las vitrinas antes de mañana."
         }
       ],
       "rain": [
         {
           "emote": 20,
-          "en": "Rainy days always bring more readers into the library, which makes me happy.",
-          "es": "Los días de lluvia siempre traen más lectores a la biblioteca, y eso me alegra.",
+          "en": "More people come to the library when it rains, and that makes me happy.",
+          "es": "Cuando llueve viene más gente a la biblioteca, y eso me alegra.",
           "id": "ch_s_gunthersilvian_rain_6"
         },
         {
           "emote": 32,
-          "en": "The rain has a pleasant rhythm while strolling through town.",
-          "es": "La lluvia tiene un ritmo muy agradable para pasear por el pueblo.",
+          "en": "I like walking in the rain. I just have to keep my books dry.",
+          "es": "Me gusta caminar bajo la lluvia. Solo tengo que cuidar que no se mojen mis libros.",
           "id": "ch_s_gunthersilvian_rain_7"
         },
         {
           "id": "gunthersilvian_v59_5",
           "emote": 20,
-          "en": "Rainy days keep humidity high, so I double-check the parchment cases before tea.",
-          "es": "La lluvia sube la humedad, así que reviso las vitrinas antes de mi té."
+          "en": "Rain is bad for old books. I should check that all the windows are closed.",
+          "es": "La lluvia es mala para los libros viejos. Debería revisar que las ventanas estén cerradas."
         }
       ],
       "snow": [
         {
           "emote": 32,
-          "en": "A snowy afternoon is ideal for reading old valley legends indoors.",
-          "es": "Una tarde de nieve es perfecta para leer viejas leyendas del valle bajo techo.",
+          "en": "A snowy day is perfect for reading old stories by the fire.",
+          "es": "Un día de nieve es perfecto para leer historias viejas junto al fuego.",
           "id": "ch_s_gunthersilvian_snow_8"
         }
       ],
       "evening": [
         {
           "emote": 20,
-          "en": "What a lovely sunset over Pelican Town. Time to wind down for the evening.",
-          "es": "Qué lindo atardecer sobre Pueblo Pelícano. Hora de ir descansando.",
-          "id": "ch_s_gunthersilvian_evening_9"
+          "en": "What a nice sunset. It's time to go home.",
+          "es": "Qué bonito atardecer. Ya es hora de ir a casa.",
+          "id": "ch_s_gunthersilvian_evening_9",
+          "when": "out dry dusk away"
         }
       ],
       "farm": [
         {
           "emote": 20,
-          "en": "Remarkable work at {farm}, {farmer}! And do let me know if you dig up any artifacts!",
-          "es": "¡Gran trabajo en {farm}, {farmer}! ¡Y avísame si desentierras algún artefacto!",
+          "en": "Good work at {farm}, {farmer}! Tell me if you dig up anything old!",
+          "es": "¡Buen trabajo en {farm}, {farmer}! ¡Avísame si desentierras algo antiguo!",
           "id": "ch_s_gunthersilvian_farm_10"
         }
       ],
       "saloon": [
         {
           "emote": 32,
-          "en": "Stopping by the saloon is a great way to catch up on town stories.",
-          "es": "Pasar por el Salón siempre sirve para escuchar buenas historias del pueblo.",
+          "en": "I always hear good stories at the Saloon.",
+          "es": "En el Salón siempre oigo buenas historias.",
           "id": "ch_s_gunthersilvian_saloon_11"
         }
       ],
       "beach": [
         {
           "emote": 20,
-          "en": "The tide washes up all sorts of curious relics along this shore.",
-          "es": "La marea suele traer todo tipo de curiosidades a esta orilla.",
+          "en": "The sea always brings strange things to this beach.",
+          "es": "El mar siempre trae cosas raras a esta playa.",
           "id": "ch_s_gunthersilvian_beach_12"
         }
       ],
@@ -756,7 +774,7 @@
           "id": "gunthersilvian_v59_4",
           "emote": 32,
           "en": "There are fossils all over this island! I feel like a child in a candy store.",
-          "es": "¡Hay fósiles por toda la isla! Me siento como un niño en una dulcería."
+          "es": "¡Hay fósiles por toda la isla! Me siento como un niño en una tienda de dulces."
         }
       ]
     },
@@ -764,111 +782,113 @@
       "companion_stroll": [
         {
           "emote": 32,
-          "en": "Good day for a brisk walk around the valley, {farmer}!",
-          "es": "¡Buen día para una buena caminata por el valle, {farmer}!",
+          "en": "It's a good day for a long walk, {farmer}!",
+          "es": "¡Es un buen día para una caminata larga, {farmer}!",
           "id": "ch_s_isaac_companion_stroll_1"
         },
         {
           "emote": 20,
-          "en": "A strong patrol starts with knowing every road and neighbor.",
-          "es": "Un buen vigilante conoce cada camino y a cada vecino.",
+          "en": "I'm trying to learn every road here, and the names of all the neighbors.",
+          "es": "Estoy tratando de aprenderme todos los caminos y el nombre de todos los vecinos.",
           "id": "ch_s_isaac_companion_stroll_2"
         },
         {
           "emote": 32,
-          "en": "Always glad to have a dependable partner walking beside me.",
-          "es": "Siempre da gusto caminar junto a alguien en quien se puede confiar.",
+          "en": "I like walking with somebody I can trust.",
+          "es": "Me gusta caminar con alguien en quien puedo confiar.",
           "id": "ch_s_isaac_companion_stroll_3"
         },
         {
           "id": "isaac_v59_2",
           "emote": 32,
-          "en": "Good stride, {farmer}. You would hold your own on a highland march.",
-          "es": "Buen paso, {farmer}. Aguantarías perfecto una marcha por las tierras altas."
+          "en": "You walk fast, {farmer}. You'd do well in the mountains.",
+          "es": "Caminas rápido, {farmer}. Te iría bien en las montañas."
         },
         {
           "id": "v64_ch_s_isaac_companion_stroll_1",
           "emote": 32,
-          "en": "Keeping watch over the valley trails with you is time well spent, {farmer}.",
-          "es": "Vigilar los senderos del valle contigo es tiempo muy bien aprovechado, {farmer}."
+          "en": "I was going to check the trails anyway, {farmer}, and it's better with company.",
+          "es": "De todas formas iba a revisar los caminos, {farmer}, y con compañía es mejor."
         }
       ],
       "town_solo": [
         {
           "emote": 20,
-          "en": "I should spar with Marlon again soon so I do not get rusty.",
-          "es": "Pronto debería entrenar un rato con Marlon para no oxidarme.",
+          "en": "I should train with Marlon soon, or I'll get slow.",
+          "es": "Debería entrenar pronto con Marlon, o voy a perder la práctica.",
           "id": "ch_s_isaac_town_solo_5"
         },
         {
           "id": "isaac_v59_1",
           "emote": 32,
-          "en": "People here nod hello without checking their weapon belt first. Refreshing.",
-          "es": "Aquí la gente saluda sin mirar primero su cinturon de armas. Qué alivio."
+          "en": "People here say hello without looking at my sword first. I like that.",
+          "es": "Aquí la gente me saluda sin mirar primero mi espada. Eso me gusta."
         }
       ],
       "rain": [
         {
           "emote": 20,
-          "en": "Good rain clears the air and keeps the trails fresh.",
-          "es": "Una buena lluvia limpia el aire y refresca los senderos.",
+          "en": "The air is so clean after it rains.",
+          "es": "El aire queda muy limpio después de llover.",
           "id": "ch_s_isaac_rain_6"
         },
         {
           "emote": 32,
-          "en": "Do not mind a bit of drizzle as long as my boots stay dry.",
-          "es": "No me molesta la lluvia mientras mis botas aguanten secas.",
+          "en": "I don't mind the rain, as long as my feet are dry.",
+          "es": "No me molesta la lluvia, siempre que tenga los pies secos.",
           "id": "ch_s_isaac_rain_7"
         },
         {
           "id": "v64_ch_s_isaac_rain_2",
           "emote": 32,
-          "en": "Heavy rain masks footsteps, so stay sharp out on the mountain paths.",
-          "es": "La lluvia fuerte oculta los pasos, así que mantente alerta en los caminos de montaña."
+          "en": "You can't hear a monster coming when it rains this hard.",
+          "es": "Cuando llueve tan fuerte no se oye venir a los monstruos."
         }
       ],
       "snow": [
         {
           "emote": 32,
-          "en": "Snowy weather calls for sturdy boots and a hot mug afterward.",
-          "es": "Este clima nevado pide botas firmes y una buena bebida caliente después.",
-          "id": "ch_s_isaac_snow_8"
+          "en": "After this I'm going to need something hot to drink.",
+          "es": "Después de esto voy a necesitar una bebida caliente.",
+          "id": "ch_s_isaac_snow_8",
+          "when": "out"
         }
       ],
       "evening": [
         {
           "id": "isaac_v59_5",
           "emote": 20,
-          "en": "A quiet sky and warm lanterns... reminds me what we stand guard to protect.",
-          "es": "Cielo calmo y faroles tibios... me recuerda que es lo que protegemos."
+          "en": "It's so calm tonight. This is why I do this job.",
+          "es": "Qué tranquila está la noche. Por esto hago este trabajo."
         },
         {
           "id": "v64_ch_s_isaac_evening_3",
           "emote": 20,
-          "en": "Seeing the town lanterns lit safely at dusk makes all our patrols worthwhile.",
-          "es": "Ver los faroles del pueblo encendidos en paz al anochecer hace que cada patrulla valga la pena."
+          "en": "The lights are on in every house. Everybody is safe at home.",
+          "es": "Hay luz en todas las casas. Todos están a salvo."
         }
       ],
       "farm": [
         {
           "emote": 20,
-          "en": "{farm} looks very well cared for, {farmer}. Good work.",
-          "es": "{farm} se ve muy bien cuidada, {farmer}. Buen trabajo.",
+          "en": "You take very good care of {farm}, {farmer}. Good work.",
+          "es": "Cuidas muy bien {farm}, {farmer}. Buen trabajo.",
           "id": "ch_s_isaac_farm_10"
         }
       ],
       "saloon": [
         {
           "emote": 32,
-          "en": "Nothing beats a hearty plate at the saloon after a long day.",
-          "es": "Nada le gana a un buen plato en el Salón después de un día largo.",
-          "id": "ch_s_isaac_saloon_11"
+          "en": "A big plate of food after a long day. That's all I want.",
+          "es": "Un buen plato de comida después de un día largo. No quiero nada más.",
+          "id": "ch_s_isaac_saloon_11",
+          "when": "late"
         },
         {
           "id": "isaac_v59_3",
           "emote": 32,
-          "en": "Gus pours an honest glass. Beats stale garrison rations by a mile.",
-          "es": "Gus sirve una jarra honesta. Le gana por millas a las raciones del cuartel."
+          "en": "Gus cooks much better than anybody at the castle.",
+          "es": "Gus cocina mucho mejor que cualquiera en el castillo."
         }
       ],
       "beach": [
@@ -892,124 +912,126 @@
       "companion_stroll": [
         {
           "emote": 32,
-          "en": "Good to stretch our legs on a peaceful trail for once, {farmer}.",
-          "es": "Qué bueno estirar las piernas por un sendero tranquilo por una vez, {farmer}.",
+          "en": "It's good to walk somewhere quiet for once, {farmer}.",
+          "es": "Qué bueno caminar por un sitio tranquilo por una vez, {farmer}.",
           "id": "ch_s_lance_companion_stroll_1"
         },
         {
           "emote": 20,
-          "en": "Even in quiet places, it pays to keep an eye on the horizon.",
-          "es": "Incluso en lugares tranquilos conviene mantener la vista en el horizonte.",
+          "en": "I always look around, even in quiet places. It has saved me more than once.",
+          "es": "Siempre miro a mi alrededor, hasta en sitios tranquilos. Eso me ha salvado más de una vez.",
           "id": "ch_s_lance_companion_stroll_2"
         },
         {
           "emote": 32,
-          "en": "You have good instincts out here, {farmer}. I enjoy traveling with you.",
-          "es": "Tienes muy buen instinto allá afuera, {farmer}. Disfruto acompañarte.",
+          "en": "I like going out with you, {farmer}. You always know what to do.",
+          "es": "Me gusta salir contigo, {farmer}. Siempre sabes qué hacer.",
           "id": "ch_s_lance_companion_stroll_3"
         },
         {
           "id": "lance_v59_2",
+          "when": "early dry out",
           "emote": 20,
-          "en": "Sharp instincts, {farmer}. Most people miss the breeze shifting before a storm.",
-          "es": "Buenos instintos, {farmer}. Casi nadie nota cómo cambia la brisa antes de llover."
+          "en": "Did you feel that wind, {farmer}? It might rain later.",
+          "es": "¿Sentiste ese viento, {farmer}? Puede que llueva más tarde."
         },
         {
           "id": "v64_ch_s_lance_companion_stroll_1",
           "emote": 32,
-          "en": "This valley holds far more arcane energy than most guilds realize, {farmer}.",
-          "es": "Este valle guarda mucha más energía arcana de lo que creen los gremios, {farmer}."
+          "en": "There's more magic in this valley than people think, {farmer}.",
+          "es": "En este valle hay más magia de lo que la gente cree, {farmer}."
         }
       ],
       "town_solo": [
         {
           "emote": 32,
-          "en": "Stardew Valley is far calmer than the Highlands... I can see why you chose to settle here.",
-          "es": "Stardew Valley es mucho más tranquilo que las Tierras Altas... entiendo por qué elegiste vivir aquí.",
+          "en": "It's so much calmer here than in the Highlands. I see why people stay.",
+          "es": "Aquí todo es mucho más tranquilo que en las Tierras Altas. Entiendo que la gente se quede.",
           "id": "ch_s_lance_town_solo_4"
         },
         {
           "emote": 20,
-          "en": "I should check my gear later before my next expedition across the sea.",
-          "es": "Luego debería revisar mi equipo antes de mi próxima expedición.",
+          "en": "I should check my gear before my next trip.",
+          "es": "Debería revisar mi equipo antes del próximo viaje.",
           "id": "ch_s_lance_town_solo_5"
         },
         {
           "id": "lance_v59_1",
           "emote": 32,
-          "en": "Even in a peaceful town square, I still tally monster weaknesses in my notebook.",
-          "es": "Incluso en una plaza tranquila sigo anotando debilidades de monstruos en mí libreta."
+          "en": "I write down everything I learn about monsters. Somebody may need it one day.",
+          "es": "Escribo todo lo que aprendo sobre los monstruos. Algún día le puede servir a alguien."
         }
       ],
       "rain": [
         {
           "emote": 20,
-          "en": "A light valley rain is nothing compared to storms out in the Highlands.",
-          "es": "Una lluvia ligera del valle no es nada comparada con las tormentas de las Tierras Altas.",
+          "en": "This is nothing. You should see the storms in the Highlands.",
+          "es": "Esto no es nada. Tendrías que ver las tormentas de las Tierras Altas.",
           "id": "ch_s_lance_rain_6"
         },
         {
           "emote": 32,
-          "en": "Rain hides footsteps well... peaceful for a stroll, though.",
-          "es": "La lluvia amortigua los pasos... pero resulta muy tranquila para caminar.",
+          "en": "I like walking in the rain. It helps me think.",
+          "es": "Me gusta caminar bajo la lluvia. Me ayuda a pensar.",
           "id": "ch_s_lance_rain_7"
         },
         {
           "id": "v64_ch_s_lance_rain_2",
           "emote": 20,
-          "en": "Rain on the ridge brings back memories of the Highlands mist.",
-          "es": "La lluvia en la colina me trae recuerdos de la niebla de las Tierras Altas."
+          "en": "It always rained when I was training. This brings back memories.",
+          "es": "Cuando entrenaba siempre llovía. Esto me trae recuerdos."
         }
       ],
       "snow": [
         {
           "emote": 32,
-          "en": "Crisp winter air keeps the senses sharp. Stay warm out here.",
-          "es": "El aire frío del invierno mantiene los sentidos alerta. Abrígate bien.",
+          "en": "It's cold today. Put on a good coat.",
+          "es": "Hoy hace frío. Ponte un buen abrigo.",
           "id": "ch_s_lance_snow_8"
         }
       ],
       "evening": [
         {
           "emote": 20,
-          "en": "Dusk settles quickly over the valley. A good hour to take stock of the day.",
-          "es": "El anochecer llega rápido al valle. Es buena hora para descansar.",
-          "id": "ch_s_lance_evening_9"
+          "en": "It gets dark so quickly here. I should rest for a while.",
+          "es": "Aquí oscurece muy rápido. Debería descansar un rato.",
+          "id": "ch_s_lance_evening_9",
+          "when": "out dusk"
         },
         {
           "id": "lance_v59_5",
           "emote": 20,
-          "en": "A rare night with no portal anomalies and hot tea on the table. I will take it.",
-          "es": "Una noche rara sin anomalias de portal y con té caliente. La aprovecho."
+          "en": "No monsters tonight, so I'm going to sit down and drink some tea.",
+          "es": "Esta noche no hay monstruos, así que voy a sentarme a tomar un té."
         }
       ],
       "farm": [
         {
           "emote": 20,
-          "en": "{farm} is thriving under your hand, {farmer}. Impressive work.",
-          "es": "{farm} prospera mucho en tus manos, {farmer}. Un trabajo admirable.",
+          "en": "You've done great things with {farm}, {farmer}. I mean it.",
+          "es": "Has hecho un gran trabajo con {farm}, {farmer}. Lo digo en serio.",
           "id": "ch_s_lance_farm_10"
         },
         {
           "id": "v64_ch_s_lance_farm_3",
           "emote": 20,
-          "en": "A well-tended sanctuary like {farm} is rare across the Ferngill Republic.",
-          "es": "Un refugio tan bien cuidado como {farm} es raro en toda la República Ferngill."
+          "en": "I travel a lot, {farmer}, and I haven't seen many farms like {farm}.",
+          "es": "Viajo mucho, {farmer}, y he visto pocas granjas como {farm}."
         }
       ],
       "saloon": [
         {
           "emote": 32,
-          "en": "A warm meal and a quiet corner at the saloon - every adventurer appreciates that.",
-          "es": "Una comida caliente y un rincón tranquilo en el Salón... cualquier aventurero lo agradece.",
+          "en": "A hot meal and a quiet corner. I couldn't ask for more.",
+          "es": "Comida caliente y un rincón tranquilo. No puedo pedir más.",
           "id": "ch_s_lance_saloon_11"
         }
       ],
       "beach": [
         {
           "emote": 20,
-          "en": "Looking out at the ocean always reminds me of the waters near Ginger Island.",
-          "es": "Mirar el océano siempre me recuerda al mar cerca de la Isla Jengibre.",
+          "en": "This sea looks just like the one on Ginger Island.",
+          "es": "Este mar se parece mucho al de la Isla Jengibre.",
           "id": "ch_s_lance_beach_12"
         }
       ],
@@ -1017,16 +1039,16 @@
         {
           "id": "lance_v59_3",
           "emote": 32,
-          "en": "I spend half my weeks watching the caldera, yet the lagoon still catches me off guard.",
-          "es": "Paso medio mes vigilando la caldera, pero esta laguna aún me sorprende."
+          "en": "I'm always watching the volcano, so I never have time to swim.",
+          "es": "Siempre estoy vigilando el volcán, así que nunca tengo tiempo de nadar."
         }
       ],
       "desert": [
         {
           "id": "lance_v59_4",
           "emote": 32,
-          "en": "Serpents in Skull Cavern love overconfident travelers. Good thing you are not one.",
-          "es": "Las serpientes de la Caverna aman a los confiados. Qué bien que no eres uno."
+          "en": "The serpents in the Skull Cavern are fast. Be careful if you go in.",
+          "es": "Las serpientes de la Caverna Calavera son rápidas. Ten cuidado si entras."
         }
       ]
     },
@@ -1034,112 +1056,114 @@
       "companion_stroll": [
         {
           "emote": 32,
-          "en": "Good to walk the valley paths alongside a capable adventurer, {farmer}.",
-          "es": "Da gusto recorrer los caminos del valle junto a un aventurero capaz, {farmer}.",
+          "en": "It's good to have somebody like you with me, {farmer}.",
+          "es": "Qué bueno que alguien como tú venga conmigo, {farmer}.",
           "id": "ch_s_marlonfay_companion_stroll_1"
         },
         {
           "emote": 20,
-          "en": "Keep your eyes open and your footing steady - good habits never fail you.",
-          "es": "Mantén los ojos abiertos y el paso firme; los buenos hábitos nunca fallan.",
+          "en": "Watch where you step and don't rush. That's all I can teach you.",
+          "es": "Mira bien por dónde pisas y no corras. Es todo lo que puedo enseñarte.",
           "id": "ch_s_marlonfay_companion_stroll_2"
         },
         {
           "emote": 32,
-          "en": "The valley stays safe because folks like us look out for it.",
-          "es": "El valle sigue seguro porque gente como nosotros cuida de él.",
+          "en": "This valley is safe because some of us go out and check.",
+          "es": "Este valle es seguro porque algunos salimos a vigilar.",
           "id": "ch_s_marlonfay_companion_stroll_3"
         },
         {
           "id": "v64_ch_s_marlonfay_companion_stroll_1",
           "emote": 32,
-          "en": "Good to patrol the valley roads alongside a capable adventurer, {farmer}.",
-          "es": "Bueno patrullar los caminos del valle junto a alguien capaz en combate, {farmer}."
+          "en": "You know how to fight, {farmer}. That makes this walk a lot easier.",
+          "es": "Sabes pelear, {farmer}. Así camino mucho más tranquilo."
         }
       ],
       "town_solo": [
         {
           "emote": 32,
-          "en": "Monsters have been quieter lately, though I never let my guard down.",
-          "es": "Los monstruos han estado más tranquilos últimamente, aunque nunca bajo la guardia.",
+          "en": "The monsters have been quiet lately. I don't like that.",
+          "es": "Los monstruos han estado muy callados últimamente. Eso no me gusta.",
           "id": "ch_s_marlonfay_town_solo_4"
         },
         {
           "emote": 20,
-          "en": "Gil is probably napping in his rocking chair again back at the Guild.",
-          "es": "Seguro que Gil volvió a quedarse dormido en su mecedora del Gremio.",
+          "en": "I bet Gil fell asleep in his rocking chair again.",
+          "es": "Seguro que Gil se volvió a quedar dormido en su mecedora.",
           "id": "ch_s_marlonfay_town_solo_5"
         },
         {
           "id": "marlonfay_v59_1",
           "emote": 32,
-          "en": "The mines rumble louder in spring, though townsfolk mostly blame thunder.",
-          "es": "Las minas retumban más en primavera, aunque el pueblo cree que son truenos."
+          "en": "People think that noise is thunder. It comes from the mine.",
+          "es": "La gente cree que ese ruido son truenos. Viene de la mina."
         }
       ],
       "rain": [
         {
           "emote": 20,
-          "en": "A little rain never stopped a Guild member from making the rounds.",
-          "es": "Un poco de lluvia jamás detuvo a un miembro del Gremio.",
+          "en": "A little rain never stopped anybody from the Guild.",
+          "es": "Un poco de lluvia nunca detuvo a nadie del Gremio.",
           "id": "ch_s_marlonfay_rain_6"
         },
         {
           "emote": 32,
-          "en": "Rain keeps the dust down and makes the mountain trails quieter.",
-          "es": "La lluvia asienta el polvo y vuelve más tranquilos los senderos de la montaña.",
+          "en": "The mountain road gets slippery in the rain. I'll go slowly.",
+          "es": "El camino de la montaña resbala cuando llueve. Voy a ir despacio.",
           "id": "ch_s_marlonfay_rain_7"
         },
         {
           "id": "v64_ch_s_marlonfay_rain_2",
           "emote": 32,
-          "en": "Damp weather stiffens old battle scars, though a walk helps loosen them up.",
-          "es": "La humedad endurece viejas cicatrices, aunque caminar ayuda a aflojarlas."
+          "en": "My old wounds hurt when it rains. Walking helps.",
+          "es": "Mis viejas heridas me duelen cuando llueve. Caminar ayuda."
         }
       ],
       "snow": [
         {
           "emote": 32,
-          "en": "Cold wind off the peaks today. Keep your cloak tight and stay sharp.",
-          "es": "Sopla viento frío desde la montaña hoy. Abrígate bien y mantente alerta.",
-          "id": "ch_s_marlonfay_snow_8"
+          "en": "That's a cold wind from the mountain. Keep warm.",
+          "es": "Viene un viento muy frío de la montaña. Abrígate bien.",
+          "id": "ch_s_marlonfay_snow_8",
+          "when": "out"
         }
       ],
       "evening": [
         {
           "emote": 20,
-          "en": "Dusk is when shadows lengthen near the mine entrance. Stay safe out there.",
-          "es": "Al caer la tarde las sombras crecen cerca de la mina. Cuídate allá afuera.",
+          "en": "Don't go near the mine after dark if you don't have to.",
+          "es": "No te acerques a la mina de noche si no hace falta.",
           "id": "ch_s_marlonfay_evening_9"
         },
         {
           "id": "marlonfay_v59_3",
           "emote": 28,
-          "en": "Old scars ache when the fog rolls off the lake. Nothing a warm fire cannot fix.",
-          "es": "Las viejas cicatrices duelen con la niebla del lago. Nada que un fuego no cure."
+          "en": "I need to sit by the fire for a while. My leg hurts tonight.",
+          "es": "Necesito sentarme un rato junto al fuego. Esta noche me duele la pierna."
         }
       ],
       "farm": [
         {
           "emote": 20,
-          "en": "A strong farm like {farm} keeps the whole valley standing tall, {farmer}.",
-          "es": "Una granja fuerte como {farm} mantiene vivo a todo el valle, {farmer}.",
+          "en": "This whole valley eats thanks to farms like {farm}, {farmer}.",
+          "es": "Este valle come gracias a granjas como {farm}, {farmer}.",
           "id": "ch_s_marlonfay_farm_10"
         }
       ],
       "saloon": [
         {
           "emote": 32,
-          "en": "Gus pours a fine drink after a long patrol around the mountains.",
-          "es": "Gus sirve una buena bebida después de una larga patrulla por las montañas.",
-          "id": "ch_s_marlonfay_saloon_11"
+          "en": "Gus, I'll have the usual. It was a long day on the mountain.",
+          "es": "Gus, ponme lo de siempre. Fue un día largo en la montaña.",
+          "id": "ch_s_marlonfay_saloon_11",
+          "when": "late"
         }
       ],
       "beach": [
         {
           "emote": 20,
-          "en": "Even an old fighter can appreciate a quiet moment watching the tide.",
-          "es": "Incluso un viejo guerrero disfruta un momento tranquilo viendo la marea.",
+          "en": "I come here when I want to sit down and do nothing.",
+          "es": "Vengo aquí cuando quiero sentarme y no hacer nada.",
           "id": "ch_s_marlonfay_beach_12"
         }
       ],
@@ -1147,16 +1171,16 @@
         {
           "id": "marlonfay_v59_4",
           "emote": 32,
-          "en": "If you find stairs in that cavern, take them. Don't stay to look around.",
-          "es": "Si encuentras una escalera en esa caverna, úsala. No te quedes a mirar."
+          "en": "If you find a ladder down there, take it. Don't stop to look around.",
+          "es": "Si encuentras una escalera allí abajo, úsala. No te pares a mirar."
         }
       ],
       "island": [
         {
           "id": "marlonfay_v59_5",
           "emote": 32,
-          "en": "Tropical sun hides sharp teeth inside that volcano. Respect the heat, {farmer}.",
-          "es": "El sol tropical esconde garras dentro de ese volcán. Respeta el calor, {farmer}."
+          "en": "There are strong monsters inside that volcano, {farmer}. Take plenty of food.",
+          "es": "Dentro de ese volcán hay monstruos muy fuertes, {farmer}. Lleva mucha comida."
         }
       ]
     },
@@ -1164,124 +1188,127 @@
       "companion_stroll": [
         {
           "emote": 32,
-          "en": "It is awesome getting some fresh air outside with you, {farmer}!",
-          "es": "¡Qué genial salir a tomar aire fresco contigo, {farmer}!",
+          "en": "Thanks for getting me out of the house, {farmer}!",
+          "es": "¡Gracias por sacarme un rato de casa, {farmer}!",
           "id": "ch_s_martin_companion_stroll_1"
         },
         {
           "emote": 20,
-          "en": "I try to learn something new every time I visit Pelican Town.",
-          "es": "Siempre intento aprender algo nuevo cada vez que vengo a Pueblo Pelícano.",
+          "en": "I learn something new every time I come to this town.",
+          "es": "Cada vez que vengo a este pueblo aprendo algo nuevo.",
           "id": "ch_s_martin_companion_stroll_2"
         },
         {
           "emote": 32,
-          "en": "Thanks for taking a walk with me - it really helps me unwind!",
-          "es": "¡Gracias por dar un paseo conmigo, de verdad me ayuda a despejarme!",
+          "en": "Thanks for walking with me! My head was full of numbers.",
+          "es": "¡Gracias por caminar conmigo! Tenía la cabeza llena de números.",
           "id": "ch_s_martin_companion_stroll_3"
         },
         {
           "id": "martin_v59_2",
           "emote": 20,
-          "en": "Way better studying library books with a friend than stocking endless cola cans, {farmer}.",
-          "es": "Mucho mejor pasear contigo que acomodar latas infinitas de refresco, {farmer}."
+          "en": "This is much better than stacking cans of soda, {farmer}.",
+          "es": "Esto es mucho mejor que apilar latas de refresco, {farmer}."
         },
         {
           "id": "v64_ch_s_martin_companion_stroll_1",
           "emote": 56,
-          "en": "Hey {farmer}, taking a break in the fresh valley air beats stocking aisles ten to one!",
-          "es": "¡Oye {farmer}, descansar al aire libre del valle le gana diez a uno a reponer pasillos!"
+          "en": "I forgot how good it feels to be outside, {farmer}!",
+          "es": "¡Ya no me acordaba de lo bien que se está afuera, {farmer}!"
         }
       ],
       "town_solo": [
         {
           "emote": 32,
-          "en": "I left my study notes in my backpack... hope I get time to read later.",
-          "es": "Traigo mis apuntes en la mochila... ojalá tenga un rato para leer luego.",
-          "id": "ch_s_martin_town_solo_4"
+          "en": "I brought my notes with me. I hope I have time to read them.",
+          "es": "Traje mis apuntes. Ojalá tenga un rato para leerlos.",
+          "id": "ch_s_martin_town_solo_4",
+          "when": "away"
         },
         {
           "emote": 20,
-          "en": "Working part-time keeps me busy, so days off in the valley are the best.",
-          "es": "El trabajo de medio tiempo me ocupa bastante, así que los días libres aquí son lo mejor.",
+          "en": "I work almost every day, so I really enjoy my days off.",
+          "es": "Trabajo casi todos los días, así que disfruto mucho mis días libres.",
           "id": "ch_s_martin_town_solo_5"
         },
         {
           "id": "martin_v59_1",
           "emote": 28,
-          "en": "Boss told me to smile wider at checkout. My cheeks still feel cramp-y.",
-          "es": "El jefe dijo que sonria más en caja. Todavía me acalambran las mejillas."
+          "en": "My boss told me to smile more. My face still hurts.",
+          "es": "Mi jefe me dijo que sonriera más. Todavía me duele la cara."
         },
         {
           "id": "v64_ch_s_martin_town_solo_3",
           "emote": 32,
-          "en": "Studying between shifts is tough, but seeing everyone here always cheers me up.",
-          "es": "Estudiar entre turnos cuesta, pero ver a todos por aquí siempre me levanta el ánimo."
+          "en": "It's hard to work and study, but the people here cheer me up.",
+          "es": "Trabajar y estudiar es difícil, pero la gente de aquí me anima."
         }
       ],
       "rain": [
         {
           "emote": 20,
-          "en": "I love reading by the library window when it rains like this.",
-          "es": "Me encanta leer junto a la ventana de la biblioteca cuando llueve así.",
+          "en": "I love reading by the window when it rains like this.",
+          "es": "Me encanta leer junto a la ventana cuando llueve así.",
           "id": "ch_s_martin_rain_6"
         },
         {
           "id": "martin_v59_5",
           "emote": 28,
-          "en": "Bus ride home in the rain always fogs up the windows so I draw tiny stars on them.",
-          "es": "El autobús bajo lluvia empaña las ventanas y siempre dibujo estrellitas ahí."
+          "en": "When it rains, I draw stars on the bus window with my finger.",
+          "es": "Cuando llueve dibujo estrellas con el dedo en la ventana del autobús."
         },
         {
           "id": "v64_ch_s_martin_rain_2",
           "emote": 20,
-          "en": "Good thing I remembered my rain gear before catching the morning bus!",
-          "es": "¡Qué bueno que recordé mi impermeable antes de tomar el autobús de la mañana!"
+          "en": "I almost left my raincoat at home today!",
+          "es": "¡Hoy casi dejo mi impermeable en casa!",
+          "when": "away"
         }
       ],
       "snow": [
         {
           "emote": 32,
-          "en": "Snowy days make the whole valley look super peaceful!",
-          "es": "¡Los días de nieve hacen que todo el valle se vea súper tranquilo!",
+          "en": "I love how quiet everything gets when it snows!",
+          "es": "¡Me encanta lo callado que se queda todo cuando nieva!",
           "id": "ch_s_martin_snow_8"
         }
       ],
       "evening": [
         {
           "emote": 20,
-          "en": "Better keep an eye on the clock so I do not miss the late bus!",
-          "es": "¡Mejor miro la hora para que no se me pase el último autobús!",
-          "id": "ch_s_martin_evening_9"
+          "en": "What time is it? I can't miss the last bus!",
+          "es": "¿Qué hora es? ¡No puedo perder el último autobús!",
+          "id": "ch_s_martin_evening_9",
+          "when": "away out dusk"
         },
         {
           "id": "martin_v59_3",
           "emote": 32,
-          "en": "Almost saved enough tips for a second-hand guitar... maybe Sam will teach me chords!",
-          "es": "Casi ahorro suficiente para una guitarra usada... ¡quizás Sam me enseñe acordes!"
+          "en": "I've almost saved enough for a used guitar! Maybe Sam can teach me!",
+          "es": "¡Ya casi me alcanza para una guitarra usada! ¡Quizá Sam me enseñe!"
         }
       ],
       "farm": [
         {
           "emote": 20,
-          "en": "Whoa, {farm} is way bigger up close, {farmer}! You really know your stuff.",
-          "es": "¡Guau, {farm} se ve enorme de cerca, {farmer}! Se nota que sabes muchísimo.",
+          "en": "Wow, {farm} is so big, {farmer}! How do you remember everything?",
+          "es": "¡Guau, qué grande es {farm}, {farmer}! ¿Cómo te acuerdas de todo?",
           "id": "ch_s_martin_farm_10"
         }
       ],
       "saloon": [
         {
           "emote": 32,
-          "en": "Gus makes the best snacks in the valley, hands down!",
-          "es": "¡Gus prepara la mejor comida del valle sin duda alguna!",
+          "en": "Gus makes the best food I've ever had!",
+          "es": "¡Gus hace la mejor comida que he probado!",
           "id": "ch_s_martin_saloon_11"
         }
       ],
       "beach": [
         {
           "emote": 20,
-          "en": "Listening to the ocean is awesome for clearing your head after studying.",
-          "es": "Escuchar el mar es genial para despejar la mente después de estudiar.",
+          "en": "The sea helps me relax after I study.",
+          "es": "El mar me ayuda a descansar después de estudiar.",
           "id": "ch_s_martin_beach_12"
         }
       ],
@@ -1289,8 +1316,8 @@
         {
           "id": "martin_v59_4",
           "emote": 20,
-          "en": "Whoa, a real island beach! Wait till I tell Claire I saw actual palm trees!",
-          "es": "¡Guau, una playa isleña real! ¡Esperen a que le cuente a Claire que vi palmeras!"
+          "en": "Real palm trees! Claire isn't going to believe me!",
+          "es": "¡Palmeras de verdad! ¡Claire no me lo va a creer!"
         }
       ]
     },
@@ -1298,124 +1325,126 @@
       "companion_stroll": [
         {
           "emote": 32,
-          "en": "Walking around with you is way better than sweeping the wizard's tower, {farmer}.",
-          "es": "Caminar contigo es mucho mejor que barrer la torre del mago, {farmer}.",
+          "en": "This is so much better than sweeping the tower, {farmer}.",
+          "es": "Esto es mucho mejor que barrer la torre, {farmer}.",
           "id": "ch_s_morgan_companion_stroll_1"
         },
         {
           "emote": 20,
-          "en": "The forest feels full of tiny sparks of magic today, can you feel it?",
-          "es": "El bosque se siente lleno de chispitas de magia hoy, ¿lo notas?",
+          "en": "Can you feel all the magic around here? I can!",
+          "es": "¿Sientes toda la magia que hay por aquí? ¡Yo sí!",
           "id": "ch_s_morgan_companion_stroll_2"
         },
         {
           "emote": 32,
-          "en": "Let us see if we spot anything cool along the trail!",
-          "es": "¡A ver si encontramos algo interesante por el camino!",
+          "en": "Maybe we'll find something strange on the way!",
+          "es": "¡A lo mejor encontramos algo raro por el camino!",
           "id": "ch_s_morgan_companion_stroll_3"
         },
         {
           "id": "morgan_v59_2",
           "emote": 20,
-          "en": "Watch this, {farmer}! I can balance a pinecone on my hat for five whole seconds!",
-          "es": "¡Mira esto, {farmer}! ¡Puedo equilibrar una piña en mí sombrero cinco segundos!"
+          "en": "Look, {farmer}! I can keep an apple on my hat for five seconds!",
+          "es": "¡Mira, {farmer}! ¡Puedo tener una manzana en el sombrero cinco segundos!"
         },
         {
           "id": "v64_ch_s_morgan_companion_stroll_1",
           "emote": 32,
-          "en": "Do not tell Rasmodius, {farmer}, but field walks teach me way more than dusty tomes!",
-          "es": "¡No le digas a Rasmodius, {farmer}, pero caminar afuera me enseña más que libros polvorientos!"
+          "en": "Don't tell Rasmodius, {farmer}, but I learn more out here than from his books!",
+          "es": "No se lo digas a Rasmodius, {farmer}, ¡pero aquí aprendo más que con sus libros!"
         }
       ],
       "town_solo": [
         {
           "emote": 20,
-          "en": "People in Pelican Town are actually pretty nice once you get to know them.",
-          "es": "La gente de Pueblo Pelícano es muy simpática cuando la conoces bien.",
+          "en": "People here are really nice when you get to know them.",
+          "es": "La gente de aquí es muy simpática cuando la conoces.",
           "id": "ch_s_morgan_town_solo_5"
         },
         {
           "id": "morgan_v59_1",
           "emote": 32,
-          "en": "Master Rasmodius says I cannot turn frogs into cupcakes... even just one!",
-          "es": "El maestro Rasmodius dice que no puedo volver pastelitos a las ranas... ¡ni una!"
+          "en": "Rasmodius says I can't turn the frogs into cakes. Not even one!",
+          "es": "Rasmodius dice que no puedo convertir las ranas en pasteles. ¡Ni una!"
         }
       ],
       "rain": [
         {
           "emote": 20,
-          "en": "Rainstorms always make magic feel stronger in the air.",
-          "es": "Las lluvias siempre hacen que la magia se sienta más fuerte en el aire.",
+          "en": "My spells always come out stronger when it rains.",
+          "es": "Mis hechizos siempre salen más fuertes cuando llueve.",
           "id": "ch_s_morgan_rain_6"
         },
         {
           "emote": 32,
-          "en": "I bet the frogs are having a great time in this rain!",
-          "es": "¡Seguro que las ranas la están pasando genial con esta lluvia!",
+          "en": "I bet the frogs are having a great time today!",
+          "es": "¡Seguro que las ranas están muy contentas hoy!",
           "id": "ch_s_morgan_rain_7"
         },
         {
           "id": "morgan_v59_3",
           "emote": 20,
-          "en": "Puddles are basically tiny magic mirrors if you stomp right in the middle!",
-          "es": "¡Los charcos son espejos mágicos chiquitos si pisas justo en el centro!"
+          "en": "If you jump right in the middle of a puddle, it sounds different!",
+          "es": "¡Si saltas justo en el centro del charco, suena diferente!"
         },
         {
           "id": "v64_ch_s_morgan_rain_2",
           "emote": 56,
-          "en": "Whoa, you can practically feel the water elementals dancing in this rain!",
-          "es": "¡Guau, casi se siente a los elementales de agua bailando en esta lluvia!"
+          "en": "I tried to stop the rain with a spell. Now it's raining more.",
+          "es": "Intenté parar la lluvia con un hechizo. Ahora llueve más."
         }
       ],
       "snow": [
         {
           "emote": 32,
-          "en": "Snow looks like tiny frozen spells falling from the sky!",
-          "es": "¡La nieve parece lluvia de pequeños hechizos congelados!",
+          "en": "I'm going to learn a spell to make it snow in summer!",
+          "es": "¡Voy a aprender un hechizo para que nieve en verano!",
           "id": "ch_s_morgan_snow_8"
         }
       ],
       "evening": [
         {
           "emote": 20,
-          "en": "The twilight shadows near the woods always look mysterious.",
-          "es": "Las sombras del anochecer cerca del bosque siempre se ven misteriosas.",
+          "en": "The forest looks a little scary at this hour.",
+          "es": "A esta hora el bosque da un poco de miedo.",
           "id": "ch_s_morgan_evening_9"
         },
         {
           "id": "morgan_v59_5",
           "emote": 20,
-          "en": "Fireflies look like tiny apprentice spells that escaped the tower!",
-          "es": "¡Las luciérnagas parecen hechizos chiquitos que se escaparon de la torre!"
+          "en": "Look at the fireflies! They look like tiny spells!",
+          "es": "¡Mira las luciérnagas! ¡Parecen hechizos pequeños!",
+          "when": "out dry"
         },
         {
           "id": "v64_ch_s_morgan_evening_3",
           "emote": 20,
-          "en": "The shadows stretch into such cool shapes right before starlight!",
-          "es": "¡Las sombras se estiran formando figuras geniales justo antes de las estrellas!"
+          "en": "My shadow is so long now! I look like a giant!",
+          "es": "¡Mi sombra es larguísima ahora! ¡Parezco gigante!",
+          "when": "out dry dusk"
         }
       ],
       "farm": [
         {
           "emote": 20,
-          "en": "Everything grows so strong at {farm}, {farmer}... it almost feels like magic!",
-          "es": "Todo crece tan fuerte en {farm}, {farmer}... ¡casi parece magia!",
+          "en": "Everything grows so fast at {farm}, {farmer}. Are you sure it isn't magic?",
+          "es": "Todo crece muy rápido en {farm}, {farmer}. ¿Seguro que no es magia?",
           "id": "ch_s_morgan_farm_10"
         }
       ],
       "saloon": [
         {
           "emote": 32,
-          "en": "The saloon is always so noisy and warm - totally different from the tower!",
-          "es": "¡El Salón siempre está tan alegre y calientito, nada que ver con la torre!",
+          "en": "There's always music and a fire at the Saloon. The tower is so cold!",
+          "es": "En el Salón siempre hay música y un buen fuego. ¡La torre es muy fría!",
           "id": "ch_s_morgan_saloon_11"
         }
       ],
       "beach": [
         {
           "emote": 20,
-          "en": "The ocean is huge! I wonder what kinds of magical creatures live deep down.",
-          "es": "¡El mar es enorme! Me pregunto qué criaturas mágicas vivirán en el fondo.",
+          "en": "The sea is huge! I wonder what lives at the bottom.",
+          "es": "¡El mar es enorme! Me pregunto qué vivirá en el fondo.",
           "id": "ch_s_morgan_beach_12"
         }
       ],
@@ -1432,68 +1461,69 @@
       "companion_stroll": [
         {
           "emote": 32,
-          "en": "I must admit, taking a break outdoors is surprisingly refreshing, {farmer}.",
-          "es": "Debo admitir que tomar un descanso al aire libre refresca bastante, {farmer}.",
+          "en": "I must admit that some fresh air does me good, {farmer}.",
+          "es": "Debo admitir que el aire fresco me hace bien, {farmer}.",
           "id": "ch_s_morristod_companion_stroll_1"
         },
         {
           "emote": 20,
-          "en": "Good business starts with understanding the community firsthand.",
-          "es": "Un buen negocio empieza por conocer bien a la comunidad.",
+          "en": "It is useful to know the people who come to my store.",
+          "es": "Es útil conocer a la gente que viene a mi tienda.",
           "id": "ch_s_morristod_companion_stroll_2"
         },
         {
           "emote": 32,
-          "en": "A brisk walk clears the mind better than any spreadsheet.",
-          "es": "Una buena caminata despeja la mente mejor que cualquier informe.",
+          "en": "I think better when I walk than when I read reports.",
+          "es": "Pienso mejor caminando que leyendo informes.",
           "id": "ch_s_morristod_companion_stroll_3"
         },
         {
           "id": "v64_ch_s_morristod_companion_stroll_1",
           "emote": 32,
-          "en": "Hmph... I must admit, {farmer}, the valley scenery does have a certain efficiency-free charm.",
-          "es": "Hmph... debo admitir, {farmer}, que el paisaje del valle tiene cierto encanto relajado."
+          "en": "Hmph. I admit it, {farmer}. The view is not bad.",
+          "es": "Hmph. Lo admito, {farmer}. La vista no está mal."
         }
       ],
       "town_solo": [
         {
           "emote": 32,
-          "en": "Logistics, schedules, inventory... sometimes it is nice to just take five minutes.",
-          "es": "Logística, horarios, inventario... a veces viene bien descansar cinco minutos.",
+          "en": "Five minutes. I can rest for five minutes.",
+          "es": "Cinco minutos. Puedo descansar cinco minutos.",
           "id": "ch_s_morristod_town_solo_4"
         },
         {
           "emote": 20,
-          "en": "Pelican Town certainly has a steady pace all its own.",
-          "es": "Pueblo Pelícano sin duda tiene un ritmo muy particular.",
-          "id": "ch_s_morristod_town_solo_5"
+          "en": "Nobody in this town seems to be in a hurry. How do they do it?",
+          "es": "En este pueblo nadie parece tener prisa. ¿Cómo lo hacen?",
+          "id": "ch_s_morristod_town_solo_5",
+          "when": "away"
         },
         {
           "id": "morristod_v59_1",
           "emote": 28,
-          "en": "Efficiency, synergy, quarterly growth... why does nobody in this town own a clipboard?",
-          "es": "Eficiencia, sinergia, crecimiento... ¿por qué nadie en este pueblo usa portapapeles?"
+          "en": "Why does nobody in this town make a list before they go shopping?",
+          "es": "¿Por qué en este pueblo nadie hace una lista antes de ir a comprar?"
         }
       ],
       "rain": [
         {
           "emote": 20,
-          "en": "Rain tends to slow foot traffic, though the valley does look greener for it.",
-          "es": "La lluvia frena un poco el movimiento, aunque el valle se ve más verde.",
+          "en": "Fewer customers come when it rains. I will have to offer a discount.",
+          "es": "Cuando llueve vienen menos clientes. Tendré que ofrecer un descuento.",
           "id": "ch_s_morristod_rain_6"
         },
         {
           "emote": 32,
-          "en": "Hope my suit stays dry in this drizzle.",
-          "es": "Espero que mi traje no se moje demasiado con esta llovizna.",
+          "en": "I hope this rain does not ruin my suit.",
+          "es": "Espero que esta lluvia no me arruine el traje.",
           "id": "ch_s_morristod_rain_7"
         }
       ],
       "snow": [
         {
           "emote": 32,
-          "en": "It's cold today, but the town is as busy as ever.",
-          "es": "Hoy hace frío, pero el pueblo sigue tan ocupado como siempre.",
+          "en": "It is cold today. We are going to sell a lot of coffee.",
+          "es": "Hoy hace frío. Vamos a vender mucho café.",
           "id": "ch_s_morristod_snow_8"
         }
       ],
@@ -1501,37 +1531,37 @@
         {
           "id": "morristod_v59_3",
           "emote": 28,
-          "en": "Even a district manager deserves ten minutes without hearing a single complaint form.",
-          "es": "Hasta un gerente merece diez minutos sin leer un solo formulario de queja."
+          "en": "I will not read any more complaints until tomorrow.",
+          "es": "No voy a leer más quejas hasta mañana."
         }
       ],
       "farm": [
         {
           "id": "v64_ch_s_morristod_farm_3",
           "emote": 32,
-          "en": "Your output margins on {farm} are genuinely impressive, {farmer}. Credit where due.",
-          "es": "Tus márgenes de producción en {farm} son realmente impresionantes, {farmer}. Hay que admitirlo."
+          "en": "I have to admit it, {farmer}. The numbers at {farm} are impressive.",
+          "es": "Tengo que admitirlo, {farmer}. Las cifras de {farm} son impresionantes."
         }
       ],
       "saloon": [
         {
           "emote": 32,
-          "en": "Even I appreciate a quiet evening meal at the saloon now and then.",
-          "es": "Incluso yo disfruto de una cena tranquila en el Salón de vez en cuando.",
+          "en": "Even I enjoy a quiet dinner at the Saloon now and then.",
+          "es": "Hasta yo disfruto de una cena tranquila en el Salón de vez en cuando.",
           "id": "ch_s_morristod_saloon_11"
         },
         {
           "id": "morristod_v59_5",
           "emote": 28,
-          "en": "Ahem. I am strictly conducting local hospitality market research at this counter.",
-          "es": "Ejem. Solo estoy haciendo investigación de mercado local en esta barra."
+          "en": "Ahem. I am not having a drink. I am studying the competition.",
+          "es": "Ejem. No estoy bebiendo. Estoy estudiando a la competencia."
         }
       ],
       "beach": [
         {
           "emote": 20,
-          "en": "The view of the bay is quite relaxing when you step away from work.",
-          "es": "La vista de la bahía relaja bastante cuando te desconectas del trabajo.",
+          "en": "The sea is very relaxing, as long as I do not think about work.",
+          "es": "El mar es muy relajante, siempre que no piense en el trabajo.",
           "id": "ch_s_morristod_beach_12"
         }
       ],
@@ -1554,8 +1584,8 @@
         },
         {
           "emote": 20,
-          "en": "Moving away from the city to Pelican Town truly was the best decision.",
-          "es": "Dejar la ciudad para venir a Pueblo Pelícano fue de verdad la mejor decisión.",
+          "en": "Leaving the city to live here was the best decision we ever made.",
+          "es": "Dejar la ciudad para vivir aquí fue la mejor decisión que tomamos.",
           "id": "ch_s_olivia_companion_stroll_2"
         },
         {
@@ -1567,105 +1597,107 @@
         {
           "id": "olivia_v59_2",
           "emote": 20,
-          "en": "Lovely walking with you, {farmer}. Do tell me if Victor looks like he is sleeping enough.",
-          "es": "Encantador caminar contigo, {farmer}. Dime si Victor parece estar durmiendo bien."
+          "en": "I enjoy walking with you, {farmer}. Do you think Victor gets enough sleep?",
+          "es": "Me gusta caminar contigo, {farmer}. ¿Crees que Victor duerme lo suficiente?"
         },
         {
           "id": "v64_ch_s_olivia_companion_stroll_1",
           "emote": 20,
-          "en": "A leisurely stroll with wonderful company is the finest luxury of country life, {farmer}.",
-          "es": "Un paseo tranquilo en excelente compañía es el mejor lujo de la vida campestre, {farmer}."
+          "en": "Good company and a nice walk, {farmer}. That's all I need today.",
+          "es": "Buena compañía y un paseo, {farmer}. Hoy no necesito nada más."
         }
       ],
       "town_solo": [
         {
           "emote": 32,
-          "en": "I was thinking of hosting a small wine tasting at home sometime soon.",
-          "es": "Estaba pensando en organizar una pequeña cata de vino en casa pronto.",
+          "en": "I'm thinking about having a wine tasting at home soon.",
+          "es": "Estoy pensando en organizar pronto una cata de vinos en casa.",
           "id": "ch_s_olivia_town_solo_4"
         },
         {
           "emote": 20,
-          "en": "Victor seems much happier lately, and that makes my whole week brighter.",
-          "es": "Últimamente veo a Victor mucho más contento, y eso me alegra toda la semana.",
+          "en": "Victor has been much happier lately, and that makes me happy too.",
+          "es": "Últimamente Victor está mucho más contento, y eso me alegra a mí también.",
           "id": "ch_s_olivia_town_solo_5"
         },
         {
           "id": "olivia_v59_1",
           "emote": 32,
-          "en": "I used to miss city galleries, until I noticed this valley changes paintings every season.",
-          "es": "Solía extrañar galerías urbanas, hasta notar que este valle cambia de cuadro cada estación."
+          "en": "I used to miss the art galleries. Now I just look out of the window.",
+          "es": "Antes extrañaba las galerías de arte. Ahora solo miro por la ventana."
         }
       ],
       "rain": [
         {
           "emote": 20,
-          "en": "A gentle rain is the perfect excuse for a glass of vintage wine indoors.",
-          "es": "Una lluvia suave es la excusa perfecta para disfrutar una copa de vino en casa.",
+          "en": "A rainy day is a good excuse to stay home with a glass of wine.",
+          "es": "Un día de lluvia es una buena excusa para quedarse en casa con una copa de vino.",
           "id": "ch_s_olivia_rain_6"
         },
         {
           "emote": 32,
-          "en": "Even in the rain, this little town has such undeniable charm.",
-          "es": "Incluso bajo la lluvia, este pueblito tiene un encanto enorme.",
+          "en": "I like this town even when it rains.",
+          "es": "Este pueblo me gusta hasta cuando llueve.",
           "id": "ch_s_olivia_rain_7"
         },
         {
           "id": "v64_ch_s_olivia_rain_2",
           "emote": 20,
-          "en": "Soft rain and a warm cup of spiced wine later - truly delightful.",
-          "es": "Lluvia suave y una copa de vino especiado más tarde... verdaderamente encantador."
+          "en": "I think I'll have some hot wine later. It's the best thing on a day like this.",
+          "es": "Creo que luego tomaré un vino caliente. Es lo mejor para un día así."
         }
       ],
       "snow": [
         {
           "emote": 32,
-          "en": "Snow suits the valley beautifully, though I certainly prefer watching it by the fireplace.",
-          "es": "La nieve le sienta hermoso al valle, aunque prefiero verla junto a la chimenea.",
+          "en": "The snow is beautiful, but I like it better from my couch.",
+          "es": "La nieve es muy bonita, pero la prefiero desde mi sofá.",
           "id": "ch_s_olivia_snow_8"
         }
       ],
       "evening": [
         {
           "emote": 20,
-          "en": "What a refined, peaceful evening... you can actually see the stars out here.",
-          "es": "Qué tarde tan tranquila... aquí sí se pueden ver de verdad las estrellas.",
-          "id": "ch_s_olivia_evening_9"
+          "en": "What a quiet evening. You could never see the stars like this in the city.",
+          "es": "Qué noche tan tranquila. En la ciudad nunca se veían así las estrellas.",
+          "id": "ch_s_olivia_evening_9",
+          "when": "out dry night"
         }
       ],
       "farm": [
         {
           "emote": 20,
-          "en": "You have turned {farm} into a truly impressive estate, {farmer}. Well done!",
-          "es": "Has convertido {farm} en un lugar realmente admirable, {farmer}. ¡Bien hecho!",
+          "en": "You've done wonders with {farm}, {farmer}. Well done!",
+          "es": "Has hecho maravillas con {farm}, {farmer}. ¡Bien hecho!",
           "id": "ch_s_olivia_farm_10"
         },
         {
           "id": "v64_ch_s_olivia_farm_3",
           "emote": 20,
-          "en": "Your estate on {farm} has blossomed with such elegance, {farmer}!",
-          "es": "¡Tu propiedad en {farm} ha florecido con tanta elegancia, {farmer}!"
+          "en": "Every time I visit {farm}, {farmer}, I find something new that I love!",
+          "es": "¡Cada vez que visito {farm}, {farmer}, descubro algo nuevo que me encanta!",
+          "when": "away"
         }
       ],
       "saloon": [
         {
           "emote": 32,
-          "en": "Gus knows how to pair a good vintage with almost anything on the menu.",
-          "es": "Gus siempre sabe elegir el vino perfecto para acompañar cualquier platillo.",
+          "en": "Gus always knows which wine to serve with each dish.",
+          "es": "Gus siempre sabe qué vino servir con cada plato.",
           "id": "ch_s_olivia_saloon_11"
         },
         {
           "id": "olivia_v59_3",
           "emote": 32,
-          "en": "A decent vintage and lively company... Gus really does know how to host.",
-          "es": "Una buena cosecha y grata compañía... Gus de verdad sabe recibir visitas."
+          "en": "A good wine and good company. Thank you, Gus!",
+          "es": "Buen vino y buena compañía. ¡Gracias, Gus!"
         }
       ],
       "beach": [
         {
           "emote": 20,
-          "en": "Walking by the shore reminds me of coastal holidays back in the day.",
-          "es": "Caminar junto al mar me recuerda a mis vacaciones en la costa.",
+          "en": "This reminds me of our vacations by the sea.",
+          "es": "Esto me recuerda a nuestras vacaciones junto al mar.",
           "id": "ch_s_olivia_beach_12"
         }
       ],
@@ -1673,8 +1705,8 @@
         {
           "id": "olivia_v59_4",
           "emote": 20,
-          "en": "Now this resort rivals the southern coast villas! Victor, pack your sketchbook!",
-          "es": "¡Este resort compite con las villas costeras! ¡Victor, empaca tu cuaderno!"
+          "en": "This place is as pretty as any hotel I've been to! Victor would love to draw it!",
+          "es": "¡Este lugar es tan bonito como cualquier hotel donde he estado! ¡A Victor le encantaría dibujarlo!"
         }
       ]
     },
@@ -1682,112 +1714,117 @@
       "companion_stroll": [
         {
           "emote": 32,
-          "en": "Hey, thanks for letting me tag along today, {farmer}!",
-          "es": "¡Oye, gracias por dejarme acompañarte hoy, {farmer}!",
+          "en": "Thanks for letting me come with you today, {farmer}!",
+          "es": "¡Gracias por dejarme venir contigo hoy, {farmer}!",
           "id": "ch_s_scarlett_companion_stroll_1"
         },
         {
           "emote": 20,
-          "en": "I love visiting Stardew Valley - everybody here is so friendly.",
-          "es": "Me encanta venir a Stardew Valley, aquí todo el mundo es súper amable.",
+          "en": "I love coming to this valley. Everybody is so nice here!",
+          "es": "Me encanta venir a este valle. ¡Aquí todos son muy amables!",
           "id": "ch_s_scarlett_companion_stroll_2"
         },
         {
           "emote": 32,
-          "en": "Walking around with you is way more fun than taking the bus back to Grampleton!",
-          "es": "¡Caminar contigo es mucho más divertido que tomar el autobús de vuelta!",
+          "en": "This is a lot more fun than waiting for the bus!",
+          "es": "¡Esto es mucho más divertido que esperar el autobús!",
           "id": "ch_s_scarlett_companion_stroll_3"
         },
         {
           "id": "scarlett_v59_2",
           "emote": 20,
-          "en": "You and Sophia would both forget lunch if nobody dragged you outside, {farmer}!",
-          "es": "¡Tú y Sophia olvidarian almorzar si nadie los sacara a caminar, {farmer}!"
+          "en": "You're just like Sophia, {farmer}. You'd forget to eat if nobody told you!",
+          "es": "Eres igual que Sophia, {farmer}. ¡Si nadie te avisa, se te olvida comer!"
         },
         {
           "id": "v64_ch_s_scarlett_companion_stroll_1",
           "emote": 56,
-          "en": "Walking around the valley with you always gives me cool ideas for my next cosplay, {farmer}!",
-          "es": "¡Caminar por el valle contigo siempre me da ideas geniales para mi próximo cosplay, {farmer}!"
+          "en": "Walking with you always gives me ideas for my next costume, {farmer}!",
+          "es": "¡Caminar contigo siempre me da ideas para mi próximo disfraz, {farmer}!"
         }
       ],
       "town_solo": [
         {
           "emote": 32,
-          "en": "Sophia always makes sure I feel right at home whenever I visit the valley.",
-          "es": "Sophia siempre me hace sentir como en casa cada vez que vengo de visita.",
+          "en": "I feel at home whenever I visit Sophia.",
+          "es": "Cuando visito a Sophia me siento como en mi casa.",
           "id": "ch_s_scarlett_town_solo_4"
         },
         {
           "emote": 20,
-          "en": "Maybe I will pick up a little souvenir from town before heading back.",
-          "es": "Igual compro un recuerdito del pueblo antes de regresar.",
-          "id": "ch_s_scarlett_town_solo_5"
+          "en": "I want to buy something to remember this town before I go home.",
+          "es": "Quiero comprar un recuerdo del pueblo antes de volver a casa.",
+          "id": "ch_s_scarlett_town_solo_5",
+          "when": "away early"
         }
       ],
       "rain": [
         {
           "emote": 20,
-          "en": "Rainy days in the valley feel way cozier than rain in the city!",
-          "es": "¡Los días de lluvia en el valle son mucho más bonitos que en la ciudad!",
+          "en": "Rainy days are much prettier here than in the city!",
+          "es": "¡Los días de lluvia son mucho más bonitos aquí que en la ciudad!",
           "id": "ch_s_scarlett_rain_6"
         },
         {
           "emote": 32,
-          "en": "Good thing I love the smell of rain on the grass.",
-          "es": "Qué bueno que me encanta el olor a lluvia sobre el pasto.",
+          "en": "I love the smell of wet grass.",
+          "es": "Me encanta el olor de la hierba mojada.",
           "id": "ch_s_scarlett_rain_7"
         },
         {
           "id": "v64_ch_s_scarlett_rain_2",
           "emote": 20,
-          "en": "Rainy light makes every garden leaf look like an anime opening scene!",
-          "es": "¡La luz de lluvia hace que cada hoja del jardín parezca una escena de apertura de anime!"
+          "en": "The light looks so different when it rains! I wish I had my paints with me!",
+          "es": "¡Qué diferente es la luz cuando llueve! ¡Ojalá tuviera aquí mis pinturas!",
+          "when": "day"
         }
       ],
       "snow": [
         {
           "emote": 32,
-          "en": "Whoa, the snow here looks like a winter postcard! I love it!",
-          "es": "¡Guau, la nieve aquí se ve increíble! ¡Me encanta!",
-          "id": "ch_s_scarlett_snow_8"
+          "en": "Wow, look at all this snow! I love it!",
+          "es": "¡Guau, cuánta nieve! ¡Me encanta!",
+          "id": "ch_s_scarlett_snow_8",
+          "when": "out"
         }
       ],
       "evening": [
         {
           "emote": 20,
-          "en": "The sky turns such pretty colors out here in the evening.",
-          "es": "El cielo se pinta de colores preciosos aquí al atardecer.",
-          "id": "ch_s_scarlett_evening_9"
+          "en": "Look at those colors! I have to remember them so I can paint them later.",
+          "es": "¡Mira qué colores! Tengo que recordarlos para pintarlos luego.",
+          "id": "ch_s_scarlett_evening_9",
+          "when": "out dry dusk"
         },
         {
           "id": "scarlett_v59_5",
           "emote": 32,
-          "en": "Gonna grab a cold drink and text Sophia five memes before heading back to Grampleton.",
-          "es": "Tomaré algo frío y le mandare cinco memes a Sophia antes de volver a Grampleton."
+          "en": "My bus to Grampleton leaves soon. I don't want to go!",
+          "es": "Pronto sale mi autobús a Grampleton. ¡No me quiero ir!",
+          "when": "dusk"
         }
       ],
       "farm": [
         {
           "id": "v64_ch_s_scarlett_farm_3",
           "emote": 20,
-          "en": "Sophia wasn't kidding - {farm} really is cozy and inspiring, {farmer}!",
-          "es": "Sophia no bromeaba: ¡{farm} de verdad es acogedora e inspiradora, {farmer}!"
+          "en": "Sophia told me {farm} was a beautiful place, {farmer}, and she was right!",
+          "es": "Sophia me dijo que {farm} era un lugar precioso, {farmer}, ¡y tenía razón!"
         }
       ],
       "saloon": [
         {
           "emote": 32,
-          "en": "The saloon has such a fun, cozy vibe! Way nicer than city cafes.",
-          "es": "¡El Salón tiene un ambiente súper agradable! Mucho mejor que los cafés de la ciudad.",
+          "en": "I like it here so much more than the coffee shops in the city!",
+          "es": "¡Esto me gusta mucho más que las cafeterías de la ciudad!",
           "id": "ch_s_scarlett_saloon_11"
         }
       ],
       "beach": [
         {
           "emote": 20,
-          "en": "Look at the ocean! We should definitely come hang out at the beach more often.",
-          "es": "¡Mira el mar! Definitivamente deberíamos venir más seguido a la playa.",
+          "en": "Look at the sea! We should come here more often!",
+          "es": "¡Mira el mar! ¡Deberíamos venir más a la playa!",
           "id": "ch_s_scarlett_beach_12"
         }
       ],
@@ -1804,118 +1841,121 @@
       "companion_stroll": [
         {
           "emote": 32,
-          "en": "It feels so nice taking a quiet walk outside away from the vineyard chores, {farmer}.",
-          "es": "¡Qué bonito salir a caminar un rato lejos del trabajo del viñedo, {farmer}!",
+          "en": "It's so good to get out of the vineyard for a while, {farmer}!",
+          "es": "¡Qué bueno es salir un rato del viñedo, {farmer}!",
           "id": "ch_s_sophia_companion_stroll_1"
         },
         {
           "emote": 20,
-          "en": "Walking with you always helps me relax and forget my worries for a bit.",
-          "es": "Caminar contigo siempre me ayuda a relajarme y olvidarme del estrés un rato.",
+          "en": "I forget all my worries when I walk with you.",
+          "es": "Cuando camino contigo se me olvidan todas mis preocupaciones.",
           "id": "ch_s_sophia_companion_stroll_2"
         },
         {
           "emote": 32,
-          "en": "Ooh, look at those fluffy clouds over the valley today! They look like cotton candy!",
-          "es": "¡Mira qué bonitas se ven esas nubes hoy! Parecen algodón de azúcar.",
+          "en": "Look at those clouds! They look like cotton candy.",
+          "es": "¡Mira esas nubes! Parecen algodón de azúcar.",
           "id": "ch_s_sophia_companion_stroll_3"
         },
         {
           "id": "sophia_v59_2",
           "emote": 20,
-          "en": "Walking with you feels safe and cozy, {farmer}... like my favorite slice-of-life anime.",
-          "es": "Caminar contigo se siente cálido y seguro, {farmer}... como mi anime favorito."
+          "en": "I feel safe when I walk with you, {farmer}. Um... forget I said that!",
+          "es": "Me siento segura cuando camino contigo, {farmer}. Eh... ¡olvida que lo dije!"
         },
         {
           "id": "v64_ch_s_sophia_companion_stroll_1",
           "emote": 20,
-          "en": "Ehehe, walking together like this makes even busy days feel super light, {farmer}!",
-          "es": "¡Jejeje, caminar juntos así hace que hasta los días ocupados se sientan ligeros, {farmer}!"
+          "en": "I had a hard day, {farmer}, but I feel much better now!",
+          "es": "Tuve un día difícil, {farmer}, ¡pero ahora me siento mucho mejor!"
         }
       ],
       "town_solo": [
         {
           "emote": 32,
-          "en": "I finished bottling the morning batch at Blue Moon Vineyard... time for a little breather.",
-          "es": "Ya terminé de embotellar el lote de la mañana en el viñedo... toca descansar un poquito.",
+          "en": "I finished bottling the wine this morning, so now I can rest.",
+          "es": "Ya terminé de embotellar el vino esta mañana, así que puedo descansar.",
           "id": "ch_s_sophia_town_solo_4"
         },
         {
           "emote": 20,
-          "en": "Maybe I should pick up some pink fabric later for my next cosplay!",
-          "es": "Tal vez luego compre un poco de tela rosa para mi próximo cosplay.",
+          "en": "Maybe I'll buy some pink fabric for my next costume!",
+          "es": "¡Quizá compre tela rosa para mi próximo disfraz!",
           "id": "ch_s_sophia_town_solo_5"
         },
         {
           "id": "sophia_v59_1",
           "emote": 28,
-          "en": "Finished sewing a tiny ribbon for my next cosplay... and poked my thumb twice.",
-          "es": "Terminé de coser un moñito para mi próximo cosplay... y me pinché dos veces."
+          "en": "I sewed a bow for my costume, and I stuck myself with the needle twice.",
+          "es": "Cosí un lazo para mi disfraz y me pinché dos veces con la aguja."
         }
       ],
       "rain": [
         {
           "emote": 20,
-          "en": "The rain sounds so soft today... it makes me want to curl up with a good manga.",
-          "es": "Qué suave se escucha la lluvia hoy... dan ganas de quedarse leyendo manga.",
+          "en": "This rain makes me want to stay in bed and read manga.",
+          "es": "Con esta lluvia me dan ganas de quedarme en la cama leyendo manga.",
           "id": "ch_s_sophia_rain_6"
         },
         {
           "emote": 32,
-          "en": "Rainy days are great for the grapevines, and cozy for us too!",
-          "es": "Los días de lluvia le hacen muy bien a las uvas, ¡y se sienten muy acogedores!",
+          "en": "Rain is good for the grapes, and I don't have to water them!",
+          "es": "¡La lluvia es buena para las uvas, y yo no tengo que regarlas!",
           "id": "ch_s_sophia_rain_7"
         },
         {
           "id": "v64_ch_s_sophia_rain_2",
           "emote": 20,
-          "en": "My pink umbrella keeps the raindrops off while the vineyard grapes get a nice drink!",
-          "es": "¡Mi paraguas rosa me protege mientras las uvas del viñedo disfrutan del agua!"
+          "en": "My pink umbrella keeps me dry, and my grapes get all the water!",
+          "es": "¡Mi paraguas rosa no deja que me moje, y mis uvas reciben toda el agua!"
         }
       ],
       "snow": [
         {
           "emote": 32,
-          "en": "Brrr! Good thing I brought my warm beanie, the snow is so pretty though!",
-          "es": "¡Brrr! Qué bueno que traje mi gorro calientito, pero la nieve se ve preciosa.",
-          "id": "ch_s_sophia_snow_8"
+          "en": "Brrr! I'm glad I brought my hat. The snow is so pretty!",
+          "es": "¡Brrr! Qué bueno que traje mi gorro. ¡La nieve es muy bonita!",
+          "id": "ch_s_sophia_snow_8",
+          "when": "out"
         }
       ],
       "evening": [
         {
           "emote": 20,
-          "en": "The evening sky looks like a pastel painting right now... I love this time of day.",
-          "es": "El cielo del atardecer parece una pintura en tonos pastel... me encanta esta hora.",
-          "id": "ch_s_sophia_evening_9"
+          "en": "The sky is pink! That's my favorite color.",
+          "es": "¡El cielo está rosa! Es mi color favorito.",
+          "id": "ch_s_sophia_evening_9",
+          "when": "out dry dusk"
         }
       ],
       "farm": [
         {
           "id": "sophia_v59_3",
           "emote": 20,
-          "en": "Blue Moon grapes take so much patience, so seeing your crops thrive makes me cheer!",
-          "es": "¡Las uvas Luna Azul piden paciencia, así que ver tus cultivos crecer me alegra mucho!"
+          "en": "My grapes grow so slowly. I love seeing how fast everything grows here!",
+          "es": "Mis uvas crecen muy despacio. ¡Me encanta ver lo rápido que crece todo aquí!"
         },
         {
           "id": "v64_ch_s_sophia_farm_3",
           "emote": 20,
-          "en": "Seeing {farm} thriving always motivates me to work even harder at Blue Moon Vineyard!",
-          "es": "¡Ver prosperar {farm} siempre me motiva a esforzarme más en el Viñedo Luna Azul!"
+          "en": "When I see {farm}, I want to work harder at my vineyard!",
+          "es": "¡Cuando veo {farm}, me dan ganas de trabajar más en mi viñedo!",
+          "when": "away"
         }
       ],
       "saloon": [
         {
           "emote": 32,
-          "en": "Gus always makes the saloon feel so warm and welcoming after a long day.",
-          "es": "Gus siempre logra que el Salón se sienta súper cálido después de un día largo.",
+          "en": "I like it here. Nobody minds if I just sit and listen.",
+          "es": "Me gusta estar aquí. A nadie le molesta si solo me siento a escuchar.",
           "id": "ch_s_sophia_saloon_11"
         }
       ],
       "beach": [
         {
           "emote": 20,
-          "en": "Listening to the ocean waves makes me feel so peaceful... thanks for bringing me here!",
-          "es": "Escuchar las olas del mar me da muchísima paz... ¡gracias por traerme!",
+          "en": "The waves make me feel so calm. Thanks for bringing me!",
+          "es": "Las olas me dan mucha calma. ¡Gracias por traerme!",
           "id": "ch_s_sophia_beach_12"
         }
       ],
@@ -1923,8 +1963,8 @@
         {
           "id": "sophia_v59_4",
           "emote": 20,
-          "en": "Whoa, this beach looks straight out of a summer OVA episode! Let us take a photo!",
-          "es": "¡Guau, esta playa parece sacada de un episodio especial de verano! ¡Tomemos una foto!"
+          "en": "Wow, this looks like the summer episode of an anime! Let's take a picture!",
+          "es": "¡Guau, esto parece el capítulo de verano de un anime! ¡Tomemos una foto!"
         }
       ]
     },
@@ -1932,127 +1972,129 @@
       "companion_stroll": [
         {
           "emote": 32,
-          "en": "Lovely day to stretch our legs and enjoy the valley air, {farmer}.",
-          "es": "Qué lindo día para estirar las piernas y disfrutar el aire del valle, {farmer}.",
+          "en": "It's a nice day to walk and get some fresh air, {farmer}.",
+          "es": "Es un buen día para caminar y tomar aire fresco, {farmer}.",
           "id": "ch_s_susan_companion_stroll_1"
         },
         {
           "emote": 20,
-          "en": "You have got great energy out here - reminds me to keep smiling too.",
-          "es": "Tienes muy buena energía... me contagias las ganas de sonreír.",
+          "en": "You always make me smile.",
+          "es": "Siempre me haces sonreír.",
           "id": "ch_s_susan_companion_stroll_2"
         },
         {
           "emote": 32,
-          "en": "Nothing like fresh mountain air to give you new ideas for crafting.",
-          "es": "Nada como el aire fresco para inspirarse con nuevos proyectos.",
+          "en": "I always get new ideas when I'm outside.",
+          "es": "Siempre se me ocurren cosas nuevas cuando estoy al aire libre.",
           "id": "ch_s_susan_companion_stroll_3"
         },
         {
           "id": "susan_v59_2",
           "emote": 20,
-          "en": "Good honest pace, {farmer}. My joints stay happy when I keep moving.",
-          "es": "Buen paso honesto, {farmer}. Mis articulaciones estan felices cuando camino."
+          "en": "This is a good speed, {farmer}. My knees don't hurt if I keep moving.",
+          "es": "Vamos a buen paso, {farmer}. Si no paro, no me duelen las rodillas."
         }
       ],
       "town_solo": [
         {
           "emote": 32,
-          "en": "I should check if Pierre has any extra sugar for my next batch of jam.",
-          "es": "Debería ver si Pierre tiene azúcar para mi próxima tanda de mermelada.",
+          "en": "I need to ask Pierre for some sugar. I'm going to make jam.",
+          "es": "Tengo que pedirle azúcar a Pierre. Voy a hacer mermelada.",
           "id": "ch_s_susan_town_solo_4"
         },
         {
           "emote": 20,
-          "en": "Living up near the railroad is quiet, so coming into town is always a treat.",
-          "es": "Vivir cerca del tren es muy tranquilo, así que bajar al pueblo siempre me alegra.",
-          "id": "ch_s_susan_town_solo_5"
+          "en": "It's very quiet up by the railroad, so I like coming down to town.",
+          "es": "Junto a las vías del tren todo es muy tranquilo, así que me gusta bajar al pueblo.",
+          "id": "ch_s_susan_town_solo_5",
+          "when": "away"
         },
         {
           "id": "susan_v59_1",
           "emote": 32,
-          "en": "If your craft stitch holds tight under a mountain wind, you did it right.",
-          "es": "Si tu puntada aguanta el viento de la montaña, la hiciste bien."
+          "en": "I made this sweater myself, and not even the mountain wind gets through it.",
+          "es": "Este suéter lo hice yo, y no lo atraviesa ni el viento de la montaña."
         }
       ],
       "rain": [
         {
           "emote": 20,
-          "en": "Rainy days are my favorite time to stay inside and bake something warm.",
-          "es": "Los días de lluvia son mis favoritos para quedarme en casa horneando algo rico.",
+          "en": "Rainy days are for baking. I already know what I'm going to make!",
+          "es": "Los días de lluvia son para hornear. ¡Ya sé lo que voy a hacer!",
           "id": "ch_s_susan_rain_6"
         },
         {
           "emote": 32,
-          "en": "The sound of rain on the greenhouse roof is pure comfort.",
-          "es": "El sonido de la lluvia sobre el techo del invernadero es pura paz.",
+          "en": "I love hearing the rain on the roof of my greenhouse.",
+          "es": "Me encanta oír la lluvia en el techo de mi invernadero.",
           "id": "ch_s_susan_rain_7"
         },
         {
           "id": "v64_ch_s_susan_rain_2",
           "emote": 20,
-          "en": "This rain is pure gold for the vegetable beds up by the Emerald Farm!",
-          "es": "¡Esta lluvia es oro puro para las huertas allá arriba en la Granja Esmeralda!"
+          "en": "This rain is just what my trees needed!",
+          "es": "¡Esta lluvia es justo lo que necesitaban mis árboles!"
         }
       ],
       "snow": [
         {
           "emote": 32,
-          "en": "Winter snow makes everything look so cozy! Time for knitted sweaters and hot tea.",
-          "es": "¡La nieve hace que todo se vea súper acogedor! Hora de suéteres tejidos y té caliente.",
+          "en": "It's time to get out the sweaters and make some hot tea!",
+          "es": "¡Ya es hora de sacar los suéteres y hacer té caliente!",
           "id": "ch_s_susan_snow_8"
         }
       ],
       "evening": [
         {
           "emote": 20,
-          "en": "What a peaceful sunset. Hope you had a fulfilling day, {farmer}.",
-          "es": "Qué atardecer tan tranquilo. Espero que hayas tenido un buen día, {farmer}.",
+          "en": "What a quiet evening. I hope you had a good day, {farmer}.",
+          "es": "Qué tarde tan tranquila. Espero que tu día haya sido bueno, {farmer}.",
           "id": "ch_s_susan_evening_9"
         },
         {
           "id": "susan_v59_5",
           "emote": 20,
-          "en": "Fresh pie cooling on the sill and crickets tuning up... fine way to close a day.",
-          "es": "Pay recién horneado enfriandose y grillos afinando... gran forma de cerrar el día."
+          "en": "I left a pie cooling by the window. I hope it's still there.",
+          "es": "Dejé una tarta enfriándose en la ventana. Espero que siga allí."
         }
       ],
       "farm": [
         {
           "emote": 20,
-          "en": "Look at all the love you put into {farm}, {farmer}! It really shows.",
-          "es": "¡Se nota muchísimo el cariño que le pones a {farm}, {farmer}!",
+          "en": "I can see how much you love {farm}, {farmer}!",
+          "es": "¡Se nota el cariño que le tienes a {farm}, {farmer}!",
           "id": "ch_s_susan_farm_10"
         },
         {
           "id": "v64_ch_s_susan_farm_3",
           "emote": 32,
-          "en": "Your craft stations and crop beds on {farm} are super tidy, {farmer}!",
-          "es": "¡Tus mesas de artesanía y cultivos en {farm} están súper ordenados, {farmer}!"
+          "en": "Everything at {farm} is in its place, {farmer}! I should learn from you!",
+          "es": "¡En {farm} cada cosa está en su sitio, {farmer}! ¡Debería aprender de ti!"
         }
       ],
       "saloon": [
         {
           "emote": 32,
-          "en": "Gus and I love trading recipes whenever I stop by the saloon.",
-          "es": "A Gus y a mí nos encanta intercambiar recetas cada vez que vengo al Salón.",
+          "en": "Gus and I always trade recipes when I come here.",
+          "es": "Gus y yo siempre intercambiamos recetas cuando vengo aquí.",
           "id": "ch_s_susan_saloon_11"
         }
       ],
       "beach": [
         {
           "emote": 20,
-          "en": "The ocean breeze feels wonderful! I could sit by the water all afternoon.",
-          "es": "¡La brisa del mar se siente de maravilla! Podría pasar toda la tarde mirando el agua.",
-          "id": "ch_s_susan_beach_12"
+          "en": "The breeze is wonderful! I could look at the water all afternoon.",
+          "es": "¡Qué buena brisa! Podría pasar toda la tarde mirando el agua.",
+          "id": "ch_s_susan_beach_12",
+          "when": "early"
         }
       ],
       "island": [
         {
           "id": "susan_v59_4",
           "emote": 32,
-          "en": "Never thought I would trade railway pines for palm shade, yet here I am smiling.",
-          "es": "Nunca creí cambiar pinos del ferrocarril por sombra de palmeras, y aquí me ves feliz."
+          "en": "I live in the mountains, and look at me now, under a palm tree!",
+          "es": "Vivo en la montaña, ¡y mírame ahora, debajo de una palmera!"
         }
       ]
     },
@@ -2060,121 +2102,124 @@
       "companion_stroll": [
         {
           "emote": 32,
-          "en": "Thanks for getting me out of the house for a walk, {farmer}!",
-          "es": "¡Gracias por sacarme de casa a dar una vuelta, {farmer}!",
+          "en": "Mom says I never go out, {farmer}. Thanks for inviting me!",
+          "es": "Mamá dice que nunca salgo, {farmer}. ¡Gracias por invitarme!",
           "id": "ch_s_victor_companion_stroll_1"
         },
         {
           "emote": 20,
-          "en": "I always get my best bridge-design ideas when I am just walking around the valley.",
-          "es": "Siempre se me ocurren las mejores ideas de ingeniería cuando camino por el valle.",
+          "en": "I get my best ideas when I'm walking.",
+          "es": "Las mejores ideas se me ocurren cuando camino.",
           "id": "ch_s_victor_companion_stroll_2"
         },
         {
           "id": "victor_v59_2",
           "emote": 20,
-          "en": "Honestly, {farmer}, hanging out with you is the best break from staring at blueprints.",
-          "es": "Sinceramente, {farmer}, salir contigo es el mejor descanso de mirar planos."
+          "en": "I was tired of looking at plans, {farmer}. I needed this.",
+          "es": "Ya me cansé de mirar planos, {farmer}. Necesitaba esto."
         },
         {
           "id": "v64_ch_s_victor_companion_stroll_1",
           "emote": 20,
-          "en": "It is great getting out of my own head and exploring the valley with you, {farmer}.",
-          "es": "Se siente genial salir de mis pensamientos y explorar el valle contigo, {farmer}."
+          "en": "I think too much, {farmer}. It's good to go out and just look around.",
+          "es": "Pienso demasiado, {farmer}. Me hace bien salir y solo mirar."
         }
       ],
       "town_solo": [
         {
           "emote": 32,
-          "en": "I was sketching a new arch bridge across the river earlier... might show it to Robin.",
-          "es": "Hace rato estaba dibujando un puente nuevo para el río... igual se lo muestro a Robin.",
+          "en": "I drew a new bridge for the river. Maybe I'll show it to Robin.",
+          "es": "Dibujé un puente nuevo para el río. Quizá se lo enseñe a Robin.",
           "id": "ch_s_victor_town_solo_4"
         },
         {
           "emote": 20,
-          "en": "Mom keeps telling me not to rush things, and honestly she is probably right.",
-          "es": "Mamá siempre me dice que no me apresure tanto, y la verdad creo que tiene razón.",
+          "en": "Mom says I should slow down. I think she's right.",
+          "es": "Mamá dice que no tenga tanta prisa. Creo que tiene razón.",
           "id": "ch_s_victor_town_solo_5"
         },
         {
           "id": "victor_v59_1",
           "emote": 28,
-          "en": "Sketching bridge arches keeps my mind steady when Mom starts talking about my future.",
-          "es": "Dibujar arcos de puentes me calma cuando mamá empieza a hablar de mi futuro."
+          "en": "I draw bridges when Mom starts talking about my future.",
+          "es": "Cuando mamá empieza a hablar de mi futuro, yo dibujo puentes."
         }
       ],
       "rain": [
         {
           "emote": 20,
-          "en": "Rainy days are perfect for sitting by the window with a sketchbook and some music.",
-          "es": "Los días de lluvia son ideales para sentarse junto a la ventana a dibujar con música.",
+          "en": "Rainy days are good for drawing by the window with some music.",
+          "es": "Los días de lluvia son buenos para dibujar junto a la ventana con música.",
           "id": "ch_s_victor_rain_6"
         },
         {
           "emote": 32,
-          "en": "I like hearing the rain hit the roof - it helps me think clearly.",
-          "es": "Me gusta escuchar la lluvia caer sobre el techo, me ayuda a despejar la mente.",
+          "en": "I like the sound of the rain on the roof. It helps me relax.",
+          "es": "Me gusta el ruido de la lluvia en el techo. Me ayuda a relajarme.",
           "id": "ch_s_victor_rain_7"
         },
         {
           "id": "v64_ch_s_victor_rain_2",
           "emote": 32,
-          "en": "Rainy afternoons always make me want to sketch suspension bridge arches by the window.",
-          "es": "Las tardes lluviosas siempre me dan ganas de dibujar arcos de puentes junto a la ventana."
+          "en": "I could play the piano all day when it rains.",
+          "es": "Cuando llueve podría tocar el piano todo el día."
         }
       ],
       "snow": [
         {
           "emote": 32,
-          "en": "The snow makes the town bridge look like something out of a classic painting.",
-          "es": "La nieve hace que el puente del pueblo parezca sacado de una pintura clásica.",
-          "id": "ch_s_victor_snow_8"
+          "en": "The bridge looks great with snow on it. I should draw it.",
+          "es": "El puente se ve muy bien con nieve. Debería dibujarlo.",
+          "id": "ch_s_victor_snow_8",
+          "when": "out"
         }
       ],
       "evening": [
         {
           "id": "victor_v59_3",
           "emote": 20,
-          "en": "Bridge reflections look like ink paintings right before the streetlamps blink on.",
-          "es": "El reflejo del puente parece pintura en tinta justo antes de encenderse los faroles."
+          "en": "You can see the whole bridge in the water. I never get tired of it.",
+          "es": "Se ve todo el puente en el agua. Nunca me canso de mirarlo.",
+          "when": "out"
         },
         {
           "id": "v64_ch_s_victor_evening_3",
           "emote": 20,
-          "en": "The warm lanterns across Pelican Town look especially inviting after sunset.",
-          "es": "Los faroles cálidos de Pueblo Pelícano lucen especialmente acogedores tras el ocaso."
+          "en": "The town looks nicer when all the lights are on.",
+          "es": "El pueblo se ve más bonito con todas las luces encendidas."
         }
       ],
       "farm": [
         {
           "emote": 20,
-          "en": "The layout of {farm} is actually really well thought out, {farmer}!",
-          "es": "¡La distribución de {farm} está muy bien pensada, {farmer}!",
+          "en": "I like how you've arranged {farm}, {farmer}. It makes a lot of sense.",
+          "es": "Me gusta cómo organizaste {farm}, {farmer}. Todo tiene sentido.",
           "id": "ch_s_victor_farm_10"
         }
       ],
       "saloon": [
         {
           "emote": 32,
-          "en": "A game of pool and a cold drink at the saloon is hard to beat.",
-          "es": "Una partida de billar y algo frío en el Salón nunca fallan.",
+          "en": "A cold drink and a game of pool. That's a good evening.",
+          "es": "Una bebida fría y una partida de billar. Eso es una buena noche.",
           "id": "ch_s_victor_saloon_11"
         }
       ],
       "beach": [
         {
           "emote": 20,
-          "en": "Watching the waves come in is weirdly relaxing after studying all day.",
-          "es": "Ver llegar las olas relaja muchísimo después de pasar el día estudiando.",
-          "id": "ch_s_victor_beach_12"
+          "en": "I studied all day. It's good to just sit and watch the waves.",
+          "es": "Estudié todo el día. Qué bueno es solo sentarse a mirar las olas.",
+          "id": "ch_s_victor_beach_12",
+          "when": "pm"
         }
       ],
       "island": [
         {
           "id": "victor_v59_4",
           "emote": 32,
-          "en": "Look at the ancient stonework on those island ruins... the load geometry is wild!",
-          "es": "Mira la mamposteria antigua en esas ruinas isleñas... ¡la geometría es increíble!"
+          "en": "Those ruins are so well built! How did they do it without machines?",
+          "es": "¡Esas ruinas están muy bien construidas! ¿Cómo lo hicieron sin máquinas?"
         }
       ]
     }

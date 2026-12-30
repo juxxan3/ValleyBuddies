@@ -55,7 +55,7 @@ public sealed class TownCravingEvent : ILivingEvent
                 npc.currentLocation?.playSound("coin");
                 npc.currentLocation?.playSound("gulp");
             }
-            catch { }
+            catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
             if (owner.UniqueMultiplayerID == Game1.player.UniqueMultiplayerID)
             {

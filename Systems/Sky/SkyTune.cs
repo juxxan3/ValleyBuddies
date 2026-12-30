@@ -17,7 +17,7 @@ namespace ValleyBuddies.Systems.Sky;
 /// </summary>
 internal static class SkyTune
 {
-    private const string StarCue = "juxxan.valleybuddies_star", SkyCue = "juxxan.valleybuddies_sky";
+    internal const string KnockCue = "juxxan.valleybuddies_knock", StarCue = "juxxan.valleybuddies_star", SkyCue = "juxxan.valleybuddies_sky";
 
     /// <summary>How long each of the twelve notes lasts, in steps of <see cref="StepMs"/>.</summary>
     private static readonly int[] Lengths = { 1, 1, 1, 2, 1, 1, 1, 2, 1, 1, 2, 3 };
@@ -44,6 +44,7 @@ internal static class SkyTune
     internal static void Register(IModHelper helper, IMonitor monitor)
     {
         Add(helper, monitor, StarCue, "star", "Sound");
+        Add(helper, monitor, KnockCue, "knock", "Sound");
         Add(helper, monitor, Games.DanceGame.ClapCue, "clap", "Sound");
         Add(helper, monitor, Games.DanceGame.ApplauseCue, "applause", "Sound");
         Add(helper, monitor, Games.BoatGame.OarCue, "oar", "Sound");
@@ -73,6 +74,13 @@ internal static class SkyTune
         Add(helper, monitor, Air.Races.RaceTune.HomeCue, "race_home", "Music");
         Add(helper, monitor, Air.Races.RaceTune.RoadCue, "road_song", "Music", isSong: true, loops: true);
         Add(helper, monitor, Air.Races.RaceTune.RoadHomeCue, "road_home", "Music");
+
+        // the parties of the real calendar
+        Add(helper, monitor, HatFriend.Feasts.FeastRoom.ChimeCue, "chime", "Sound");
+        Add(helper, monitor, HatFriend.Feasts.FireShow.UpCue, "fire_up", "Sound");
+        Add(helper, monitor, HatFriend.Feasts.FireShow.PopCue, "fire_pop", "Sound");
+        foreach (string feast in new[] { "party", "newyear", "birthday", "christmas", "dinner" })
+            Add(helper, monitor, HatFriend.Feasts.FeastRoom.SongCue + feast, "feast_" + feast, "Music", isSong: true, loops: true);
 
         if (ForTheGame.Count == 0)
             return;

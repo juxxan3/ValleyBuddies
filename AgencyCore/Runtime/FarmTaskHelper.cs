@@ -124,8 +124,8 @@ public static class FarmTaskHelper
             : "Milking";
 
         animal.currentProduce.Value = null;
-        try { animal.ReloadTextureIfNeeded(); } catch { }
-        try { loc?.playSound(sound); } catch { }
+        try { animal.ReloadTextureIfNeeded(); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
+        try { loc?.playSound(sound); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         return item;
     }
 
@@ -246,7 +246,7 @@ public static class FarmTaskHelper
         Point cur = npc.TilePoint;
 
         // Si el NPC cayó en el nicho del warp (ej. (2, 9)) o está atorado en el umbral (Y >= w.Y - 1), empujar 1 paso suave hacia el pasillo interior
-        if (cur.Y >= w.Y - 1)
+        if (cur.Y >= w.Y - 1 || NpcActionExecutor.IsClosedToPeople(ah, cur))
         {
             Point northStep = new Point(cur.X, cur.Y - 1);
             Point[] candidates =
@@ -883,9 +883,6 @@ public static class FarmTaskHelper
         ctx.Navigator.StopCleanly(npc);
         string pName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, player ?? Game1.player);
         string bubbleText = Utilities.I18n.Get("chore.path_blocked", new { playerName = pName });
-        if (string.IsNullOrWhiteSpace(bubbleText))
-            bubbleText = $"{pName}, I can't reach that spot!";
-
         ModEntry.ConversationBridge.ShowCompanionBubble(npc, bubbleText, 4000);
         npc.doEmote(28);
         ModEntry.ModMonitor?.Log($"[TaskDispatch] {npc.Name} job={jobName} loc={loc.NameOrUniqueName} aborted_unreachable (all sectors blocked)", LogLevel.Debug);
@@ -934,10 +931,6 @@ public static class FarmTaskHelper
             ctx.Navigator.StopCleanly(npc);
             string pName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, player ?? Game1.player);
             string bubbleText = Utilities.I18n.Get("chore.path_blocked", new { playerName = pName });
-            if (string.IsNullOrWhiteSpace(bubbleText))
-            {
-                bubbleText = $"{pName}, I can't reach that spot!";
-            }
             ModEntry.ConversationBridge.ShowCompanionBubble(npc, bubbleText, 4000);
             npc.doEmote(28);
 
@@ -1004,7 +997,7 @@ public static class FarmTaskHelper
             npc.doEmote(20);
             NpcActionExecutor.DeliverPendingItemsToPlayer(ctx.Job, npc, player);
             npc.showTextAboveHead(completionMessage, duration: 4000);
-            try { player.changeFriendship(10, npc); } catch { }
+            try { player.changeFriendship(10, npc); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
             return false;
         }
 

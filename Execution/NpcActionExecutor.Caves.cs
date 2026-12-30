@@ -297,7 +297,7 @@ public sealed partial class NpcActionExecutor
             }
             npc.showTextAboveHead(text, duration: duration);
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
     }
 
     /// <summary>
@@ -371,7 +371,7 @@ public sealed partial class NpcActionExecutor
                 Game1.currentLocation.removeLightSource(lightId);
             }
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
     }
 
     /// <summary>
@@ -395,7 +395,7 @@ public sealed partial class NpcActionExecutor
             }
             _activeCombatFlashes[npc.Name] = (loc.NameOrUniqueName, gameTick + 120);
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
     }
 
     private void UpdateCombatFlashLights(ulong gameTick)
@@ -419,7 +419,7 @@ public sealed partial class NpcActionExecutor
                         Game1.currentLocation.removeLightSource(flashId);
                     }
                 }
-                catch { }
+                catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                 _activeCombatFlashes.TryRemove(kvp.Key, out _);
             }
         }
@@ -448,7 +448,7 @@ public sealed partial class NpcActionExecutor
             }
             _activeCombatFlashes.Clear();
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
     }
 
     /// <summary>
@@ -479,7 +479,7 @@ public sealed partial class NpcActionExecutor
             }
             _activeCaveLights.Clear();
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
     }
 
     /// <summary>
@@ -1062,7 +1062,7 @@ public sealed partial class NpcActionExecutor
 
                         loc.damageMonster(target.GetBoundingBox(), strike.MinDmg, strike.MaxDmg, false, strike.Knockback, 0, strike.CritChance, 2f, true, player, isProjectile: true);
                         TriggerCombatFlashLight(npc, loc, target.Position, gameTick);
-                        try { TryAwardDailyActivityFriendship(player, npc, "cave_coop", 1, 25); } catch { }
+                        try { TryAwardDailyActivityFriendship(player, npc, "cave_coop", 1, 25); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                     }
                     return true;
                 }
@@ -1134,7 +1134,7 @@ public sealed partial class NpcActionExecutor
                         loc.damageMonster(enemy.GetBoundingBox(), strike.MinDmg, strike.MaxDmg, false, strike.Knockback, 0, strike.CritChance, 2f, true, player, isProjectile: true);
                         TriggerCombatFlashLight(npc, loc, enemy.Position, ModEntry.CurrentTick);
                     });
-                    try { TryAwardDailyActivityFriendship(player, npc, "cave_coop", 1, 25); } catch { }
+                    try { TryAwardDailyActivityFriendship(player, npc, "cave_coop", 1, 25); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                 }
 
                 if (dist < 2.0f)
@@ -1204,7 +1204,7 @@ public sealed partial class NpcActionExecutor
                         ToolAnimationService.PlayWeaponSwing(loc, npc, target.Position, toolItemId: gear.WeaponItemId);
                         loc.damageMonster(target.GetBoundingBox(), strike.MinDmg, strike.MaxDmg, false, strike.Knockback, 0, strike.CritChance, 2f, true, player, isProjectile: true);
                         TriggerCombatFlashLight(npc, loc, target.Position, gameTick);
-                        try { TryAwardDailyActivityFriendship(player, npc, "cave_coop", 1, 25); } catch { }
+                        try { TryAwardDailyActivityFriendship(player, npc, "cave_coop", 1, 25); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                     }
                 }
                 else if (target == threat || (compState.CaveStance == CaveTacticStance.GuardCombat && dist <= defenseRadius))
@@ -1659,7 +1659,7 @@ public sealed partial class NpcActionExecutor
                     }
 
                     ApplyMiningBonus(npc, loc, player, profile, rockPos, stoneId);
-                    try { TryAwardDailyActivityFriendship(player, npc, "cave_coop", 1, 25); } catch { }
+                    try { TryAwardDailyActivityFriendship(player, npc, "cave_coop", 1, 25); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
                     _rockDurability.Remove((mineLocKey, rockPos));
                     compState.CurrentCaveRockTarget = null;

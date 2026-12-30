@@ -144,7 +144,7 @@ public sealed class SpouseEmotionalMomentsService
                 }
             }
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         ResetDailyInternal(clearPassedOutMemory: false);
     }
@@ -312,7 +312,7 @@ public sealed class SpouseEmotionalMomentsService
             }
             catch
             {
-                try { Game1.player!.addItemToInventoryBool(item); } catch { }
+                try { Game1.player!.addItemToInventoryBool(item); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
             }
         }
         else
@@ -524,6 +524,13 @@ public sealed class SpouseEmotionalMomentsService
                     if (_didLateArrivalTonight.Contains(pairKey))
                         continue;
 
+                    // whoever fell asleep at the table waiting for them has their own words
+                    if (Evenings.EveningModule.IsAsleepAtTable(spouse))
+                    {
+                        _didLateArrivalTonight.Add(pairKey);
+                        break;
+                    }
+
                     TriggerLateArrival(farmer, spouse, pairKey, IsRoommate(farmer, spouse), isTest: false);
                     break;
                 }
@@ -629,7 +636,7 @@ public sealed class SpouseEmotionalMomentsService
         spouse.doEmote(20);
 
         LivingVisualFxService.SpawnBirthdayConfetti(loc, (spouse.Position + farmer.Position) / 2f, 18);
-        try { loc?.playSound("getNewSpecialItem"); } catch { }
+        try { loc?.playSound("getNewSpecialItem"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         // Pick anniversary gift
         string giftId;
@@ -654,7 +661,7 @@ public sealed class SpouseEmotionalMomentsService
         if (gift != null)
             DeliverItemCoopSafe(farmer, spouse, gift);
 
-        try { farmer.changeFriendship(75, spouse); } catch { }
+        try { farmer.changeFriendship(75, spouse); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         if (!isTest)
             ValleyGossipService.Instance.RecordRumor(farmer, "anniversary", spouse.Name, "");
 
@@ -676,7 +683,7 @@ public sealed class SpouseEmotionalMomentsService
                     });
                 Game1.player?.applyBuff(buff);
             }
-            catch { }
+            catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
             string msgKey = isRoommate ? "spouse.anniversary.msg_roommate" : "spouse.anniversary.msg";
             string emotion = isRoommate ? "$h" : "$l";
@@ -698,7 +705,7 @@ public sealed class SpouseEmotionalMomentsService
                         emotion,
                         onClosed: () => QueueAnniversaryFollowupQuestion(farmer, spouse, isRoommate));
                 }
-                catch { }
+                catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
             }, 350);
         }
         else
@@ -711,6 +718,7 @@ public sealed class SpouseEmotionalMomentsService
                 TextKey = isRoommate ? "spouse.anniversary.msg_roommate" : "spouse.anniversary.msg",
                 EmotionTag = isRoommate ? "$h" : "$l",
                 ItemDisplayName = itemName,
+                ItemLine = Utilities.SpokenLine.SeedOfName(itemName),
                 Years = years
             });
         }
@@ -747,7 +755,7 @@ public sealed class SpouseEmotionalMomentsService
                 },
                 spouse);
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
     }
 
     // ═══════════════════════════════════════════════════════════════════════
@@ -899,7 +907,7 @@ public sealed class SpouseEmotionalMomentsService
         spouse.Halt();
         spouse.faceGeneralDirection(child.Position);
         spouse.doEmote(Game1.random.Next(2) == 0 ? 20 : 32);
-        try { spouse.currentLocation?.playSound("dwop"); } catch { }
+        try { spouse.currentLocation?.playSound("dwop"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         string childDisplay = !string.IsNullOrWhiteSpace(child.displayName) ? child.displayName : child.Name;
         bool isGrownChild = GrownChildren.GrownChildRegistryService.Instance.IsPlayerChildNpc(child);
@@ -920,7 +928,7 @@ public sealed class SpouseEmotionalMomentsService
                 key = $"spouse.baby_care.crawl.v{Game1.random.Next(1, 5)}";
                 if (!vanillaChild.isSleeping.Value)
                 {
-                    try { vanillaChild.jump(); } catch { }
+                    try { vanillaChild.jump(); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                     vanillaChild.doEmote(Game1.random.Next(2) == 0 ? 20 : 32);
                 }
             }
@@ -929,7 +937,7 @@ public sealed class SpouseEmotionalMomentsService
                 key = $"spouse.baby_care.toddler.v{Game1.random.Next(1, 6)}";
                 if (!vanillaChild.isSleeping.Value)
                 {
-                    try { vanillaChild.jump(); } catch { }
+                    try { vanillaChild.jump(); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                     vanillaChild.doEmote(Game1.random.Next(2) == 0 ? 20 : 32);
                 }
             }
@@ -1025,7 +1033,7 @@ public sealed class SpouseEmotionalMomentsService
     // 4. QUICK LUNCHBOX / SNACK BEFORE EXIT
     // ═══════════════════════════════════════════════════════════════════════
 
-    private static readonly string[] LunchboxSnackIds = { "(O)395", "(O)403", "(O)243", "(O)241", "(O)614" };
+    private static readonly string[] LunchboxSnackIds = { "(O)216", "(O)403", "(O)243", "(O)241", "(O)196" };
 
     private void CheckLunchboxBeforeExit(Farmer farmer, NPC spouse, string pairKey, bool isRoommate)
     {
@@ -1074,7 +1082,7 @@ public sealed class SpouseEmotionalMomentsService
         spouse.Halt();
         spouse.faceGeneralDirection(farmer.Position);
         spouse.doEmote(20);
-        try { spouse.currentLocation?.playSound("coin"); } catch { }
+        try { spouse.currentLocation?.playSound("coin"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         string snackId = LunchboxSnackIds[Game1.random.Next(LunchboxSnackIds.Length)];
         Item? snack = SafeItemResolver.TryCreateValidItem(snackId, 1);
@@ -1181,7 +1189,7 @@ public sealed class SpouseEmotionalMomentsService
             ModEntry.MultiplayerSync?.SendSupportHeal(farmer.UniqueMultiplayerID, 0, 15f, spouse.Name);
         }
 
-        try { farmer.changeFriendship(15, spouse); } catch { }
+        try { farmer.changeFriendship(15, spouse); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         string key;
         if (isRoommate)
@@ -1270,7 +1278,7 @@ public sealed class SpouseEmotionalMomentsService
         spouse.Halt();
         spouse.faceGeneralDirection(farmer.Position);
         spouse.doEmote(20);
-        try { farmer.changeFriendship(10, spouse); } catch { }
+        try { farmer.changeFriendship(10, spouse); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         string key = isRoommate
             ? $"spouse.workday_return_roommate.v{Game1.random.Next(1, 3)}"

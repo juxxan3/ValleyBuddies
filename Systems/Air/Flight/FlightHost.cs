@@ -855,7 +855,7 @@ internal static class FlightHost
                 seat.Shutter.Ask(counts: false);
                 return true;
             }
-            if (button.IsActionButton() && !trip.IsDriven)
+            if (!trip.IsDriven && (button.IsActionButton() || PhoneScreen.IsTap(button) && seat.Cockpit.IsOnLanding(Game1.getMouseX(ui_scale: true), Game1.getMouseY(ui_scale: true))))
             {
                 if (seat.Near is { } near)
                 {

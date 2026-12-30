@@ -163,7 +163,7 @@ public sealed class PlayerBirthdayService
                 }
             }
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         return false;
     }
@@ -435,7 +435,7 @@ public sealed class PlayerBirthdayService
                 ModEntry.MultiplayerSync?.SendSpouseGift(farmer.UniqueMultiplayerID, giftItem.QualifiedItemId, giftItem.Stack, npc.Name);
         }
 
-        try { farmer.changeFriendship(25, npc); } catch { }
+        try { farmer.changeFriendship(25, npc); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         ValleyGossipService.Instance.RecordRumor(farmer, "birthday", "", "");
 
         string lower = npc.Name.ToLowerInvariant();
@@ -547,13 +547,13 @@ public sealed class PlayerBirthdayService
                 else if (Game1.soundBank != null && Game1.soundBank.Exists("jaunty"))
                     Game1.changeMusicTrack("jaunty");
             }
-            catch { }
+            catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         }
 
         spouse.doEmote(20);
         owner.Stamina = owner.MaxStamina;
         owner.health = owner.maxHealth;
-        try { owner.changeFriendship(75, spouse); } catch { }
+        try { owner.changeFriendship(75, spouse); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         // Buff alegre de cumpleaños (+1 Velocidad / +1 Suerte)
         try
@@ -568,7 +568,7 @@ public sealed class PlayerBirthdayService
             );
             owner.applyBuff(birthdayBuff);
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         // Regalo especial del cónyuge (Vino calidad Oro o Diamante)
         string specialQid = Game1.random.NextDouble() < 0.5 ? "(O)348" : "(O)72";

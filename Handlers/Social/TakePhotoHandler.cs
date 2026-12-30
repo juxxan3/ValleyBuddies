@@ -34,7 +34,7 @@ public sealed class TakePhotoHandler : INpcJobHandler
         {
             NpcActionExecutor.TryAwardDailyActivityFriendship(player, ctx.Npc, "take_photo", 15, 15);
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         string photoPhrase = Utilities.PlaceAwarePhrases.SayOneOf("photo", loc, "bubble.activity.photo_", 3, 3);
         ctx.Npc.showTextAboveHead(photoPhrase, duration: 4000);

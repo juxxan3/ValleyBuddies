@@ -16,6 +16,7 @@ public sealed class TrailStumbleEvent : ILivingEvent
     public void TriggerStumble(NPC npc, Farmer owner)
     {
         if (npc == null || owner == null) return;
+        if (ValleyBuddies.Systems.Mishaps.MishapModule.Begin(Id, npc, owner)) return;
 
         npc.jumpWithoutSound(2.5f);
         npc.shake(260);
@@ -40,7 +41,7 @@ public sealed class TrailStumbleEvent : ILivingEvent
 
         if (choiceId.Equals("hand", StringComparison.OrdinalIgnoreCase))
         {
-            try { npc.currentLocation?.playSound("healSound"); } catch { }
+            try { npc.currentLocation?.playSound("healSound"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
             npc.doEmote(20);
             owner.changeFriendship(25, npc);
@@ -49,7 +50,7 @@ public sealed class TrailStumbleEvent : ILivingEvent
         }
         else
         {
-            try { npc.currentLocation?.playSound("dwop"); } catch { }
+            try { npc.currentLocation?.playSound("dwop"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
             if (owner.UniqueMultiplayerID == Game1.player.UniqueMultiplayerID)
             {

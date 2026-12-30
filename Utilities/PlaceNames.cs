@@ -15,6 +15,7 @@ internal static class PlaceNames
     /// <summary>The name alone, for a list or a title.</summary>
     internal static string Name(string place)
     {
+        place = OnTheMap(place);
         string key = "outing.loc." + SceneOf(place);
         return I18n.Has(key) ? I18n.Get(key) : NameOfMap(place) ?? NameBeyondDoor(place) ?? place;
     }
@@ -47,8 +48,24 @@ internal static class PlaceNames
         return Say("outing.at.", place);
     }
 
+    /// <summary>
+    /// The game builds a floor of the mine or of the volcano when it is asked for it, even if nobody is there.
+    /// So those floors take the name of the place they belong to.
+    /// </summary>
+    internal static string OnTheMap(string place)
+    {
+        const string floors = "UndergroundMine";
+        place = place.Trim();
+        if (place.StartsWith("VolcanoDungeon", StringComparison.OrdinalIgnoreCase))
+            return "IslandNorth";
+        if (!place.StartsWith(floors, StringComparison.OrdinalIgnoreCase))
+            return place;
+        return int.TryParse(place[floors.Length..], out int floor) && floor > 120 && floor != StardewValley.Locations.MineShaft.quarryMineShaft ? "SkullCave" : "Mine";
+    }
+
     private static string Say(string family, string place)
     {
+        place = OnTheMap(place);
         string key = family + SceneOf(place);
         if (I18n.Has(key))
             return I18n.Get(key);

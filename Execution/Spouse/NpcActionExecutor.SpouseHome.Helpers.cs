@@ -36,7 +36,7 @@ public sealed partial class NpcActionExecutor
             var home = Utility.getHomeOfFarmer(owner);
             if (home is FarmHouse fh) return fh;
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         if (!string.IsNullOrWhiteSpace(owner.homeLocation?.Value))
         {
@@ -55,7 +55,7 @@ public sealed partial class NpcActionExecutor
             var home = Utility.getHomeOfFarmer(owner);
             if (home != null) return home;
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         if (!string.IsNullOrWhiteSpace(owner.homeLocation?.Value))
         {
@@ -167,52 +167,6 @@ public sealed partial class NpcActionExecutor
     }
 
     /// <summary>
-    /// Calcula un waypoint intermedio a 6-12 casillas en abanico angular hacia la meta para no exceder el presupuesto A*.
-    /// </summary>
-    private static Point? CalculateIntermediateWaypoint(GameLocation loc, Point start, Point goal, NPC? npc, int retryCount = 0)
-    {
-        float dx = goal.X - start.X;
-        float dy = goal.Y - start.Y;
-        float dist = (float)Math.Sqrt(dx * dx + dy * dy);
-        if (dist <= 1.0f) return null;
-
-        double baseAngle = Math.Atan2(dy, dx);
-        int[] radii = dist > 16f ? new[] { 12, 9, 6 } : new[] { (int)Math.Max(4, dist * 0.7f), (int)Math.Max(3, dist * 0.5f) };
-
-        double[] angleOffsets = (retryCount % 2 == 1)
-            ? new double[] { 50, -50, 25, -25, 75, -75, 0 }
-            : new double[] { 0, 25, -25, 50, -50, 75, -75 };
-
-        int mapW = loc.map?.Layers?[0]?.LayerWidth ?? 100;
-        int mapH = loc.map?.Layers?[0]?.LayerHeight ?? 100;
-
-        foreach (int r in radii)
-        {
-            foreach (double deg in angleOffsets)
-            {
-                double rad = baseAngle + (deg * Math.PI / 180.0);
-                int cx = (int)Math.Round(start.X + r * Math.Cos(rad));
-                int cy = (int)Math.Round(start.Y + r * Math.Sin(rad));
-
-                if (cx < 1 || cx >= mapW - 1 || cy < 1 || cy >= mapH - 1)
-                    continue;
-
-                Point cand = new Point(cx, cy);
-                if (!IsTileWalkable(loc, cand, npc, ignoreDynamicCharacters: true, allowWarpTile: false))
-                    continue;
-
-                var testPath = FindCustomPath(loc, start, cand, npc, maxExpansions: 1800, allowWarpExit: false);
-                if (testPath != null && testPath.Count > 0)
-                {
-                    return cand;
-                }
-            }
-        }
-
-        return null;
-    }
-
-    /// <summary>
     /// Avanza manualmente el controlador de un NPC cuando se encuentra en un edificio o mapa sin granjeros presentes,
     /// evitando que su navegación física se congele debido a que SDV no ejecuta updateCharacters() en ubicaciones desatendidas.
     /// </summary>
@@ -237,7 +191,7 @@ public sealed partial class NpcActionExecutor
             {
                 npc.controller.update(Game1.currentGameTime);
             }
-            catch { }
+            catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         }
     }
 
@@ -269,7 +223,6 @@ public sealed partial class NpcActionExecutor
             if (finalStandTile == Point.Zero)
             {
                 StopNpcCleanly(spouse);
-                state.CurrentWaypoint = null;
                 state.CurrentNavTarget = null;
                 return WalkResult.Unreachable;
             }
@@ -280,7 +233,6 @@ public sealed partial class NpcActionExecutor
         if (distToFinal <= arrivalRadiusTiles)
         {
             StopNpcCleanly(spouse);
-            state.CurrentWaypoint = null;
             state.CurrentNavTarget = null;
             state.RealStuckTicks = 0;
             state.StuckRetryCount = 0;
@@ -336,7 +288,6 @@ public sealed partial class NpcActionExecutor
             if (state.StuckRetryCount > 3)
             {
                 StopNpcCleanly(spouse);
-                state.CurrentWaypoint = null;
                 state.CurrentNavTarget = null;
                 state.RealStuckTicks = 0;
                 state.StuckRetryCount = 0;
@@ -346,14 +297,13 @@ public sealed partial class NpcActionExecutor
 
             // Limpiar ruta para recalcular con desvío lateral
             StopNpcCleanly(spouse);
-            state.CurrentWaypoint = null;
         }
 
         // 4. Si cambió el objetivo de navegación
         if (!state.CurrentNavTarget.HasValue)
         {
             state.CurrentNavTarget = finalStandTile;
-            state.CurrentWaypoint = null;
+            state.NavSince = gameTick;
             state.RealStuckTicks = 0;
             state.StuckRetryCount = 0;
             state.LastPixelPos = spouse.Position;
@@ -364,7 +314,6 @@ public sealed partial class NpcActionExecutor
             int manhattan = Math.Abs(state.CurrentNavTarget.Value.X - finalStandTile.X)
                           + Math.Abs(state.CurrentNavTarget.Value.Y - finalStandTile.Y);
             state.CurrentNavTarget = finalStandTile;
-            state.CurrentWaypoint = null;
             if (manhattan > 3)
             {
                 state.RealStuckTicks = 0;
@@ -374,68 +323,56 @@ public sealed partial class NpcActionExecutor
             }
         }
 
-        // 5. Comprobar llegada al waypoint intermedio
-        if (state.CurrentWaypoint.HasValue)
-        {
-            float distToWp = Vector2.Distance(spouse.TilePoint.ToVector2(), state.CurrentWaypoint.Value.ToVector2());
-            if (distToWp <= 2.0f)
-            {
-                state.CurrentWaypoint = null;
-                StopNpcCleanly(spouse);
-            }
-        }
+        // En la granja se busca el camino entero, sin rodeos por puntos intermedios
+        if (loc is Farm)
+            return WalkAcrossFarm(spouse, loc, finalStandTile, state, gameTick, arrivalRadiusTiles);
 
-        // 6. Determinar tramo activo
-        Point currentLegTarget;
-        bool isLargeExterior = loc is Farm;
-        if (state.CurrentWaypoint.HasValue)
-        {
-            currentLegTarget = state.CurrentWaypoint.Value;
-        }
-        else
-        {
-            if (isLargeExterior && distToFinal > 14f)
-            {
-                var wp = CalculateIntermediateWaypoint(loc, spouse.TilePoint, finalStandTile, spouse, state.StuckRetryCount);
-                if (wp.HasValue && wp.Value != spouse.TilePoint)
-                {
-                    state.CurrentWaypoint = wp.Value;
-                    currentLegTarget = wp.Value;
-                }
-                else
-                {
-                    currentLegTarget = finalStandTile;
-                }
-            }
-            else
-            {
-                currentLegTarget = finalStandTile;
-            }
-        }
-
-        // 7. Iniciar o mantener PathFindController activo hacia currentLegTarget
+        // 5. Iniciar o mantener el camino
         bool hasActivePath = spouse.controller?.pathToEndPoint != null && spouse.controller.pathToEndPoint.Count > 0;
         if (!hasActivePath)
         {
-            bool started = TryStartPathTo(spouse, loc, currentLegTarget, allowWarpExit: false);
+            bool started = TryStartPathTo(spouse, loc, finalStandTile, allowWarpExit: false);
             if (!started && loc is AnimalHouse)
             {
-                TryStepTowardsTarget(spouse, loc, currentLegTarget);
-            }
-            else if (!started && isLargeExterior)
-            {
-                if (!state.CurrentWaypoint.HasValue && currentLegTarget == finalStandTile)
-                {
-                    var wp = CalculateIntermediateWaypoint(loc, spouse.TilePoint, finalStandTile, spouse, state.StuckRetryCount);
-                    if (wp.HasValue && wp.Value != spouse.TilePoint)
-                    {
-                        state.CurrentWaypoint = wp.Value;
-                        TryStartPathTo(spouse, loc, wp.Value, allowWarpExit: false);
-                    }
-                }
+                TryStepTowardsTarget(spouse, loc, finalStandTile);
             }
         }
 
+        return WalkResult.Walking;
+    }
+
+    /// <summary>Nobody goes after the same thing for more than a minute and a half.</summary>
+    private const ulong LongestWalk = 5400;
+
+    /// <summary>Across the farm, straight to where they are going. What cannot be reached is known before the first step.</summary>
+    private static WalkResult WalkAcrossFarm(NPC spouse, GameLocation farm, Point goal, SpouseHomeState state, ulong gameTick, float radius)
+    {
+        bool isTooLong = gameTick > state.NavSince + LongestWalk;
+        if (!isTooLong && spouse.controller?.pathToEndPoint is { Count: > 0 })
+        {
+            state.Way = null;
+            return WalkResult.Walking;
+        }
+        LongWalk? way = state.Way;
+        if (way == null || !ReferenceEquals(way.Place, farm) || way.Start != spouse.TilePoint || Vector2.Distance(way.Goal.ToVector2(), goal.ToVector2()) > 2f)
+            state.Way = way = new LongWalk(farm, spouse, spouse.TilePoint, goal);
+        if (!isTooLong && !way.Look())
+            return WalkResult.Walking;
+        state.Way = null;
+        if (isTooLong || Vector2.Distance(way.End.ToVector2(), way.Goal.ToVector2()) > Math.Max(radius, 1.5f))
+        {
+            StopNpcCleanly(spouse);
+            state.CurrentNavTarget = null;
+            state.RealStuckTicks = 0;
+            state.StuckRetryCount = 0;
+            ModEntry.ModMonitor?.Log($"[SpouseHome] {spouse.Name} cannot get from {spouse.TilePoint} to {goal}{(isTooLong ? " in a reasonable time" : "")}: it is left for another day.", LogLevel.Debug);
+            return WalkResult.Unreachable;
+        }
+        if (way.End != spouse.TilePoint)
+        {
+            spouse.Halt();
+            spouse.controller = new StardewValley.Pathfinding.PathFindController(way.Steps(), farm, spouse, way.End) { nonDestructivePathing = true };
+        }
         return WalkResult.Walking;
     }
 

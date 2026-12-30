@@ -16,8 +16,9 @@ public sealed class DroppedKeepsakeEvent : ILivingEvent
     public void TriggerKeepsake(NPC npc, Farmer owner)
     {
         if (npc == null || owner == null) return;
+        if (ValleyBuddies.Systems.Mishaps.MishapModule.Begin(Id, npc, owner)) return;
 
-        try { npc.currentLocation?.playSound("shiny4"); } catch { }
+        try { npc.currentLocation?.playSound("shiny4"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         npc.doEmote(16);
 
         LivingEventManager.Instance.TriggerPrompt(
@@ -38,7 +39,7 @@ public sealed class DroppedKeepsakeEvent : ILivingEvent
 
         if (choiceId.Equals("luck", StringComparison.OrdinalIgnoreCase))
         {
-            try { npc.currentLocation?.playSound("yoba"); } catch { }
+            try { npc.currentLocation?.playSound("yoba"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
             if (ModEntry.MultiplayerSync != null)
             {
@@ -56,7 +57,7 @@ public sealed class DroppedKeepsakeEvent : ILivingEvent
         }
         else
         {
-            try { npc.currentLocation?.playSound("dwop"); } catch { }
+            try { npc.currentLocation?.playSound("dwop"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
             npc.doEmote(20);
             owner.changeFriendship(30, npc);

@@ -276,7 +276,7 @@ internal sealed partial class TradesBook
             int risk = (int)Math.Round(CraftCooking.BurnChance(leaf.Level) * 100);
             DrawThread(b, bottom + 10f);
             Write(b, I18n.Get("tradebook.kitchen.tip"), RightMiddle, bottom + 27f, 112, PaperSign.Pale);
-            Write(b, I18n.Get("crafts.cook.risk", new { percent = risk }), RightMiddle, bottom + 45f, 118, Heading);
+            Write(b, I18n.Get("crafts.cook.risk", new { percent = risk }), RightMiddle, bottom + 45f, 118, HeadingEdge);
         }
         else
         {

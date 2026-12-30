@@ -224,6 +224,15 @@ public sealed class GrownChildProfile
     public string NonBuildableRanchStrategy { get; set; } = string.Empty;
     /// <summary>v9.1.0 Custom branch business name chosen by the parent (empty = localized default).</summary>
     public string BranchCustomName { get; set; } = string.Empty;
+
+    /// <summary>What has been lived with them since they were born, one page for each thing: "night=12|word=40:hen|date=230:421".</summary>
+    public string Album { get; set; } = string.Empty;
+
+    /// <summary>From which day they can ask again for a shop of their own beside their home.</summary>
+    public int ShopAsksOn { get; set; } = 0;
+
+    /// <summary>v13.1.0 The day when the shop that Robin built was opened. Zero, never: somebody who sold at home still has that day ahead.</summary>
+    public int ShopOpenedOn { get; set; } = 0;
     /// <summary>v9.1.0 In-game year the branch was founded / signboard first placed (0 = uninitialized).</summary>
     public int BranchFoundedYear { get; set; } = 0;
     public string BranchSignLocationName { get; set; } = string.Empty;
@@ -571,6 +580,9 @@ public sealed class GrownChildProfile
             SentEmpire50kMilestoneLetter = SentEmpire50kMilestoneLetter,
             NonBuildableRanchStrategy = NonBuildableRanchStrategy ?? string.Empty,
             BranchCustomName = BranchCustomName ?? string.Empty,
+            Album = Album ?? string.Empty,
+            ShopAsksOn = ShopAsksOn,
+            ShopOpenedOn = ShopOpenedOn,
             BranchFoundedYear = BranchFoundedYear,
             BranchSignLocationName = BranchSignLocationName ?? string.Empty,
             BranchSignTileX = BranchSignTileX,

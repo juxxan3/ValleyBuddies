@@ -1,7 +1,7 @@
 {
   "Name": "Valley Buddies",
   "Author": "Juxxan",
-  "Version": "12.1.2",
+  "Version": "13.1.1",
   "Description": "Recruit villagers as farm companions, camp outdoors, host sleepovers, and coordinate in multiplayer. Works 100% standalone with optional AliveNpcs AI integration.",
   "UniqueID": "Juxxan.ValleyBuddies",
   "EntryDll": "ValleyBuddies.dll",

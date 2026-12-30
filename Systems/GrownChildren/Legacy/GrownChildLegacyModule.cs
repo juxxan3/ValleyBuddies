@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using StardewModdingAPI;
 using StardewValley;
+using ValleyBuddies.Systems.Childhood;
+using ValleyBuddies.Systems.GrownChildren.Stage;
 using ValleyBuddies.Systems.GrownChildren.Town;
 using ValleyBuddies.Utilities;
 
@@ -33,8 +35,8 @@ public static class GrownChildLegacyModule
     private static bool _visitPending;
     private static int _waited;
 
-    /// <summary>What is known about one grandchild. Lives in the grandparent's own mod data as "newsDay|birthDay|name".</summary>
-    private readonly record struct Grandchild(int NewsDay, int BirthDay, string Name)
+    /// <summary>What is known about one grandchild. Lives in the grandparent's own mod data as "newsDay|birthDay|name|look", where the look is "b" or "g".</summary>
+    private readonly record struct Grandchild(int NewsDay, int BirthDay, string Name, string Look = "")
     {
         public bool Born => this.BirthDay > 0 && this.Name.Length > 0;
 
@@ -43,10 +45,10 @@ public static class GrownChildLegacyModule
             string[] parts = (raw ?? string.Empty).Split('|');
             if (parts.Length < 3 || !int.TryParse(parts[0], out int news) || !int.TryParse(parts[1], out int birth))
                 return default;
-            return new Grandchild(news, birth, parts[2]);
+            return new Grandchild(news, birth, parts[2], parts.Length > 3 ? parts[3] : string.Empty);
         }
 
-        public override string ToString() => $"{this.NewsDay}|{this.BirthDay}|{this.Name}";
+        public override string ToString() => $"{this.NewsDay}|{this.BirthDay}|{this.Name}|{this.Look}";
     }
 
     public static void Register(IModHelper helper, IMonitor monitor)
@@ -62,6 +64,63 @@ public static class GrownChildLegacyModule
     public static IEnumerable<string> GrandchildrenOf(Farmer grandparent)
     {
         return MyChildren(grandparent).Select(child => Read(grandparent, child)).Where(baby => baby.Born).Select(baby => baby.Name);
+    }
+
+    // ---------------------------------------------------------------- seen and lived with
+    /// <summary>When the news came and when the baby was born, or zero.</summary>
+    internal static (int News, int Birth) DaysOf(Farmer me, GrownChildProfile child) => Read(me, child) is var baby && baby.Born ? (baby.NewsDay, baby.BirthDay) : (baby.NewsDay, 0);
+
+    internal static string NameOf(Farmer me, GrownChildProfile child) => Read(me, child).Name ?? string.Empty;
+
+    internal static Little LittleOf(Farmer me, GrownChildProfile child)
+    {
+        Grandchild baby = Read(me, child);
+        return Little.Of(baby.Name ?? string.Empty, IsGirl(child, baby), IsDark(child.Appearance?.SkinIndex ?? 0), Math.Max(0, Game1.Date.TotalDays - baby.BirthDay));
+    }
+
+    private static readonly Dictionary<int, bool> Dark = new();
+
+    /// <summary>The little ones of the game only come in two tones: the one closest to that of their parent.</summary>
+    private static bool IsDark(int skin)
+    {
+        if (Dark.TryGetValue(skin, out bool known))
+            return known;
+        var tones = Game1.content.Load<Microsoft.Xna.Framework.Graphics.Texture2D>("Characters\\Farmer\\skinColors");
+        var data = new Microsoft.Xna.Framework.Color[tones.Width * tones.Height];
+        // on a phone the drawings of the game have a margin around them, and only a piece of one can be read
+        tones.GetData(0, new Microsoft.Xna.Framework.Rectangle(0, 0, tones.Width, tones.Height), data, 0, data.Length);
+        var tone = data[Math.Clamp(skin, 0, tones.Height - 1) * tones.Width + 1];
+        return Dark[skin] = tone.R * 0.3f + tone.G * 0.59f + tone.B * 0.11f < 125f;
+    }
+
+    private static bool IsGirl(GrownChildProfile child, Grandchild baby) => baby.Look switch { "g" => true, "b" => false, _ => (child.ChildNpcId.Sum(static letter => letter) + baby.NewsDay) % 2 == 0 };
+
+    /// <summary>Some names that nobody in the family has.</summary>
+    internal static string[] NamesFor(Farmer me, GrownChildProfile child, int many)
+    {
+        var taken = new HashSet<string>(GrandchildrenOf(me), StringComparer.OrdinalIgnoreCase) { child.DisplayName, me.Name };
+        taken.Remove(NameOf(me, child));
+        var dice = Utility.CreateRandom(Game1.uniqueIDForThisGame, child.ChildNpcId.GetHashCode(StringComparison.Ordinal) & 0xFFFF, Read(me, child).NewsDay);
+        return Names.Where(name => !taken.Contains(name)).OrderBy(_ => dice.Next()).Take(many).ToArray();
+    }
+
+    internal static void Name(Farmer me, GrownChildProfile child, string name)
+    {
+        Grandchild baby = Read(me, child);
+        if (baby.Born && !string.IsNullOrWhiteSpace(name))
+            Save(me, child, baby with { Name = name });
+    }
+
+    private static string AlbumKey(GrownChildProfile child) => DataPrefix + child.ChildNpcId + "/album";
+
+    internal static ChildAlbum AlbumOf(Farmer me, GrownChildProfile child) => ChildAlbum.Read(me.modData.TryGetValue(AlbumKey(child), out string? text) ? text : null);
+
+    /// <summary>Something has been lived with the grandchild for the first time.</summary>
+    internal static void Live(Farmer me, GrownChildProfile child, string moment, string what = "")
+    {
+        ChildAlbum album = AlbumOf(me, child);
+        if (album.Add(moment, Game1.Date.TotalDays, what))
+            me.modData[AlbumKey(child)] = album.Line();
     }
 
     private static void Safely(Action act)
@@ -124,7 +183,8 @@ public static class GrownChildLegacyModule
     private static void Announce(Farmer me, GrownChildProfile child, int today)
     {
         Save(me, child, new Grandchild(today, 0, string.Empty));
-        Write(me, child, "expecting", string.Empty, today);
+        // they would rather say it face to face
+        Write(me, child, FamilyLife.IsOn ? "come" : "expecting", string.Empty, today);
     }
 
     private static Grandchild Deliver(Farmer me, GrownChildProfile child, Grandchild baby, int today)
@@ -134,9 +194,9 @@ public static class GrownChildLegacyModule
         if (free.Length == 0)
             free = Names;
         var pick = Utility.CreateRandom(Game1.uniqueIDForThisGame, child.ChildNpcId.GetHashCode(StringComparison.Ordinal) & 0xFFFF, baby.NewsDay);
-        baby = baby with { BirthDay = today, Name = free[pick.Next(free.Length)] };
+        baby = baby with { BirthDay = today, Name = free[pick.Next(free.Length)], Look = pick.Next(2) == 0 ? "g" : "b" };
         Save(me, child, baby);
-        Write(me, child, "born", baby.Name, today);
+        Write(me, child, FamilyLife.IsOn ? "waiting" : "born", FamilyLife.IsOn ? string.Empty : baby.Name, today);
         return baby;
     }
 

@@ -76,6 +76,13 @@ internal sealed class CloudNote
 
     internal bool IsLeaving => _left >= 0;
 
+    /// <summary>Says at once whatever was still to be said.</summary>
+    internal void Hurry(double now)
+    {
+        if (_born >= 0)
+            _born = Math.Min(_born, now - WordsWaitMs - 1600);
+    }
+
     internal void Leave(double now)
     {
         if (_left < 0)

@@ -233,12 +233,10 @@ public static class I18n
     // N-11: PropertyInfo[] por tipo (los tokens son tipos anonimos estables), evita reflexion por llamada.
     private static readonly ConcurrentDictionary<Type, PropertyInfo[]> TokenPropertyCache = new();
 
-    private static string ApplyTokens(string template, object? tokens, string lang)
+    /// <summary>The values that go into a line, whatever they came in: a dictionary or the usual "new { ... }".</summary>
+    internal static Dictionary<string, string> ReadTokens(object tokens)
     {
-        if (tokens == null || string.IsNullOrEmpty(template))
-            return template;
-
-        Dictionary<string, string>? lookup = null;
+        Dictionary<string, string> lookup;
         if (tokens is IDictionary<string, object?> objDict)
         {
             lookup = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -266,7 +264,15 @@ public static class I18n
                 lookup[prop.Name] = prop.GetValue(tokens)?.ToString() ?? string.Empty;
             }
         }
+        return lookup;
+    }
 
+    private static string ApplyTokens(string template, object? tokens, string lang)
+    {
+        if (tokens == null || string.IsNullOrEmpty(template))
+            return template;
+
+        Dictionary<string, string> lookup = ReadTokens(tokens);
         string text = TokenPattern.Replace(TextAgreement.Articles(template, lang, lookup), match =>
         {
             string propName = match.Groups[1].Value;
@@ -282,8 +288,8 @@ public static class I18n
     {
         if (value.Length == 0 || lang is not ("es" or "pt" or "fr" or "it"))
             return value;
-        string[] titles = ParentTitles.GetOrAdd(lang, static code => new[] { "dad", "mom", "neutral" }
-            .Select(who => LookupCachedLocaleRaw(code, "grown_child.parent_title." + who) ?? string.Empty).ToArray());
+        string[] titles = ParentTitles.GetOrAdd(lang, static code => new[] { "grown_child.parent_title.dad", "grown_child.parent_title.mom", "grown_child.parent_title.neutral", "child.title.own.m", "child.title.own.f", "child.title.grand.m", "child.title.grand.f" }
+            .Select(who => LookupCachedLocaleRaw(code, who) ?? string.Empty).ToArray());
         if (Array.IndexOf(titles, value) < 0)
             return value;
 
@@ -299,6 +305,7 @@ public static class I18n
     {
         string text = Find(key);
         Systems.Clouds.CloudMoods.Heard(key, text);
+        SpokenLine.FromFile(key, null, text);
         return text;
     }
 
@@ -306,6 +313,7 @@ public static class I18n
     {
         string text = tokens == null ? Find(key) : Find(key, tokens);
         Systems.Clouds.CloudMoods.Heard(key, text);
+        SpokenLine.FromFile(key, tokens, text);
         return text;
     }
 

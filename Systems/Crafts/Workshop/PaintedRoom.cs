@@ -461,6 +461,26 @@ internal abstract partial class PaintedRoom : IClickableMenu, IDisposable
         words.Draw(b, under, Color.Lerp(new Color(244, 222, 184), new Color(255, 214, 96), SwellOf(id)) * open);
     }
 
+    /// <summary>A wooden plank with words on it, that can be pressed.</summary>
+    protected void DrawPlank(SpriteBatch b, int id, string label, int widest = 86)
+    {
+        if (!IsThere(id))
+            return;
+        Rectangle box = BoxOf(id);
+        float swell = SwellOf(id);
+        box.Y -= (int)(swell * Px);
+        void Board(int inset, Color color) => b.Draw(Game1.staminaRect, new Rectangle(box.X + inset * Px, box.Y + inset * Px, box.Width - 2 * inset * Px, box.Height - 2 * inset * Px), color);
+        b.Draw(Game1.staminaRect, new Rectangle(box.X + Px, box.Y + 2 * Px, box.Width, box.Height), Color.Black * 0.3f);
+        Board(0, new Color(58, 24, 30));
+        Board(1, Color.Lerp(new Color(206, 148, 88), new Color(244, 196, 126), swell));
+        b.Draw(Game1.staminaRect, new Rectangle(box.X + Px, box.Y + Px, box.Width - 2 * Px, Px), new Color(255, 226, 164));
+        b.Draw(Game1.staminaRect, new Rectangle(box.X + Px, box.Bottom - 3 * Px, box.Width - 2 * Px, 2 * Px), new Color(150, 94, 58));
+        foreach (int x in new[] { box.X + 3 * Px, box.Right - 5 * Px })
+            b.Draw(Game1.staminaRect, new Rectangle(x, box.Center.Y - Px, 2 * Px, 2 * Px), new Color(104, 58, 44));
+        CloudText words = Words(label, widest);
+        words.Draw(b, new Vector2(box.Center.X, box.Center.Y - Px / 2f), new Color(70, 32, 32));
+    }
+
     // ------------------------------------------------------------------ things of the bag
     /// <summary>Something of the bag by its middle.</summary>
     /// <param name="size">Pixels of the window for each dot of its picture.</param>
@@ -493,14 +513,17 @@ internal abstract partial class PaintedRoom : IClickableMenu, IDisposable
     /// <summary>The pictures of a walk of the farmer: away, to the right, towards us and to the left.</summary>
     private static readonly int[][] Walks = { new[] { 12, 13, 12, 14 }, new[] { 6, 7, 6, 8 }, new[] { 0, 1, 0, 2 }, new[] { 6, 7, 6, 8 } };
 
+    /// <summary>How many squares of the room one square of a person takes.</summary>
+    protected float Doll = 2f;
+
     /// <summary>The shade of somebody, by the point under their feet.</summary>
     protected void DrawShade(SpriteBatch b, Vector2 feet)
     {
         Point middle = Game1.shadowTexture.Bounds.Center;
-        b.Draw(Game1.shadowTexture, feet - new Vector2(0f, 2f * Px), null, Color.White * 0.75f, 0f, new Vector2(middle.X, middle.Y), 2f * Px, SpriteEffects.None, 1f);
+        b.Draw(Game1.shadowTexture, feet - new Vector2(0f, Doll * Px), null, Color.White * 0.75f, 0f, new Vector2(middle.X, middle.Y), Doll * Px, SpriteEffects.None, 1f);
     }
 
-    /// <summary>A neighbor, in squares twice as large as those of the room, by the point under their feet.</summary>
+    /// <summary>A neighbor, in squares as large as <see cref="Doll"/> says, by the point under their feet.</summary>
     /// <param name="facing">As the game counts them: 0 away from us, 1 right, 2 towards us, 3 left.</param>
     /// <param name="step">Which of the four pictures of their walk.</param>
     protected void DrawNeighbor(SpriteBatch b, NPC who, string? sheet, Vector2 feet, int facing, int step, float strength = 1f)
@@ -508,7 +531,7 @@ internal abstract partial class PaintedRoom : IClickableMenu, IDisposable
         int wide = who.Sprite.SpriteWidth, tall = who.Sprite.SpriteHeight;
         // their sheets go towards us, right, away and left
         int side = facing switch { 0 => 2, 1 => 1, 3 => 3, _ => 0 };
-        WardrobeModule.DrawInMenu(b, who, new Rectangle(step * wide, side * tall, wide, tall), feet - new Vector2(wide / 2f, tall) * (2 * Px), 2 * Px, Color.White * strength, 1f, sheet);
+        WardrobeModule.DrawInMenu(b, who, new Rectangle(step * wide, side * tall, wide, tall), feet - new Vector2(wide / 2f, tall) * (Doll * Px), Doll * Px, Color.White * strength, 1f, sheet);
     }
 
     /// <summary>The game only knows how to draw a farmer at one size, so the whole sheet is enlarged under the pencil.</summary>
@@ -517,8 +540,8 @@ internal abstract partial class PaintedRoom : IClickableMenu, IDisposable
     protected void DrawFarmer(SpriteBatch b, Farmer who, Vector2 feet, int facing, int step, Matrix view, bool isCarrying = false)
     {
         int frame = Walks[facing][step];
-        float size = 2f * Px / Game1.pixelZoom;
-        Vector2 corner = feet - new Vector2(16f, 64f) * Px;
+        float size = Doll * Px / Game1.pixelZoom;
+        Vector2 corner = feet - new Vector2(8f, 32f) * (Doll * Px);
         b.End();
         b.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, null, null, null, Matrix.CreateScale(size, size, 1f) * Matrix.CreateTranslation(corner.X, corner.Y, 0f) * view);
         bool before = FarmerRenderer.isDrawingForUI;

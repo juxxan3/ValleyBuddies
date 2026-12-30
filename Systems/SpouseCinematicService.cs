@@ -260,13 +260,17 @@ public sealed class SpouseCinematicService
             if (eligibleScenes.Count == 0)
                 continue;
 
+            // What can happen right now has already happened in this round: later today there may be something new
+            string? chosenScene = PickFromShuffleBag(rec, eligibleScenes, totalDays);
+            if (chosenScene == null)
+                continue;
+
             // Mark rolled once for this pair today so re-entering the door doesn't spam rolls
             _rolledTodayByPair.Add(pairKey);
 
             if (Game1.random.NextDouble() >= EligibleDailyTriggerChance)
                 continue;
 
-            string chosenScene = PickFromShuffleBag(rec, eligibleScenes);
             if (LaunchMarriageCutscene(loc, spouse, localFarmer, chosenScene, isRoommate, isTestTrigger: false))
                 return;
         }
@@ -419,7 +423,8 @@ public sealed class SpouseCinematicService
         return Game1.Date.TotalDays >= minDays;
     }
 
-    private static string PickFromShuffleBag(SpouseCinematicPairRecord rec, List<string> eligibleScenes)
+    /// <summary>A scene that has not been seen in this round. One that has comes back only after a whole month without any.</summary>
+    private static string? PickFromShuffleBag(SpouseCinematicPairRecord rec, List<string> eligibleScenes, int today)
     {
         if (rec.SeenSceneIdsInCycle.Count >= AllSceneIds.Length)
             rec.SeenSceneIdsInCycle.Clear();
@@ -431,8 +436,7 @@ public sealed class SpouseCinematicService
         if (unseen.Count > 0)
             return unseen[Game1.random.Next(unseen.Count)];
 
-        // All currently eligible scenes were already seen in this cycle -> pick cleanly
-        return eligibleScenes[Game1.random.Next(eligibleScenes.Count)];
+        return today - rec.LastPlayedTotalDay >= 28 ? eligibleScenes[Game1.random.Next(eligibleScenes.Count)] : null;
     }
 
     private bool LaunchMarriageCutscene(
@@ -466,7 +470,9 @@ public sealed class SpouseCinematicService
         Event? evt;
         try
         {
-            string script = BuildCutsceneScript(loc, spouse, owner, sceneId, isRoommate, farmerTile, spouseTile, camTile, farmerDir, spouseDir);
+            // everybody has one line of their own, and it would be tiring to hear it every week: only the first scene of a round has it
+            bool isFirstOfRound = !_saveData.Pairs.TryGetValue(MakePairKey(owner, spouse), out SpouseCinematicPairRecord? past) || past.SeenSceneIdsInCycle.Count == 0;
+            string script = BuildCutsceneScript(loc, spouse, owner, sceneId, isRoommate, isFirstOfRound, farmerTile, spouseTile, camTile, farmerDir, spouseDir);
             evt = new Event(script, null, "-1", owner)
             {
                 markEventSeen = false,
@@ -544,7 +550,7 @@ public sealed class SpouseCinematicService
             Game1.player.eventsSeen.Remove("-1");
             Game1.eventsSeenSinceLastLocationChange.Remove("-1");
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         // Restore clean positioning/facing
         try
@@ -562,7 +568,7 @@ public sealed class SpouseCinematicService
                 spouse.faceDirection(savedSpouseFacing);
             }
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         if (!isTestTrigger)
         {
@@ -614,7 +620,7 @@ public sealed class SpouseCinematicService
                         effects: new BuffEffects { LuckLevel = { 1f } });
                     owner.applyBuff(buff);
                 }
-                catch { }
+                catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                 break;
 
             case "spouse_wedding_memory":
@@ -639,7 +645,7 @@ public sealed class SpouseCinematicService
         }
         catch
         {
-            try { owner.addItemToInventoryBool(item); } catch { }
+            try { owner.addItemToInventoryBool(item); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         }
         _ = spouse;
     }
@@ -665,6 +671,7 @@ public sealed class SpouseCinematicService
         Farmer owner,
         string sceneId,
         bool isRoommate,
+        bool isFirstOfRound,
         Point farmerTile,
         Point spouseTile,
         Point camTile,
@@ -731,7 +738,7 @@ public sealed class SpouseCinematicService
             $"speak {spouse.Name} \"{open2}{warmTag}\"",
             "pause 250",
             $"emote {spouse.Name} 32",
-            $"speak {spouse.Name} \"{personalTouch}$h\"",
+            isFirstOfRound ? $"speak {spouse.Name} \"{personalTouch}$h\"" : "pause 200",
             "pause 250",
             $"quickQuestion {qPrompt}#{opt1}#{opt2}(break)speak {spouse.Name} \"{rep1}{warmTag}\"\\emote {spouse.Name} 20(break)speak {spouse.Name} \"{rep2}$h\"\\emote {spouse.Name} 32",
             "pause 250",

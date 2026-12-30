@@ -725,12 +725,16 @@ public static class PhotoStudio
     /// <summary>Looking closely at a photo on the wall opens the album on that photo.</summary>
     private static void OnButtonPressed(object? sender, ButtonPressedEventArgs e)
     {
-        if (!ValleyBuddies.Utilities.Moment.IsFree || !e.Button.IsActionButton() || _helper == null || Current.Value != null)
+        if (!ValleyBuddies.Utilities.Moment.IsFree || !PhoneScreen.IsAction(e.Button) || _helper == null || Current.Value != null)
             return;
         GameLocation place = Game1.player.currentLocation;
         if (place == null)
             return;
-        if (TryShowPhotoTo(Game1.player, place, e.Cursor.GrabTile))
+        Vector2 tile = PhoneScreen.TileOf(e);
+        // with a finger any place can be touched, and what is on the other side of the room is only a place to walk to
+        if (PhoneScreen.IsTap(e.Button) && Vector2.Distance(tile, Game1.player.Tile) > 4f)
+            return;
+        if (TryShowPhotoTo(Game1.player, place, tile))
         {
             _helper.Input.Suppress(e.Button);
             return;
@@ -738,7 +742,6 @@ public static class PhotoStudio
 
         if (place.furniture.Count == 0)
             return;
-        Vector2 tile = e.Cursor.GrabTile;
         var point = new Point((int)tile.X * 64 + 32, (int)tile.Y * 64 + 32);
         foreach (Furniture furniture in place.furniture)
         {

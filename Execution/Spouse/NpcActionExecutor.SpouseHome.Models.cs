@@ -84,8 +84,10 @@ public sealed class SpouseHomeState
     public int GreenhouseHarvestedCount { get; set; } = 0;
 
     // Waypoint & physical movement tracking (v4.5.9)
-    public Point? CurrentWaypoint { get; set; } = null;
     public Point? CurrentNavTarget { get; set; } = null;
+    /// <summary>The way across the farm that is being looked for, and since when they go to the same place.</summary>
+    internal LongWalk? Way { get; set; }
+    public ulong NavSince { get; set; } = 0;
     public Vector2 LastPixelPos { get; set; } = Vector2.Zero;
     public ulong LastPixelCheckTick { get; set; } = 0;
     public int RealStuckTicks { get; set; } = 0;
@@ -143,6 +145,13 @@ public sealed class SpouseHomeState
     public bool AnnouncedWorkDayToday { get; set; } = false;
     public bool YieldedToTownScheduleToday { get; set; } = false;
     public bool WateringDispatchLogged { get; set; } = false;
+
+    /// <summary>The ids of what they picked today: dinner may be made with it.</summary>
+    public HashSet<string> PickedToday { get; } = new();
+    /// <summary>Tonight at home, from six o'clock on.</summary>
+    internal HomeEvening? Evening { get; set; }
+    /// <summary>What they had promised last night and have already done.</summary>
+    internal Systems.Evenings.Promise Kept { get; set; }
     public ulong PhaseStartedTick { get; set; } = 0;
     public bool HasWelcomedHomeToday
     {
@@ -250,8 +259,8 @@ public sealed partial class NpcActionExecutor
             s.CollectedAnimalProductsCount = 0;
             s.HarvestedCount = 0;
             s.CurrentTargetTile = Point.Zero;
-            s.CurrentWaypoint = null;
             s.CurrentNavTarget = null;
+            s.Way = null;
             s.LastPixelPos = Vector2.Zero;
             s.LastPixelCheckTick = 0;
             s.RealStuckTicks = 0;
@@ -269,6 +278,10 @@ public sealed partial class NpcActionExecutor
             s.AsleepAt = null;
             s.IsBasketInFridge = false;
             s.WokeUpByPlayerTonight = false;
+            s.PickedToday.Clear();
+            PutOutAfter(s.Evening);
+            s.Evening = null;
+            s.Kept = Systems.Evenings.Promise.None;
         }
         _spouseNavJobs.Clear();
     }
@@ -396,7 +409,7 @@ public sealed partial class NpcActionExecutor
                                 team?.returnedDonations?.Add(rem);
                                 rem = null;
                             }
-                            catch { }
+                            catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                         }
 
                         if (rem == null)

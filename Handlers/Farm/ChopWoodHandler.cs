@@ -88,7 +88,7 @@ public sealed class ChopWoodHandler : INpcJobHandler
 
                     state.GatheredWood = 0;
                     ctx.RecordMemory(ctx.Npc.Name, $"I collected {qtyToDeliver} pieces of firewood and branches on the farm and stored them in the chest.");
-                    try { player?.changeFriendship(15, ctx.Npc); } catch { }
+                    try { player?.changeFriendship(15, ctx.Npc); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                     loc.playSound("coin");
 
                     state.CompletionMsg = Utilities.I18n.Get("bubble.firewood_chest", new { count = qtyToDeliver, activity = Utilities.I18n.Get("activity.foraging") });

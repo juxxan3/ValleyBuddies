@@ -6,6 +6,7 @@ using StardewModdingAPI;
 using StardewValley;
 using ValleyBuddies.AgencyCore;
 using ValleyBuddies.Execution;
+using ValleyBuddies.Systems.GrownChildren.Storefront;
 using ValleyBuddies.Systems.LivingEvents;
 using ValleyBuddies.Utilities;
 
@@ -161,7 +162,7 @@ public sealed partial class GrownChildEconomyService
             }
 
             // B) Look for reachable real nearby ground forageable objects (cap 16 pieces per basket; scan every 45 ticks to save CPU)
-            if (gameTick % 45 != 0 || profile.ForageBasketIds.Count >= MaxForageBasketItems || Game1.timeOfDay >= 2040)
+            if (gameTick % 45 != 0 || profile.ForageBasketIds.Count >= MaxForageBasketItems || Game1.timeOfDay >= 1930)
                 continue;
 
             var jInfo = GrownChildHouseholdRoutineService.Instance.GetActiveJourneyDebugInfo(profile.ChildNpcId);
@@ -396,24 +397,24 @@ public sealed partial class GrownChildEconomyService
         if (profile.ForageBasketIds == null || profile.ForageBasketIds.Count == 0)
             return 0;
 
-        var rawItems = new List<string>(profile.ForageBasketIds);
+        // v13.1.0 the shop of the child goes first
+        List<string> rawItems = ShopStore.Put(profile, profile.ForageBasketIds);
         profile.ForageBasketIds.Clear();
+        ShopStore.Say(profile, npc, farm, gameTick);
 
         int totalEarned = 0;
-        var countsByName = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
         foreach (string entry in rawItems)
         {
             // v9.3.11 (D1) neutral price with the real foraged quality
             if (!GrownChildHarvestMath.TryParseEntry(entry, out string qid, out int quality))
                 continue;
-            int unitPrice = GrownChildHarvestMath.GetNeutralUnitPrice(qid, quality, out string disp);
+            int unitPrice = GrownChildHarvestMath.GetNeutralUnitPrice(qid, quality, out _);
             if (unitPrice <= 0)
                 continue;
             totalEarned += unitPrice;
-            if (string.IsNullOrWhiteSpace(disp))
-                disp = qid;
-            countsByName[disp] = countsByName.TryGetValue(disp, out int c) ? c + 1 : 1;
+            counts[qid] = counts.GetValueOrDefault(qid) + 1;
         }
 
         if (totalEarned <= 0)
@@ -422,15 +423,10 @@ public sealed partial class GrownChildEconomyService
             return 0;
         }
 
-        string detailText = string.Join(", ", countsByName
-            .OrderByDescending(kv => kv.Value)
-            .Take(3)
-            .Select(kv => $"{kv.Value}x {kv.Key}"));
-
         profile.SavingsGold += totalEarned;
         profile.TotalGoldEarned += totalEarned;
         EvaluateGrowthStageProgression(profile, announce: true);
-        RecordLedgerTransaction(profile, totalEarned, "sale_forage", detailText, notifyParentIfSale: true);
+        RecordLedgerTransaction(profile, totalEarned, "sale_forage", LedgerWords.Things(counts), notifyParentIfSale: true);
 
         if (npc != null && farm != null)
         {

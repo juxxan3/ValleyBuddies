@@ -23,7 +23,7 @@ public sealed class WaterCropsAction : IPhysicalAction
         if (hearts < GetMinHearts(ctx))
             return ActionResult.Fail($"needs {GetMinHearts(ctx)} hearts to help with farm work");
         return ActionResult.Ok($"{req.NpcName} watered some crops")
-            .WithHud("hud.water-crops", new { name = req.NpcName });
+            .WithHud("hud.water-crops", new { name = ActionWords.Who(req.NpcName) });
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
@@ -47,7 +47,7 @@ public sealed class HarvestCropsAction : IPhysicalAction
         if (hearts < GetMinHearts(ctx))
             return ActionResult.Fail($"needs {GetMinHearts(ctx)} hearts to help harvest crops");
         return ActionResult.Ok($"{req.NpcName} is harvesting crops")
-            .WithHud("hud.harvest-crops", new { name = req.NpcName });
+            .WithHud("hud.harvest-crops", new { name = ActionWords.Who(req.NpcName) });
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
@@ -71,7 +71,7 @@ public sealed class HarvestForageAction : IPhysicalAction
         if (hearts < GetMinHearts(ctx))
             return ActionResult.Fail($"needs {GetMinHearts(ctx)} hearts to forage for the farmer");
         return ActionResult.Ok($"{req.NpcName} gathered forage")
-            .WithHud("hud.harvest-forage", new { name = req.NpcName });
+            .WithHud("hud.harvest-forage", new { name = ActionWords.Who(req.NpcName) });
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
@@ -95,7 +95,7 @@ public sealed class ClearDebrisAction : IPhysicalAction
         if (hearts < GetMinHearts(ctx))
             return ActionResult.Fail($"needs {GetMinHearts(ctx)} hearts to help clear debris");
         return ActionResult.Ok($"{req.NpcName} cleared some debris")
-            .WithHud("hud.clear-debris", new { name = req.NpcName });
+            .WithHud("hud.clear-debris", new { name = ActionWords.Who(req.NpcName) });
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
@@ -119,7 +119,7 @@ public sealed class PetAnimalsAction : IPhysicalAction
         if (hearts < GetMinHearts(ctx))
             return ActionResult.Fail($"needs {GetMinHearts(ctx)} hearts to pet the farmer's animals");
         return ActionResult.Ok($"{req.NpcName} petted the animals")
-            .WithHud("hud.pet-animals", new { name = req.NpcName });
+            .WithHud("hud.pet-animals", new { name = ActionWords.Who(req.NpcName) });
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
@@ -143,7 +143,7 @@ public sealed class MineNearbyRockAction : IPhysicalAction
         if (hearts < GetMinHearts(ctx))
             return ActionResult.Fail($"needs {GetMinHearts(ctx)} hearts to mine with the farmer");
         return ActionResult.Ok($"{req.NpcName} mined a nearby rock")
-            .WithHud("hud.mine-rock", new { name = req.NpcName });
+            .WithHud("hud.mine-rock", new { name = ActionWords.Who(req.NpcName) });
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
@@ -167,7 +167,7 @@ public sealed class ChopWoodAction : IPhysicalAction
         if (hearts < GetMinHearts(ctx))
             return ActionResult.Fail($"needs {GetMinHearts(ctx)} hearts to chop wood");
         return ActionResult.Ok($"{req.NpcName} is chopping wood")
-            .WithHud("hud.chop-wood", new { name = req.NpcName });
+            .WithHud("hud.chop-wood", new { name = ActionWords.Who(req.NpcName) });
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
@@ -192,7 +192,7 @@ public sealed class TakeFromChestAction : IPhysicalAction
             return ActionResult.Fail($"needs {GetMinHearts(ctx)} hearts to access chests");
         string item = req.GetString("item") ?? "materials";
         return ActionResult.Ok($"{req.NpcName} took {item} from a chest")
-            .WithHud("hud.take-from-chest", new { name = req.NpcName, item });
+            .WithHud("hud.take-from-chest", new { name = ActionWords.Who(req.NpcName), item = ActionWords.What(item) });
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx)
@@ -222,7 +222,7 @@ public sealed class ChopTreesAction : IPhysicalAction
         if (hearts < GetMinHearts(ctx))
             return ActionResult.Fail($"needs {GetMinHearts(ctx)} hearts to chop trees");
         return ActionResult.Ok($"{req.NpcName} is chopping trees on the farm")
-            .WithHud("hud.chop-trees", new { name = req.NpcName });
+            .WithHud("hud.chop-trees", new { name = ActionWords.Who(req.NpcName) });
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx)
@@ -251,7 +251,7 @@ public sealed class FetchFromChestAction : IPhysicalAction
         if (hearts < GetMinHearts(ctx))
             return ActionResult.Fail($"needs {GetMinHearts(ctx)} hearts to access chests");
         return ActionResult.Ok($"{req.NpcName} is fetching items from the chest")
-            .WithHud("hud.fetch-chest", new { name = req.NpcName });
+            .WithHud("hud.fetch-chest", new { name = ActionWords.Who(req.NpcName) });
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx)
@@ -284,7 +284,7 @@ public sealed class FeedAnimalsAction : IPhysicalAction
         if (hearts < GetMinHearts(ctx))
             return ActionResult.Fail($"needs {GetMinHearts(ctx)} hearts to feed animals");
         return ActionResult.Ok($"{req.NpcName} fed the animals")
-            .WithHud("hud.feed-animals", new { name = req.NpcName });
+            .WithHud("hud.feed-animals", new { name = ActionWords.Who(req.NpcName) });
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
@@ -308,7 +308,7 @@ public sealed class CollectAnimalProductsAction : IPhysicalAction
         if (hearts < GetMinHearts(ctx))
             return ActionResult.Fail($"needs {GetMinHearts(ctx)} hearts to collect animal products");
         return ActionResult.Ok($"{req.NpcName} collected animal products")
-            .WithHud("hud.collect-animal-products", new { name = req.NpcName });
+            .WithHud("hud.collect-animal-products", new { name = ActionWords.Who(req.NpcName) });
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
@@ -332,7 +332,7 @@ public sealed class WaterPetBowlAction : IPhysicalAction
         if (hearts < GetMinHearts(ctx))
             return ActionResult.Fail($"needs {GetMinHearts(ctx)} hearts to water the pet bowl");
         return ActionResult.Ok($"{req.NpcName} filled the pet water bowl")
-            .WithHud("hud.water-pet-bowl", new { name = req.NpcName });
+            .WithHud("hud.water-pet-bowl", new { name = ActionWords.Who(req.NpcName) });
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
@@ -356,7 +356,7 @@ public sealed class CollectMachinesAction : IPhysicalAction
         if (hearts < GetMinHearts(ctx))
             return ActionResult.Fail($"needs {GetMinHearts(ctx)} hearts to collect machine products");
         return ActionResult.Ok($"{req.NpcName} collected machine products")
-            .WithHud("hud.collect-machines", new { name = req.NpcName });
+            .WithHud("hud.collect-machines", new { name = ActionWords.Who(req.NpcName) });
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>
@@ -380,7 +380,7 @@ public sealed class PlantSeedsAction : IPhysicalAction
         if (hearts < GetMinHearts(ctx))
             return ActionResult.Fail($"needs {GetMinHearts(ctx)} hearts to plant seeds");
         return ActionResult.Ok($"{req.NpcName} planted seeds on the farm")
-            .WithHud("hud.plant-seeds", new { name = req.NpcName });
+            .WithHud("hud.plant-seeds", new { name = ActionWords.Who(req.NpcName) });
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx)
@@ -410,7 +410,7 @@ public sealed class RepairFencesAction : IPhysicalAction
         if (hearts < GetMinHearts(ctx))
             return ActionResult.Fail($"needs {GetMinHearts(ctx)} hearts to repair fences");
         return ActionResult.Ok($"{req.NpcName} repaired fences on the farm")
-            .WithHud("hud.repair-fences", new { name = req.NpcName });
+            .WithHud("hud.repair-fences", new { name = ActionWords.Who(req.NpcName) });
     }
 
     public NpcJob? BuildJob(ActionRequest req, ActionContext ctx) =>

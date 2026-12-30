@@ -23,6 +23,8 @@ public sealed class DynamicMailService
     private const string SaveDataKey = "ValleyBuddies_DynamicMail";
     private readonly IModHelper _helper;
     private readonly Dictionary<string, string> _mailEntries = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>v13.0.0 Where the words of each letter came from: whoever plays in another language reads it in theirs.</summary>
+    private readonly Dictionary<string, LineSeed> _mailLines = new(StringComparer.OrdinalIgnoreCase);
     private bool _loadFailed;
 
     // Safe disallow-list for LLM/mail attachment items (blocks progression-breaking / quest / exploit items)
@@ -77,6 +79,7 @@ public sealed class DynamicMailService
         if (!Context.IsMainPlayer && Context.IsSplitScreen)
             return;
         _mailEntries.Clear();
+        _mailLines.Clear();
         _loadFailed = false;
         InvalidateLocalizedMailCache();
     }
@@ -173,11 +176,17 @@ public sealed class DynamicMailService
 
     public Dictionary<string, string> GetAllActiveMailEntries() => new(_mailEntries);
 
-    public void MergeSyncedEntriesFromHost(Dictionary<string, string> incoming)
+    internal Dictionary<string, LineSeed>? LinesOf(IEnumerable<string> ids)
+    {
+        var lines = ids.Where(_mailLines.ContainsKey).ToDictionary(static id => id, id => _mailLines[id], StringComparer.OrdinalIgnoreCase);
+        return lines.Count > 0 ? lines : null;
+    }
+
+    public void MergeSyncedEntriesFromHost(Dictionary<string, string> incoming, Dictionary<string, LineSeed>? lines = null)
     {
         if (incoming == null || incoming.Count == 0) return;
         foreach (var kvp in incoming)
-            _mailEntries[kvp.Key] = kvp.Value;
+            _mailEntries[kvp.Key] = lines != null && lines.TryGetValue(kvp.Key, out LineSeed? line) ? SpokenLine.InMyWords(line, kvp.Value, orNothing: false) ?? kvp.Value : kvp.Value;
         InvalidateLocalizedMailCache();
     }
 
@@ -191,6 +200,8 @@ public sealed class DynamicMailService
             return;
 
         _mailEntries[mailId] = mailBodyWithTitle;
+        if (Context.IsMultiplayer)
+            _mailLines[mailId] = SpokenLine.SeedOf(mailBodyWithTitle);
 
         if (Context.IsMainPlayer)
         {

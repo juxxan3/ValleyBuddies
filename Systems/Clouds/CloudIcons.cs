@@ -54,10 +54,111 @@ internal static class CloudIcons
         ["place_child_barn"] = new("barn", "(O)184", CloudMood.Sunny),
         ["edit_child_appearance"] = new("looks", "(O)428", CloudMood.Shiny),
         ["child_cottage_talk"] = new("cottage", "keep:hand_map", CloudMood.Sunny),
+        ["child_asks"] = new("chat", "own:heart", CloudMood.Love, Love),
         ["vb_offline_invite_yes"] = new("", "(B)504", CloudMood.Sunny),
         ["vb_offline_invite_no"] = new("", "own:hand", CloudMood.Sad, Sad),
         ["vb_spouse_family_hub"] = new("family", "keep:postcard", CloudMood.Shiny),
         ["affection"] = new("hug", "own:heart", CloudMood.Love, Love),
+        ["kid_ride"] = new("kid.ride", "cray:ride", CloudMood.Sunny),
+        ["kid_hide"] = new("kid.hide", "cray:hide", CloudMood.Breeze),
+        ["kid_peek"] = new("kid.peek", "cray:peek", CloudMood.Sunny),
+        ["kid_hug"] = new("kid.hug", "cray:hug", CloudMood.Love),
+        ["kid_rock"] = new("kid.rock", "cray:night", CloudMood.Sleepy),
+        ["kid_album"] = new("kid.album", "cray:album", CloudMood.Shiny),
+        ["kid_leave"] = new("kid.leave", "own:hand", CloudMood.Day),
+        ["kid_walk"] = new("kid.walk", "cray:walk", CloudMood.Sunny),
+        ["kid_home"] = new("kid.home", "cray:home", CloudMood.Day),
+        ["kid_learn"] = new("kid.learn", "cray:learn", CloudMood.Shiny),
+
+        // in the shop of a grown child
+        ["cloud_yes"] = new("", "own:heart", CloudMood.Love, Love),
+
+        // what to do when something goes wrong at home
+        ["mishap_heal"] = new("", "own:heart", CloudMood.Love, Love),
+        ["mishap_later"] = new("", "own:hand", CloudMood.Day, Sad),
+        ["mishap_duck"] = new("", "home:band_duck", CloudMood.Sunny),
+        ["mishap_heart"] = new("", "home:band_heart", CloudMood.Love),
+        ["mishap_big"] = new("", "home:band_big", CloudMood.Shiny),
+        ["mishap_eat"] = new("", "home:pan_burnt", CloudMood.Storm),
+        ["mishap_again"] = new("", "home:pan", CloudMood.Yummy, Love),
+        ["mishap_fruit"] = new("", "(O)613", CloudMood.Sunny),
+        ["mishap_0"] = new("", "(O)199", CloudMood.Yummy),
+        ["mishap_1"] = new("", "home:bowl", CloudMood.Day, Neutral),
+        ["mishap_2"] = new("", "own:wind", CloudMood.Rain, Neutral),
+        ["mishap_3"] = new("", "(O)260", CloudMood.Storm, Sad),
+        ["mishap_tea"] = new("", "home:kettle", CloudMood.Yummy),
+        ["mishap_cookies"] = new("", "(O)223", CloudMood.Yummy),
+        ["mishap_beard"] = new("", "home:beard", CloudMood.Sunny),
+        ["mishap_hat"] = new("", "home:foam_hat", CloudMood.Shiny),
+        ["mishap_yes"] = new("", "own:heart", CloudMood.Love, Love),
+        ["mishap_no"] = new("", "own:hand", CloudMood.Day, Sad),
+        ["mishap_out"] = new("", "own:tree", CloudMood.Sunny),
+        ["mishap_stay"] = new("", "own:heart", CloudMood.Love, Love),
+        ["mishap_fix"] = new("", "own:steps", CloudMood.Day, Neutral),
+        ["mishap_leave"] = new("", "home:pot", CloudMood.Rain, Love),
+        ["mishap_boo"] = new("", "home:ouch", CloudMood.Storm),
+        ["mishap_water"] = new("", "home:drop", CloudMood.Rain),
+        ["mishap_air"] = new("", "own:wind", CloudMood.Breeze),
+        ["cloud_no"] = new("", "own:hand", CloudMood.Day, Sad),
+        ["cloud_never"] = new("", "own:moon", CloudMood.Day, Neutral),
+        ["cloud_tell"] = new("", "own:talk", CloudMood.Sunny),
+        ["cloud_bad"] = new("", "own:heart", CloudMood.Rain, Sad),
+        ["cloud_jar"] = new("", "(O)344", CloudMood.Shiny),
+        ["cloud_puff"] = new("", "own:wind", CloudMood.Breeze),
+        ["cloud_come"] = new("", "own:steps", CloudMood.Sunny),
+        ["cloud_stay"] = new("", "cray:home", CloudMood.Day),
+        ["cloud_more"] = new("", "own:talk", CloudMood.Day, Neutral),
+        ["cloud_name"] = new("", "own:quill", CloudMood.Shiny),
+        ["cloud_hatback"] = new("", "(H)1", CloudMood.Day, Neutral),
+        ["cloud_alone"] = new("", "own:moon", CloudMood.Sleepy, Neutral),
+        ["cloud_leave"] = new("", "own:hand", CloudMood.Day, Neutral),
+        ["cloud_party"] = new("", "(H)57", CloudMood.Shiny, Love),
+        ["cloud_night"] = new("", "own:moon", CloudMood.Night, Neutral),
+        ["cloud_notnow"] = new("", "own:hand", CloudMood.Day, Sad),
+        ["cloud_calendar"] = new("", "(F)1402", CloudMood.Shiny),
+        ["cloud_mate"] = new("", "(O)458", CloudMood.Love, Love),
+        ["cloud_outside"] = new("", "own:heart", CloudMood.Shiny, Love),
+        ["cloud_nobody"] = new("", "own:wind", CloudMood.Breeze, Neutral),
+        ["cloud_told"] = new("", "own:heart", CloudMood.Love, Love),
+        ["cloud_later"] = new("", "own:moon", CloudMood.Day, Neutral),
+        ["cloud_treat"] = new("", "(O)612", CloudMood.Yummy),
+        ["cloud_trick"] = new("", "(H)48", CloudMood.Storm),
+        ["cloud_wish"] = new("", "own:quill", CloudMood.Shiny, Love),
+        ["cloud_tellday"] = new("", "(O)221", CloudMood.Shiny, Love),
+        ["cloud_skip"] = new("", "own:hand", CloudMood.Day, Neutral),
+        ["cloud_why_tired"] = new("", "own:moon", CloudMood.Sleepy, Sad),
+        ["cloud_why_alone"] = new("", "own:tree", CloudMood.Rain, Sad),
+        ["cloud_why_miss"] = new("", "own:letter", CloudMood.Sad, Sad),
+        ["cloud_why_wrong"] = new("", "(O)168", CloudMood.Storm, Sad),
+        ["cloud_why_dunno"] = new("", "own:wind", CloudMood.Day, Sad),
+        ["cloud_then_jar"] = new("", "(O)344", CloudMood.Shiny),
+        ["cloud_then_laugh"] = new("", "own:talk", CloudMood.Sunny),
+        ["cloud_then_near"] = new("", "own:heart", CloudMood.Love, Love),
+        ["cloud_then_leave"] = new("", "own:hand", CloudMood.Day),
+        ["cloud_shape_hen"] = new("", "own:chicken", CloudMood.Sunny),
+        ["cloud_shape_cat"] = new("", "cursors:160,208,16,16", CloudMood.Sunny),
+        ["cloud_shape_dog"] = new("", "cursors:208,208,16,16", CloudMood.Sunny),
+        ["cloud_shape_fish"] = new("", "(O)142", CloudMood.Sunny),
+        ["cloud_shape_cow"] = new("", "(O)184", CloudMood.Sunny),
+        ["cloud_shape_cake"] = new("", "(O)221", CloudMood.Yummy),
+        ["cloud_shape_rabbit"] = new("", "(O)446", CloudMood.Sunny),
+        ["cloud_shape_boot"] = new("", "(B)504", CloudMood.Day),
+        ["cloud_shape_pumpkin"] = new("", "(O)276", CloudMood.Yummy),
+        ["shop_moment"] = new("shop.moment", "own:heart", CloudMood.Love),
+        ["shop_buy"] = new("shop.buy", "keep:picnic_basket", CloudMood.Yummy),
+        ["shop_order"] = new("shop.order", "(O)Book_Friendship", CloudMood.Breeze),
+        ["shop_pick"] = new("shop.pick", "(O)MysteryBox", CloudMood.Shiny),
+        ["shop_sell"] = new("shop.sell", "chest", CloudMood.Breeze),
+        ["shop_news"] = new("shop.news", "(O)GoldCoin", CloudMood.Shiny),
+        ["shop_chat"] = new("chat", "own:talk", CloudMood.Sunny),
+        ["shop_leave"] = new("shop.leave", "own:hand", CloudMood.Day, Neutral),
+        ["shop_sorry"] = new("", "own:hand", CloudMood.Day, Neutral),
+        ["shop_coins"] = new("", "(O)GoldCoin", CloudMood.Shiny),
+        ["shop_deal"] = new("", "own:talk", CloudMood.Sunny),
+        ["shop_place_child"] = new("", "own:steps", CloudMood.Sunny),
+        ["shop_place_me"] = new("", "cray:home", CloudMood.Shiny),
+        ["shop_place_later"] = new("", "own:moon", CloudMood.Sleepy, Neutral),
+        ["shop_place_home"] = new("", "cray:supper", CloudMood.Day, Neutral),
         ["sky"] = new("sky", "keep:star_chart", CloudMood.Night, Love),
         ["wear"] = new("wear", "own:shirt", CloudMood.Shiny),
         ["game_stones"] = new("pebbles", "keep:river_stone", CloudMood.Rain),
@@ -140,7 +241,16 @@ internal static class CloudIcons
         ["IslandSouth"] = new("", "(O)88", CloudMood.Sunny, Love)
     };
 
-    internal static bool TryLook(string key, out Look look) => Looks.TryGetValue(key, out look);
+    /// <summary>An answer that is a thing: its picture is the thing itself, and its name the one it has.</summary>
+    internal const string Pick = "pick_";
+
+    internal static bool TryLook(string key, out Look look)
+    {
+        if (!key.StartsWith(Pick, StringComparison.Ordinal))
+            return Looks.TryGetValue(key, out look);
+        look = new Look(string.Empty, key[Pick.Length..], CloudMood.Shiny);
+        return true;
+    }
 
     internal static IEnumerable<KeyValuePair<string, Look>> All => Looks;
 
@@ -154,6 +264,20 @@ internal static class CloudIcons
             source = Own(picture[4..]);
             texture = OwnSheet;
             return !source.IsEmpty;
+        }
+        if (picture.StartsWith("cray:", StringComparison.Ordinal))
+        {
+            source = Childhood.Crayons.Piece(picture[5..]) ?? Rectangle.Empty;
+            texture = Childhood.Crayons.Sheet;
+            return !source.IsEmpty;
+        }
+        if (picture.StartsWith("home:", StringComparison.Ordinal))
+        {
+            if (!Mishaps.MishapArt.Pieces.TryGetValue(picture[5..], out Mishaps.MishapArt.Piece piece))
+                return false;
+            source = piece.Frame(0);
+            texture = Mishaps.MishapArt.Sheet;
+            return true;
         }
         if (picture == "kart")
         {

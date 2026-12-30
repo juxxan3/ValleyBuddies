@@ -71,7 +71,7 @@ public static class ConversationBridgeFactory
     {
         if (config.ForceOfflineMode)
         {
-            monitor.Log("Valley Buddies iniciado en Modo Offline (forzado por configuración GMCM).", LogLevel.Info);
+            monitor.Log("Valley Buddies started without AliveNpcs (chosen in the options).", LogLevel.Info);
             var offline = new OfflineConversationBridge();
             offline.Initialize(helper, monitor, harmony);
             return offline;
@@ -79,7 +79,7 @@ public static class ConversationBridgeFactory
 
         if (!helper.ModRegistry.IsLoaded(aliveNpcsUniqueId))
         {
-            monitor.Log("Valley Buddies iniciado en Modo Offline Standalone (AliveNpcs no instalado).", LogLevel.Info);
+            monitor.Log("Valley Buddies started on its own (AliveNpcs is not installed).", LogLevel.Info);
             var offline = new OfflineConversationBridge();
             offline.Initialize(helper, monitor, harmony);
             return offline;
@@ -92,7 +92,7 @@ public static class ConversationBridgeFactory
         catch (Exception ex)
         {
             monitor.Log(
-                $"AliveNpcs fue detectado pero falló la inicialización del puente ({ex.GetType().Name}: {ex.Message}). Degradando automáticamente a Modo Offline Standalone.",
+                $"AliveNpcs was found, but the bridge to it could not be started ({ex.GetType().Name}: {ex.Message}). Valley Buddies will work without it.",
                 LogLevel.Warn);
             var fallback = new OfflineConversationBridge();
             fallback.Initialize(helper, monitor, harmony);

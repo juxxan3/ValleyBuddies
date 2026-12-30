@@ -184,7 +184,7 @@ public static class NpcAnimationService
                     return true;
                 }
             }
-            catch { }
+            catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         }
 
         return false;
@@ -275,17 +275,16 @@ public static class NpcAnimationService
     }
 
     /// <summary>
-    /// Safely halts any active custom animation and updates source rect to avoid frozen frames.
+    /// Ends a gesture and leaves the neighbor standing, looking where they were looking. The game only knows how to go back from a
+    /// walking picture: from the picture of a gesture it jumped to another one, like the dumbbell on the floor.
     /// </summary>
     public static void StopAnimationCleanly(NPC npc)
     {
         if (npc?.Sprite == null) return;
-        try
-        {
-            npc.Sprite.CurrentAnimation = null;
-            npc.Sprite.StopAnimation();
-            npc.Sprite.UpdateSourceRect();
-        }
-        catch { }
+        npc.Sprite.CurrentAnimation = null;
+        int standing = npc.FacingDirection switch { 0 => 8, 1 => 4, 3 => 12, _ => 0 };
+        if (npc.Sprite.CurrentFrame < standing || npc.Sprite.CurrentFrame > standing + 3)
+            npc.Sprite.CurrentFrame = standing;
+        npc.Sprite.UpdateSourceRect();
     }
 }

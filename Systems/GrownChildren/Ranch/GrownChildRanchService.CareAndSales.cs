@@ -6,6 +6,7 @@ using StardewModdingAPI;
 using StardewValley;
 using StardewValley.Buildings;
 using ValleyBuddies.AgencyCore;
+using ValleyBuddies.Systems.GrownChildren.Storefront;
 using ValleyBuddies.Systems.LivingEvents;
 using ValleyBuddies.Utilities;
 
@@ -548,6 +549,7 @@ public sealed partial class GrownChildRanchService
         int boughtCount = 0;
         int totalPaid = 0;
         int expansionExtrasBought = 0;
+        var kinds = new Dictionary<string, int>(StringComparer.Ordinal);
         bool boughtAnyCoop = false;
         bool boughtAnyBarn = false;
         string primaryBuildingKind = string.IsNullOrWhiteSpace(kind) ? "Coop" : kind;
@@ -583,6 +585,7 @@ public sealed partial class GrownChildRanchService
             profile.SavingsGold = Math.Max(0, profile.SavingsGold - unitCost);
             totalPaid += unitCost;
             boughtCount++;
+            kinds[animalType] = kinds.GetValueOrDefault(animalType) + 1;
             if (isExtraStep)
                 expansionExtrasBought++;
             if (boughtCount == 1)
@@ -623,14 +626,13 @@ public sealed partial class GrownChildRanchService
         string coopLabel = I18n.Get("grown_child.ranch_place.building.coop");
         string barnLabel = I18n.Get("grown_child.ranch_place.building.barn");
         string buildingLabel = primaryIsBarn ? barnLabel : coopLabel;
-        string ledgerDetailLabel = boughtAnyCoop && boughtAnyBarn ? $"{coopLabel} / {barnLabel}" : buildingLabel;
         if (totalPaid > 0)
         {
             GrownChildEconomyService.Instance.RecordLedgerTransaction(
                 profile,
                 -totalPaid,
-                "buy_gear",
-                ledgerDetailLabel,
+                "buy_animals",
+                LedgerWords.Animals(kinds),
                 notifyParentIfSale: false);
         }
         GrownChildRegistryService.Instance.SaveAndSyncProfileMutation(profile, refreshAssetsAndNpc: true);
@@ -1050,9 +1052,7 @@ public sealed partial class GrownChildRanchService
             // Walk to open animal door on sunny non-winter days
             if (willOpenDoor)
             {
-                Point doorStand = new Point(
-                    b.tileX.Value + Math.Max(0, b.animalDoor.X),
-                    b.tileY.Value + Math.Max(0, b.animalDoor.Y) + 1);
+                Point doorStand = InFrontOfAnimalDoor(b);
                 queue.Enqueue(new RanchWorkOrder
                 {
                     Kind = RanchOrderKind.OpenDoor,
@@ -1166,7 +1166,7 @@ public sealed partial class GrownChildRanchService
         }
 
         // Verify building still exists on Farm and refresh live door tile in case Robin moved it mid-walk
-        if (order.Kind == RanchOrderKind.OpenDoor)
+        if (order.Kind is RanchOrderKind.OpenDoor or RanchOrderKind.CloseDoor)
         {
             if (order.TargetBuilding == null
                 || !farm.buildings.Contains(order.TargetBuilding)
@@ -1175,9 +1175,7 @@ public sealed partial class GrownChildRanchService
                 _activeOrders.Remove(profile.ChildNpcId);
                 return;
             }
-            order.TargetTile = new Point(
-                order.TargetBuilding.tileX.Value + Math.Max(0, order.TargetBuilding.animalDoor.X),
-                order.TargetBuilding.tileY.Value + Math.Max(0, order.TargetBuilding.animalDoor.Y) + 1);
+            order.TargetTile = order.Kind == RanchOrderKind.CloseDoor ? BesideAnimalDoor(farm, order.TargetBuilding, npc) : InFrontOfAnimalDoor(order.TargetBuilding);
         }
 
         // Update dynamic tile if chasing a wandering own FarmAnimal
@@ -1192,12 +1190,17 @@ public sealed partial class GrownChildRanchService
         }
 
         float dist = Vector2.Distance(npc.Tile, order.TargetTile.ToVector2());
-        float arriveDist = order.Kind == RanchOrderKind.SellAtBin ? 2.4f : 1.85f;
+        float arriveDist = order.Kind switch { RanchOrderKind.SellAtBin => 2.4f, RanchOrderKind.CloseDoor => 0.6f, _ => 1.85f };
 
         if (dist <= arriveDist)
         {
             npc.controller = null;
             npc.Halt();
+            if (order.Kind == RanchOrderKind.CloseDoor && IsCallingThemHome(farm, npc, order, gameTick))
+            {
+                npc.faceDirection(2);
+                return;
+            }
             npc.faceGeneralDirection(order.TargetTile.ToVector2() * 64f);
             ExecutePhysicalRanchOrder(farm, npc, profile, order, gameTick);
             order.PauseUntilTick = gameTick + 40UL;
@@ -1333,6 +1336,21 @@ public sealed partial class GrownChildRanchService
                 }
                 break;
 
+            case RanchOrderKind.CloseDoor:
+                if (order.TargetBuilding is { } house && IsOwnedRanchBuilding(house, profile.ChildNpcId))
+                {
+                    TuckBuildingAnimalsIndoorsForRelocation(farm, house);
+                    if (Game1.currentLocation == farm)
+                        farm.playSound("doorCreakReverse");
+                    npc.doEmote(20);
+                    if (OpenAnimalHouses(farm, profile).Count == 0)
+                    {
+                        _closedDoorsTonight.Add(profile.ChildNpcId);
+                        EnsureAllOwnedAnimalsCaredForToday(farm, profile, npc, gameTick, collectAndShip: !_didCollectedToday.Contains(profile.ChildNpcId));
+                    }
+                }
+                break;
+
             case RanchOrderKind.PetOutdoorAnimal:
                 if (farm.animals.TryGetValue(order.TargetAnimalId, out var animal) && IsOwnedChildAnimal(animal, profile.ChildNpcId))
                 {
@@ -1396,8 +1414,18 @@ public sealed partial class GrownChildRanchService
                 sampleQid = GrownChildHarvestMath.EncodeEntry(product.QualifiedItemId, product.Quality);
                 return;
             }
+            // v13.1.0 the shop of the child goes first
+            if (ShopStore.Put(profile, product) > 0)
+            {
+                profile.TotalAnimalProductsSold++;
+                _didCollectedToday.Add(profile.ChildNpcId);
+                return;
+            }
             totalCount++;
             totalGold += ComputeProductGold(profile, product.QualifiedItemId, product.Quality);
+            if (!_soldThings.TryGetValue(profile.ChildNpcId, out Dictionary<string, int>? things))
+                _soldThings[profile.ChildNpcId] = things = new Dictionary<string, int>(StringComparer.Ordinal);
+            things[product.QualifiedItemId] = things.GetValueOrDefault(product.QualifiedItemId) + 1;
         }
 
         // One by one: v9.1.1 (Q07) real ranch produce feeds the child's own artisan machines first (0g, never sold twice)
@@ -1691,6 +1719,9 @@ public sealed partial class GrownChildRanchService
         }
     }
 
+    /// <summary>What has been picked up and not sold yet, for the savings book of each child.</summary>
+    private readonly Dictionary<string, Dictionary<string, int>> _soldThings = new(StringComparer.OrdinalIgnoreCase);
+
     private void CreditRanchSale(GameLocation farm, NPC? npc, GrownChildProfile profile, int count, int gold, ulong gameTick, bool forceBubble)
     {
         // v9.3.11 (N3): no credit while the child economy is disabled (collection is already skipped then)
@@ -1704,7 +1735,7 @@ public sealed partial class GrownChildRanchService
             profile,
             gold,
             "sale_ranch",
-            I18n.Get("grown_child.ledger.kind.sale_ranch"),
+            _soldThings.Remove(profile.ChildNpcId, out Dictionary<string, int>? things) ? LedgerWords.Things(things) : string.Empty,
             notifyParentIfSale: true);
 
         if (npc != null)
@@ -1790,9 +1821,9 @@ public sealed partial class GrownChildRanchService
             GrownChildEconomyService.Instance.RecordLedgerTransaction(
                 profile,
                 errandEarned,
-                "sale_ranch",
-                I18n.Get("grown_child.ledger.kind.sale_ranch"),
-                notifyParentIfSale: true);
+                "help_marnie",
+                string.Empty,
+                notifyParentIfSale: false);
         }
         else if (profile.SavingsGold >= 50)
         {
@@ -1807,8 +1838,8 @@ public sealed partial class GrownChildRanchService
                 GrownChildEconomyService.Instance.RecordLedgerTransaction(
                     profile,
                     -cost,
-                    "buy_seeds",
-                    $"{boughtBundles}x {I18n.Get("grown_child.ledger.kind.buy_hay")}",
+                    "buy_hay",
+                    LedgerWords.Thing("(O)178", boughtBundles),
                     notifyParentIfSale: false);
             }
         }
@@ -1875,14 +1906,13 @@ public sealed partial class GrownChildRanchService
         }
     }
 
+    /// <summary>v13.0.0 Nobody is left outside: the game leaves an animal without supper, and sad, when its door is closed before it comes in.</summary>
     private static void CloseOwnAnimalDoors(GrownChildProfile profile)
     {
         foreach (var b in new[] { FindOwnedCoop(profile), FindOwnedBarn(profile) })
         {
             if (b != null && b.daysOfConstructionLeft.Value <= 0 && b.animalDoorOpen.Value)
-            {
-                b.animalDoorOpen.Value = false;
-            }
+                TuckBuildingAnimalsIndoorsForRelocation(b.GetParentLocation(), b);
         }
     }
 }

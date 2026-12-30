@@ -28,16 +28,16 @@ public sealed partial class NpcActionExecutor
                 return;
             }
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         try
         {
             var fallback = new Torch("146", true);
             fallback.modData["Juxxan.ValleyBuddies/TempCamp"] = "true";
-            try { fallback.initializeLightSource(tileVec, false); } catch { }
+            try { fallback.initializeLightSource(tileVec, false); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
             loc.objects[tileVec] = fallback;
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
     }
 
     public void RemoveCompanionNightTorch(string npcName, GameLocation? fallbackLocation = null)
@@ -58,7 +58,7 @@ public sealed partial class NpcActionExecutor
             if (npc?.currentLocation != null && npc.currentLocation.hasLightSource(lightId))
                 npc.currentLocation.removeLightSource(lightId);
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
     }
 
     public void RemoveAllNightTorches()
@@ -71,7 +71,7 @@ public sealed partial class NpcActionExecutor
             }
             _activeNightTorches.Clear();
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
     }
 
     /// <summary>
@@ -106,7 +106,7 @@ public sealed partial class NpcActionExecutor
                 loc.removeLightSource($"AliveNpcs_Campfire_{campfireTile.X}_{campfireTile.Y}");
             }
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
     }
 
     public void CleanupCampBeforeSave()
@@ -322,7 +322,7 @@ public sealed partial class NpcActionExecutor
                                 _multiplayerSync?.SendPrivateNotice(inviterId, sleepoverHud, isError: false, hudType: HUDMessage.newQuest_type);
                                 _multiplayerSync?.SendPrivateNotice(inviterId, $"{guestDisplay}: \"{farewellChat}\"", isError: false, hudType: HUDMessage.newQuest_type);
                             }
-                            catch { }
+                            catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                         }, 1800);
                     }
                     else if (info.FarmerId != 0)
@@ -371,7 +371,7 @@ public sealed partial class NpcActionExecutor
                         _multiplayerSync?.SendSpouseGift(inviterId, "(O)395", 1, guestNpcName);
                         _multiplayerSync?.SendPrivateNotice(inviterId, coffeeHud, isError: false, hudType: HUDMessage.newQuest_type);
                     }
-                    catch { }
+                    catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                 }, 1800);
             }
             else if (info.FarmerId != 0)
@@ -395,7 +395,7 @@ public sealed partial class NpcActionExecutor
                         DismissCompanion(guest.Name);
                     }
                 }
-                catch { }
+                catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
             }, 12000);
         }
 
@@ -555,6 +555,8 @@ public sealed partial class NpcActionExecutor
                 // If this machine's local player is the inviter (or single-player):
                 if (compNpc.currentLocation == player.currentLocation && Vector2.Distance(compNpc.Tile, player.Tile) <= 8f)
                 {
+                    if (Systems.AmbientTownBanterService.Instance.HasActiveSessionInLocation(compNpc.currentLocation.NameOrUniqueName))
+                        continue; // they are in the middle of a conversation: the question waits until it ends
                     _nightPromptedTonight.Add(compName);
                     PromptNighttimeActivity(compNpc);
                     break;
@@ -568,7 +570,7 @@ public sealed partial class NpcActionExecutor
         if (npc == null || Game1.currentLocation == null) return;
 
         npc.doEmote(24); // Thinking / late
-        string[] warnKeys = new[] { "night.warning.late.v1", "night.warning.late.v2", "night.warning.late.v3" };
+        string[] warnKeys = new[] { "night.warning.late.v1", "night.warning.late.v2", "night.warning.late.v3" }.Where(each => Utilities.LineMoment.Fits(each, npc)).ToArray();
         string chosenKey = warnKeys[Game1.random.Next(warnKeys.Length)];
         var owner = GetCompanionOwner(npc.Name) ?? Game1.player;
         string pName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, owner);
@@ -727,7 +729,7 @@ public sealed partial class NpcActionExecutor
                 npc.doEmote(20);
                 npc.showTextAboveHead(Utilities.PlaceAwarePhrases.SayOneOf("camp", loc, "bubble.camp.cozy_", 4, 4), duration: 4500);
             }
-            catch { }
+            catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         }, 1200);
 
         DelayedAction.functionAfterDelay(() =>
@@ -737,7 +739,7 @@ public sealed partial class NpcActionExecutor
                 string pName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, farmer ?? Game1.player);
                 SpeakNonRepeating(npc, "night.camp.stargazing.v1", new { playerName = pName, npcName = npc.displayName, farmerName = pName });
             }
-            catch { }
+            catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         }, 4000);
     }
 
@@ -789,7 +791,7 @@ public sealed partial class NpcActionExecutor
                 }
             }
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
     }
 
     /// <summary>
@@ -999,7 +1001,7 @@ public sealed partial class NpcActionExecutor
             if (totalPortraits > 1 && desiredTag != "$h")
                 return "$h";
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         return string.Empty;
     }
 
@@ -1492,7 +1494,7 @@ public sealed partial class NpcActionExecutor
         {
             TryAwardDailyActivityFriendship(farmer, npc, "night_dialogue", 10, 10);
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         DelayedAction.functionAfterDelay(() =>
         {
@@ -1682,7 +1684,7 @@ public sealed partial class NpcActionExecutor
             tent.modData["Juxxan.ValleyBuddies/TempCamp"] = "true";
             loc.terrainFeatures[tentVec] = tent;
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         // If local player, run the cinematic cutscene under the stars
         if (farmer != null && farmer == Game1.player)
@@ -1864,7 +1866,7 @@ public sealed partial class NpcActionExecutor
             {
                 farmer?.changeFriendship(40, npc);
             }
-            catch { }
+            catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
             string starLine = GetStargazingDialogue(npc, farmer ?? Game1.player);
             npc.showTextAboveHead(starLine, duration: 5000);

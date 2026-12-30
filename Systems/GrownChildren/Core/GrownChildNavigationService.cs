@@ -211,6 +211,10 @@ public sealed class GrownChildNavigationService
         if (entities != null && entities.Contains(ahead))
             return;
 
+        // v13.0.0 A weed, twig or small stone is cleared a moment later: remembering it as a wall sent the child around for a minute.
+        if (GrownChildTrail.CanClear(loc, ahead.ToVector2()))
+            return;
+
         string locName = loc.NameOrUniqueName ?? string.Empty;
         if (!_learnedBlockedByNpc.TryGetValue(npc.Name, out var set)
             || !string.Equals(set.LocationName, locName, StringComparison.OrdinalIgnoreCase))

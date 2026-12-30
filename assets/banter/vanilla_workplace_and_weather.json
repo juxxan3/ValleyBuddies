@@ -17,14 +17,14 @@
             {
               "speaker": "B",
               "emote": 20,
-              "en": "Just breathe between customer bells today, dear. Hot green tea is already steeping.",
-              "es": "Solo respira entre timbres hoy, cariño. Ya puse a infusionar te verde."
+              "en": "Then take a break, dear. I made green tea.",
+              "es": "Entonces descansa un poco, cariño. Ya hice té verde."
             },
             {
               "speaker": "A",
               "emote": 20,
-              "en": "Thank you, Caroline. Always keeps the General Store feeling like home.",
-              "es": "Gracias, Caroline. Siempre haces que la tienda se sienta como hogar."
+              "en": "Thank you, Caroline. I don't know what I'd do without you.",
+              "es": "Gracias, Caroline. No sé qué haría sin ti."
             }
           ],
           "locations": [
@@ -38,8 +38,8 @@
             {
               "speaker": "B",
               "emote": 16,
-              "en": "Did you notice wild ferns sprouting right up under porch gutters in this green rain?",
-              "es": "Notaste helechos saliendo justo bajo canaletas con esta lluvia verde?"
+              "en": "Did you see how the ferns are growing with this green rain?",
+              "es": "¿Viste cómo crecen los helechos con esta lluvia verde?"
             },
             {
               "speaker": "A",
@@ -65,20 +65,20 @@
             {
               "speaker": "A",
               "emote": 28,
-              "en": "Phew! I've been working at the forge all morning, and I'm melting.",
-              "es": "¡Uf! Llevo toda la mañana en la forja y me estoy derritiendo."
+              "en": "Phew! I've been in front of the fire all morning, and I'm melting.",
+              "es": "¡Uf! Llevo toda la mañana delante del fuego y me estoy derritiendo."
             },
             {
               "speaker": "B",
               "emote": 20,
-              "en": "But the sparks are so pretty, Clint! They look like tiny fireworks!",
-              "es": "¡Pero las chispas son muy bonitas, Clint! ¡Parecen fuegos artificiales chiquitos!"
+              "en": "But the sparks are so pretty, Clint! They look like fireworks!",
+              "es": "¡Pero las chispas son muy bonitas, Clint! ¡Parecen fuegos artificiales!"
             },
             {
               "speaker": "A",
               "emote": 52,
-              "en": "Heh... yeah, suppose bright sparks do beat boring paperwork!",
-              "es": "Je... si, supongo que chispas vivas le ganan a papeleo aburrido!"
+              "en": "Heh... I had never thought about it that way.",
+              "es": "Je... Nunca lo había pensado así."
             }
           ],
           "locations": [
@@ -99,8 +99,8 @@
             {
               "speaker": "A",
               "emote": 32,
-              "en": "Three people came in with headaches this morning. Do we have enough bandages, Maru?",
-              "es": "Esta mañana vinieron tres personas con dolor de cabeza. ¿Tenemos suficientes vendas, Maru?"
+              "en": "Three people came in with a headache this morning. Do we have enough medicine, Maru?",
+              "es": "Esta mañana vinieron tres personas con dolor de cabeza. ¿Tenemos suficientes medicinas, Maru?"
             },
             {
               "speaker": "B",
@@ -111,8 +111,8 @@
             {
               "speaker": "A",
               "emote": 20,
-              "en": "You keep this valley clinic ticking smoothly every single shift, Maru.",
-              "es": "Mantienes esta clinica funcionando como reloj en cada turno, Maru."
+              "en": "I don't know how I managed before you came, Maru.",
+              "es": "No sé cómo me las arreglaba antes de que llegaras, Maru."
             }
           ],
           "locations": [
@@ -126,14 +126,14 @@
             {
               "speaker": "A",
               "emote": 28,
-              "en": "The thunder makes all the windows in the clinic shake!",
+              "en": "The thunder is shaking all the windows of the clinic!",
               "es": "¡Los truenos hacen temblar todas las ventanas de la clínica!"
             },
             {
               "speaker": "B",
               "emote": 32,
-              "en": "My copper surge protectors keep medical sensors spotless and grounded, Doctor!",
-              "es": "Mis protectores de cobre mantienen seguros todos los sensores, Doctor!"
+              "en": "Don't worry, doctor! The machines are protected.",
+              "es": "¡No se preocupe, doctor! Los aparatos están protegidos."
             }
           ],
           "weather": [
@@ -154,8 +154,8 @@
             {
               "speaker": "A",
               "emote": 32,
-              "en": "Hardwood joints swell half a millimeter on humid rain afternoons, smart builders allow clearance!",
-              "es": "Juntas de roble dilatan medio milimetro bajo lluvia... hay que prever holgura!"
+              "en": "When it rains, the wood swells a little. You have to leave some space!",
+              "es": "Cuando llueve, la madera se hincha un poco. ¡Hay que dejar espacio!"
             },
             {
               "speaker": "B",
@@ -181,14 +181,14 @@
             {
               "speaker": "A",
               "emote": 32,
-              "en": "Fried up double jalapeño bites right by the counter warmer tonight, Shane.",
-              "es": "Frei racion doble de bocaditos picantes junto a barra esta noche, Shane."
+              "en": "I made you a double plate of jalapenos, Shane. They're hot, on the bar.",
+              "es": "Te hice un plato doble de jalapeños, Shane. Están calientes, en la barra."
             },
             {
               "speaker": "B",
               "emote": 20,
-              "en": "You know the secret route straight past cranky Joja shifts, Gus, appreciated.",
-              "es": "Conoces el remedio exacto tras turnos pesados, Gus... se agradece."
+              "en": "That's just what I needed after work, Gus. Thanks.",
+              "es": "Es justo lo que necesitaba después del trabajo, Gus. Gracias."
             }
           ],
           "locations": [
@@ -208,8 +208,8 @@
             {
               "speaker": "A",
               "emote": 32,
-              "en": "Hear those storm swells thunderin' loud against harbor pilings today, Elliott!",
-              "es": "Oye como retumba la marejada de tormenta contra el muelle hoy, Elliott!"
+              "en": "Listen to how hard the waves are hitting the dock today, Elliott!",
+              "es": "¡Oye qué fuerte golpean hoy las olas contra el muelle, Elliott!"
             },
             {
               "speaker": "B",
@@ -277,7 +277,7 @@
           {
             "speaker": "B",
             "emote": 32,
-            "en": "At least you can find everything here. I'll be quick.",
+            "en": "At least they have everything here. I won't be long.",
             "es": "Al menos aquí se encuentra de todo. No me tardo."
           }
         ],
@@ -293,7 +293,7 @@
             "speaker": "A",
             "emote": 32,
             "en": "Be careful in aisle four. I just mopped, and it's slippery.",
-            "es": "Cuidado en el pasillo cuatro. Acabo de trapear y resbala."
+            "es": "Cuidado en el pasillo cuatro. Acabo de limpiar el suelo y resbala."
           },
           {
             "speaker": "B",
@@ -315,8 +315,8 @@
           {
             "speaker": "A",
             "emote": 32,
-            "en": "Notice how calm lemon balm smells inside clinic waiting alcoves?",
-            "es": "Notas que suave huele a melisa aqui dentro de la clinica?"
+            "en": "It smells like tea here. I like it.",
+            "es": "Aquí huele a té. Me gusta."
           },
           {
             "speaker": "B",
@@ -336,14 +336,14 @@
           {
             "speaker": "A",
             "emote": 32,
-            "en": "I'd rather see you for a checkup than carry you out of the mines!",
-            "es": "¡Prefiero verte en una revisión que sacarte cargando de la mina!"
+            "en": "I'd rather see you at a checkup than carry you out of the mine!",
+            "es": "¡Prefiero verte en una revisión que tener que sacarte de la mina!"
           },
           {
             "speaker": "B",
             "emote": 20,
-            "en": "True words! Always check your energy bars before midnight errands.",
-            "es": "Gran verdad! Revisa siempre fuerzas antes de trasnochar trabajando."
+            "en": "You're right! I'll be more careful with my energy.",
+            "es": "¡Tienes razón! Voy a cuidar más mi energía."
           }
         ],
         "locations": [
@@ -403,14 +403,14 @@
           {
             "speaker": "A",
             "emote": 32,
-            "en": "Between sawdust stacks and botanical beakers, this house bursts with invention!",
-            "es": "Entre virutas de madera y matraces botanicos, esta casa rebosa ingenio!"
+            "en": "There are plans and tools everywhere in this house!",
+            "es": "¡En esta casa hay planos y herramientas por todas partes!"
           },
           {
             "speaker": "B",
             "emote": 20,
-            "en": "Half of Pelican Town's finest upgrades literally started right at those tables!",
-            "es": "Media mejora del valle literalmente nacio justo en esas mesas!"
+            "en": "Half of the things in this town were invented on those tables.",
+            "es": "La mitad de las cosas del pueblo se inventaron en esas mesas."
           }
         ],
         "locations": [
@@ -426,14 +426,14 @@
           {
             "speaker": "A",
             "emote": 16,
-            "en": "Whoa, did lightning just flash straight across mountain pine ridges?!",
-            "es": "Uau... un rayo acaba de cruzar directo sobre pinos de la cumbre?!"
+            "en": "Wow! Did you see that lightning over the mountain?",
+            "es": "¡Uau! ¿Viste ese rayo sobre la montaña?"
           },
           {
             "speaker": "B",
             "emote": 32,
-            "en": "The thunder came three seconds later! Stay away from anything made of metal!",
-            "es": "¡El trueno llegó tres segundos después! ¡No te acerques a nada de metal!"
+            "en": "The thunder came three seconds later! Stay away from the trees!",
+            "es": "¡El trueno llegó tres segundos después! ¡No te acerques a los árboles!"
           }
         ],
         "weather": [
@@ -453,8 +453,8 @@
           {
             "speaker": "B",
             "emote": 20,
-            "en": "And if you have a lightning rod, you get free batteries!",
-            "es": "Y si tienes un pararrayos, ¡te salen baterías gratis!"
+            "en": "And with a lightning rod, you get free batteries!",
+            "es": "¡Y con un pararrayos salen baterías gratis!"
           }
         ],
         "weather": [

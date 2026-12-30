@@ -88,7 +88,7 @@ public sealed class ValleyBuddiesReflection
             var addConvMethod = convManager.GetType().GetMethod("AddConversation", new[] { typeof(string), entryType });
             addConvMethod?.Invoke(convManager, new object[] { npcName, entry });
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
     }
 
     private bool Fail(string reason)

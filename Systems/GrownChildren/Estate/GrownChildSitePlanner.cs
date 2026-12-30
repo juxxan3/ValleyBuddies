@@ -36,10 +36,15 @@ internal sealed class GrownChildSitePlanner
     private static readonly string[] EstateTypes =
     {
         "Shipping Bin", "Shed", "Big Shed", "Coop", "Big Coop", "Deluxe Coop", "Barn", "Big Barn", "Deluxe Barn",
-        GrownChildBuildingCatalogService.ChildCottageBuildingId, GrownChildBuildingCatalogService.BigChildCottageBuildingId
+        GrownChildBuildingCatalogService.ChildCottageBuildingId, GrownChildBuildingCatalogService.BigChildCottageBuildingId, Storefront.ShopHouse.BuildingId
     };
 
     private enum SiteTile : byte { Unknown, Clear, Blocked }
+
+    private enum TreeKind : byte { None, Trunk, Tall }
+
+    /// <summary>How many rows a grown tree covers above its trunk, and what a step onto a weed, a twig or a small stone costs when looking for a way.</summary>
+    private const int CrownTiles = 5, WeedStep = 12;
 
     private readonly GameLocation _loc;
     private readonly GrownChildProfile? _profile;
@@ -48,6 +53,9 @@ internal sealed class GrownChildSitePlanner
     private readonly int _w;
     private readonly int _h;
     private readonly bool[] _walk;
+    private readonly bool[] _weed;
+    private readonly TreeKind[] _tree;
+    private int[]? _amongTrees;
     private readonly int[] _region;
     private readonly List<int> _regionSize = new();
     private readonly List<(Point Tile, bool IsExit)> _goals = new();
@@ -72,6 +80,8 @@ internal sealed class GrownChildSitePlanner
         _h = loc.map.Layers[0].LayerHeight;
         int size = _w * _h;
         _walk = new bool[size];
+        _weed = new bool[size];
+        _tree = new TreeKind[size];
         _region = new int[size];
         _footprintTile = new SiteTile[size];
         _apronTile = new SiteTile[size];
@@ -186,15 +196,20 @@ internal sealed class GrownChildSitePlanner
         int roof = RoofTilesFor(footW, footH, _ignore);
         int maxX = Math.Min(_w - footW - 2, search.Right - 1);
         int maxY = Math.Min(_h - footH - 3, search.Bottom - 1);
+        // v13.0.0 Many farms have land around them that is only there to be looked at. It is left out here, or it would use up
+        // all the places that are tried and none of the good ones would be reached.
+        var lived = new HashSet<int>();
+        foreach (var goal in _goals)
+            lived.Add(_region[At(goal.Tile.X, goal.Tile.Y)]);
         for (int y = Math.Max(4, search.Top); y <= maxY; y++)
         {
             for (int x = Math.Max(2, search.Left); x <= maxX; x++)
             {
                 Point at = new(x, y);
-                if (!IsFree(x, y, footW, footH) || (accept != null && !accept(at)))
+                if (!IsFree(x, y, footW, footH) || !lived.Contains(RegionUnder(new Rectangle(x, y, footW, footH))) || (accept != null && !accept(at)))
                     continue;
                 // Untidiness counts as extra steps: a neat place a little farther away beats a cramped one next door
-                sites.Add((Cost(x, y, footW, footH, anchor) + Untidiness(x, y, footW, footH, roof), at));
+                sites.Add((Cost(x, y, footW, footH, anchor) + Untidiness(x, y, footW, footH, roof) + Shade(x, y, footW, footH), at));
             }
         }
         if (sites.Count == 0)
@@ -312,7 +327,19 @@ internal sealed class GrownChildSitePlanner
         if (_loc.largeTerrainFeatures != null)
         {
             foreach (var bush in _loc.largeTerrainFeatures)
-                BlockPixels(bush?.getBoundingBox() ?? Rectangle.Empty);
+            {
+                Rectangle stem = bush?.getBoundingBox() ?? Rectangle.Empty;
+                BlockPixels(stem);
+                // A big bush hides what is behind it as much as a tree does, and nobody will cut it down
+                for (int by = stem.Top / 64; by * 64 < stem.Bottom; by++)
+                {
+                    for (int bx = stem.Left / 64; bx * 64 < stem.Right; bx++)
+                    {
+                        if (OnMap(bx, by))
+                            _tree[At(bx, by)] = TreeKind.Tall;
+                    }
+                }
+            }
         }
         if (_loc.furniture != null)
         {
@@ -331,8 +358,29 @@ internal sealed class GrownChildSitePlanner
                 continue;
             if (!GrownChildMiniFarmService.IsClearableNaturalFarmDebris(_loc, pair.Key, pair.Value, out _, out _))
                 _walk[At(x, y)] = false;
+            else
+                _weed[At(x, y)] = true;
+        }
+        foreach (var pair in _loc.terrainFeatures.Pairs)
+        {
+            int x = (int)pair.Key.X;
+            int y = (int)pair.Key.Y;
+            if (OnMap(x, y))
+                _tree[At(x, y)] = KindOf(pair.Value);
         }
     }
+
+    /// <summary>
+    /// A wood is not a wall for the rules about routes, because trees come and go. But nobody likes one in front of their door,
+    /// and the children never cut one down on their own.
+    /// </summary>
+    private static TreeKind KindOf(TerrainFeature? thing) => thing switch
+    {
+        Tree tree => tree.growthStage.Value >= 5 && !tree.stump.Value ? TreeKind.Tall : tree.growthStage.Value >= 1 ? TreeKind.Trunk : TreeKind.None,
+        FruitTree tree => tree.growthStage.Value >= 4 && !tree.stump.Value ? TreeKind.Tall : TreeKind.Trunk,
+        Bush => TreeKind.Trunk,
+        _ => TreeKind.None
+    };
 
     private void BlockPixels(Rectangle box)
     {
@@ -493,11 +541,7 @@ internal sealed class GrownChildSitePlanner
                     continue;
                 int bw = Math.Max(1, b.tilesWide.Value);
                 int bh = Math.Max(1, b.tilesHigh.Value);
-                bool own = _profile != null
-                    && (GrownChildEstateBuilderService.IsOwnedEstateBuilding(b, _profile.ChildNpcId)
-                        || GrownChildRanchService.IsOwnedRanchBuilding(b, _profile.ChildNpcId)
-                        || (!string.IsNullOrWhiteSpace(_profile.AssignedCottageIndoorsName)
-                            && string.Equals(b.GetIndoorsName(), _profile.AssignedCottageIndoorsName, StringComparison.OrdinalIgnoreCase)));
+                bool own = _profile != null && GrownChildYard.IsOf(b, _profile);
                 _bodies.Add((new Rectangle(b.tileX.Value, b.tileY.Value, bw, bh), b is FishPond ? 0 : RoofTilesFor(bw, bh, b), own));
             }
         }
@@ -617,6 +661,109 @@ internal sealed class GrownChildSitePlanner
             }
         }
         return work == 0 ? trouble : trouble + 12f + Math.Min(work, 12);
+    }
+
+    /// <summary>
+    /// v13.0.0 How many extra steps it is worth to have an open front: a trunk just outside the door, a tall tree that hides the building,
+    /// or a place where one can only get by going through the trees.
+    /// </summary>
+    private float Shade(int x, int y, int footW, int footH)
+    {
+        float trouble = 0f;
+        int front = y + footH;
+        bool isOpen = false;
+        int[] steps = StepsAmongTrees();
+        for (int ty = front; ty < Math.Min(_h, front + CrownTiles); ty++)
+        {
+            for (int tx = Math.Max(0, x - 1); tx <= Math.Min(_w - 1, x + footW); tx++)
+            {
+                TreeKind tree = _tree[At(tx, ty)];
+                if (tree != TreeKind.None && ty < front + 2 && tx >= x && tx < x + footW)
+                    trouble += 14f;
+                else if (tree == TreeKind.Tall)
+                    trouble += 9f;
+                isOpen |= ty == front && steps[At(tx, ty)] >= 0;
+            }
+        }
+        return isOpen ? trouble : trouble + 20f;
+    }
+
+    /// <summary>Where the walks of this map start: the front of the main house, or the first way out when the house is elsewhere.</summary>
+    private Point Origin => _home != Point.Zero ? _home : _goals.Count > 0 ? _goals[0].Tile : Point.Zero;
+
+    /// <summary>Steps from the main house without going through any tree.</summary>
+    private int[] StepsAmongTrees()
+    {
+        if (_amongTrees != null)
+            return _amongTrees;
+        _amongTrees = new int[_walk.Length];
+        Array.Fill(_amongTrees, -1);
+        if (Origin is var start && start == Point.Zero)
+            return _amongTrees;
+        var shut = new List<int>();
+        for (int i = 0; i < _walk.Length; i++)
+        {
+            if (!_walk[i] || _tree[i] == TreeKind.None)
+                continue;
+            _walk[i] = false;
+            shut.Add(i);
+        }
+        Walk(start, Rectangle.Empty, _amongTrees);
+        for (int i = 0; i < shut.Count; i++)
+            _walk[shut[i]] = true;
+        return _amongTrees;
+    }
+
+    /// <summary>
+    /// v13.0.0 The weeds, twigs and small stones that have to go so that somebody can walk from the main house to each of
+    /// <paramref name="fronts"/> without crossing a tree. A clean way round wins while it is not much longer, and what cannot be reached is left alone.
+    /// </summary>
+    internal HashSet<Vector2> WeedsOnTheWayTo(IEnumerable<Point> fronts)
+    {
+        var weeds = new HashSet<Vector2>();
+        if (Origin is var start && start == Point.Zero)
+            return weeds;
+        var cost = new int[_walk.Length];
+        var from = new int[_walk.Length];
+        Array.Fill(cost, int.MaxValue);
+        var open = new PriorityQueue<int, int>();
+        int first = At(start.X, start.Y);
+        cost[first] = 0;
+        from[first] = -1;
+        open.Enqueue(first, 0);
+        while (open.TryDequeue(out int c, out int spent))
+        {
+            if (spent > cost[c])
+                continue;
+            int cx = c % _w, cy = c / _w;
+            for (int d = 0; d < 4; d++)
+            {
+                int nx = cx + (d == 0 ? 1 : d == 1 ? -1 : 0), ny = cy + (d == 2 ? 1 : d == 3 ? -1 : 0);
+                if (!OnMap(nx, ny))
+                    continue;
+                int n = At(nx, ny);
+                if (!_walk[n] || _tree[n] != TreeKind.None)
+                    continue;
+                int total = spent + (_weed[n] ? WeedStep : 1);
+                if (total >= cost[n])
+                    continue;
+                cost[n] = total;
+                from[n] = c;
+                open.Enqueue(n, total);
+            }
+        }
+        foreach (Point front in fronts)
+        {
+            Point at = NearestWalkable(front, 3);
+            if (at == Point.Zero || cost[At(at.X, at.Y)] == int.MaxValue)
+                continue;
+            for (int c = At(at.X, at.Y); c >= 0; c = from[c])
+            {
+                if (_weed[c])
+                    weeds.Add(new Vector2(c % _w, c / _w));
+            }
+        }
+        return weeds;
     }
 
     /// <summary>Crops, tilled soil, paths, fruit trees, machines, chests, fences: anything somebody took care of.</summary>

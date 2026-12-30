@@ -504,6 +504,7 @@ public sealed partial class GrownChildEconomyService
             || string.Equals(kind, "parent_loan", StringComparison.OrdinalIgnoreCase);
     }
 
+    /// <param name="detailText">What <see cref="LedgerWords"/> writes, or nothing when the kind says it all.</param>
     public void RecordLedgerTransaction(
         GrownChildProfile? profile,
         int deltaGold,
@@ -513,6 +514,10 @@ public sealed partial class GrownChildEconomyService
     {
         if (!Context.IsMainPlayer || profile == null || deltaGold == 0)
             return;
+
+        detailText = (detailText ?? string.Empty).Trim();
+        if (detailText == I18n.Get($"grown_child.ledger.kind.{kind}"))
+            detailText = string.Empty;
 
         if (deltaGold < 0)
             profile.TotalGoldSpent += -deltaGold;
@@ -528,7 +533,7 @@ public sealed partial class GrownChildEconomyService
             DeltaGold = deltaGold,
             BalanceAfter = profile.SavingsGold,
             Kind = string.IsNullOrWhiteSpace(kind) ? (deltaGold > 0 ? "sale_crop" : "buy_decor") : kind,
-            DetailText = (detailText ?? string.Empty).Trim()
+            DetailText = detailText
         });
 
         while (profile.RecentLedger.Count > 16)
@@ -541,8 +546,10 @@ public sealed partial class GrownChildEconomyService
         else
             GrownChildRegistryService.Instance.MarkProfileDirtyForCoalescedSave(profile);
 
+        // v13.0.0 The notice names what was sold: without any names it does not make a sentence
         if (notifyParentIfSale
             && deltaGold > 0
+            && LedgerWords.NamesThings(detailText)
             && ModEntry.Config?.NotifyParentOnChildSales != false)
         {
             ulong now = ModEntry.CurrentTick;
@@ -550,9 +557,7 @@ public sealed partial class GrownChildEconomyService
             {
                 _lastSaleToastTickByChild[profile.ChildNpcId] = now;
                 var owner = Game1.GetPlayer(profile.OwnerFarmerId, onlyOnline: false) ?? Game1.MasterPlayer ?? Game1.player;
-                string detail = string.IsNullOrWhiteSpace(detailText)
-                    ? I18n.Get($"grown_child.ledger.kind.{kind}")
-                    : detailText;
+                string detail = LedgerWords.Read(detailText, kind);
                 string hudText = I18n.Get("grown_child.economy.hud_sale_notice", new
                 {
                     childName = profile.DisplayName,

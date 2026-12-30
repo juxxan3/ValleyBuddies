@@ -87,6 +87,9 @@ public sealed class CompanionMiniHudService
 
     private NPC? ResolveClickedNpc(int uiX, int uiY)
     {
+        // the card keeps its places in its own pixels, which on a phone are not those of the interface
+        float size = PhoneScreen.CornerSize;
+        (uiX, uiY) = (PhoneScreen.In(uiX, size), PhoneScreen.In(uiY, size));
         if (!_hudDrawnThisFrame || _lastHudBounds.IsEmpty || !_lastHudBounds.Contains(uiX, uiY))
             return null;
 
@@ -201,6 +204,8 @@ public sealed class CompanionMiniHudService
         int visibleCount = Math.Min(snapshots.Count, MaxVisibleRows);
         int overflow = Math.Max(0, snapshots.Count - MaxVisibleRows);
 
+        float size = PhoneScreen.CornerSize;                        // always 1 on a computer
+        (int X, int Y) view = PhoneScreen.View(size);
         SpriteFont font = Game1.smallFont;
         float nameScale = 0.85f;
         float statusScale = 0.72f;
@@ -250,7 +255,7 @@ public sealed class CompanionMiniHudService
         }
 
         int badgeReserve = anyBackpackBadge ? 62 : 0;
-        int maxAllowedW = Math.Max(190, Math.Min(360, Game1.uiViewport.Width - 32));
+        int maxAllowedW = Math.Max(190, Math.Min(360, view.X - 32));
         int cardW = CompanionUiTheme.ClampSize(16 + portraitSize + 10 + maxTextColWidth + badgeReserve + 16, 184, maxAllowedW);
         int cardH = padTop + visibleCount * rowHeight + padBottom;
 
@@ -258,11 +263,15 @@ public sealed class CompanionMiniHudService
         int x = 16;
         bool bottomLeft = posPref.Equals("BottomLeft", StringComparison.OrdinalIgnoreCase);
         // v10.0.1 Inside houses the game moves the toolbar to the top: a wide card opens below it instead of covering the first tools.
-        int y = bottomLeft
-            ? Math.Max(16, Game1.uiViewport.Height - cardH - 16)
+        int y;
+        if (PhoneScreen.IsPhone)
+            (x, y) = PhoneScreen.Corner(cardW, cardH, 16, isMineOrVolcano ? 92 : 16, bottomLeft, size);
+        else y = bottomLeft
+            ? Math.Max(16, view.Y - cardH - 16)
             : HudCorner.FirstFreeRow(HudCorner.CompanionCard, HudCorner.BelowToolbar(HudCorner.BelowGameSigns(isMineOrVolcano ? 92 : 16), x, cardW), x, cardW);
         if (!bottomLeft)
-            HudCorner.Report(HudCorner.CompanionCard, new Rectangle(x, y, cardW, cardH));
+            HudCorner.Report(HudCorner.CompanionCard, PhoneScreen.Out(new Rectangle(x, y, cardW, cardH), size));
+        PhoneScreen.Open(b, size);
 
         // Unified parchment frame
         IClickableMenu.drawTextureBox(
@@ -274,8 +283,9 @@ public sealed class CompanionMiniHudService
             scale: 0.75f,
             drawShadow: true);
 
-        int mx = Game1.getMouseX(ui_scale: true);
-        int my = Game1.getMouseY(ui_scale: true);
+        // a phone keeps the last touch as if it was a mouse, so there no row is ever under it
+        int mx = PhoneScreen.IsPhone ? -1 : Game1.getMouseX(ui_scale: true);
+        int my = PhoneScreen.IsPhone ? -1 : Game1.getMouseY(ui_scale: true);
         bool hoveredAnyRow = false;
         Color dividerColor = CompanionUiTheme.WoodBorder * 0.35f;
 
@@ -370,6 +380,7 @@ public sealed class CompanionMiniHudService
             _rowHitboxes.Add((new Rectangle(x, rowY, cardW, rowHeight), npc));
         }
 
+        PhoneScreen.Close(b, size);
         _lastHudBounds = new Rectangle(x, y, cardW, cardH);
         _hudDrawnThisFrame = true;
 

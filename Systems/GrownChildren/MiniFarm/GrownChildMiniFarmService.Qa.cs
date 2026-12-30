@@ -494,7 +494,7 @@ public sealed partial class GrownChildMiniFarmService
                 return $"terrain({tf.GetType().Name})";
             }
         }
-        if (farm.doesTileHaveProperty(x, y, "Diggable", "Back") == null)
+        if (!IsGardenGround(farm, x, y, profile.ChildNpcId))
             return "not_diggable";
         if (!IsTileLayersPassableViewportFree(farm, x, y))
             return "impassable";

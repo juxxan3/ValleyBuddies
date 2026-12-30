@@ -768,7 +768,7 @@ public sealed class SpouseJealousyService
                 });
                 SpeakPartnerBubble(partner, pLine, 4400);
             }
-            catch { }
+            catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         }, 650);
 
         DelayedAction.functionAfterDelay(() =>
@@ -787,7 +787,7 @@ public sealed class SpouseJealousyService
                 });
                 SpeakPartnerBubble(follower, cLine, 3800);
             }
-            catch { }
+            catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         }, 1600);
 
         if (!isTestTrigger)
@@ -1137,7 +1137,7 @@ public sealed class SpouseJealousyService
             Game1.player.eventsSeen.Remove("-1");
             Game1.eventsSeenSinceLastLocationChange.Remove("-1");
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         // Restore clean tile positioning and facing
         try
@@ -1155,7 +1155,7 @@ public sealed class SpouseJealousyService
                 partner.faceDirection(savedPartnerFacing);
             }
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         // Detect chosen branch cleanly from spliced top-level friendship command (immune to 14-heart caps!)
         int chosenBranch = DetectChosenBranch(evt);
@@ -1248,7 +1248,7 @@ public sealed class SpouseJealousyService
         bool isRoommate = IsRoommate(farmer, partner);
         partner.faceGeneralDirection(farmer.Position);
         partner.doEmote(20); // Heart
-        try { partner.currentLocation?.playSound(method == "gift" ? "healSound" : "dwop"); } catch { }
+        try { partner.currentLocation?.playSound(method == "gift" ? "healSound" : "dwop"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         farmer.changeFriendship(45, partner);
 
@@ -1491,7 +1491,7 @@ public sealed class SpouseJealousyService
             {
                 string npcName = _pendingThirdPartyReactions[i].OtherNpcName;
                 _pendingThirdPartyReactions.RemoveAt(i);
-                try { farmer?.modData?.Remove($"{ModDataThirdPartyPrefix}{npcName}"); } catch { }
+                try { farmer?.modData?.Remove($"{ModDataThirdPartyPrefix}{npcName}"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
             }
         }
     }
@@ -1521,7 +1521,7 @@ public sealed class SpouseJealousyService
         {
             string oldest = _pendingThirdPartyReactions[0].OtherNpcName;
             _pendingThirdPartyReactions.RemoveAt(0);
-            try { farmer.modData?.Remove($"{ModDataThirdPartyPrefix}{oldest}"); } catch { }
+            try { farmer.modData?.Remove($"{ModDataThirdPartyPrefix}{oldest}"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         }
 
         int expiresDay = (Game1.Date?.TotalDays ?? 0) + 2;
@@ -1540,7 +1540,7 @@ public sealed class SpouseJealousyService
             if (farmer.modData != null)
                 farmer.modData[$"{ModDataThirdPartyPrefix}{otherNpcName}"] = $"{entry.PartnerName}|{entry.Reason}|{entry.ExpiresTotalDay}";
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         _monitor?.Log($"[SpouseJealousy] Armed third-party reaction for {otherNpcName} about {partner.Name} (expires day {expiresDay}).", LogLevel.Trace);
     }
@@ -1558,7 +1558,7 @@ public sealed class SpouseJealousyService
             if (entry.ExpiresTotalDay < today)
             {
                 _pendingThirdPartyReactions.RemoveAt(i);
-                try { farmer.modData?.Remove($"{ModDataThirdPartyPrefix}{entry.OtherNpcName}"); } catch { }
+                try { farmer.modData?.Remove($"{ModDataThirdPartyPrefix}{entry.OtherNpcName}"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                 continue;
             }
 
@@ -1587,7 +1587,7 @@ public sealed class SpouseJealousyService
 
             DispatchThirdPartyReaction(farmer, loc, otherNpc, entry.PartnerName, gameTick);
             _pendingThirdPartyReactions.RemoveAt(i);
-            try { farmer.modData?.Remove($"{ModDataThirdPartyPrefix}{entry.OtherNpcName}"); } catch { }
+            try { farmer.modData?.Remove($"{ModDataThirdPartyPrefix}{entry.OtherNpcName}"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
             return;
         }
     }
@@ -1617,7 +1617,7 @@ public sealed class SpouseJealousyService
             AmbientTownBanterService.Instance.RecordExternalTranscriptLine(
                 $"[{stamp} @ {loc.NameOrUniqueName} (Jealousy-ThirdParty)] {otherNpc.displayName}: {line}");
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         return line;
     }
@@ -1736,7 +1736,7 @@ public sealed class SpouseJealousyService
             if (recipient.getGiftTasteForThisItem(item) == NPC.gift_taste_love)
                 return "loved_gift";
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         return null;
     }
 
@@ -1784,7 +1784,7 @@ public sealed class SpouseJealousyService
             if (otherNpc.isBirthday())
                 return false;
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         // Polyamory / Multi-Spouse protection: never jealous of co-spouses of the same farmer
         if (ModEntry.Config?.PolyamoryNoCoSpouseJealousy != false && IsCoSpouseOfSameFarmer(farmer, otherNpc.Name))
@@ -1959,7 +1959,7 @@ public sealed class SpouseJealousyService
         }
         catch
         {
-            try { npc.showTextAboveHead(text, duration: durationMs); } catch { }
+            try { npc.showTextAboveHead(text, duration: durationMs); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         }
     }
 
@@ -1972,7 +1972,7 @@ public sealed class SpouseJealousyService
                 : $"We laughed off a silly bout of jealousy about {otherDisplay} and felt closer than ever.";
             ModEntry.Memory?.RecordEvent(partner.Name, entry);
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
     }
 
     private static string ResolveNpcDisplayName(string? internalName)

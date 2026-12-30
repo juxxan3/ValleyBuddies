@@ -21,7 +21,7 @@ public static class PortraitDialogueHelper
         {
             npc.clearTextAboveHead();
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
     }
 
     /// <summary>
@@ -31,7 +31,7 @@ public static class PortraitDialogueHelper
     {
         if (npc == null || string.IsNullOrWhiteSpace(text))
         {
-            try { onClosed?.Invoke(); } catch { }
+            try { onClosed?.Invoke(); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
             return;
         }
 
@@ -59,7 +59,7 @@ public static class PortraitDialogueHelper
         {
             if (!StardewModdingAPI.Context.IsWorldReady || Game1.eventUp)
             {
-                try { onClosed?.Invoke(); } catch { }
+                try { onClosed?.Invoke(); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                 return;
             }
 
@@ -72,8 +72,8 @@ public static class PortraitDialogueHelper
                 }
                 else
                 {
-                    try { ModEntry.ConversationBridge.ShowCompanionBubble(npc, text.Trim(), 5000); } catch { }
-                    try { onClosed?.Invoke(); } catch { }
+                    try { ModEntry.ConversationBridge.ShowCompanionBubble(npc, text.Trim(), 5000); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
+                    try { onClosed?.Invoke(); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                 }
                 return;
             }
@@ -85,8 +85,8 @@ public static class PortraitDialogueHelper
                 {
                     Game1.afterDialogues = () =>
                     {
-                        try { prevAfter?.Invoke(); } catch { }
-                        try { onClosed(); } catch { }
+                        try { prevAfter?.Invoke(); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
+                        try { onClosed(); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                     };
                 }
 
@@ -111,7 +111,7 @@ public static class PortraitDialogueHelper
             }
             catch
             {
-                try { onClosed?.Invoke(); } catch { }
+                try { onClosed?.Invoke(); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
             }
         }
 

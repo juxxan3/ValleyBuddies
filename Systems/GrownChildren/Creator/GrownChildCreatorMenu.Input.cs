@@ -564,7 +564,7 @@ public sealed partial class GrownChildCreatorMenu : IClickableMenu
         if (!nextIsMale)
         {
             if (_draft.Appearance.HairStyle < 16)
-                _draft.Appearance.HairStyle = 18;
+                _draft.Appearance.HairStyle = 24;
             if (string.Equals(_draft.Appearance.ShirtId, GrownChildSpriteBaker.DefaultDyeableShirtId, StringComparison.OrdinalIgnoreCase))
                 _draft.Appearance.ShirtId = GrownChildSpriteBaker.ResolveDefaultDyeableShirtId(isMale: false);
             if (string.Equals(_draft.Appearance.ShirtTintHex, "#4A78B5", StringComparison.OrdinalIgnoreCase))

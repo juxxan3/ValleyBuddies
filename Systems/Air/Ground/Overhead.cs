@@ -25,7 +25,7 @@ namespace ValleyBuddies.Systems.Air.Ground;
 internal static class Overhead
 {
     /// <summary>How many in a day at most, how many of them make noise and how many land; how many minutes there are between them, and one chance in how many every ten minutes.</summary>
-    private const int Most = 6, MostLoud = 3, MostVisits = 2, Apart = 60, OneIn = 3;
+    private static (int Many, int Loud, int Visits, int Apart, int OneIn) Most => TogetherOptions.Current.SkyTraffic == TogetherOptions.SkyLots ? (6, 3, 2, 60, 3) : (Now.Quiet, 1, 1, 240, 8);
 
     /// <summary>How fast they go, in pixels of the map, and how far out of the screen they come from.</summary>
     private const float LowPace = 620f, HighPace = 330f, Beyond = 430f;
@@ -97,6 +97,9 @@ internal static class Overhead
     private sealed class Day
     {
         public int Date = -1, Time, Many, Loud, Visits, Last;
+
+        /// <summary>How many there are at most on a day when they only go by now and then: on many days, nobody.</summary>
+        public int Quiet;
         public readonly HashSet<string> Hailed = new(StringComparer.Ordinal);
     }
 
@@ -122,6 +125,7 @@ internal static class Overhead
             if (day.Date == Game1.Date.TotalDays)
                 return day;
             (day.Date, day.Time, day.Many, day.Loud, day.Visits, day.Last) = (Game1.Date.TotalDays, Game1.timeOfDay, 0, 0, 0, 0);
+            day.Quiet = Dice.Next(5) switch { < 2 => 0, < 4 => 1, _ => 2 };
             day.Hailed.Clear();
             return day;
         }
@@ -135,14 +139,15 @@ internal static class Overhead
             return;
         day.Time = Game1.timeOfDay;
         int minutes = Utility.ConvertTimeToMinutes(day.Time);
-        if (day.Many >= Most || minutes - day.Last < Apart || day.Time < 800 || Dice.Next(OneIn) != 0 || !Come())
+        (int many, _, _, int apart, int oneIn) = Most;
+        if (day.Many >= many || minutes - day.Last < apart && day.Last > 0 || day.Time < 800 || Dice.Next(oneIn) != 0 || !Come())
             return;
         (day.Many, day.Last) = (day.Many + 1, minutes);
     }
 
     /// <summary>Whether what flies would be seen from here.</summary>
     private static bool IsClear(GameLocation? place) =>
-        FlightHost.Enabled && TogetherOptions.Current.SkyNeighbors && !FlightHost.IsOn && !GameHost.IsOn && !Game1.eventUp && place is { IsOutdoors: true } && !place.IsRainingHere() && !place.IsLightningHere() && !place.IsGreenRainingHere() && !Game1.isStartingToGetDarkOut(place);
+        FlightHost.Enabled && TogetherOptions.Current.SkyTraffic != TogetherOptions.SkyOff && !FlightHost.IsOn && !GameHost.IsOn && !Game1.eventUp && place is { IsOutdoors: true } && !place.IsRainingHere() && !place.IsLightningHere() && !place.IsGreenRainingHere() && !Game1.isStartingToGetDarkOut(place);
 
     /// <summary>Where somebody could land here, if there is room.</summary>
     private static Strip? Free(GameLocation place) =>
@@ -163,8 +168,8 @@ internal static class Overhead
             return false;
         Day day = Now;
         Strip? strip = Free(me.currentLocation);
-        kind ??= day.Loud >= MostLoud ? Dice.Next(3) == 0 ? "heart" : "high"
-            : strip != null && day.Visits < MostVisits && Dice.Next(5) < 2 ? "visit"
+        kind ??= day.Loud >= Most.Loud ? Dice.Next(3) == 0 ? "heart" : "high"
+            : strip != null && day.Visits < Most.Visits && Dice.Next(5) < 2 ? "visit"
             : Dice.Next(20) switch { < 9 => "low", < 13 => "pair", < 16 => "heart", _ => "high" };
         NPC who = free[Dice.Next(free.Count)];
         switch (kind)

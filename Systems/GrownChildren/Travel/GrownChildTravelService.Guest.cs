@@ -250,7 +250,7 @@ public sealed partial class GrownChildTravelService
         _helper?.GameContent.InvalidateCache($"Characters/{GuestNpcId}");
         // A portrait this computer does not have (a custom picture of the other player): the closest one of the shared bank
         var bank = GrownChildPortraitBankService.Instance;
-        if (!bank.TryGetEntry(guest.Look.PortraitId, out _))
+        if (!DrawnPortrait.IsHead(guest.Look.PortraitId) && !bank.TryGetEntry(guest.Look.PortraitId, out _))
             guest.Look.PortraitId = bank.RankPortraitsForAppearance(guest.Look).FirstOrDefault(p => !p.IsCustomUserFile)?.Id ?? string.Empty;
 
         var npc = new TravelGuestNpc(new AnimatedSprite($"Characters/{GuestNpcId}", 0, 16, 32), new Vector2(tile.X * 64f, tile.Y * 64f), loc.NameOrUniqueName, GuestNpcId)

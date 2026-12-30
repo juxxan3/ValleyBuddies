@@ -5,6 +5,7 @@ using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewValley;
 using ValleyBuddies.Execution;
+using ValleyBuddies.Systems.GrownChildren.Storefront;
 using ValleyBuddies.Systems.LivingEvents;
 using ValleyBuddies.Utilities;
 
@@ -396,6 +397,9 @@ public sealed partial class GrownChildHouseholdRoutineService
                 AddEdge(profile.AssignedCottageIndoorsName, homeMap);
             if (!string.IsNullOrWhiteSpace(profile.HomeLocationName))
                 AddEdge(profile.HomeLocationName, homeMap);
+
+            if (ShopHouse.Standing(profile) is { } shop)
+                AddEdge(shop.Inside.NameOrUniqueName, shop.Place.NameOrUniqueName);
 
             var ownedIndoors = profile.Territory?.OwnedEstateBuildingIds;
             if (ownedIndoors != null)

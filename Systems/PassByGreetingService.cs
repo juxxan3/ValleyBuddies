@@ -67,6 +67,9 @@ public sealed class PassByGreetingService
     private readonly HashSet<string> _praisedChildFarmerNpcToday = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _greetedChildVillagerToday = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<long, ulong> _farmerGlobalCooldownUntilTick = new();
+    // since when somebody has been near a player today: nobody says hello to a person they have been with for an hour
+    private readonly Dictionary<string, ulong> _nearSinceTick = new(StringComparer.OrdinalIgnoreCase);
+    private const ulong HelloWindowTicks = 2700UL;
     private readonly Dictionary<string, Queue<string>> _recentLinesByPair = new(StringComparer.OrdinalIgnoreCase);
 
     public int LoadedCharacterCount => _characterBanks.Count;
@@ -91,6 +94,7 @@ public sealed class PassByGreetingService
         _praisedChildFarmerNpcToday.Clear();
         _greetedChildVillagerToday.Clear();
         _farmerGlobalCooldownUntilTick.Clear();
+        _nearSinceTick.Clear();
     }
 
     public void ResetAll()
@@ -146,7 +150,7 @@ public sealed class PassByGreetingService
                     filesToLoad.Add(fileName);
             }
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         foreach (string fileName in filesToLoad)
         {
@@ -357,7 +361,7 @@ public sealed class PassByGreetingService
 
                     string capturedChildId = profile.ChildNpcId;
                     string capturedLocName = loc.NameOrUniqueName ?? string.Empty;
-                    int cVariant = 1 + (int)(unchecked((uint)(Game1.Date.TotalDays + profile.SlotIndex + villager.Name.Length)) % 12u);
+                    int cVariant = vVariant; // each answer goes with what the neighbor has said
                     DelayedAction.functionAfterDelay(() =>
                     {
                         if (!Context.IsWorldReady) return;
@@ -465,7 +469,12 @@ public sealed class PassByGreetingService
             if (HasGreetedToday(farmer.UniqueMultiplayerID, npc.Name)) continue;
 
             float distSq = Vector2.DistanceSquared(farmer.Tile, npc.Tile);
-            if (distSq > bestDistSq) continue;
+            if (distSq > MaxGreetingDistanceTiles * MaxGreetingDistanceTiles) continue;
+
+            string pair = farmer.UniqueMultiplayerID + "|" + npc.Name;
+            if (!_nearSinceTick.TryGetValue(pair, out ulong since))
+                _nearSinceTick[pair] = since = ModEntry.CurrentTick;
+            if (distSq > bestDistSq || ModEntry.CurrentTick - since > HelloWindowTicks) continue;
 
             if (!IsNpcAvailableForGreeting(npc)) continue;
 
@@ -559,9 +568,9 @@ public sealed class PassByGreetingService
 
             // v9.0.2: {farm} fallback localized for all 11 languages via i18n
             string? rawFarm = farmer.farmName?.Value;
-            string farmNameEn = ValleyBuddies.Utilities.AssetLocalizationService.ResolveFarmNameOrDefault(rawFarm, "en");
-            string farmNameEs = ValleyBuddies.Utilities.AssetLocalizationService.ResolveFarmNameOrDefault(rawFarm, "es");
-            string farmNameLocal = ValleyBuddies.Utilities.AssetLocalizationService.ResolveFarmNameOrDefault(rawFarm, activeLang);
+            string farmNameEn = ValleyBuddies.Utilities.AssetLocalizationService.FormatFarmLabel(rawFarm, "en");
+            string farmNameEs = ValleyBuddies.Utilities.AssetLocalizationService.FormatFarmLabel(rawFarm, "es");
+            string farmNameLocal = ValleyBuddies.Utilities.AssetLocalizationService.FormatFarmLabel(rawFarm, activeLang);
 
             enRendered = FormatTokens(line.En, farmerDisplay, farmNameEn);
             esRendered = FormatTokens(line.Es, farmerDisplay, farmNameEs);
@@ -884,114 +893,8 @@ public sealed class PassByGreetingService
             && childProfile != null
             && (!Game1.IsMultiplayer || childProfile.OwnerFarmerId == farmer.UniqueMultiplayerID))
         {
-            string parentTitle = GrownChildren.GrownChildRegistryService.ResolveEffectiveParentTitle(childProfile, farmer);
-            string pairKey = BuildPairKey(farmer.UniqueMultiplayerID, npc.Name);
-            _recentLinesByPair.TryGetValue(pairKey, out var recent);
-
-            // v8.2.0 Organic mix: career voice (when independent, 22%), personality (v1..v4), gendered m/f greetings (v1..v8), classic pool
-            string archKey = (childProfile.PersonalityArchetype ?? "Cozy").Trim().ToLowerInvariant();
-            if (archKey is not ("adventurous" or "cozy" or "scholarly" or "shy" or "playful"))
-                archKey = "cozy";
-            string genderSuffix = GrownChildren.GrownChildRegistryService.ResolveGenderSuffix(childProfile);
-
-            string chosenI18nKey;
-            int chosenIdx;
-            var childTerrLoc = GrownChildren.GrownChildTerritoryHelper.ResolveTerritoryLocation(childProfile);
-            string childLocLabel = GrownChildren.GrownChildTerritoryHelper.ResolveLocationDisplayLabel(childTerrLoc, childProfile.EffectiveTerritoryLocationName);
-            bool onIslandNow = loc != null
-                && (GrownChildren.GrownChildTerritoryHelper.IsAllSeasonTerritory(loc)
-                    || string.Equals(loc.NameOrUniqueName, "IslandFarmHouse", StringComparison.OrdinalIgnoreCase));
-            bool isEmpireBranch = childProfile.IsIndependent
-                && (childProfile.IsExpansionActive
-                    || !string.Equals(childProfile.EffectiveTerritoryLocationName, "Farm", StringComparison.OrdinalIgnoreCase));
-
-            int wIsland = onIslandNow ? 34 : 0;
-            int wEmpire = isEmpireBranch ? 26 : 0;
-            int wCareer = childProfile.IsIndependent ? 24 : 0;
-            int wPers = childProfile.IsIndependent ? 18 : 32;
-            int wGender = childProfile.IsIndependent ? 22 : 48;
-            const int wClassic = 16;
-            int totalW = wIsland + wEmpire + wCareer + wPers + wGender + wClassic;
-            int wRoll = Game1.random.Next(totalW);
-
-            if (wRoll < wIsland)
-            {
-                var iVariants = new List<int> { 1, 2, 3 };
-                var freshI = recent != null
-                    ? iVariants.Where(v => !recent.Contains($"gc_greet_island_{genderSuffix}_v{v}")).ToList()
-                    : iVariants;
-                var iPool = freshI.Count > 0 ? freshI : iVariants;
-                chosenIdx = iPool[Game1.random.Next(iPool.Count)];
-                RecordRecentLine(pairKey, $"gc_greet_island_{genderSuffix}_v{chosenIdx}");
-                chosenI18nKey = $"grown_child.greeting.island.{genderSuffix}.v{chosenIdx}";
-            }
-            else if ((wRoll -= wIsland) < wEmpire)
-            {
-                var eVariants = new List<int> { 1, 2, 3 };
-                var freshE = recent != null
-                    ? eVariants.Where(v => !recent.Contains($"gc_greet_empire_{genderSuffix}_v{v}")).ToList()
-                    : eVariants;
-                var ePool = freshE.Count > 0 ? freshE : eVariants;
-                chosenIdx = ePool[Game1.random.Next(ePool.Count)];
-                RecordRecentLine(pairKey, $"gc_greet_empire_{genderSuffix}_v{chosenIdx}");
-                chosenI18nKey = $"grown_child.greeting.empire.{genderSuffix}.v{chosenIdx}";
-            }
-            else if ((wRoll -= wEmpire) < wCareer)
-            {
-                string careerKey = GrownChildren.GrownChildCareerRegistry.Resolve(childProfile).CareerI18nSlug;
-                var cVariants = new List<int> { 1, 2, 3 };
-                var freshC = recent != null
-                    ? cVariants.Where(v => !recent.Contains($"gc_greet_career_{careerKey}_{genderSuffix}_v{v}")).ToList()
-                    : cVariants;
-                var cPool = freshC.Count > 0 ? freshC : cVariants;
-                chosenIdx = cPool[Game1.random.Next(cPool.Count)];
-                RecordRecentLine(pairKey, $"gc_greet_career_{careerKey}_{genderSuffix}_v{chosenIdx}");
-                chosenI18nKey = $"grown_child.greeting.career.{careerKey}.{genderSuffix}.v{chosenIdx}";
-            }
-            else if ((wRoll -= wCareer) < wPers)
-            {
-                var pVariants = new List<int> { 1, 2, 3, 4 };
-                var freshP = recent != null
-                    ? pVariants.Where(v => !recent.Contains($"gc_greet_pers_{archKey}_v{v}")).ToList()
-                    : pVariants;
-                var pPool = freshP.Count > 0 ? freshP : pVariants;
-                chosenIdx = pPool[Game1.random.Next(pPool.Count)];
-                RecordRecentLine(pairKey, $"gc_greet_pers_{archKey}_v{chosenIdx}");
-                chosenI18nKey = $"grown_child.greeting.pers.{archKey}.v{chosenIdx}";
-            }
-            else if ((wRoll -= wPers) < wGender)
-            {
-                var gVariants = new List<int> { 1, 2, 3, 4, 5, 6, 7, 8 };
-                var freshG = recent != null
-                    ? gVariants.Where(v => !recent.Contains($"gc_greet_{genderSuffix}_v{v}")).ToList()
-                    : gVariants;
-                var gPool = freshG.Count > 0 ? freshG : gVariants;
-                chosenIdx = gPool[Game1.random.Next(gPool.Count)];
-                RecordRecentLine(pairKey, $"gc_greet_{genderSuffix}_v{chosenIdx}");
-                chosenI18nKey = $"grown_child.greeting.{genderSuffix}.v{chosenIdx}";
-            }
-            else
-            {
-                var variants = (childProfile.IsIndependent && childProfile.SavingsGold > 0)
-                    ? new List<int> { 1, 2, 3, 4, 5 }
-                    : new List<int> { 1, 2, 3, 5 };
-                var fresh = recent != null
-                    ? variants.Where(v => !recent.Contains($"gc_greet_v{v}")).ToList()
-                    : variants;
-                var pool = fresh.Count > 0 ? fresh : variants;
-                chosenIdx = pool[Game1.random.Next(pool.Count)];
-                RecordRecentLine(pairKey, $"gc_greet_v{chosenIdx}");
-                chosenI18nKey = $"grown_child.greeting.v{chosenIdx}";
-            }
-
-            text = ValleyBuddies.Utilities.I18n.Get(chosenI18nKey, new
-            {
-                parentTitle,
-                childName = childProfile.DisplayName,
-                location = childLocLabel,
-                savings = childProfile.SavingsGold.ToString()
-            });
-            emote = chosenIdx % 2 == 0 ? 20 : 32;
+            text = ValleyBuddies.Utilities.I18n.Get(GrownChildren.GrownChildVoice.Hello(childProfile), GrownChildren.GrownChildVoice.Words(childProfile, farmer));
+            emote = Game1.random.Next(2) == 0 ? 20 : 32;
             sourceTag = $"{npc.Name}:grown_child_family";
             return !string.IsNullOrWhiteSpace(text);
         }
@@ -1207,7 +1110,5 @@ public sealed class PassByGreetingService
     }
 
     private static string FormatTokens(string template, string farmerName, string farmName)
-        => (template ?? string.Empty)
-            .Replace("{farmer}", farmerName, StringComparison.OrdinalIgnoreCase)
-            .Replace("{farm}", farmName, StringComparison.OrdinalIgnoreCase);
+        => Utilities.AssetLocalizationService.PutToken((template ?? string.Empty).Replace("{farmer}", farmerName, StringComparison.OrdinalIgnoreCase), "{farm}", farmName);
 }

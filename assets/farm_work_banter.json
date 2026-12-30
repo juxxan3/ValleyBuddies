@@ -8,26 +8,26 @@
           {
             "speaker": "A",
             "emote": 32,
-            "en": "Hey {npcB}, bet my axe makes more noise than your pickaxe!",
-            "es": "¡Oye {npcB}, te apuesto a que mi hacha hace más ruido que tu pico!"
+            "en": "Hey, {npcB}, I bet my axe is louder than your pickaxe!",
+            "es": "¡Oye, {npcB}, te apuesto a que mi hacha hace más ruido que tu pico!"
           },
           {
             "speaker": "B",
             "emote": 16,
-            "en": "Not a chance, {npcA}! Listen to these boulders cracking open!",
-            "es": "¡Ni hablar, {npcA}! ¡Escucha cómo se parten estas rocas!"
+            "en": "No way, {npcA}! Listen to this!",
+            "es": "¡Claro que no, {npcA}! ¡Escucha esto!"
           },
           {
             "speaker": "A",
             "emote": 56,
-            "en": "Fair point! Between wood splinters and rock dust, we are a one-stop demolition crew!",
-            "es": "¡Buen punto! Entre astillas y polvo de piedra somos un equipo imparable."
+            "en": "All right, you win. My ears hurt!",
+            "es": "Está bien, ganas tú. ¡Ya me duelen los oídos!"
           },
           {
             "speaker": "B",
             "emote": 20,
-            "en": "Let us see who clears their side of {farm} first!",
-            "es": "¡A ver quién limpia primero su lado de {farm}!"
+            "en": "Let's see who finishes first!",
+            "es": "¡A ver quién termina primero!"
           }
         ]
       },
@@ -38,26 +38,26 @@
           {
             "speaker": "A",
             "emote": 28,
-            "en": "Oof, my arms are definitely going to feel this timber work tomorrow.",
-            "es": "Uf, mañana mis brazos van a recordar toda esta madera."
+            "en": "Phew, my arms are going to hurt tomorrow.",
+            "es": "Uf, mañana me van a doler los brazos."
           },
           {
             "speaker": "B",
             "emote": 32,
-            "en": "Same here, {npcA}! Swinging a pickaxe all morning beats any gym routine.",
-            "es": "¡Igual yo, {npcA}! Picar piedra toda la mañana supera cualquier gimnasio."
+            "en": "Mine too, {npcA}! I've been breaking rocks for a long time.",
+            "es": "¡A mí también, {npcA}! Llevo mucho rato partiendo piedras."
           },
           {
             "speaker": "A",
             "emote": 20,
-            "en": "Think {farmer} will treat us to snacks after this?",
-            "es": "¿Crees que {farmer} nos invite algo rico después de esto?"
+            "en": "Do you think {farmer} will give us something good to eat after this?",
+            "es": "¿Crees que {farmer} nos dé algo rico de comer después de esto?"
           },
           {
             "speaker": "B",
             "emote": 56,
-            "en": "We are definitely earning a hearty meal today!",
-            "es": "¡Definitivamente nos estamos ganando una buena cena hoy!"
+            "en": "I hope so! We're earning it.",
+            "es": "¡Eso espero! Nos lo estamos ganando."
           }
         ]
       },
@@ -68,26 +68,26 @@
           {
             "speaker": "B",
             "emote": 16,
-            "en": "Watch out, {npcA}! Big stone splitting over here!",
-            "es": "¡Cuidado, {npcA}! ¡Roca grande partiéndose por aquí!"
+            "en": "Watch out, {npcA}! I'm going to break a big rock!",
+            "es": "¡Cuidado, {npcA}! ¡Voy a partir una roca grande!"
           },
           {
             "speaker": "A",
             "emote": 32,
-            "en": "Timber on my side too! Good thing we have plenty of space on {farm}!",
-            "es": "¡Árbol cayendo de mi lado también! ¡Qué bueno que sobra espacio en {farm}!"
+            "en": "And I've got a tree that's about to fall! Don't come any closer!",
+            "es": "¡Y yo tengo un árbol a punto de caer! ¡No te acerques!"
           },
           {
             "speaker": "B",
             "emote": 20,
-            "en": "Look how tidy this patch is already getting. {farmer} is going to love it.",
-            "es": "Mira qué despejado va quedando este terreno. A {farmer} le va a encantar."
+            "en": "Look how much space there is now. {farmer} is going to love it.",
+            "es": "Mira cuánto espacio hay ahora. A {farmer} le va a encantar."
           },
           {
             "speaker": "A",
             "emote": 56,
-            "en": "Nothing beats honest work with good company!",
-            "es": "¡Nada supera el trabajo honesto en buena compañía!"
+            "en": "And it was faster with the two of us!",
+            "es": "¡Y entre dos fue más rápido!"
           }
         ]
       },
@@ -98,26 +98,26 @@
           {
             "speaker": "A",
             "emote": 8,
-            "en": "Do you ever wonder how so many branches and rocks show up overnight, {npcB}?",
-            "es": "¿Alguna vez te preguntas cómo aparecen tantas ramas y piedras de la noche a la mañana, {npcB}?"
+            "en": "Where do all these branches and stones come from, {npcB}? There weren't any yesterday!",
+            "es": "¿De dónde salen tantas ramas y piedras, {npcB}? ¡Ayer no había!"
           },
           {
             "speaker": "B",
             "emote": 32,
-            "en": "Valley magic, probably! Or the wind loves tossing debris right onto {farm}.",
-            "es": "¡Magia del valle, seguro! O al viento le encanta tirar todo en {farm}."
+            "en": "It must be the wind. Or the crows, haha!",
+            "es": "Debe de ser el viento. ¡O los cuervos, jaja!"
           },
           {
             "speaker": "A",
             "emote": 20,
-            "en": "Either way, more wood and stone for the chests!",
-            "es": "¡Como sea, más madera y piedra para los cofres!"
+            "en": "Well, at least {farmer} always needs wood and stone.",
+            "es": "Bueno, al menos a {farmer} siempre le hacen falta madera y piedra."
           },
           {
             "speaker": "B",
             "emote": 20,
-            "en": "Keep swinging, partner! Almost cleared!",
-            "es": "¡Sigue así, compañero! ¡Ya casi terminamos!"
+            "en": "Keep going! There isn't much left!",
+            "es": "¡Sigue! ¡Ya queda poco!"
           }
         ]
       },
@@ -128,26 +128,26 @@
           {
             "speaker": "A",
             "emote": 56,
-            "en": "Chop, chop, clink, clink! We almost have a real song going here, {npcB}!",
-            "es": "¡Chac, chac, clinc, clinc! ¡Casi tenemos una canción armada aquí, {npcB}!"
+            "en": "Chop, chop, clink, clink! It sounds like a song, {npcB}!",
+            "es": "¡Chac, chac, clinc, clinc! ¡Parece una canción, {npcB}!"
           },
           {
             "speaker": "B",
             "emote": 20,
-            "en": "Hah, we should invite Sam to record our farm percussion!",
-            "es": "¡Ja, deberíamos invitar a Sam a grabar nuestra percusión granjera!"
+            "en": "We should record it and sell it!",
+            "es": "¡Deberíamos grabarla y venderla!"
           },
           {
             "speaker": "A",
             "emote": 32,
-            "en": "Only if he helps haul these logs afterward!",
-            "es": "¡Solo si ayuda a cargar estos troncos después!"
+            "en": "Only if we split the money!",
+            "es": "¡Solo si nos repartimos el dinero!"
           },
           {
             "speaker": "B",
             "emote": 56,
-            "en": "Deal! One more swing and this row is spotless.",
-            "es": "¡Trato hecho! Un golpe más y esta fila queda impecable."
+            "en": "It's a deal! One more, and we're done with this part.",
+            "es": "¡Trato hecho! Uno más y acabamos con esta parte."
           }
         ]
       },
@@ -158,20 +158,20 @@
           {
             "speaker": "A",
             "emote": 32,
-            "en": "Nothing says dedication like clearing logs on {farm} right after a rain shower!",
-            "es": "¡Nada demuestra más entrega que limpiar troncos en {farm} justo tras la lluvia!"
+            "en": "The wood is so wet today! My axe keeps slipping.",
+            "es": "¡Qué mojada está hoy la madera! El hacha se me resbala."
           },
           {
             "speaker": "B",
             "emote": 20,
-            "en": "Good thing we packed umbrellas and sturdy boots, {npcA}!",
-            "es": "¡Qué bueno que trajimos paraguas y botas firmes, {npcA}!"
+            "en": "At least we brought umbrellas, {npcA}!",
+            "es": "¡Al menos trajimos paraguas, {npcA}!"
           },
           {
             "speaker": "A",
             "emote": 56,
-            "en": "Watch this stump split clean in two! {farmer} is going to have wood for days!",
-            "es": "¡Mira cómo se parte este tocón en dos! ¡{farmer} tendrá madera para días!"
+            "en": "There, this stump is out. {farmer} will have wood for weeks!",
+            "es": "Listo, ya salió este tocón. ¡{farmer} va a tener madera para semanas!"
           }
         ],
         "weather": [
@@ -181,25 +181,26 @@
       },
       {
         "id": "v64_fw_cm_rhythm",
+        "when": "am",
         "childSafe": true,
         "turns": [
           {
             "speaker": "B",
             "emote": 56,
-            "en": "Chop, clink, chop, clink... hey {npcA}, we accidentally started a rhythm section!",
-            "es": "Tac, clinc, tac, clinc... ¡oye {npcA}, sin querer armamos una percusión!"
+            "en": "Tap, clink, tap, clink... {npcA}, we're hitting at the same time!",
+            "es": "Tac, clinc, tac, clinc... ¡{npcA}, estamos golpeando al mismo tiempo!"
           },
           {
             "speaker": "A",
             "emote": 20,
-            "en": "Haha, keep that beat steady and this whole corner of {farm} will be spotless by noon!",
-            "es": "¡Jaja, mantén ese ritmo y toda esta esquina de {farm} quedará impecable al mediodía!"
+            "en": "Haha! Don't stop, and we'll finish this corner of {farm} before lunch!",
+            "es": "¡Jaja! ¡No pares y acabamos esta esquina de {farm} antes del almuerzo!"
           },
           {
             "speaker": "B",
             "emote": 32,
-            "en": "Teamwork makes even boulders feel lighter!",
-            "es": "¡El trabajo en equipo hace que hasta las rocas pesen menos!"
+            "en": "Working is much more fun like this!",
+            "es": "¡Así trabajar es mucho más divertido!"
           }
         ]
       },
@@ -210,20 +211,20 @@
           {
             "speaker": "A",
             "emote": 28,
-            "en": "Phew! Our pockets are packed with timber and stone from {farm}!",
-            "es": "¡Uf! ¡Tenemos los bolsillos llenos de madera y piedra de {farm}!"
+            "en": "Phew! I can't carry any more wood!",
+            "es": "¡Uf! ¡Ya no puedo cargar más madera!"
           },
           {
             "speaker": "B",
             "emote": 32,
-            "en": "Let us stash everything neatly in the chest so {farmer} finds a nice surprise.",
-            "es": "Guardemos todo bien ordenado en el cofre para que {farmer} encuentre una gran sorpresa."
+            "en": "Let's put it all in the chest. {farmer} will get a nice surprise.",
+            "es": "Vamos a guardarlo todo en el cofre. {farmer} se va a llevar una buena sorpresa."
           },
           {
             "speaker": "A",
             "emote": 20,
-            "en": "Best farm crew in Pelican Town, right {npcB}?",
-            "es": "El mejor equipo de granja en Pueblo Pelícano, ¿verdad {npcB}?"
+            "en": "We make a good team, don't we, {npcB}?",
+            "es": "Hacemos buen equipo, ¿verdad, {npcB}?"
           }
         ]
       }
@@ -236,26 +237,26 @@
           {
             "speaker": "A",
             "emote": 20,
-            "en": "Have you seen how lush these crops look, {npcB}? {farmer} really has a green thumb!",
-            "es": "¿Viste qué sanos se ven estos cultivos, {npcB}? ¡{farmer} de verdad tiene buena mano!"
+            "en": "Look how healthy these plants are, {npcB}! {farmer} takes good care of them!",
+            "es": "¡Mira qué sanas están estas plantas, {npcB}! ¡{farmer} las cuida muy bien!"
           },
           {
             "speaker": "B",
             "emote": 32,
-            "en": "No kidding! Every single row smells like fresh earth and sunshine.",
-            "es": "¡Sin duda! Cada surco huele a tierra fresca y sol."
+            "en": "It's true! And the soil smells so good after you water it.",
+            "es": "¡Es verdad! Y qué bien huele la tierra después de regar."
           },
           {
             "speaker": "A",
             "emote": 16,
-            "en": "Oops, just splashed my own boots with the watering can!",
-            "es": "¡Ups, me acabo de salpicar las botas con la regadera!"
+            "en": "Oops, I just watered my boots!",
+            "es": "¡Ay, acabo de regarme las botas!"
           },
           {
             "speaker": "B",
             "emote": 56,
-            "en": "Classic farm hazard, {npcA}! Good thing boots dry fast!",
-            "es": "¡Clásico riesgo de granja, {npcA}! ¡Por suerte las botas se secan rápido!"
+            "en": "Haha! Let's see if they grow, {npcA}!",
+            "es": "¡Jaja! ¡A ver si crecen, {npcA}!"
           }
         ]
       },
@@ -266,26 +267,26 @@
           {
             "speaker": "A",
             "emote": 32,
-            "en": "Two pairs of hands make watering and picking go twice as fast!",
-            "es": "¡Dos pares de manos hacen que regar y cosechar rinda el doble!"
+            "en": "With two of us, this goes twice as fast!",
+            "es": "¡Entre dos esto va el doble de rápido!"
           },
           {
             "speaker": "B",
             "emote": 20,
-            "en": "Right? By ourselves it would take all morning, together it flies by.",
-            "es": "¿Verdad? Solos tardaríamos toda la mañana, juntos el tiempo vuela."
+            "en": "Yes! Alone it would take me all morning.",
+            "es": "¡Sí! Yo sin ayuda tardaría toda la mañana."
           },
           {
             "speaker": "A",
             "emote": 56,
-            "en": "And look at the quality on this harvest! Pure gold star material!",
-            "es": "¡Y mira la calidad de esta cosecha! ¡Puro nivel estrella de oro!"
+            "en": "And look at this! I've never seen one this big!",
+            "es": "¡Y mira esto! ¡Nunca había visto uno tan grande!"
           },
           {
             "speaker": "B",
             "emote": 20,
-            "en": "Wait until {farmer} sees how much we got done!",
-            "es": "¡Espera a que {farmer} vea todo lo que adelantamos!"
+            "en": "Wait until {farmer} sees how much we've done!",
+            "es": "¡Ya verás cuando {farmer} vea todo lo que hicimos!"
           }
         ]
       },
@@ -296,56 +297,57 @@
           {
             "speaker": "B",
             "emote": 20,
-            "en": "Careful not to step on the little sprouts over there, {npcA}!",
-            "es": "¡Cuidado de no pisar los brotes pequeños por allá, {npcA}!"
+            "en": "Careful, {npcA}, don't step on the small plants!",
+            "es": "¡Cuidado, {npcA}, no pises las plantas pequeñas!"
           },
           {
             "speaker": "A",
             "emote": 32,
-            "en": "Got it! Tip-toeing like a ballet dancer with a heavy bucket.",
-            "es": "¡Entendido! Caminando de puntitas como bailarín con cubeta llena."
+            "en": "I'm walking on my toes! With a full watering can!",
+            "es": "¡Voy de puntas! ¡Y con la regadera llena!"
           },
           {
             "speaker": "B",
             "emote": 56,
-            "en": "Ten out of ten for style, {npcA}!",
-            "es": "¡Diez de diez en estilo, {npcA}!"
+            "en": "Haha! It looks like you're dancing, {npcA}!",
+            "es": "¡Jaja! ¡Parece que estás bailando, {npcA}!"
           },
           {
             "speaker": "A",
             "emote": 20,
-            "en": "Anything to keep {farm} looking picture perfect!",
-            "es": "¡Todo sea por dejar {farm} de postal!"
+            "en": "Don't make me laugh, I'm going to spill the water!",
+            "es": "¡No me hagas reír, que se me cae el agua!"
           }
         ]
       },
       {
         "id": "fw_wh_4",
+        "when": "pm",
         "childSafe": true,
         "turns": [
           {
             "speaker": "A",
             "emote": 32,
-            "en": "Does tending crops make you hungry too, {npcB}? Everything looks delicious!",
-            "es": "¿Cuidar los cultivos también te da hambre, {npcB}? ¡Todo se ve delicioso!"
+            "en": "Doesn't all this make you hungry, {npcB}?",
+            "es": "¿A ti no te da hambre ver todo esto, {npcB}?"
           },
           {
             "speaker": "B",
             "emote": 20,
-            "en": "Totally! I am already dreaming of fresh soup made from this harvest.",
-            "es": "¡Totalmente! Ya estoy soñando con una sopa fresca de esta cosecha."
+            "en": "Yes! I can already imagine the soup.",
+            "es": "¡Sí! Ya me estoy imaginando la sopa."
           },
           {
             "speaker": "A",
             "emote": 56,
-            "en": "Maybe Gus will cook something special if we stop by the Saloon tonight!",
-            "es": "¡Tal vez Gus cocine algo especial si pasamos por el Salón hoy!"
+            "en": "We could have dinner at the Saloon when we finish!",
+            "es": "¡Podríamos cenar en el Salón cuando terminemos!"
           },
           {
             "speaker": "B",
             "emote": 32,
-            "en": "Now that is great motivation to finish these last rows!",
-            "es": "¡Esa sí es buena motivación para terminar estas últimas filas!"
+            "en": "Then let's hurry up!",
+            "es": "¡Entonces vamos a darnos prisa!"
           }
         ]
       },
@@ -356,20 +358,20 @@
           {
             "speaker": "A",
             "emote": 20,
-            "en": "Haha, {npcB}! Under this rain and our umbrellas, the sky is doing half our watering!",
-            "es": "¡Jaja, {npcB}! ¡Bajo esta lluvia y nuestros paraguas, el cielo hace medio riego!"
+            "en": "The rain is doing our job today, {npcB}!",
+            "es": "¡Hoy la lluvia hace nuestro trabajo, {npcB}!"
           },
           {
             "speaker": "B",
             "emote": 32,
-            "en": "Even better - more time to pick every ripe crop on {farm} without rushing!",
-            "es": "¡Mejor todavía, más tiempo para cosechar cada cultivo maduro de {farm} sin prisas!"
+            "en": "Good! Then we can pick everything that's ripe without hurrying.",
+            "es": "¡Mejor! Así podemos recoger sin prisa todo lo que ya está maduro."
           },
           {
             "speaker": "A",
             "emote": 56,
-            "en": "Look at that shine on the leaves! {farmer} really grows magic here!",
-            "es": "¡Mira ese brillo en las hojas! ¡{farmer} de verdad cultiva magia aquí!"
+            "en": "My umbrella has a hole! My hair is getting wet!",
+            "es": "¡Mi paraguas tiene un agujero! ¡Se me está mojando el pelo!"
           }
         ],
         "weather": [
@@ -384,20 +386,20 @@
           {
             "speaker": "B",
             "emote": 56,
-            "en": "Whoa, {npcA}, check the size of these crops on {farm}!",
-            "es": "¡Guau, {npcA}, mira el tamaño de estos cultivos en {farm}!"
+            "en": "Wow, {npcA}, look how big these plants are!",
+            "es": "¡Guau, {npcA}, mira qué grandes están estas plantas!"
           },
           {
             "speaker": "A",
             "emote": 20,
-            "en": "Gold-star quality if I ever saw it! Handle them gently for the shipping bin.",
-            "es": "¡Calidad estrella de oro sin duda! Trátalos con cuidado para la caja."
+            "en": "They came out great! Be careful when you put them in the box.",
+            "es": "¡Salieron buenísimas! Ten cuidado al meterlas en la caja."
           },
           {
             "speaker": "B",
             "emote": 32,
-            "en": "{farmer} is going to smile ear to ear seeing all these rows finished.",
-            "es": "{farmer} va a sonreír de oreja a oreja al ver todas estas hileras terminadas."
+            "en": "{farmer} will be so happy to see everything finished.",
+            "es": "{farmer} se va a alegrar mucho cuando vea todo terminado."
           }
         ]
       },
@@ -408,20 +410,20 @@
           {
             "speaker": "A",
             "emote": 32,
-            "en": "I will take the north plot and you take the south rows, {npcB}!",
-            "es": "¡Yo tomo la parcela norte y tú las hileras del sur, {npcB}!"
+            "en": "I'll take this side and you take that one, {npcB}!",
+            "es": "¡Yo hago este lado y tú ese, {npcB}!"
           },
           {
             "speaker": "B",
             "emote": 20,
-            "en": "Deal! Meet in the middle for a quick water break when we finish.",
-            "es": "¡Hecho! Nos encontramos al centro para descansar un segundo al terminar."
+            "en": "All right! We'll rest for a while when we finish.",
+            "es": "¡De acuerdo! Cuando terminemos, descansamos un rato."
           },
           {
             "speaker": "A",
             "emote": 20,
-            "en": "These sprouts look happier already. Love helping out on {farm}!",
-            "es": "Estos brotes ya se ven más contentos. ¡Me encanta ayudar en {farm}!"
+            "en": "I love helping out at {farm}!",
+            "es": "¡Me encanta ayudar en {farm}!"
           }
         ]
       }
@@ -434,26 +436,26 @@
           {
             "speaker": "A",
             "emote": 20,
-            "en": "Aww, the animals on {farm} are so spoiled and cuddly today, {npcB}!",
-            "es": "¡Ay, los animales de {farm} están tan mimosos hoy, {npcB}!"
+            "en": "The animals are so friendly today, {npcB}!",
+            "es": "¡Qué cariñosos están hoy los animales, {npcB}!"
           },
           {
             "speaker": "B",
             "emote": 56,
-            "en": "Right? One of them practically followed me around asking for extra pets!",
-            "es": "¿Verdad? ¡Uno casi me persiguió pidiendo más caricias!"
+            "en": "Yes! One of them followed me everywhere!",
+            "es": "¡Sí! ¡Uno me siguió por todas partes!"
           },
           {
             "speaker": "A",
             "emote": 32,
-            "en": "Happy animals really make the whole farm feel warm and alive.",
-            "es": "Los animales felices de verdad hacen que toda la granja se sienta viva."
+            "en": "You can tell that they're happy here.",
+            "es": "Se nota que aquí están contentos."
           },
           {
             "speaker": "B",
             "emote": 20,
-            "en": "{farmer} treats them like royalty, and it shows!",
-            "es": "¡{farmer} los trata como realeza, y se nota!"
+            "en": "That's because {farmer} treats them very well.",
+            "es": "Es que {farmer} los trata muy bien."
           }
         ]
       },
@@ -464,26 +466,26 @@
           {
             "speaker": "A",
             "emote": 32,
-            "en": "Almost done with our chores on this side, {npcB}! How is it going over there?",
-            "es": "¡Ya casi termino las tareas de este lado, {npcB}! ¿Cómo vas por allá?"
+            "en": "I'm almost done over here, {npcB}! How about you?",
+            "es": "¡Yo aquí ya casi termino, {npcB}! ¿Y tú?"
           },
           {
             "speaker": "B",
             "emote": 20,
-            "en": "Cruising right along! Team chores beat solo chores any day of the week.",
-            "es": "¡A todo ritmo! Hacer tareas en equipo le gana a hacerlo solo cualquier día."
+            "en": "I still have a little left. It's better when there are two of us, isn't it?",
+            "es": "A mí me falta un poco. Es mejor hacerlo entre dos, ¿verdad?"
           },
           {
             "speaker": "A",
             "emote": 56,
-            "en": "Whoever finishes last buys the first round of cider tonight!",
-            "es": "¡Quien termine al último invita la primera ronda de sidra hoy!"
+            "en": "Whoever finishes last buys the drinks!",
+            "es": "¡Quien termine al final invita las bebidas!"
           },
           {
             "speaker": "B",
             "emote": 16,
-            "en": "Oh, now it is on, {npcA}! Watch this speed!",
-            "es": "¡Oh, ahora sí es reto, {npcA}! ¡Mira esta velocidad!"
+            "en": "That's not fair, {npcA}! You started before me!",
+            "es": "¡Eso no es justo, {npcA}! ¡Tú empezaste antes!"
           }
         ]
       },
@@ -494,26 +496,26 @@
           {
             "speaker": "B",
             "emote": 20,
-            "en": "Hey {npcA}, did you see how proud the hens looked after breakfast?",
-            "es": "Oye {npcA}, ¿viste qué orgullosas se veían las gallinas tras desayunar?"
+            "en": "{npcA}, have you seen how they look at us when we bring the hay?",
+            "es": "{npcA}, ¿viste cómo nos miran cuando traemos el heno?"
           },
           {
             "speaker": "A",
             "emote": 32,
-            "en": "Hah, they strut around like they own the whole yard!",
-            "es": "¡Ja, caminan con tanto porte como si fueran dueñas del patio!"
+            "en": "Haha! They think they own the farm!",
+            "es": "¡Jaja! ¡Se creen los dueños de la granja!"
           },
           {
             "speaker": "B",
             "emote": 56,
-            "en": "Honestly, with eggs this fresh, they kind of do!",
-            "es": "¡Sinceramente, con huevos tan frescos, casi que sí lo son!"
+            "en": "Well, they get free food every day. Maybe they're right!",
+            "es": "Bueno, les dan comida gratis todos los días. ¡A lo mejor tienen razón!"
           },
           {
             "speaker": "A",
             "emote": 20,
-            "en": "Let us wrap up these chores so we can kick back soon.",
-            "es": "Terminemos estas tareas para poder descansar pronto."
+            "en": "Come on, let's finish so we can rest.",
+            "es": "Vamos, terminemos para poder descansar."
           }
         ]
       },
@@ -524,26 +526,26 @@
           {
             "speaker": "A",
             "emote": 28,
-            "en": "Pulling weeds and tidying up takes effort, but look at the difference already!",
-            "es": "Quitar maleza y ordenar cuesta trabajo, ¡pero mira qué diferencia se nota ya!"
+            "en": "There were so many weeds here! Look how good it looks now!",
+            "es": "¡Cuántas malas hierbas había! ¡Mira qué bien se ve ahora!"
           },
           {
             "speaker": "B",
             "emote": 20,
-            "en": "Night and day, {npcA}! This place is shining from corner to corner.",
-            "es": "¡Como el día y la noche, {npcA}! Este lugar brilla de esquina a esquina."
+            "en": "It looks like a different place, {npcA}!",
+            "es": "¡Parece otro lugar, {npcA}!"
           },
           {
             "speaker": "A",
             "emote": 32,
-            "en": "Wait until we grab a break on the porch afterward.",
-            "es": "Espera a que nos tomemos un respiro en el porche después."
+            "en": "When we finish, I'm going to sit down for a while.",
+            "es": "Cuando terminemos me voy a sentar un rato."
           },
           {
             "speaker": "B",
             "emote": 56,
-            "en": "Count me in! Fresh air and zero weeds left!",
-            "es": "¡Cuenta conmigo! ¡Aire fresco y cero maleza!"
+            "en": "So am I! My back hurts.",
+            "es": "¡Yo también! Me duele la espalda."
           }
         ]
       },
@@ -554,20 +556,20 @@
           {
             "speaker": "A",
             "emote": 20,
-            "en": "Aww, look how these little critters on {farm} follow us around for pets!",
-            "es": "¡Ay, mira cómo estos animalitos de {farm} nos siguen pidiendo mimos!"
+            "en": "Look, they're coming over so we'll pet them!",
+            "es": "¡Mira, vienen para que los acariciemos!"
           },
           {
             "speaker": "B",
             "emote": 32,
-            "en": "They know good company when they see it, {npcA}! Fresh hay and gentle hands.",
-            "es": "¡Reconocen la buena compañía al instante, {npcA}! Heno fresco y manos suaves."
+            "en": "They like you, {npcA}! They don't come up to me like that.",
+            "es": "¡Les caes bien, {npcA}! A mí no se me acercan así."
           },
           {
             "speaker": "A",
             "emote": 56,
-            "en": "Happy animals mean top-quality eggs and milk for {farmer}!",
-            "es": "¡Animales felices significan huevos y leche de primera para {farmer}!"
+            "en": "It's because I brought them hay. Now you know the secret!",
+            "es": "Es porque les traje heno. ¡Ahora ya sabes el secreto!"
           }
         ]
       },
@@ -578,20 +580,20 @@
           {
             "speaker": "B",
             "emote": 20,
-            "en": "Just topped up the water bowl and brushed the coats - everyone looks spoiled!",
-            "es": "Acabo de rellenar el tazón de agua y dar cariño: ¡todos se ven consentidísimos!"
+            "en": "I gave them fresh water and I petted every one of them!",
+            "es": "¡Les puse agua limpia y los acaricié a todos!"
           },
           {
             "speaker": "A",
             "emote": 32,
-            "en": "Careful, {npcB}, or that chicken is going to adopt you as her favorite!",
-            "es": "¡Cuidado, {npcB}, o esa gallina te va a adoptar como su favorito!"
+            "en": "Be careful, {npcB}, or one of them will follow you home!",
+            "es": "¡Cuidado, {npcB}, que alguno te va a seguir hasta tu casa!"
           },
           {
             "speaker": "B",
             "emote": 20,
-            "en": "Honestly? Best compliment I could get all day on {farm}!",
-            "es": "¿La verdad? ¡El mejor cumplido que podría recibir en todo el día en {farm}!"
+            "en": "I wouldn't mind! There's plenty of room.",
+            "es": "¡A mí no me molestaría! Hay sitio de sobra."
           }
         ]
       },
@@ -602,20 +604,20 @@
           {
             "speaker": "A",
             "emote": 32,
-            "en": "Early barn chores always put me in such a calm mood.",
-            "es": "Las tareas tempranas del establo siempre me ponen de un humor tan tranquilo."
+            "en": "I like taking care of the animals. It calms me down.",
+            "es": "Me gusta cuidar a los animales. Me tranquiliza."
           },
           {
             "speaker": "B",
             "emote": 20,
-            "en": "Same here, {npcA}! Warm morning sun, soft clucking, and helping {farmer}.",
-            "es": "¡Igual yo, {npcA}! Sol tibio de mañana, cacareo suave y ayudar a {farmer}."
+            "en": "Me too, {npcA}. They don't ask for much, and they're always happy to see you.",
+            "es": "A mí también, {npcA}. Piden muy poco y siempre se alegran de verte."
           },
           {
             "speaker": "A",
             "emote": 20,
-            "en": "Hard to imagine a cozier way to spend the morning!",
-            "es": "¡Difícil imaginar una forma más acogedora de pasar la mañana!"
+            "en": "I could come and help here every day!",
+            "es": "¡Yo podría venir a ayudar aquí todos los días!"
           }
         ]
       }
@@ -628,26 +630,26 @@
           {
             "speaker": "A",
             "emote": 56,
-            "en": "Wait, are you humming that same catchy tune from the Saloon jukebox, {npcB}?",
-            "es": "Oye, ¿estás tarareando esa misma canción pegajosa de la rocola del Salón, {npcB}?"
+            "en": "{npcB}, is that the song they play at the Saloon?",
+            "es": "{npcB}, ¿esa es la canción que ponen en el Salón?"
           },
           {
             "speaker": "B",
             "emote": 20,
-            "en": "Busted! It has been stuck in my head all morning, {npcA}.",
-            "es": "¡Me atrapaste! Se me quedó pegada toda la mañana, {npcA}."
+            "en": "Yes! It's been in my head all day, {npcA}.",
+            "es": "¡Sí! La tengo en la cabeza todo el día, {npcA}."
           },
           {
             "speaker": "A",
             "emote": 32,
-            "en": "Well, now it is stuck in mine too! At least it keeps a good rhythm for working!",
-            "es": "¡Bueno, ahora se me pegó a mí también! ¡Al menos da buen ritmo para trabajar!"
+            "en": "Great, now it's stuck in my head too!",
+            "es": "¡Genial, ahora yo tampoco me la puedo sacar!"
           },
           {
             "speaker": "B",
             "emote": 56,
-            "en": "Farm work soundtrack unlocked!",
-            "es": "¡Banda sonora granjera desbloqueada!"
+            "en": "Then let's sing it together!",
+            "es": "¡Entonces vamos a cantarla los dos!"
           }
         ]
       },
@@ -658,56 +660,57 @@
           {
             "speaker": "A",
             "emote": 32,
-            "en": "Honestly, how does {farmer} have enough energy to run all of {farm} every day?",
-            "es": "Sinceramente, ¿cómo tiene energía {farmer} para llevar todo {farm} cada día?"
+            "en": "How does {farmer} do all this every day? I'm tired already!",
+            "es": "¿Cómo hace {farmer} todo esto cada día? ¡Yo ya me cansé!"
           },
           {
             "speaker": "B",
             "emote": 20,
-            "en": "No clue! Half the time I blink and {farmer} has already crossed three fields.",
-            "es": "¡Ni idea! Parpadeo y {farmer} ya cruzó tres parcelas."
+            "en": "I have no idea! I've never seen {farmer} take a break.",
+            "es": "¡Ni idea! Nunca he visto a {farmer} descansar."
           },
           {
             "speaker": "A",
             "emote": 56,
-            "en": "Glad we can pitch in today and take a little load off!",
-            "es": "¡Qué alegría poder echar una mano hoy y aligerar la carga!"
+            "en": "I'm glad that we came to help today.",
+            "es": "Me alegra que hayamos venido a ayudar hoy."
           },
           {
             "speaker": "B",
             "emote": 20,
-            "en": "Agreed! Good friends always help out.",
-            "es": "¡De acuerdo! Los buenos amigos siempre ayudan."
+            "en": "Me too. That's what friends are for.",
+            "es": "A mí también. Para eso están los amigos."
           }
         ]
       },
       {
         "id": "fw_gen_3",
+        "when": "pm",
         "childSafe": true,
         "turns": [
           {
             "speaker": "B",
             "emote": 20,
-            "en": "What are you thinking for dinner tonight, {npcA}? All this moving is making me starving!",
-            "es": "¿Qué se te antoja cenar hoy, {npcA}? ¡Tanto movimiento me abrió el apetito!"
+            "en": "What do you want for dinner today, {npcA}? I'm starving!",
+            "es": "¿Qué quieres cenar hoy, {npcA}? ¡Me muero de hambre!"
           },
           {
             "speaker": "A",
             "emote": 32,
-            "en": "Something warm and hearty! Maybe baked potatoes or Gus's special stew.",
-            "es": "¡Algo calientito y llenador! Tal vez papas horneadas o el estofado de Gus."
+            "en": "Something hot! Baked potatoes, or a stew.",
+            "es": "¡Algo caliente! Unas patatas al horno o un estofado."
           },
           {
             "speaker": "B",
             "emote": 56,
-            "en": "Stop talking about stew or I am going to drop my tools right now!",
-            "es": "¡Deja de hablar de estofado o voy a soltar las herramientas ya mismo!"
+            "en": "Don't talk about food, or I won't finish this!",
+            "es": "¡No hables de comida o no voy a terminar esto!"
           },
           {
             "speaker": "A",
             "emote": 20,
-            "en": "Hold on a bit longer, {npcB}! Almost break time!",
-            "es": "¡Aguanta un poquito más, {npcB}! ¡Ya casi es hora del descanso!"
+            "en": "Hold on, {npcB}! There's only a little left!",
+            "es": "¡Aguanta, {npcB}! ¡Ya falta poco!"
           }
         ]
       },
@@ -718,56 +721,57 @@
           {
             "speaker": "A",
             "emote": 20,
-            "en": "Working alongside a friend really makes the hours fly by, does it not, {npcB}?",
-            "es": "Trabajar junto a un amigo de verdad hace que las horas vuelen, ¿no crees, {npcB}?"
+            "en": "Time goes by faster when you're here, {npcB}.",
+            "es": "El trabajo se hace más corto contigo, {npcB}."
           },
           {
             "speaker": "B",
             "emote": 32,
-            "en": "Definitely! Even ordinary chores turn into a fun hangout this way.",
-            "es": "¡Definitivamente! Hasta las tareas normales se vuelven un buen rato así."
+            "en": "I was thinking the same thing! I'm having a good time.",
+            "es": "¡Yo pensaba lo mismo! La estoy pasando muy bien."
           },
           {
             "speaker": "A",
             "emote": 32,
-            "en": "Plus we get to enjoy this awesome valley breeze while we work.",
-            "es": "Además disfrutamos esta brisa increíble del valle mientras trabajamos."
+            "en": "And the air is so fresh here!",
+            "es": "¡Y qué bueno es el aire aquí!"
           },
           {
             "speaker": "B",
             "emote": 20,
-            "en": "Best job perks in Pelican Town!",
-            "es": "¡Los mejores beneficios laborales de Pueblo Pelícano!"
+            "en": "Yes, as long as we don't have to clean the barn!",
+            "es": "¡Sí, mientras no nos toque limpiar el establo!"
           }
         ]
       },
       {
         "id": "fw_gen_5",
+        "when": "pm dry",
         "childSafe": true,
         "turns": [
           {
             "speaker": "A",
             "emote": 32,
-            "en": "Hey {npcB}, think the weather is going to hold up for the rest of the day?",
-            "es": "Oye {npcB}, ¿crees que el clima aguante bien el resto del día?"
+            "en": "Do you think the weather will stay like this, {npcB}?",
+            "es": "¿Crees que el tiempo siga así, {npcB}?"
           },
           {
             "speaker": "B",
             "emote": 8,
-            "en": "Sky looks pretty calm from here, though the valley always loves a surprise!",
-            "es": "El cielo se ve tranquilo desde aquí, ¡aunque al valle siempre le gustan las sorpresas!"
+            "en": "I don't know. In this valley, you can never be sure!",
+            "es": "No lo sé. ¡En este valle nunca se sabe!"
           },
           {
             "speaker": "A",
             "emote": 20,
-            "en": "Either way, we are making awesome progress before sunset.",
-            "es": "De cualquier modo, estamos avanzando muchísimo antes del atardecer."
+            "en": "Well, we'll be finished before it gets dark.",
+            "es": "Bueno, vamos a terminar antes de que anochezca."
           },
           {
             "speaker": "B",
             "emote": 56,
-            "en": "Keep up that pace, {npcA}! You are crushing it!",
-            "es": "¡Mantén ese ritmo, {npcA}! ¡Lo estás haciendo genial!"
+            "en": "At this speed, we will, {npcA}!",
+            "es": "¡A este paso sí, {npcA}!"
           }
         ]
       },
@@ -778,26 +782,26 @@
           {
             "speaker": "B",
             "emote": 32,
-            "en": "Do not forget to stretch your back once in a while, {npcA}!",
-            "es": "¡No olvides estirar la espalda de vez en cuando, {npcA}!"
+            "en": "Stretch your back for a minute, {npcA}!",
+            "es": "¡Estira un poco la espalda, {npcA}!"
           },
           {
             "speaker": "A",
             "emote": 20,
-            "en": "Good call! Harvey would give us both a lecture if we pulled a muscle.",
-            "es": "¡Buen aviso! Harvey nos daría un sermón a los dos si nos lastimamos."
+            "en": "You're right. If I hurt myself, I won't be able to work tomorrow.",
+            "es": "Tienes razón. Si me lastimo, mañana no voy a poder trabajar."
           },
           {
             "speaker": "B",
             "emote": 56,
-            "en": "Haha, true! Five-second stretch and right back to it.",
-            "es": "¡Jaja, cierto! Estiramiento de cinco segundos y de vuelta a la acción."
+            "en": "There. Now we can keep going!",
+            "es": "Listo. ¡Ahora sí podemos seguir!"
           },
           {
             "speaker": "A",
             "emote": 20,
-            "en": "Feeling refreshed already! Let us finish strong!",
-            "es": "¡Ya me siento renovado! ¡Cerremos con fuerza!"
+            "en": "I feel much better! Thank you.",
+            "es": "¡Me siento mucho mejor! Gracias."
           }
         ]
       },
@@ -808,26 +812,26 @@
           {
             "speaker": "A",
             "emote": 20,
-            "en": "Look around {farm} for a second, {npcB}. It is crazy how cozy this place has become!",
-            "es": "Mira alrededor de {farm} un segundo, {npcB}. ¡Es increíble lo acogedor que se ha vuelto este lugar!"
+            "en": "Look at {farm}, {npcB}. Do you remember what it was like before?",
+            "es": "Mira {farm}, {npcB}. ¿Te acuerdas de cómo estaba antes?"
           },
           {
             "speaker": "B",
             "emote": 20,
-            "en": "I know, right? You can tell how much care {farmer} puts into every corner.",
-            "es": "¿Verdad que sí? Se nota cuánto cariño pone {farmer} en cada rincón."
+            "en": "Yes, it was full of weeds. {farmer} has done so much!",
+            "es": "Sí, estaba todo lleno de malas hierbas. ¡Cuánto ha hecho {farmer}!"
           },
           {
             "speaker": "A",
             "emote": 56,
-            "en": "Feels good knowing we are part of making it shine today.",
-            "es": "Se siente bien saber que hoy ayudamos a que brille aún más."
+            "en": "And today we helped a little too.",
+            "es": "Y hoy nosotros también ayudamos un poco."
           },
           {
             "speaker": "B",
             "emote": 32,
-            "en": "Here is to teamwork! Let us knock out the rest!",
-            "es": "¡Por el trabajo en equipo! ¡Terminemos lo que falta!"
+            "en": "Come on, let's finish what's left!",
+            "es": "¡Vamos, terminemos lo que falta!"
           }
         ]
       }
@@ -837,37 +841,38 @@
     "general_work_trio": [
       {
         "id": "fw_trio_1",
+        "when": "pm",
         "childSafe": true,
         "turns": [
           {
             "speaker": "A",
             "emote": 56,
-            "en": "Alright crew, check-in! How are {npcB} and {npcC} holding up out there?",
-            "es": "¡Muy bien equipo, reporte! ¿Cómo aguantan {npcB} y {npcC} por allá?"
+            "en": "How's it going over there, {npcB} and {npcC}?",
+            "es": "¿Cómo van por ahí, {npcB} y {npcC}?"
           },
           {
             "speaker": "B",
             "emote": 20,
-            "en": "Still standing and making great progress over here!",
-            "es": "¡Sigo firme y avanzando de maravilla por aquí!"
+            "en": "I'm fine! I'm almost halfway done.",
+            "es": "¡Yo bien! Ya voy por la mitad."
           },
           {
             "speaker": "C",
             "emote": 32,
-            "en": "Same! Three of us working together turns {farm} into a well-oiled machine!",
-            "es": "¡Igual! ¡Los tres trabajando juntos convertimos {farm} en una máquina perfecta!"
+            "en": "I'm a little tired, but I can keep going!",
+            "es": "¡Yo ya me cansé un poco, pero puedo seguir!"
           },
           {
             "speaker": "A",
             "emote": 20,
-            "en": "Wait until {farmer} sees what the dream team pulled off today!",
-            "es": "¡Espera a que {farmer} vea lo que logró el equipo estrella hoy!"
+            "en": "With three of us, this is going really fast!",
+            "es": "¡Entre tres, esto va muy rápido!"
           },
           {
             "speaker": "B",
             "emote": 56,
-            "en": "Keep it up, everyone! Snacks at the Saloon when we wrap up!",
-            "es": "¡Sigan así todos! ¡Merienda en el Salón al terminar!"
+            "en": "And when we finish, let's go and eat at the Saloon!",
+            "es": "¡Y cuando terminemos, vamos a comer al Salón!"
           }
         ]
       },
@@ -878,32 +883,32 @@
           {
             "speaker": "B",
             "emote": 32,
-            "en": "Okay, quick vote while we work: best snack after a big farm day?",
-            "es": "A ver, votación rápida mientras trabajamos: ¿mejor merienda tras un día de granja?"
+            "en": "I have a question for you two. What's the best food after a day of work?",
+            "es": "Una pregunta para ustedes. ¿Cuál es la mejor comida después de un día de trabajo?"
           },
           {
             "speaker": "A",
             "emote": 20,
-            "en": "Warm pizza straight from Gus's oven, no contest!",
-            "es": "¡Pizza calientita recién salida del horno de Gus, sin duda!"
+            "en": "Pizza, straight from the oven!",
+            "es": "¡Pizza recién salida del horno!"
           },
           {
             "speaker": "C",
             "emote": 56,
-            "en": "Fresh pink cake or spicy eel! Gotta restore that energy!",
-            "es": "¡Pastel rosa fresco o anguila picante! ¡Hay que recuperar energía!"
+            "en": "Cake! A whole cake, just for me!",
+            "es": "¡Un pastel! ¡Un pastel entero para mí!"
           },
           {
             "speaker": "B",
             "emote": 20,
-            "en": "Now I am officially hungry! Let us finish this work fast!",
-            "es": "¡Ahora sí me dio hambre oficial! ¡Terminemos rápido esto!"
+            "en": "I shouldn't have asked! Now I'm hungry.",
+            "es": "¡No debí preguntar! Ahora tengo hambre."
           },
           {
             "speaker": "A",
             "emote": 32,
-            "en": "Full speed ahead, team!",
-            "es": "¡A toda máquina, equipo!"
+            "en": "Then let's finish this quickly!",
+            "es": "¡Entonces vamos a terminar rápido!"
           }
         ]
       },
@@ -914,32 +919,32 @@
           {
             "speaker": "C",
             "emote": 20,
-            "en": "Hey {npcA}, hey {npcB}! Just wanted to say working with you two is a blast!",
-            "es": "¡Oigan {npcA} y {npcB}! ¡Solo quería decir que trabajar con ustedes es genial!"
+            "en": "I like working with you, {npcA}! And with you, {npcB}!",
+            "es": "¡Me gusta trabajar contigo, {npcA}! ¡Y contigo, {npcB}!"
           },
           {
             "speaker": "A",
             "emote": 20,
-            "en": "Aw, right back at you, {npcC}! Best farm crew in the whole valley!",
-            "es": "¡Ay, lo mismo digo, {npcC}! ¡El mejor equipo granjero de todo el valle!"
+            "en": "I like it too, {npcC}! We should do it more often.",
+            "es": "¡A mí también, {npcC}! Deberíamos hacerlo más seguido."
           },
           {
             "speaker": "B",
             "emote": 56,
-            "en": "Even the toughest chores feel light when we are joking around!",
-            "es": "¡Hasta las tareas pesadas se sienten ligeras cuando bromeamos!"
+            "en": "Yes, I get less tired when we talk!",
+            "es": "¡Sí, cuando hablamos me canso menos!"
           },
           {
             "speaker": "C",
             "emote": 32,
-            "en": "Plus {farmer} always appreciates the extra hands around {farm}.",
-            "es": "Además {farmer} siempre agradece la ayuda extra en {farm}."
+            "en": "And {farmer} always thanks us for coming.",
+            "es": "Y {farmer} siempre nos agradece que vengamos."
           },
           {
             "speaker": "A",
             "emote": 20,
-            "en": "Go team! Almost done with this round!",
-            "es": "¡Arriba el equipo! ¡Ya casi terminamos esta ronda!"
+            "en": "Come on, we're almost done with this!",
+            "es": "¡Vamos, que ya casi terminamos con esto!"
           }
         ]
       },
@@ -950,32 +955,32 @@
           {
             "speaker": "A",
             "emote": 32,
-            "en": "Friendly race! First one to finish their spot gets bragging rights all week!",
-            "es": "¡Carrera amistosa! ¡Quien termine primero su zona presume toda la semana!"
+            "en": "Let's have a race! Whoever finishes first wins!",
+            "es": "¡Hagamos una carrera! ¡Gana quien termine primero!"
           },
           {
             "speaker": "B",
             "emote": 16,
-            "en": "Oh, you are on, {npcA}! Watch how fast I move!",
-            "es": "¡Oh, acepto el reto, {npcA}! ¡Mira qué rápido me muevo!"
+            "en": "All right, {npcA}! You're going to lose!",
+            "es": "¡De acuerdo, {npcA}! ¡Vas a perder!"
           },
           {
             "speaker": "C",
             "emote": 56,
-            "en": "Careful not to trip, you two! Slow and steady wins the valley!",
-            "es": "¡Cuidado con tropezar ustedes dos! ¡Paso firme gana en el valle!"
+            "en": "Don't run, or somebody will get hurt!",
+            "es": "¡No corran, que alguien se va a lastimar!"
           },
           {
             "speaker": "A",
             "emote": 20,
-            "en": "Hah, {npcC} is probably going to beat both of us without even rushing!",
-            "es": "¡Ja, seguro {npcC} nos gana a los dos sin siquiera apresurarse!"
+            "en": "Look at {npcC}! So calm, and almost finished!",
+            "es": "¡Miren a {npcC}! ¡Con toda la calma y ya casi termina!"
           },
           {
             "speaker": "B",
             "emote": 20,
-            "en": "Either way, {farm} wins big today!",
-            "es": "¡Sea como sea, {farm} gana en grande hoy!"
+            "en": "That's not fair! I want to start again!",
+            "es": "¡No es justo! ¡Quiero empezar otra vez!"
           }
         ]
       },
@@ -986,26 +991,26 @@
           {
             "speaker": "A",
             "emote": 56,
-            "en": "Look at the three of us conquering {farm} together! Unstoppable squad!",
-            "es": "¡Miren a los tres conquistando {farm} juntos! ¡Escuadrón imparable!"
+            "en": "There are three of us today. Let's split up the work!",
+            "es": "Hoy somos tres. ¡Vamos a repartirnos el trabajo!"
           },
           {
             "speaker": "B",
             "emote": 32,
-            "en": "You handle that side, {npcA}, and {npcC} and I will sweep this path clean!",
-            "es": "¡Tú encárgate de ese lado, {npcA}, que {npcC} y yo dejamos limpio este sendero!"
+            "en": "You take that side, {npcA}, and {npcC} and I will do this one!",
+            "es": "¡Tú haz ese lado, {npcA}, y {npcC} y yo hacemos este!"
           },
           {
             "speaker": "C",
             "emote": 20,
-            "en": "At this pace {farmer} will have the whole afternoon free to relax with us!",
-            "es": "¡A este paso {farmer} tendrá toda la tarde libre para descansar con nosotros!"
+            "en": "That way {farmer} can get some rest later!",
+            "es": "¡Así {farmer} puede descansar más tarde!"
           },
           {
             "speaker": "A",
             "emote": 20,
-            "en": "Best deal in Stardew Valley! Let us keep rolling!",
-            "es": "¡El mejor trato de Stardew Valley! ¡Sigamos adelante!"
+            "en": "Good plan! Let's get started!",
+            "es": "¡Buen plan! ¡Vamos a empezar!"
           }
         ]
       },
@@ -1016,20 +1021,20 @@
           {
             "speaker": "B",
             "emote": 20,
-            "en": "Three umbrellas bobbing across {farm} in the rain - we look like a parade!",
-            "es": "¡Tres paraguas moviéndose por {farm} bajo la lluvia, parecemos un desfile!"
+            "en": "Three umbrellas in a row! We look like a parade!",
+            "es": "¡Tres paraguas en fila! ¡Parecemos un desfile!"
           },
           {
             "speaker": "C",
             "emote": 32,
-            "en": "A very productive parade, {npcB}! Not even puddles can slow us down.",
-            "es": "¡Un desfile muy productivo, {npcB}! Ni los charcos pueden frenarnos."
+            "en": "Careful with the puddles, {npcB}!",
+            "es": "¡Cuidado con los charcos, {npcB}!"
           },
           {
             "speaker": "A",
             "emote": 56,
-            "en": "Once we finish these chores, {farmer} owes us all hot cocoa by the fireplace!",
-            "es": "¡Cuando terminemos las tareas, {farmer} nos debe chocolate caliente junto a la chimenea!"
+            "en": "When we finish, {farmer} owes us some hot chocolate!",
+            "es": "¡Cuando terminemos, {farmer} nos debe un chocolate caliente!"
           }
         ],
         "weather": [
@@ -1039,31 +1044,32 @@
       },
       {
         "id": "v64_fw_trio_picnic_promise",
+        "when": "day dry",
         "childSafe": true,
         "turns": [
           {
             "speaker": "C",
             "emote": 32,
-            "en": "Hey {npcA}, hey {npcB} - smell how fresh the breeze is across {farm} today?",
-            "es": "Oigan {npcA} y {npcB}, ¿huelen lo fresca que está la brisa hoy por {farm}?"
+            "en": "What a nice day to be outside, {npcA}! Don't you think so, {npcB}?",
+            "es": "¡Qué buen día para estar afuera, {npcA}! ¿Verdad, {npcB}?"
           },
           {
             "speaker": "A",
             "emote": 20,
-            "en": "Sure do! Makes working side by side feel more like a picnic.",
-            "es": "¡Claro que sí! Hace que trabajar codo a codo se sienta más como un picnic."
+            "en": "Yes! We should've brought something to eat.",
+            "es": "¡Sí! Tendríamos que haber traído algo para comer."
           },
           {
             "speaker": "B",
             "emote": 20,
-            "en": "Speaking of which, maybe {farmer} will lay out the checkered blanket when we wrap up!",
-            "es": "¡Hablando de eso, quizá {farmer} saque la manta de cuadros cuando terminemos!"
+            "en": "Maybe {farmer} will have a picnic with us when we finish!",
+            "es": "¡A lo mejor {farmer} hace un pícnic con nosotros cuando terminemos!"
           },
           {
             "speaker": "C",
             "emote": 56,
-            "en": "Now that is motivation! Last one done carries the basket!",
-            "es": "¡Eso sí es motivación! ¡El último en terminar carga la cesta!"
+            "en": "Then whoever finishes last carries the basket!",
+            "es": "¡Entonces quien termine al final carga la canasta!"
           }
         ]
       }

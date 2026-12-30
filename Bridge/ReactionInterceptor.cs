@@ -142,7 +142,7 @@ public static class ReactionInterceptor
         Farmer actingPlayer = Game1.player;
 
         int hearts = 0;
-        try { hearts = actingPlayer?.getFriendshipHeartLevelForNPC(npcName) ?? 0; } catch { }
+        try { hearts = actingPlayer?.getFriendshipHeartLevelForNPC(npcName) ?? 0; } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         foreach (var req in requests)
         {
@@ -373,7 +373,7 @@ public static class ReactionInterceptor
                 : result.Message;
             Game1.addHUDMessage(new HUDMessage(msg, HUDMessage.newQuest_type));
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
     }
 
     private static void FeedMemory(string npcName, string actionName, ActionResult result)
@@ -388,6 +388,6 @@ public static class ReactionInterceptor
                 $"{farmerName} and {npcName}: {result.MemoryLine}",
                 _context!.Config.MemoryDailyLimit);
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
     }
 }

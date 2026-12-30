@@ -357,7 +357,7 @@ public sealed class GrownChildLettersService
         if (envelopeGold > 0)
         {
             profile.SavingsGold = Math.Max(0, profile.SavingsGold - envelopeGold);
-            GrownChildEconomyService.Instance.RecordLedgerTransaction(profile, -envelopeGold, "buy_gift", title, notifyParentIfSale: false);
+            GrownChildEconomyService.Instance.RecordLedgerTransaction(profile, -envelopeGold, "buy_gift", LedgerWords.Of(titleKey), notifyParentIfSale: false);
         }
 
         bool deliveredDirect = deliverTodayNow && owner.UniqueMultiplayerID == Game1.player?.UniqueMultiplayerID;

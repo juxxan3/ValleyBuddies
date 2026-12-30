@@ -23,29 +23,29 @@
           "Lines": [
             {
               "Speaker": "Penny",
-              "En": "Alright, everyone, let's check our math flashcards before lunch!",
-              "Es": "¡Muy bien, todos! ¡Repasemos las tarjetas de cálculo antes del almuerzo!",
+              "En": "All right, let's practice our sums before lunch!",
+              "Es": "¡Muy bien, vamos a practicar las sumas antes del almuerzo!",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Vincent",
-              "En": "Seven plus eight... uh... is it a bug?",
-              "Es": "Siete más ocho... eh... ¿es un insecto?",
+              "En": "Seven plus eight is... um... can I count on my toes too?",
+              "Es": "Siete más ocho son... eh... ¿puedo contar también con los dedos de los pies?",
               "PauseMs": 250,
               "Emote": 8
             },
             {
               "Speaker": "Jas",
-              "En": "Vincent, numbers aren't bugs! It's fifteen.",
-              "Es": "Vincent, ¡los números no son bichos! Son quince.",
+              "En": "You don't need your toes, Vincent! It's fifteen.",
+              "Es": "¡No te hacen falta los pies, Vincent! Son quince.",
               "PauseMs": 250,
               "Emote": 12
             },
             {
               "Speaker": "Penny",
-              "En": "Good teamwork, you two! Keep practicing neatly.",
-              "Es": "¡Buen trabajo en equipo! Sigan practicando con orden.",
+              "En": "Very good, Jas! Vincent, you can do the next one.",
+              "Es": "¡Muy bien, Jas! Vincent, la siguiente te toca a ti.",
               "PauseMs": 250,
               "Emote": 20
             }
@@ -58,30 +58,30 @@
           "Lines": [
             {
               "Speaker": "Penny",
-              "En": "Today we're reading about how the stars help travelers navigate.",
-              "Es": "Hoy leeremos cómo las estrellas ayudan a guiarse a los viajeros.",
+              "En": "Today we're going to read about how sailors use the stars to find their way.",
+              "Es": "Hoy vamos a leer cómo los marineros usan las estrellas para no perderse.",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Jas",
-              "En": "Is there a constellation shaped like a cow?",
-              "Es": "¿Hay alguna constelación con forma de vaca?",
+              "En": "Are there any stars that make the shape of a cow?",
+              "Es": "¿Hay estrellas que formen una vaca?",
               "PauseMs": 250,
               "Emote": 8
             },
             {
               "Speaker": "Vincent",
-              "En": "I want one shaped like a giant green slime!",
-              "Es": "¡Yo quiero una con forma de baba verde gigante!",
+              "En": "I want some that look like a giant green slime!",
+              "Es": "¡Yo quiero unas que formen un limo verde gigante!",
               "PauseMs": 250,
               "Emote": 16,
               "Jump": true
             },
             {
               "Speaker": "Penny",
-              "En": "Maybe we can invent our own valley constellations after class.",
-              "Es": "Quizá podamos inventar nuestras propias constelaciones después de clase.",
+              "En": "After class, you can draw your own stars if you want.",
+              "Es": "Después de clase pueden dibujar sus propias estrellas, si quieren.",
               "PauseMs": 250,
               "Emote": 32
             }
@@ -94,29 +94,29 @@
           "Lines": [
             {
               "Speaker": "Vincent",
-              "En": "Miss Penny, my pencil tip snapped again...",
-              "Es": "Señorita Penny, la punta de mi lápiz se volvió a romper...",
+              "En": "Miss Penny, my pencil broke again...",
+              "Es": "Maestra Penny, se me volvió a romper el lápiz...",
               "PauseMs": 250,
               "Emote": 28
             },
             {
               "Speaker": "Penny",
-              "En": "Here, use this spare one, Vincent. Try not to press quite so hard.",
-              "Es": "Toma este de repuesto, Vincent. Procura no apretar tan fuerte.",
+              "En": "Take this one, Vincent. And try not to press so hard.",
+              "Es": "Toma este, Vincent. Y trata de no apretar tanto.",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Jas",
-              "En": "He was drawing dinosaurs in the margin.",
-              "Es": "Estaba dibujando dinosaurios en el margen.",
+              "En": "It broke because he was drawing dinosaurs!",
+              "Es": "¡Se le rompió porque estaba dibujando dinosaurios!",
               "PauseMs": 250,
               "Emote": 12
             },
             {
               "Speaker": "Penny",
-              "En": "Art is wonderful too, just after we finish our spelling words!",
-              "Es": "El arte también es genial... ¡justo después de terminar la ortografía!",
+              "En": "You can draw dinosaurs when we finish writing these words, Vincent.",
+              "Es": "Puedes dibujar dinosaurios cuando terminemos de escribir estas palabras, Vincent.",
               "PauseMs": 250,
               "Emote": 20
             }
@@ -129,15 +129,15 @@
           "Lines": [
             {
               "Speaker": "Penny",
-              "En": "Can anyone name an important crop grown here in Stardew Valley?",
-              "Es": "¿Alguien puede nombrar un cultivo importante de Pueblo Pelícano?",
+              "En": "Who can tell me something that grows on the farms around here?",
+              "Es": "¿Quién me dice algo que se cultive en las granjas de por aquí?",
               "PauseMs": 250,
               "Emote": 8
             },
             {
               "Speaker": "Jas",
-              "En": "Turnips? Or maybe pink melons!",
-              "Es": "¿Nabos? ¡O tal vez melones rosados!",
+              "En": "Parsnips! And melons in summer!",
+              "Es": "¡Chirivías! ¡Y en verano, melones!",
               "PauseMs": 250,
               "Emote": 32
             },
@@ -151,15 +151,15 @@
           ],
           "FarmerNotice": {
             "Noticer": "Penny",
-            "IntroEn": "Oh, {farmer}! What a lucky coincidence, what crop would you recommend the kids study?",
-            "IntroEs": "¡Oh, {farmer}! Qué coincidencia tan oportuna, ¿qué cultivo les recomiendas estudiar a los niños?",
-            "Opt1En": "Cauliflower, big, hearty, and great for soup.",
-            "Opt1Es": "Coliflor: grande, nutritiva y genial en sopa.",
-            "Opt2En": "Strawberries, sweet and worth waiting for!",
-            "Opt2Es": "Fresas: ¡dulces y vale la pena esperarlas!",
+            "IntroEn": "Oh, {farmer}! You came at just the right time. Which crop should I tell the children about today?",
+            "IntroEs": "¡Oh, {farmer}! Llegas justo a tiempo. ¿De qué cultivo les hablo hoy a los niños?",
+            "Opt1En": "Cauliflower. It gets very big, and it's great in soup.",
+            "Opt1Es": "De la coliflor. Se pone muy grande y es buenísima en sopa.",
+            "Opt2En": "Strawberries. They're sweet, and the same plant gives you more than once.",
+            "Opt2Es": "De las fresas. Son dulces y la misma planta da varias veces.",
             "Reply1Speaker": "Vincent",
-            "Reply1En": "Ooh! Strawberries don't sound as good as candy, wait, yes they do! Wait, cauliflower soup?",
-            "Reply1Es": "¡Uhh! Coliflor suena enorme, como un árbol blanco.",
+            "Reply1En": "Wow! I want to see a giant cauliflower!",
+            "Reply1Es": "¡Guau! ¡Yo quiero ver una coliflor gigante!",
             "Reply1Emote": 32,
             "Reply2Speaker": "Jas",
             "Reply2En": "Strawberries are my favorite! Thank you, {farmer}!",
@@ -175,21 +175,21 @@
             {
               "Speaker": "Jas",
               "En": "Miss Penny, why do worms come out when it rains?",
-              "Es": "Señorita Penny, ¿por qué salen los gusanos cuando llueve?",
+              "Es": "Maestra Penny, ¿por qué salen las lombrices cuando llueve?",
               "PauseMs": 250,
               "Emote": 8
             },
             {
               "Speaker": "Penny",
-              "En": "Because the soil gets too soaked to breathe comfortably underground.",
-              "Es": "Porque la tierra se empapa demasiado para respirar bien bajo el suelo.",
+              "En": "Because the soil fills up with water, and it's hard for them to breathe down there.",
+              "Es": "Porque la tierra se llena de agua y ahí abajo les cuesta respirar.",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Vincent",
-              "En": "And then we get to poke them with sticks!",
-              "Es": "¡Y así podemos tocarlos con palitos!",
+              "En": "And that way I can pick them up!",
+              "Es": "¡Y así yo puedo agarrarlas!",
               "PauseMs": 250,
               "Emote": 16,
               "Jump": true
@@ -197,19 +197,19 @@
           ],
           "FarmerNotice": {
             "Noticer": "Penny",
-            "IntroEn": "Excuse the commotion, {farmer}! Tell them how worms help your farm soil!",
-            "IntroEs": "¡Disculpa el alboroto, {farmer}! ¡Cuéntales cómo ayudan las lombrices a la tierra de tu granja!",
-            "Opt1En": "They keep the soil loose and rich for crops.",
-            "Opt1Es": "Mantienen la tierra suelta y fértil para sembrar.",
-            "Opt2En": "Just remember to treat tiny creatures gently.",
-            "Opt2Es": "Solo recuerden tratar con cuidado a los animalitos.",
+            "IntroEn": "Sorry about the noise, {farmer}! Can you tell them how worms help on your farm?",
+            "IntroEs": "¡Perdona el ruido, {farmer}! ¿Les cuentas cómo ayudan las lombrices en tu granja?",
+            "Opt1En": "They make little holes in the soil, and that's good for the plants.",
+            "Opt1Es": "Hacen agujeros en la tierra y eso les viene bien a las plantas.",
+            "Opt2En": "They help me a lot, so please don't hurt them.",
+            "Opt2Es": "Me ayudan mucho, así que no les hagan daño, por favor.",
             "Reply1Speaker": "Jas",
-            "Reply1En": "See, Vincent? They're tiny farm helpers, not toys!",
-            "Reply1Es": "¿Ves, Vincent? ¡Son ayudantes de la granja, no juguetes!",
+            "Reply1En": "See, Vincent? They work on the farm. They're not toys!",
+            "Reply1Es": "¿Ves, Vincent? Trabajan en la granja. ¡No son juguetes!",
             "Reply1Emote": 32,
             "Reply2Speaker": "Vincent",
-            "Reply2En": "Okay... I'll just watch them wiggle instead!",
-            "Reply2Es": "Está bien... ¡entonces solo los veré retorcerse!",
+            "Reply2En": "All right... then I'll just look at them!",
+            "Reply2Es": "Está bien... ¡entonces solo las voy a mirar!",
             "Reply2Emote": 32
           }
         }
@@ -237,30 +237,30 @@
           "Lines": [
             {
               "Speaker": "Sam",
-              "En": "Watch this bank shot, Seb, I practiced the angle in my head!",
-              "Es": "Mira este tiro con banda, Seb. ¡Practiqué el ángulo mentalmente!",
+              "En": "Watch this shot, Seb. I've been thinking about it all day!",
+              "Es": "Mira este tiro, Seb. ¡Llevo todo el día pensándolo!",
               "PauseMs": 250,
               "Emote": 32,
               "Sound": "dwop"
             },
             {
               "Speaker": "Sebastian",
-              "En": "Sam, you hit the cue ball straight into the pocket instead.",
-              "Es": "Sam, metiste la bola blanca directo al hoyo otra vez.",
+              "En": "Sam, you put the white ball in the pocket again.",
+              "Es": "Sam, volviste a meter la bola blanca.",
               "PauseMs": 250,
               "Emote": 12
             },
             {
               "Speaker": "Abigail",
-              "En": "Hahaha! Scratch again! That's three Joja Colas you owe us.",
-              "Es": "¡Jajaja! ¡Falta otra vez! Ya nos debes tres Joja Colas.",
+              "En": "Haha! Now you owe us three sodas!",
+              "Es": "¡Jajaja! ¡Ya nos debes tres refrescos!",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Sam",
-              "En": "Hey, the felt on this table definitely leans to the left!",
-              "Es": "¡Oye, el tapete de esta mesa seguro está inclinado a la izquierda!",
+              "En": "Hey, there's something wrong with this table! Everything rolls to the left!",
+              "Es": "¡Oye, esta mesa no está bien! ¡Todo se va hacia la izquierda!",
               "PauseMs": 250,
               "Emote": 28
             }
@@ -273,30 +273,30 @@
           "Lines": [
             {
               "Speaker": "Abigail",
-              "En": "So, have we settled on a new keyboard riff for the song yet?",
-              "Es": "Bueno, ¿ya decidimos un nuevo riff de teclado para la canción?",
+              "En": "So, do we have any new ideas for the song?",
+              "Es": "Bueno, ¿ya tenemos alguna idea nueva para la canción?",
               "PauseMs": 250,
               "Emote": 8
             },
             {
               "Speaker": "Sebastian",
-              "En": "Something moodier. Like rain hitting a tin roof at midnight.",
-              "Es": "Algo más melancólico. Como lluvia golpeando un techo a medianoche.",
+              "En": "I want something sadder. Something you'd listen to when it rains at night.",
+              "Es": "Yo quiero algo más triste. Algo para escuchar de noche cuando llueve.",
               "PauseMs": 250,
               "Emote": 40
             },
             {
               "Speaker": "Sam",
-              "En": "Come on, man, it needs a guitar solo that wakes up the Mayor!",
-              "Es": "¡Vamos, amigo, necesita un solo de guitarra que despierte al Alcalde!",
+              "En": "Come on! It needs a guitar solo so loud that it wakes up the mayor!",
+              "Es": "¡Vamos! ¡Le hace falta un solo de guitarra tan fuerte que despierte al alcalde!",
               "PauseMs": 250,
               "Emote": 16,
               "Jump": true
             },
             {
               "Speaker": "Abigail",
-              "En": "How about this: the start is slow, and then it gets really loud. Deal?",
-              "Es": "¿Qué tal así? Empieza lenta y después suena fortísimo. ¿Trato?",
+              "En": "What if it starts slow and ends really loud? Then you both win!",
+              "Es": "¿Y si empieza lenta y termina muy fuerte? ¡Así ganan los dos!",
               "PauseMs": 250,
               "Emote": 32
             }
@@ -309,29 +309,29 @@
           "Lines": [
             {
               "Speaker": "Sebastian",
-              "En": "Did anyone else hear weird static on the radio near the river last night?",
-              "Es": "¿Alguien más escuchó estática rara en la radio cerca del río anoche?",
+              "En": "Did anybody else hear a strange noise near the river last night?",
+              "Es": "¿Alguien más oyó un ruido raro cerca del río anoche?",
               "PauseMs": 250,
               "Emote": 8
             },
             {
               "Speaker": "Abigail",
-              "En": "Maybe it was ghosts from the mines trying to tune in.",
-              "Es": "Quizá eran fantasmas de las minas intentando sintonizar.",
+              "En": "Maybe it was a ghost from the mine!",
+              "Es": "¡A lo mejor era un fantasma de la mina!",
               "PauseMs": 250,
               "Emote": 16
             },
             {
               "Speaker": "Sam",
-              "En": "Or my amp was turned up way too loud during practice...",
-              "Es": "O mi amplificador estaba demasiado alto durante la práctica...",
+              "En": "Or maybe it was me, playing the guitar with the window open...",
+              "Es": "O a lo mejor era yo, tocando la guitarra con la ventana abierta...",
               "PauseMs": 250,
               "Emote": 28
             },
             {
               "Speaker": "Sebastian",
-              "En": "Yeah, mystery solved. Definitely your amp.",
-              "Es": "Sí, misterio resuelto. Definitivamente tu amplificador.",
+              "En": "Yeah, it was definitely you.",
+              "Es": "Sí, seguro que eras tú.",
               "PauseMs": 250,
               "Emote": 32
             }
@@ -344,41 +344,41 @@
           "Lines": [
             {
               "Speaker": "Abigail",
-              "En": "Alright, tie-breaker round. Winner doesn't have to rack the balls next time.",
-              "Es": "Muy bien, ronda de desempate. Quien gane no acomoda las bolas la próxima.",
+              "En": "This is the last one! Whoever loses has to put the balls away.",
+              "Es": "¡Esta es la última! Quien pierda guarda las bolas.",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Sam",
-              "En": "I'm calling the corner pocket on the red stripe!",
-              "Es": "¡Cantando esquina derecha con la bola rayada!",
+              "En": "This ball goes in that corner, on the right!",
+              "Es": "¡Esta bola va a esa esquina, la de la derecha!",
               "PauseMs": 250,
               "Emote": 16
             },
             {
               "Speaker": "Sebastian",
-              "En": "Try not to launch it off the table this time.",
-              "Es": "Intenta no mandarla volando fuera de la mesa esta vez.",
+              "En": "Try to keep it on the table this time.",
+              "Es": "Intenta que esta vez no se salga de la mesa.",
               "PauseMs": 250,
               "Emote": 32
             }
           ],
           "FarmerNotice": {
             "Noticer": "Sam",
-            "IntroEn": "Hey, {farmer}! Just in time to back me up, who's winning this pool rivalry?",
-            "IntroEs": "¡Ey, {farmer}! Justo a tiempo para apoyarme... ¿quién crees que domina esta mesa?",
-            "Opt1En": "I'm with Sam! He plays with more style.",
-            "Opt1Es": "¡Yo voy con Sam! Juega con más estilo.",
-            "Opt2En": "Sebastian's got the quiet precision this round.",
-            "Opt2Es": "Sebastian tiene la precisión fría en esta ronda.",
+            "IntroEn": "Hey, {farmer}! You're just in time. Who do you think is going to win?",
+            "IntroEs": "¡Hola, {farmer}! Llegas justo a tiempo. ¿Quién crees que va a ganar?",
+            "Opt1En": "Sam! He has more style.",
+            "Opt1Es": "¡Sam! Juega con más estilo.",
+            "Opt2En": "Sebastian. He never gets nervous.",
+            "Opt2Es": "Sebastian. Nunca se pone nervioso.",
             "Reply1Speaker": "Sam",
-            "Reply1En": "Yes! Finally somebody understands my technique!",
-            "Reply1Es": "¡Sí! ¡Por fin alguien entiende mi técnica!",
+            "Reply1En": "Yes! Somebody finally sees how good I am!",
+            "Reply1Es": "¡Sí! ¡Por fin alguien se da cuenta de lo bueno que soy!",
             "Reply1Emote": 20,
             "Reply2Speaker": "Sebastian",
-            "Reply2En": "Hah, thanks {farmer}. Precision always beats showboating.",
-            "Reply2Es": "Ja, gracias {farmer}. La precisión siempre gana al espectáculo.",
+            "Reply2En": "Ha, thanks, {farmer}. I just take my time.",
+            "Reply2Es": "Ja, gracias, {farmer}. Yo solo me tomo mi tiempo.",
             "Reply2Emote": 32
           }
         },
@@ -389,41 +389,41 @@
           "Lines": [
             {
               "Speaker": "Sebastian",
-              "En": "I swear I saw a weird glowing frog near the mountain lake earlier.",
-              "Es": "Juro que vi una rana brillante rarísima cerca del lago de la montaña.",
+              "En": "I swear I saw a frog that was glowing, up by the mountain lake.",
+              "Es": "Juro que vi una rana que brillaba, allá en el lago de la montaña.",
               "PauseMs": 250,
               "Emote": 8
             },
             {
               "Speaker": "Abigail",
-              "En": "Next time catch it and bring it to band practice!",
-              "Es": "¡La próxima atrapa una y tráela al ensayo!",
+              "En": "Next time, catch it and bring it to band practice!",
+              "Es": "¡La próxima vez atrápala y tráela al ensayo!",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Sam",
-              "En": "A glowing frog mascot? Actually... that's kind of awesome.",
-              "Es": "¿Una rana brillante como mascota? De hecho... suena genial.",
+              "En": "A pet frog that glows? That would be so cool!",
+              "Es": "¿Una rana que brilla como mascota? ¡Sería genial!",
               "PauseMs": 250,
               "Emote": 16
             }
           ],
           "FarmerNotice": {
             "Noticer": "Abigail",
-            "IntroEn": "Hey {farmer}! Help us settle something, what should our band's next concert theme be?",
-            "IntroEs": "¡Ey {farmer}! Ayúdanos a decidir: ¿de qué debería tratar el próximo concierto de la banda?",
-            "Opt1En": "Full cosmic dungeon rock!",
-            "Opt1Es": "¡Rock cósmico de mazmorra a todo volumen!",
-            "Opt2En": "Cozy rainy-night valley ballads!",
-            "Opt2Es": "¡Baladas acogedoras de noche lluviosa!",
+            "IntroEn": "Hey, {farmer}! Help us decide. What should our next concert be like?",
+            "IntroEs": "¡Hola, {farmer}! Ayúdanos a decidir. ¿Cómo debería ser nuestro próximo concierto?",
+            "Opt1En": "Rock, as loud as you can!",
+            "Opt1Es": "¡Rock, y lo más fuerte que puedan!",
+            "Opt2En": "Slow songs, for a rainy night.",
+            "Opt2Es": "Canciones lentas, para una noche de lluvia.",
             "Reply1Speaker": "Abigail",
-            "Reply1En": "Yes!! Cosmic dungeon rock! Get your sword ready, Sam!",
-            "Reply1Es": "¡¡Sí!! ¡Rock cósmico de mazmorra! ¡Prepara la guitarra, Sam!",
+            "Reply1En": "Yes! Loud rock! Get your guitar, Sam!",
+            "Reply1Es": "¡Sí! ¡Rock bien fuerte! ¡Trae la guitarra, Sam!",
             "Reply1Emote": 20,
             "Reply2Speaker": "Sebastian",
-            "Reply2En": "Actually, rainy ballads fit our sound way better. Solid pick, {farmer}.",
-            "Reply2Es": "De hecho, las baladas de lluvia nos quedan mucho mejor. Buena elección, {farmer}.",
+            "Reply2En": "I think slow songs are what we do best, too. Thanks, {farmer}.",
+            "Reply2Es": "Yo también creo que las lentas son las que mejor nos salen. Gracias, {farmer}.",
             "Reply2Emote": 32
           }
         }
@@ -452,30 +452,30 @@
           "Lines": [
             {
               "Speaker": "Gus",
-              "En": "The stew tonight has extra wild herbs, the whole room smells incredible!",
-              "Es": "El guiso de esta noche lleva hierbas silvestres extra... ¡huele increíble!",
+              "En": "I put more herbs in the stew tonight. It smells wonderful!",
+              "Es": "Esta noche le puse más hierbas al estofado. ¡Huele de maravilla!",
               "PauseMs": 250,
               "Emote": 32,
               "Sound": "gulp"
             },
             {
               "Speaker": "Emily",
-              "En": "Even the glasses seem to shine brighter when the kitchen is busy!",
-              "Es": "¡Hasta los vasos parecen brillar más cuando la cocina está animada!",
+              "En": "The customers are already asking for it!",
+              "Es": "¡Los clientes ya lo están pidiendo!",
               "PauseMs": 250,
               "Emote": 20
             },
             {
               "Speaker": "Gus",
-              "En": "We couldn't keep half these tables happy without your energy, Emily.",
-              "Es": "No mantendríamos contentas ni la mitad de las mesas sin tu energía, Emily.",
+              "En": "I couldn't serve half of these tables without you, Emily.",
+              "Es": "Sin ti no podría atender ni la mitad de las mesas, Emily.",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Emily",
-              "En": "Just doing my part to keep the valley spirits high!",
-              "Es": "¡Solo pongo mi granito de arena para levantar el ánimo del valle!",
+              "En": "I like this job! I get to talk to everybody.",
+              "Es": "¡A mí me gusta este trabajo! Puedo hablar con todos.",
               "PauseMs": 250,
               "Emote": 32
             }
@@ -488,30 +488,30 @@
           "Lines": [
             {
               "Speaker": "Emily",
-              "En": "Gus, someone asked if we have extra crispy cheese bread left.",
-              "Es": "Gus, preguntaron si todavía queda pan de queso extra crujiente.",
+              "En": "Gus, they're asking if there's any cheese bread left.",
+              "Es": "Gus, preguntan si queda pan de queso.",
               "PauseMs": 250,
               "Emote": 8
             },
             {
               "Speaker": "Gus",
-              "En": "Two loaves just came out of the oven, tell them it's piping hot!",
-              "Es": "¡Acaban de salir dos barras del horno! Diles que está recién horneado.",
+              "En": "I've just taken two loaves out of the oven! Tell them it's still hot.",
+              "Es": "¡Acabo de sacar dos del horno! Diles que todavía está caliente.",
               "PauseMs": 250,
               "Emote": 16,
               "Jump": true
             },
             {
               "Speaker": "Emily",
-              "En": "Ooh, that's going to vanish in five minutes flat!",
-              "Es": "¡Uyy, eso va a desaparecer en cinco minutos exactos!",
+              "En": "Then it'll be gone in five minutes!",
+              "Es": "¡Entonces se acaba en cinco minutos!",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Gus",
-              "En": "That's the kind of problem a chef loves to have!",
-              "Es": "¡Ese es el tipo de problema que todo cocinero ama tener!",
+              "En": "That's the best thing that can happen to a cook!",
+              "Es": "¡Eso es lo mejor que le puede pasar a un cocinero!",
               "PauseMs": 250,
               "Emote": 32
             }
@@ -524,29 +524,29 @@
           "Lines": [
             {
               "Speaker": "Gus",
-              "En": "I'm thinking about testing a spiced winter cider recipe soon.",
-              "Es": "Estoy pensando en probar pronto una receta de sidra especiada.",
+              "En": "I want to try a new drink with apples and cinnamon.",
+              "Es": "Quiero probar una bebida nueva con manzana y canela.",
               "PauseMs": 250,
               "Emote": 8
             },
             {
               "Speaker": "Emily",
-              "En": "Add a tiny touch of cinnamon and crystal fruit zest! Trust the vibe!",
-              "Es": "¡Ponle una pizca de canela y ralladura de fruta cristal! ¡Confía en la vibra!",
+              "En": "Put a little orange in it too! Trust me!",
+              "Es": "¡Ponle también un poco de naranja! ¡Confía en mí!",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Gus",
-              "En": "You always know the exact spice a drink is missing.",
-              "Es": "Siempre sabes la especia exacta que le falta a cada bebida.",
+              "En": "You always know what each drink is missing, Emily.",
+              "Es": "Siempre sabes qué le falta a cada bebida, Emily.",
               "PauseMs": 250,
               "Emote": 20
             },
             {
               "Speaker": "Emily",
-              "En": "Colors and flavors tell stories if you listen closely!",
-              "Es": "¡Los colores y sabores cuentan historias si escuchas con atención!",
+              "En": "It's because I've tried them all, haha!",
+              "Es": "¡Es que ya las probé todas, jaja!",
               "PauseMs": 250,
               "Emote": 32
             }
@@ -559,41 +559,41 @@
           "Lines": [
             {
               "Speaker": "Gus",
-              "En": "Evening rush is picking up fast tonight, glasses are lined up!",
-              "Es": "El turno nocturno se está llenando rápido... ¡los vasos están en fila!",
+              "En": "So many people tonight! I'm almost out of clean glasses.",
+              "Es": "¡Cuánta gente hay esta noche! Casi no me quedan vasos limpios.",
               "PauseMs": 250,
               "Emote": 16
             },
             {
               "Speaker": "Emily",
-              "En": "I've got tables one through four covered, Gus!",
-              "Es": "¡Yo tengo cubiertas las mesas uno a la cuatro, Gus!",
+              "En": "I'll take care of those four tables, Gus!",
+              "Es": "¡Yo me encargo de esas cuatro mesas, Gus!",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Gus",
-              "En": "Wait, that's the front door bell!",
-              "Es": "¡Espera, sonó la campana de la puerta!",
+              "En": "Wait, somebody just came in!",
+              "Es": "¡Espera, acaba de entrar alguien!",
               "PauseMs": 250,
               "Emote": 8
             }
           ],
           "FarmerNotice": {
             "Noticer": "Gus",
-            "IntroEn": "Welcome in, {farmer}! Care to taste-test tonight's kitchen special before we serve the crowd?",
-            "IntroEs": "¡Bienvenido al salón, {farmer}! ¿Quieres probar el especial de esta noche antes de servirlo a todos?",
-            "Opt1En": "A warm bowl of spiced valley stew sounds great!",
-            "Opt1Es": "¡Un tazón caliente de guiso del valle suena genial!",
-            "Opt2En": "Something crisp and refreshing from the tap!",
-            "Opt2Es": "¡Algo fresco y ligero de la barra!",
+            "IntroEn": "Hi, {farmer}! Do you want to try tonight's dish before anybody else?",
+            "IntroEs": "¡Hola, {farmer}! ¿Quieres probar el plato de esta noche antes que nadie?",
+            "Opt1En": "Yes, I'd love something hot!",
+            "Opt1Es": "¡Sí, quiero algo caliente!",
+            "Opt2En": "I'd rather have something cold to drink.",
+            "Opt2Es": "Prefiero algo frío para tomar.",
             "Reply1Speaker": "Gus",
-            "Reply1En": "Coming right up! Best customer in Pelican Town!",
-            "Reply1Es": "¡Marchando enseguida! ¡El mejor cliente de Pueblo Pelícano!",
+            "Reply1En": "Coming right up! You're going to love this stew.",
+            "Reply1Es": "¡Ahora mismo te lo sirvo! Este estofado te va a encantar.",
             "Reply1Emote": 20,
             "Reply2Speaker": "Emily",
-            "Reply2En": "Good choice! A refreshing drink resets the whole evening mood!",
-            "Reply2Es": "¡Buena elección! ¡Una bebida fresca renueva toda la energía de la noche!",
+            "Reply2En": "Of course! You've earned it after working all day.",
+            "Reply2Es": "¡Claro! Te lo ganaste, después de trabajar todo el día.",
             "Reply2Emote": 32
           }
         },
@@ -604,41 +604,41 @@
           "Lines": [
             {
               "Speaker": "Emily",
-              "En": "I hung new colorful streamers by the jukebox earlier.",
-              "Es": "Colgué unos banderines coloridos cerca de la rocola hace rato.",
+              "En": "I hung some colored flags next to the jukebox. Do you like them?",
+              "Es": "Colgué unos banderines de colores junto a la máquina de música. ¿Te gustan?",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Gus",
-              "En": "No wonder the saloon feels so cozy tonight! Great eye, Emily.",
-              "Es": "¡Con razón el salón se siente tan acogedor esta noche! Qué buen ojo, Emily.",
+              "En": "Yes! The whole room looks more cheerful. Thank you, Emily.",
+              "Es": "¡Sí! Todo se ve más alegre. Gracias, Emily.",
               "PauseMs": 250,
               "Emote": 20
             },
             {
               "Speaker": "Emily",
-              "En": "Oh, look who just walked in!",
-              "Es": "¡Oh, mira quién acaba de entrar!",
+              "En": "Oh, look who's here!",
+              "Es": "¡Oh, mira quién llegó!",
               "PauseMs": 250,
               "Emote": 16
             }
           ],
           "FarmerNotice": {
             "Noticer": "Emily",
-            "IntroEn": "Hi {farmer}! What kind of mood should we put on the jukebox tonight?",
-            "IntroEs": "¡Hola {farmer}! ¿Qué ambiente ponemos en la rocola esta noche?",
-            "Opt1En": "Something upbeat to get folks smiling!",
-            "Opt1Es": "¡Algo animado para hacer sonreír a todos!",
-            "Opt2En": "Something mellow after a long day outdoors.",
-            "Opt2Es": "¡Algo tranquilo tras un largo día de trabajo!",
+            "IntroEn": "Hi, {farmer}! What kind of music do you want to hear tonight?",
+            "IntroEs": "¡Hola, {farmer}! ¿Qué música quieres oír esta noche?",
+            "Opt1En": "Something we can dance to!",
+            "Opt1Es": "¡Algo que se pueda bailar!",
+            "Opt2En": "Something quiet. I've had a long day.",
+            "Opt2Es": "Algo tranquilo. Tuve un día muy largo.",
             "Reply1Speaker": "Emily",
-            "Reply1En": "Yes! Dancing energy is contagious around here!",
-            "Reply1Es": "¡¡Sí!! ¡La energía del baile es contagiosa aquí!",
+            "Reply1En": "Yes! I was hoping you'd say that!",
+            "Reply1Es": "¡Sí! ¡Esperaba que dijeras eso!",
             "Reply1Emote": 20,
             "Reply2Speaker": "Gus",
-            "Reply2En": "Agreed, nothing beats warm music while dinner simmers.",
-            "Reply2Es": "De acuerdo... nada supera una música cálida mientras hierve la cena.",
+            "Reply2En": "Then I'll put on something quiet. Sit down, dinner is almost ready.",
+            "Reply2Es": "Entonces pongo algo tranquilo. Siéntate, que la cena ya casi está.",
             "Reply2Emote": 32
           }
         }
@@ -667,29 +667,29 @@
           "Lines": [
             {
               "Speaker": "Robin",
-              "En": "Come on, Demetrius, forget the soil samples for one night and spin me around!",
-              "Es": "¡Vamos, Demetrius, olvida las muestras de tierra por una noche y dame una vuelta!",
+              "En": "Come on, Demetrius! Forget about the lab for one night and dance with me!",
+              "Es": "¡Vamos, Demetrius! ¡Olvídate del laboratorio por una noche y baila conmigo!",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Demetrius",
-              "En": "Did you know that dancing makes you thirty percent happier? I read a study.",
-              "Es": "¿Sabías que bailar te hace un treinta por ciento más feliz? Leí un estudio.",
+              "En": "I read that dancing makes people happier. It was a serious study.",
+              "Es": "Leí que bailar hace más feliz a la gente. Era un estudio serio.",
               "PauseMs": 250,
               "Emote": 8
             },
             {
               "Speaker": "Robin",
-              "En": "Haha! Only you could turn romance into a lab report, honey.",
-              "Es": "¡Jaja! Solo tú puedes convertir el romance en un informe de laboratorio, cariño.",
+              "En": "Haha! Only you would think about a study while we're dancing, honey.",
+              "Es": "¡Jaja! Solo tú te acuerdas de un estudio mientras bailamos, cariño.",
               "PauseMs": 250,
               "Emote": 20
             },
             {
               "Speaker": "Demetrius",
-              "En": "A peer-reviewed romance, my dear!",
-              "Es": "¡Un romance revisado por pares, querida!",
+              "En": "And the study was right. I'm very happy right now.",
+              "Es": "Y el estudio tenía razón. Ahora mismo estoy muy feliz.",
               "PauseMs": 250,
               "Emote": 32
             }
@@ -702,30 +702,30 @@
           "Lines": [
             {
               "Speaker": "Demetrius",
-              "En": "Watch my feet, Robin! Left, step, and turn!",
-              "Es": "¡Mira mis pies, Robin! ¡Izquierda, paso y vuelta!",
+              "En": "Look at my feet, Robin! Left, right, and turn!",
+              "Es": "¡Mira mis pies, Robin! ¡Izquierda, derecha y vuelta!",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Robin",
-              "En": "Ow, that forty-five degrees landed right on my boot!",
-              "Es": "¡Ay! ¡Ese ángulo de cuarenta y cinco grados cayó directo en mi bota!",
+              "En": "Ow! You just stepped on my foot!",
+              "Es": "¡Ay! ¡Me acabas de pisar!",
               "PauseMs": 250,
               "Emote": 16,
               "Jump": true
             },
             {
               "Speaker": "Demetrius",
-              "En": "Ah. Recalibrating step radius immediately.",
-              "Es": "Ah. Recalibrando el radio de paso de inmediato.",
+              "En": "I'm sorry! I'll take smaller steps.",
+              "Es": "¡Perdón! Voy a dar pasos más cortos.",
               "PauseMs": 250,
               "Emote": 28
             },
             {
               "Speaker": "Robin",
-              "En": "Good thing I'm wearing carpenter boots tonight!",
-              "Es": "¡Qué suerte que traje mis botas de carpintera esta noche!",
+              "En": "It's a good thing I wore my work boots tonight!",
+              "Es": "¡Menos mal que esta noche traje las botas de trabajo!",
               "PauseMs": 250,
               "Emote": 32
             }
@@ -738,29 +738,29 @@
           "Lines": [
             {
               "Speaker": "Robin",
-              "En": "We've been coming to Friday nights here for years and it never gets old.",
-              "Es": "Llevamos años viniendo los viernes por la noche y nunca pasa de moda.",
+              "En": "We've been coming here on Fridays for years, and I still love it.",
+              "Es": "Llevamos años viniendo aquí los viernes y me sigue encantando.",
               "PauseMs": 250,
               "Emote": 20
             },
             {
               "Speaker": "Demetrius",
-              "En": "Consistent social rituals are vital for community cohesion, Robin.",
-              "Es": "Los rituales sociales constantes son vitales para la cohesión comunitaria, Robin.",
+              "En": "It's good for us to get out of the house, Robin.",
+              "Es": "Nos viene bien salir de casa, Robin.",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Robin",
-              "En": "And besides, Gus makes the best garlic bread in the region.",
-              "Es": "Y además, Gus prepara el mejor pan de ajo de toda la región.",
+              "En": "And nobody makes garlic bread like Gus.",
+              "Es": "Y nadie hace el pan de ajo como Gus.",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Demetrius",
-              "En": "True. That is empirically undeniable.",
-              "Es": "Cierto. Eso es empíricamente innegable.",
+              "En": "That's true. I tried to make it at home, and it wasn't the same.",
+              "Es": "Eso es verdad. Yo intenté hacerlo en casa y no quedó igual.",
               "PauseMs": 250,
               "Emote": 20
             }
@@ -773,37 +773,37 @@
           "Lines": [
             {
               "Speaker": "Robin",
-              "En": "Alright, one more song before we head up the mountain path!",
-              "Es": "¡Muy bien, una canción más antes de volver por el sendero de la montaña!",
+              "En": "One more song, and then we're going home!",
+              "Es": "¡Una canción más y nos vamos a casa!",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Demetrius",
-              "En": "Wait, let me verify my tempo alignment first.",
-              "Es": "Espera... déjame verificar mi alineación de ritmo primero.",
+              "En": "Wait, I have to count the beat before I start.",
+              "Es": "Espera, tengo que contar el ritmo antes de empezar.",
               "PauseMs": 250,
               "Emote": 8
             },
             {
               "Speaker": "Robin",
-              "En": "Look, our favorite farmer just walked in!",
-              "Es": "¡Mira, nuestro granjero favorito acaba de llegar!",
+              "En": "Look who just came in!",
+              "Es": "¡Mira quién acaba de llegar!",
               "PauseMs": 250,
               "Emote": 16
             }
           ],
           "FarmerNotice": {
             "Noticer": "Robin",
-            "IntroEn": "Hey, {farmer}! Demetrius measured every step of this dance. How do we look?",
-            "IntroEs": "¡Hola, {farmer}! Demetrius midió cada paso de este baile. ¿Qué tal nos vemos?",
-            "Opt1En": "You two look like the liveliest couple on the floor!",
-            "Opt1Es": "¡Se ven como la pareja más animada de la pista!",
-            "Opt2En": "Keep counting those beats, Demetrius, you've got this!",
-            "Opt2Es": "¡Sigue contando el ritmo, Demetrius, tú puedes!",
+            "IntroEn": "Hi, {farmer}! Demetrius has been practicing this dance at home. How do we look?",
+            "IntroEs": "¡Hola, {farmer}! Demetrius estuvo practicando este baile en casa. ¿Qué tal nos sale?",
+            "Opt1En": "You're the best dancers here!",
+            "Opt1Es": "¡Son los que mejor bailan de todos!",
+            "Opt2En": "Keep counting, Demetrius! You can do it!",
+            "Opt2Es": "¡Sigue contando, Demetrius! ¡Tú puedes!",
             "Reply1Speaker": "Robin",
-            "Reply1En": "Hear that, honey? Pure valley charm!",
-            "Reply1Es": "¿Escuchaste eso, cariño? ¡Puro encanto del valle!",
+            "Reply1En": "Did you hear that, honey? We're the best!",
+            "Reply1Es": "¿Oíste eso, cariño? ¡Somos los mejores!",
             "Reply1Emote": 20,
             "Reply2Speaker": "Demetrius",
             "Reply2En": "Thank you, {farmer}! I practiced for two weeks!",
@@ -818,41 +818,41 @@
           "Lines": [
             {
               "Speaker": "Demetrius",
-              "En": "Observe how the warm lighting contrasts with the cool evening air outside.",
-              "Es": "Observa cómo la luz cálida contrasta con el aire fresco de afuera.",
+              "En": "It's so nice in here, with the lights and the music.",
+              "Es": "Qué bien se está aquí, con las luces y la música.",
               "PauseMs": 250,
               "Emote": 8
             },
             {
               "Speaker": "Robin",
-              "En": "That's a fancy way of saying it feels like home in here.",
-              "Es": "Esa es una forma elegante de decir que se siente como en casa.",
+              "En": "You never say things like that! Are you feeling all right?",
+              "Es": "¡Tú nunca dices esas cosas! ¿Te sientes bien?",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Demetrius",
-              "En": "Oh, {farmer} arrived just in time for the chorus!",
-              "Es": "¡Oh, {farmer} llegó justo a tiempo para el coro!",
+              "En": "I'm fine! Oh, {farmer} is here!",
+              "Es": "¡Estoy bien! ¡Oh, llegó {farmer}!",
               "PauseMs": 250,
               "Emote": 16
             }
           ],
           "FarmerNotice": {
             "Noticer": "Demetrius",
-            "IntroEn": "Good evening, {farmer}! Do you think dancing is more art or physics?",
-            "IntroEs": "¡Buenas noches, {farmer}! ¿Crees que bailar es más arte o física?",
-            "Opt1En": "Definitely art from the heart!",
-            "Opt1Es": "¡Definitivamente arte del corazón!",
-            "Opt2En": "A bit of both, balance and emotion together!",
-            "Opt2Es": "¡Un poco de ambos: equilibrio y emoción juntos!",
+            "IntroEn": "Good evening, {farmer}! What matters more when you dance, the steps or having fun?",
+            "IntroEs": "¡Buenas noches, {farmer}! ¿Qué importa más al bailar, los pasos o divertirse?",
+            "Opt1En": "Having fun!",
+            "Opt1Es": "¡Divertirse!",
+            "Opt2En": "A little of both.",
+            "Opt2Es": "Un poco de las dos cosas.",
             "Reply1Speaker": "Robin",
-            "Reply1En": "Ha! I told you it wasn't about the numbers, honey!",
-            "Reply1Es": "¡Ja! ¡Te dije que no era cuestión de números, cariño!",
+            "Reply1En": "Ha! I told you not to count so much, honey!",
+            "Reply1Es": "¡Ja! ¡Te dije que no contaras tanto, cariño!",
             "Reply1Emote": 20,
             "Reply2Speaker": "Demetrius",
-            "Reply2En": "A balanced synthesis! Truly worthy of a researcher, {farmer}.",
-            "Reply2Es": "¡Una síntesis equilibrada! Muy digno de un investigador, {farmer}.",
+            "Reply2En": "That's a very good answer, {farmer}. I'm going to write it down.",
+            "Reply2Es": "Es una respuesta muy buena, {farmer}. La voy a apuntar.",
             "Reply2Emote": 32
           }
         }
@@ -881,30 +881,30 @@
           "Lines": [
             {
               "Speaker": "Caroline",
-              "En": "And stretch, two, three, four! Keep those shoulders relaxed, everyone!",
-              "Es": "¡Y estiramos, dos, tres, cuatro! ¡Mantengan los hombros relajados!",
+              "En": "And stretch, two, three, four! Relax your shoulders!",
+              "Es": "¡Y estiramos, dos, tres, cuatro! ¡Relajen los hombros!",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Jodi",
-              "En": "Whew! My calves are already feeling yesterday's stairs!",
-              "Es": "¡Uf! ¡Mis pantorrillas ya sienten las escaleras de ayer!",
+              "En": "Ow! My legs still hurt from last week!",
+              "Es": "¡Ay! ¡Todavía me duelen las piernas de la semana pasada!",
               "PauseMs": 250,
               "Emote": 28
             },
             {
               "Speaker": "Robin",
-              "En": "Consider it warm-up for hauling hardwood beams, Jodi!",
-              "Es": "¡Considéralo calentamiento para cargar vigas de madera dura, Jodi!",
+              "En": "Come and carry wood with me, Jodi. You'll get used to it!",
+              "Es": "¡Ven a cargar madera conmigo, Jodi, y verás cómo te acostumbras!",
               "PauseMs": 250,
               "Emote": 16,
               "Jump": true
             },
             {
               "Speaker": "Caroline",
-              "En": "One more set and then we reward ourselves with green tea!",
-              "Es": "¡Una serie más y luego nos premiamos con té verde!",
+              "En": "Once more, and then we'll have some green tea!",
+              "Es": "¡Una vez más y después tomamos té verde!",
               "PauseMs": 250,
               "Emote": 20
             }
@@ -917,29 +917,29 @@
           "Lines": [
             {
               "Speaker": "Jodi",
-              "En": "I love Tuesdays, it's the only hour all week nobody asks where their socks are.",
-              "Es": "Amo los martes... es la única hora de la semana en que nadie me pregunta dónde están sus calcetines.",
+              "En": "I love Tuesdays! For a whole hour, nobody asks me where their socks are.",
+              "Es": "¡Me encantan los martes! Durante una hora nadie me pregunta dónde están sus calcetines.",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Robin",
-              "En": "Haha, I know what you mean! For one hour I don't think about wood at all.",
-              "Es": "¡Jaja, te entiendo! Durante una hora no pienso para nada en madera.",
+              "En": "Haha, I know what you mean! For an hour I don't think about wood at all.",
+              "Es": "¡Jaja, te entiendo! Yo paso una hora entera sin pensar en madera.",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Caroline",
-              "En": "And plenty of good company right here in the living room!",
-              "Es": "¡Y muy buena compañía aquí mismo en la sala!",
+              "En": "And I get to be with my friends!",
+              "Es": "¡Y yo puedo estar con mis amigas!",
               "PauseMs": 250,
               "Emote": 20
             },
             {
               "Speaker": "Jodi",
-              "En": "Alright, back in formation before we lose the rhythm!",
-              "Es": "¡Muy bien, de vuelta a formación antes de perder el ritmo!",
+              "En": "All right, let's keep going before I get lazy!",
+              "Es": "¡Bueno, sigamos antes de que me dé pereza!",
               "PauseMs": 250,
               "Emote": 16
             }
@@ -952,30 +952,30 @@
           "Lines": [
             {
               "Speaker": "Robin",
-              "En": "Okay, whose idea was the double-speed jumping jacks?",
-              "Es": "A ver, ¿de quién fue la idea de los saltos al doble de velocidad?",
+              "En": "Hey, whose idea was it to jump so fast?",
+              "Es": "A ver, ¿de quién fue la idea de saltar tan rápido?",
               "PauseMs": 250,
               "Emote": 28,
               "Jump": true
             },
             {
               "Speaker": "Caroline",
-              "En": "Wait, I thought Jodi picked the fast track today!",
-              "Es": "¡Espera, yo creí que Jodi había elegido la pista rápida hoy!",
+              "En": "I thought Jodi picked this song!",
+              "Es": "¡Yo creí que esta canción la había elegido Jodi!",
               "PauseMs": 250,
               "Emote": 8
             },
             {
               "Speaker": "Jodi",
-              "En": "Don't look at me, my legs are just trying to survive!",
-              "Es": "¡No me miren, mis piernas solo intentan sobrevivir!",
+              "En": "Don't look at me, I can hardly breathe!",
+              "Es": "¡A mí no me miren, que casi no puedo ni respirar!",
               "PauseMs": 250,
               "Emote": 28
             },
             {
               "Speaker": "Caroline",
-              "En": "Deep breaths, everyone! Water break in thirty seconds!",
-              "Es": "¡Respiren hondo! ¡Pausa para agua en treinta segundos!",
+              "En": "Let's rest for a minute and drink some water!",
+              "Es": "¡Descansemos un minuto y tomemos agua!",
               "PauseMs": 250,
               "Emote": 32
             }
@@ -988,41 +988,41 @@
           "Lines": [
             {
               "Speaker": "Caroline",
-              "En": "Reach for the ceiling, deep inhale, and exhale!",
-              "Es": "¡Arriba hacia el techo... inhalamos profundo... y exhalamos!",
+              "En": "Arms up... breathe in... and breathe out!",
+              "Es": "¡Arriba los brazos... tomen aire... y suéltenlo!",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Robin",
-              "En": "Feels great on the back after a week at the workbench!",
-              "Es": "¡Se siente genial en la espalda tras una semana en el banco!",
+              "En": "This is so good for my back after a week of work!",
+              "Es": "¡Qué bien le viene esto a mi espalda después de una semana de trabajo!",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Jodi",
-              "En": "Oh! Look who just stepped in on our workout!",
-              "Es": "¡Oh! ¡Miren quién nos sorprendió en pleno entrenamiento!",
+              "En": "Oh! Look who came to see us!",
+              "Es": "¡Oh! ¡Miren quién vino a vernos!",
               "PauseMs": 250,
               "Emote": 16
             }
           ],
           "FarmerNotice": {
             "Noticer": "Caroline",
-            "IntroEn": "Welcome, {farmer}! Feel free to join the aerobics club, what's your workout style?",
-            "IntroEs": "¡Bienvenido, {farmer}! Únete al club de aeróbicos... ¿cuál es tu estilo para entrenar?",
+            "IntroEn": "Hi, {farmer}! Come and exercise with us. How do you stay in shape?",
+            "IntroEs": "¡Hola, {farmer}! Ven a hacer ejercicio con nosotras. ¿Tú cómo te mantienes en forma?",
             "Opt1En": "I run around the farm all day!",
             "Opt1Es": "¡Corro todo el día por la granja!",
-            "Opt2En": "I like slow stretches and deep breaths.",
-            "Opt2Es": "Me gusta estirarme despacio y respirar hondo.",
+            "Opt2En": "I like to stretch and breathe slowly.",
+            "Opt2Es": "Me gusta estirarme y respirar despacio.",
             "Reply1Speaker": "Robin",
-            "Reply1En": "Now that's a farmer's stamina right there!",
-            "Reply1Es": "¡Eso sí que es resistencia de granjero!",
+            "Reply1En": "Then you don't need this class, haha!",
+            "Reply1Es": "¡Entonces a ti no te hace falta esta clase, jaja!",
             "Reply1Emote": 20,
             "Reply2Speaker": "Jodi",
-            "Reply2En": "Slow stretches sound perfect right now, {farmer}!",
-            "Reply2Es": "¡Ahora mismo estirarse despacio suena perfecto, {farmer}!",
+            "Reply2En": "That sounds perfect right now, {farmer}!",
+            "Reply2Es": "¡Ahora mismo eso suena perfecto, {farmer}!",
             "Reply2Emote": 32
           }
         },
@@ -1033,41 +1033,41 @@
           "Lines": [
             {
               "Speaker": "Jodi",
-              "En": "Step-touch left, step-touch right, we're actually synchronized today!",
-              "Es": "Paso a la izquierda, paso a la derecha... ¡hoy sí estamos sincronizadas!",
+              "En": "Step to the left, step to the right... We're finally all doing it together!",
+              "Es": "Paso a la izquierda, paso a la derecha... ¡Por fin nos sale a todas a la vez!",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Caroline",
-              "En": "Look at our posture, everybody looks radiant!",
-              "Es": "¡Miren esa postura, todas lucen radiantes!",
+              "En": "You're all doing great today!",
+              "Es": "¡Hoy lo están haciendo muy bien!",
               "PauseMs": 250,
               "Emote": 20
             },
             {
               "Speaker": "Robin",
-              "En": "Wait, we have an audience!",
-              "Es": "¡Esperen, tenemos público!",
+              "En": "Wait, somebody is watching us!",
+              "Es": "¡Esperen, alguien nos está mirando!",
               "PauseMs": 250,
               "Emote": 16
             }
           ],
           "FarmerNotice": {
             "Noticer": "Jodi",
-            "IntroEn": "Hey {farmer}! Quick question, how do you keep up your energy all day on the farm?",
-            "IntroEs": "¡Hola {farmer}! Pregunta rápida: ¿cómo mantienes tanta energía todo el día en la granja?",
+            "IntroEn": "Hi, {farmer}! How do you have so much energy to work all day?",
+            "IntroEs": "¡Hola, {farmer}! ¿Cómo haces para tener tanta energía todo el día?",
             "Opt1En": "I eat well and I sleep enough!",
             "Opt1Es": "¡Como bien y duermo lo suficiente!",
-            "Opt2En": "Fresh valley air and staying on my feet!",
-            "Opt2Es": "¡Aire fresco del valle y no parar de moverme!",
+            "Opt2En": "I'm always outside, and I never stop moving!",
+            "Opt2Es": "¡Siempre estoy al aire libre y no paro de moverme!",
             "Reply1Speaker": "Jodi",
-            "Reply1En": "Home-cooked meals, now you're speaking my language!",
-            "Reply1Es": "¡Comida casera... ahora sí hablas mi idioma!",
+            "Reply1En": "Eating well! That's what I always tell my family!",
+            "Reply1Es": "¡Comer bien! ¡Eso es lo que siempre le digo a mi familia!",
             "Reply1Emote": 20,
             "Reply2Speaker": "Caroline",
-            "Reply2En": "Fresh air and movement keep the spirit young. Well said, {farmer}!",
-            "Reply2Es": "El aire fresco y el movimiento mantienen joven el espíritu. ¡Bien dicho, {farmer}!",
+            "Reply2En": "That's why you always look so healthy, {farmer}!",
+            "Reply2Es": "¡Por eso siempre se te ve tan bien, {farmer}!",
             "Reply2Emote": 32
           }
         }
@@ -1093,29 +1093,29 @@
           "Lines": [
             {
               "Speaker": "Pierre",
-              "En": "Let's double-check the fertilizer crates before afternoon shoppers arrive.",
-              "Es": "Revisemos las cajas de fertilizante antes de que lleguen los clientes de la tarde.",
+              "En": "Let's check the fertilizer before the customers come.",
+              "Es": "Revisemos el fertilizante antes de que lleguen los clientes.",
               "PauseMs": 250,
               "Emote": 8
             },
             {
               "Speaker": "Caroline",
-              "En": "Already tallied them, Pierre! And I swept by the seed bins too.",
-              "Es": "¡Ya las conté, Pierre! Y también barrí junto a los estantes de semillas.",
+              "En": "I've already counted it, Pierre! And I swept the floor too.",
+              "Es": "¡Ya lo conté, Pierre! Y también barrí el suelo.",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Pierre",
-              "En": "What would I do without you running half this counter with me?",
-              "Es": "¿Qué haría yo sin ti llevando medio mostrador conmigo?",
+              "En": "What would I do without you, Caroline?",
+              "Es": "¿Qué haría yo sin ti, Caroline?",
               "PauseMs": 250,
               "Emote": 20
             },
             {
               "Speaker": "Caroline",
-              "En": "Just remember to take a break at noon, business can wait five minutes.",
-              "Es": "Solo recuerda descansar al mediodía; el negocio puede esperar cinco minutos.",
+              "En": "Just remember to sit down and eat lunch today!",
+              "Es": "¡Tú solo acuérdate de sentarte a almorzar hoy!",
               "PauseMs": 250,
               "Emote": 32
             }
@@ -1128,29 +1128,29 @@
           "Lines": [
             {
               "Speaker": "Caroline",
-              "En": "I put fresh tea leaves by the sunroom door for later.",
-              "Es": "Dejé hojas de té frescas junto a la puerta del invernadero para más tarde.",
+              "En": "I left some fresh tea leaves in the kitchen for later.",
+              "Es": "Dejé hojas de té frescas en la cocina para después.",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Pierre",
-              "En": "That blend smelled amazing yesterday! Even customers asked what it was.",
-              "Es": "¡Esa mezcla olía increíble ayer! Hasta los clientes preguntaron qué era.",
+              "En": "It smelled so good yesterday! Even the customers asked about it.",
+              "Es": "¡Ayer olía muy bien! Hasta los clientes preguntaron qué era.",
               "PauseMs": 250,
               "Emote": 16
             },
             {
               "Speaker": "Caroline",
-              "En": "Homegrown calm in a cup! No commercial brand can beat that.",
-              "Es": "¡Calma cultivada en casa! Ninguna marca comercial supera eso.",
+              "En": "The tea you grow at home always tastes better.",
+              "Es": "El té que uno cultiva en casa siempre sabe mejor.",
               "PauseMs": 250,
               "Emote": 20
             },
             {
               "Speaker": "Pierre",
-              "En": "Heh, maybe we shouldn't sell that one, let's keep it just for family.",
-              "Es": "Je, quizá ese no lo vendamos... guardémoslo solo para la familia.",
+              "En": "I could sell it... But no, let's keep it just for us.",
+              "Es": "Podría venderlo... Pero no, mejor lo guardamos solo para nosotros.",
               "PauseMs": 250,
               "Emote": 32
             }
@@ -1163,30 +1163,30 @@
           "Lines": [
             {
               "Speaker": "Pierre",
-              "En": "Hmm, parsnip and potato packets are flying off the shelf this week.",
-              "Es": "Mmm, los sobres de chirivía y patata vuelan del estante esta semana.",
+              "En": "I'm selling so many seeds this week!",
+              "Es": "¡Esta semana estoy vendiendo muchísimas semillas!",
               "PauseMs": 250,
               "Emote": 8,
               "Sound": "coin"
             },
             {
               "Speaker": "Caroline",
-              "En": "People are planning big gardens, especially with the warm weather.",
-              "Es": "La gente está planeando grandes huertos, sobre todo con este buen clima.",
+              "En": "It's because everybody wants to plant something.",
+              "Es": "Es que todos quieren plantar algo.",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Pierre",
-              "En": "If our local farms thrive, the whole town eats better!",
-              "Es": "¡Si nuestras granjas prosperan, todo el pueblo come mejor!",
+              "En": "When the farms do well, the whole town eats better!",
+              "Es": "¡Cuando a las granjas les va bien, todo el pueblo come mejor!",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Caroline",
-              "En": "That's the spirit I like hearing from you, Pierre.",
-              "Es": "Ese es el espíritu que me gusta escuchar de ti, Pierre.",
+              "En": "I like it when you talk like that, Pierre.",
+              "Es": "Me gusta cuando hablas así, Pierre.",
               "PauseMs": 250,
               "Emote": 20
             }
@@ -1199,41 +1199,41 @@
           "Lines": [
             {
               "Speaker": "Pierre",
-              "En": "Wait, where did I set the seasonal order ledger?",
-              "Es": "Espera... ¿dónde dejé el libro de pedidos de temporada?",
+              "En": "Where did I put my order book?",
+              "Es": "¿Dónde puse el cuaderno de los pedidos?",
               "PauseMs": 250,
               "Emote": 8
             },
             {
               "Speaker": "Caroline",
-              "En": "Right beside the register, dear, under the sunhat brochure.",
-              "Es": "Justo al lado de la caja, querido, bajo el folleto de jardinería.",
+              "En": "Next to the cash register, dear. Where it always is.",
+              "Es": "Al lado de la caja, querido. Donde siempre.",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Pierre",
-              "En": "Ah! And look who's browsing the aisles!",
-              "Es": "¡Ah! ¡Y mira quién está mirando los pasillos!",
+              "En": "Oh, that's right! And look, somebody's here!",
+              "Es": "¡Ah, es verdad! ¡Y mira, llegó alguien!",
               "PauseMs": 250,
               "Emote": 16
             }
           ],
           "FarmerNotice": {
             "Noticer": "Pierre",
-            "IntroEn": "Welcome to Pierre's, {farmer}! What's the top priority for your fields this week?",
-            "IntroEs": "¡Bienvenido a la tienda, {farmer}! ¿Cuál es tu prioridad en los campos esta semana?",
-            "Opt1En": "Good seeds and a big harvest!",
-            "Opt1Es": "¡Buenas semillas y una gran cosecha!",
-            "Opt2En": "Testing new fertilizer blends!",
-            "Opt2Es": "¡Probar nuevas mezclas de fertilizante!",
+            "IntroEn": "Hello, {farmer}! What do you need for your farm this week?",
+            "IntroEs": "¡Hola, {farmer}! ¿Qué necesitas esta semana para tu granja?",
+            "Opt1En": "Good seeds!",
+            "Opt1Es": "¡Buenas semillas!",
+            "Opt2En": "I want to try a new fertilizer.",
+            "Opt2Es": "Quiero probar un fertilizante nuevo.",
             "Reply1Speaker": "Pierre",
-            "Reply1En": "Spoken like a true pro! Stock up anytime, {farmer}!",
-            "Reply1Es": "¡Hablas como todo un profesional! ¡Surte tus semillas cuando quieras, {farmer}!",
+            "Reply1En": "You came to the right place! Take a look at everything I have, {farmer}.",
+            "Reply1Es": "¡Viniste al lugar correcto! Mira todo lo que tengo, {farmer}.",
             "Reply1Emote": 20,
             "Reply2Speaker": "Caroline",
-            "Reply2En": "Healthy soil makes all the difference in flavor. Good luck, {farmer}!",
-            "Reply2Es": "La tierra sana marca toda la diferencia en el sabor. ¡Éxito, {farmer}!",
+            "Reply2En": "Good soil gives you better vegetables. Good luck, {farmer}!",
+            "Reply2Es": "Con buena tierra salen mejores verduras. ¡Suerte, {farmer}!",
             "Reply2Emote": 32
           }
         },
@@ -1244,41 +1244,41 @@
           "Lines": [
             {
               "Speaker": "Caroline",
-              "En": "You've been organizing those seed jars by color again, haven't you?",
-              "Es": "Volviste a ordenar los frascos de semillas por color, ¿verdad?",
+              "En": "You sorted the seeds by color again, didn't you?",
+              "Es": "Volviste a ordenar las semillas por colores, ¿verdad?",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Pierre",
-              "En": "What can I say? People buy more when the shelves look nice!",
-              "Es": "¿Qué puedo decir? ¡La gente compra más cuando los estantes se ven bonitos!",
+              "En": "People buy more when the shelves look nice!",
+              "Es": "¡La gente compra más cuando los estantes se ven bonitos!",
               "PauseMs": 250,
               "Emote": 16
             },
             {
               "Speaker": "Caroline",
-              "En": "Look, {farmer} is here, let's get an honest customer opinion!",
-              "Es": "¡Mira, {farmer} llegó... pidamos una opinión honesta de cliente!",
+              "En": "Look, {farmer} is here. Let's ask!",
+              "Es": "Mira, llegó {farmer}. ¡Vamos a preguntar!",
               "PauseMs": 250,
               "Emote": 32
             }
           ],
           "FarmerNotice": {
             "Noticer": "Caroline",
-            "IntroEn": "Hi {farmer}! Does a tidy seed display actually make shopping easier for you?",
-            "IntroEs": "¡Hola {farmer}! ¿Un estante ordenado realmente facilita elegir tus semillas?",
+            "IntroEn": "Hi, {farmer}! Is it easier to find things with the shelves like this?",
+            "IntroEs": "¡Hola, {farmer}! ¿Es más fácil encontrar las cosas con los estantes así?",
             "Opt1En": "Yes! I find what I need in seconds.",
             "Opt1Es": "¡Sí! Encuentro lo que busco en segundos.",
-            "Opt2En": "Honestly, I just grab whatever catches my eye!",
-            "Opt2Es": "¡La verdad solo agarro lo primero que me llama la atención!",
+            "Opt2En": "I just take the first thing I see!",
+            "Opt2Es": "¡Yo me llevo lo primero que veo!",
             "Reply1Speaker": "Pierre",
-            "Reply1En": "Aha!! Vindication! Display science works!",
-            "Reply1Es": "¡¡Ajá!! ¡Justicia! ¡La ciencia del escaparate funciona!",
+            "Reply1En": "See, Caroline? I told you it works!",
+            "Reply1Es": "¿Ves, Caroline? ¡Te dije que funciona!",
             "Reply1Emote": 20,
             "Reply2Speaker": "Caroline",
-            "Reply2En": "Haha, spontaneous planting has its own magic too, {farmer}!",
-            "Reply2Es": "¡Jaja, plantar por impulso también tiene su magia, {farmer}!",
+            "Reply2En": "Haha! That way you always get a surprise, {farmer}!",
+            "Reply2Es": "¡Jaja! ¡Así siempre te llevas una sorpresa, {farmer}!",
             "Reply2Emote": 32
           }
         }
@@ -1302,29 +1302,29 @@
           "Lines": [
             {
               "Speaker": "Harvey",
-              "En": "Maru, did the new bandage shipment arrive intact from Zuzu City?",
-              "Es": "Maru, ¿llegó intacto el nuevo envío de vendas desde Ciudad Zuzu?",
+              "En": "Maru, did the new bandages come from Zuzu City?",
+              "Es": "Maru, ¿llegaron las vendas nuevas de Ciudad Zuzu?",
               "PauseMs": 250,
               "Emote": 8
             },
             {
               "Speaker": "Maru",
-              "En": "Every box accounted for, Doctor! I already labeled the shelf.",
-              "Es": "¡Todas las cajas completas, doctor! Ya etiqueté el estante.",
+              "En": "They're all here, doctor! I've already put them on the shelf.",
+              "Es": "¡Llegaron todas, doctor! Ya las puse en el estante.",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Harvey",
-              "En": "Your organization saves this clinic every single week, Maru.",
-              "Es": "Tu organización salva esta clínica cada semana, Maru.",
+              "En": "Thank you, Maru. I'd never find anything without you.",
+              "Es": "Gracias, Maru. Sin ti no encontraría nada.",
               "PauseMs": 250,
               "Emote": 20
             },
             {
               "Speaker": "Maru",
-              "En": "Happy to keep things running smoothly so you can focus on patients!",
-              "Es": "¡Feliz de mantener todo en orden para que atienda tranquilo a los pacientes!",
+              "En": "You're welcome! Now you can drink your coffee in peace.",
+              "Es": "¡De nada! Ahora puede tomarse el café tranquilo.",
               "PauseMs": 250,
               "Emote": 32
             }
@@ -1337,30 +1337,30 @@
           "Lines": [
             {
               "Speaker": "Maru",
-              "En": "I calibrated the blood-pressure cuff, it was reading slightly off yesterday.",
-              "Es": "Calibré el tensiómetro... ayer daba una lectura ligeramente desfasada.",
+              "En": "I fixed the blood pressure monitor. It wasn't working well yesterday.",
+              "Es": "Arreglé el aparato de medir la presión. Ayer no funcionaba bien.",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Harvey",
-              "En": "Wait, you fixed the calibration yourself? You're an absolute wizard with instruments!",
-              "Es": "¿Espera, lo calibraste tú misma? ¡Eres una maga con los instrumentos!",
+              "En": "You fixed it yourself? That's amazing!",
+              "Es": "¿Lo arreglaste tú? ¡Qué increíble!",
               "PauseMs": 250,
               "Emote": 16,
               "Jump": true
             },
             {
               "Speaker": "Maru",
-              "En": "Just basic sensor alignment! Nothing compared to my workshop projects.",
-              "Es": "¡Solo alineación básica de sensores! Nada comparado con mi taller.",
+              "En": "It was easy! The robot I have at home is much harder.",
+              "Es": "¡Fue fácil! El robot que tengo en casa es mucho más difícil.",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Harvey",
-              "En": "Still, Pelican Town is fortunate to have you here.",
-              "Es": "Aun así, Pueblo Pelícano tiene mucha suerte de tenerte aquí.",
+              "En": "This town is very lucky to have you, Maru.",
+              "Es": "Este pueblo tiene mucha suerte de tenerte, Maru.",
               "PauseMs": 250,
               "Emote": 20
             }
@@ -1373,29 +1373,29 @@
           "Lines": [
             {
               "Speaker": "Harvey",
-              "En": "Whew... I wish people wouldn't skip breakfast before working in the mines.",
-              "Es": "Uf... ojalá la gente no se saltara el desayuno antes de bajar a las minas.",
+              "En": "I wish people wouldn't go down into the mine without eating first.",
+              "Es": "Ojalá la gente no bajara a la mina sin comer antes.",
               "PauseMs": 250,
               "Emote": 28
             },
             {
               "Speaker": "Maru",
-              "En": "Maybe we should put up a poster reminding them to pack snacks!",
-              "Es": "¡Quizá deberíamos colgar un cartel recordando llevar comida!",
+              "En": "We could put up a sign to remind them!",
+              "Es": "¡Podríamos poner un cartel para recordárselo!",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Harvey",
-              "En": "With large red letters: 'Hydrate and watch for falling rocks!'",
-              "Es": "Con letras rojas gigantes: '¡Hidrátense y cuidado con las rocas!'",
+              "En": "With big red letters: 'Bring food and water!'",
+              "Es": "Con letras rojas bien grandes: '¡Lleven comida y agua!'",
               "PauseMs": 250,
               "Emote": 16
             },
             {
               "Speaker": "Maru",
-              "En": "Haha, I'll sketch that sign during my lunch break.",
-              "Es": "Jaja, dibujaré ese letrero en mi hora de almuerzo.",
+              "En": "Haha, I'll make it on my lunch break.",
+              "Es": "Jaja, lo hago en mi hora de almuerzo.",
               "PauseMs": 250,
               "Emote": 32
             }
@@ -1415,34 +1415,34 @@
             },
             {
               "Speaker": "Maru",
-              "En": "Speaking of out there, someone just walked into the lobby!",
-              "Es": "Hablando de allá afuera... ¡alguien acaba de entrar a la recepción!",
+              "En": "Oh, somebody just walked in!",
+              "Es": "¡Ah, acaba de entrar alguien!",
               "PauseMs": 250,
               "Emote": 16
             },
             {
               "Speaker": "Harvey",
-              "En": "Ah, let's check if they need anything!",
-              "Es": "¡Ah, veamos si necesita algo!",
+              "En": "Let's see how we can help.",
+              "Es": "Vamos a ver en qué podemos ayudar.",
               "PauseMs": 250,
               "Emote": 8
             }
           ],
           "FarmerNotice": {
             "Noticer": "Harvey",
-            "IntroEn": "Oh, {farmer}! Don't worry, just a friendly check, have you been taking care of yourself lately?",
-            "IntroEs": "¡Oh, {farmer}! Tranquilo, solo saludo amistoso... ¿te has estado cuidando bien últimamente?",
-            "Opt1En": "Plenty of rest and healthy veggies, Doc!",
-            "Opt1Es": "¡Mucho descanso y verduras sanas, doctor!",
-            "Opt2En": "I live on coffee, and I'm always in the mines...",
-            "Opt2Es": "Vivo a base de café y siempre estoy en la mina...",
+            "IntroEn": "Oh, {farmer}! Have you been taking care of yourself?",
+            "IntroEs": "¡Oh, {farmer}! ¿Te has estado cuidando?",
+            "Opt1En": "Yes! I sleep well and I eat vegetables.",
+            "Opt1Es": "¡Sí! Duermo bien y como verduras.",
+            "Opt2En": "I only drink coffee, and I'm always in the mine...",
+            "Opt2Es": "Solo tomo café y siempre estoy en la mina...",
             "Reply1Speaker": "Harvey",
-            "Reply1En": "Music to a doctor's ears! Keep up those great habits, {farmer}!",
-            "Reply1Es": "¡Música para los oídos de un médico! ¡Sigue con esos buenos hábitos, {farmer}!",
+            "Reply1En": "That's what I love to hear! Keep it up, {farmer}!",
+            "Reply1Es": "¡Eso es lo que me gusta oír! ¡Sigue así, {farmer}!",
             "Reply1Emote": 20,
             "Reply2Speaker": "Maru",
-            "Reply2En": "Haha, please don't make Harvey's mustache curl with worry, eat a snack!",
-            "Reply2Es": "¡Jaja, no hagas que el bigote de Harvey se preocupe... come algo bueno!",
+            "Reply2En": "Haha, look at Harvey's face! Please eat something good today.",
+            "Reply2Es": "¡Jaja, mira la cara de Harvey! Hoy come algo bueno, por favor.",
             "Reply2Emote": 32
           }
         },
@@ -1453,41 +1453,41 @@
           "Lines": [
             {
               "Speaker": "Maru",
-              "En": "Doctor Harvey, I brought herbal tea for the break counter.",
-              "Es": "Doctor Harvey, traje té de hierbas para la mesa de descanso.",
+              "En": "Doctor Harvey, I brought some herbal tea for our break.",
+              "Es": "Doctor Harvey, traje té de hierbas para el descanso.",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Harvey",
-              "En": "Thank you, Maru! Caffeine-free, I hope, my hands need to stay steady.",
-              "Es": "¡Gracias, Maru! Sin cafeína, espero... necesito el pulso firme.",
+              "En": "Thank you, Maru! I've already had three coffees today.",
+              "Es": "¡Gracias, Maru! Hoy ya me tomé tres cafés.",
               "PauseMs": 250,
               "Emote": 20
             },
             {
               "Speaker": "Maru",
-              "En": "Chamomile and mint! Oh, look who just dropped by.",
-              "Es": "¡Manzanilla y menta! Oh... mira quién pasó a saludar.",
+              "En": "Then tea is just what you need! Oh, look who's here to say hello.",
+              "Es": "¡Entonces el té le viene perfecto! Oh, mire quién vino a saludar.",
               "PauseMs": 250,
               "Emote": 16
             }
           ],
           "FarmerNotice": {
             "Noticer": "Maru",
-            "IntroEn": "Hey {farmer}! Clinic's calm right now, do you prefer preventive tips or emergency tonics?",
-            "IntroEs": "¡Hola {farmer}! La clínica está tranquila ahora... ¿prefieres prevención o tónicos de emergencia?",
-            "Opt1En": "Prevention first, better safe than bruised!",
-            "Opt1Es": "¡Prevención primero, mejor cuidarse antes!",
-            "Opt2En": "Always handy to carry a backup energy tonic!",
-            "Opt2Es": "¡Siempre viene bien llevar un tónico de repuesto!",
+            "IntroEn": "Hi, {farmer}! What do you do when you don't feel well?",
+            "IntroEs": "¡Hola, {farmer}! ¿Qué haces cuando no te sientes bien?",
+            "Opt1En": "I rest before it gets worse.",
+            "Opt1Es": "Descanso antes de ponerme peor.",
+            "Opt2En": "I always carry some medicine with me.",
+            "Opt2Es": "Siempre llevo alguna medicina encima.",
             "Reply1Speaker": "Harvey",
-            "Reply1En": "Smart thinking! Prevention keeps you out of my waiting room!",
-            "Reply1Es": "¡Buena cabeza! ¡La prevención te mantiene fuera de mi sala de espera!",
+            "Reply1En": "Very good! That way I won't see you in here so often.",
+            "Reply1Es": "¡Muy bien! Así no te voy a ver tan seguido por aquí.",
             "Reply1Emote": 20,
             "Reply2Speaker": "Maru",
-            "Reply2En": "Smart choice! You never know when an extra boost saves the day.",
-            "Reply2Es": "¡Buena elección! Nunca sabes cuándo un impulso extra salva el día.",
+            "Reply2En": "Good idea! You never know when you'll need it.",
+            "Reply2Es": "¡Buena idea! Nunca se sabe cuándo te va a hacer falta.",
             "Reply2Emote": 32
           }
         }
@@ -1514,30 +1514,30 @@
           "Lines": [
             {
               "Speaker": "Robin",
-              "En": "Look at this joint! It's so tight that it doesn't need a single nail!",
-              "Es": "¡Mira esta unión! ¡Encaja tan bien que no necesita ni un clavo!",
+              "En": "Look at this! These two pieces fit so well that they don't need a single nail!",
+              "Es": "¡Mira esto! ¡Estas dos piezas encajan tan bien que no necesitan ni un clavo!",
               "PauseMs": 250,
               "Emote": 32,
               "Sound": "thudStep"
             },
             {
               "Speaker": "Demetrius",
-              "En": "The structural load distribution on that joint is impressive, Robin.",
-              "Es": "La distribución de carga estructural en esa unión es impresionante, Robin.",
+              "En": "That's impressive, Robin. And it can hold a lot of weight.",
+              "Es": "Es impresionante, Robin. Y aguanta mucho peso.",
               "PauseMs": 250,
               "Emote": 8
             },
             {
               "Speaker": "Robin",
-              "En": "Wait till you see how good it looks varnished tomorrow!",
-              "Es": "¡Espera a ver lo bien que luce barnizado mañana!",
+              "En": "Tomorrow I'll varnish it, and it'll look even better!",
+              "Es": "¡Mañana la barnizo y va a quedar todavía mejor!",
               "PauseMs": 250,
               "Emote": 20
             },
             {
               "Speaker": "Demetrius",
-              "En": "I'll clear half the dining table so it can cure properly.",
-              "Es": "Despejaré media mesa para que seque bien el barniz.",
+              "En": "I'll make some room on my table so it can dry.",
+              "Es": "Voy a hacer sitio en mi mesa para que se seque.",
               "PauseMs": 250,
               "Emote": 32
             }
@@ -1550,30 +1550,30 @@
           "Lines": [
             {
               "Speaker": "Demetrius",
-              "En": "Robin, have you seen my moisture gauge? I left it beside the soil jars.",
-              "Es": "Robin, ¿viste mi medidor de humedad? Lo dejé junto a los frascos de tierra.",
+              "En": "Robin, have you seen my thermometer? I left it next to the soil samples.",
+              "Es": "Robin, ¿viste mi termómetro? Lo dejé junto a los frascos de tierra.",
               "PauseMs": 250,
               "Emote": 8
             },
             {
               "Speaker": "Robin",
-              "En": "Check under your blueprint roll, no, wait, that's my tape measure!",
-              "Es": "Mira bajo tu rollo de planos... no, espera, ¡esa es mi cinta métrica!",
+              "En": "Isn't it under your papers? No, wait, that's my tape measure!",
+              "Es": "¿No está debajo de tus papeles? No, espera, ¡esa es mi cinta de medir!",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Demetrius",
-              "En": "Aha! Found it inside my lab coat pocket the whole time.",
-              "Es": "¡Ajá! Estuvo todo el tiempo en el bolsillo de mi bata.",
+              "En": "I found it! It was in my pocket the whole time.",
+              "Es": "¡Lo encontré! Estuvo todo el tiempo en mi bolsillo.",
               "PauseMs": 250,
               "Emote": 16,
               "Jump": true
             },
             {
               "Speaker": "Robin",
-              "En": "Classic mountain-house treasure hunt!",
-              "Es": "¡Clásica búsqueda del tesoro en casa!",
+              "En": "Haha! This happens to you every week, honey!",
+              "Es": "¡Jaja! ¡Te pasa todas las semanas, cariño!",
               "PauseMs": 250,
               "Emote": 32
             }
@@ -1586,29 +1586,29 @@
           "Lines": [
             {
               "Speaker": "Robin",
-              "En": "Sawdust keeps sneaking onto your microscope slides, sorry about that!",
-              "Es": "El aserrín se sigue colando en tus portaobjetos... ¡perdona por eso!",
+              "En": "I'm sorry, my sawdust always ends up on your experiments!",
+              "Es": "¡Perdona, mi aserrín siempre acaba en tus experimentos!",
               "PauseMs": 250,
               "Emote": 28
             },
             {
               "Speaker": "Demetrius",
-              "En": "It's fine! I actually logged two unexpected pine pollen grains under forty-x magnification.",
-              "Es": "¡No pasa nada! De hecho encontré dos granos de polen curiosos a cuarenta aumentos.",
+              "En": "Don't worry. I found something very interesting in it today.",
+              "Es": "No te preocupes. Hoy encontré algo muy interesante en él.",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Robin",
-              "En": "Only my husband calls workshop dust 'unexpected field data'!",
-              "Es": "¡Solo mi esposo llama al polvo del taller 'datos de campo inesperados'!",
+              "En": "Only my husband is happy to find sawdust on his table!",
+              "Es": "¡Solo mi esposo se alegra de encontrar aserrín en su mesa!",
               "PauseMs": 250,
               "Emote": 20
             },
             {
               "Speaker": "Demetrius",
-              "En": "Everything up here on the ridge is fascinating when you share a roof!",
-              "Es": "¡Todo aquí en la colina es fascinante cuando compartimos techo!",
+              "En": "I'm happy because it's yours.",
+              "Es": "Me alegro porque es tuyo.",
               "PauseMs": 250,
               "Emote": 20
             }
@@ -1621,41 +1621,41 @@
           "Lines": [
             {
               "Speaker": "Robin",
-              "En": "Sketched out three new barn rafters while coffee was brewing.",
-              "Es": "Dibujé tres vigas nuevas para establo mientras se hacía el café.",
+              "En": "I drew the plans for a new barn while the coffee was brewing.",
+              "Es": "Dibujé los planos de un establo nuevo mientras se hacía el café.",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Demetrius",
-              "En": "Remarkable efficiency! Wait, someone just stepped into the cabin!",
-              "Es": "¡Eficiencia notable! Espera... ¡alguien acaba de entrar a la casa!",
+              "En": "That was fast! Wait, I think somebody just came in.",
+              "Es": "¡Qué rápido! Espera, creo que acaba de entrar alguien.",
               "PauseMs": 250,
               "Emote": 16
             },
             {
               "Speaker": "Robin",
-              "En": "Oh, {farmer}! Come right in from the mountain breeze!",
-              "Es": "¡Oh, {farmer}! ¡Pasa y resguárdate de la brisa de la montaña!",
+              "En": "Oh, {farmer}! Come in, come in!",
+              "Es": "¡Oh, {farmer}! ¡Pasa, pasa!",
               "PauseMs": 250,
               "Emote": 32
             }
           ],
           "FarmerNotice": {
             "Noticer": "Robin",
-            "IntroEn": "Hey {farmer}! Quick poll at the workbench: hardwood beams or classic stone accents?",
-            "IntroEs": "¡Ey {farmer}! Encuesta rápida en el taller: ¿vigas de madera noble o detalles clásicos de piedra?",
-            "Opt1En": "Warm hardwood all the way!",
-            "Opt1Es": "¡Madera noble cálida sin dudarlo!",
+            "IntroEn": "Hi, {farmer}! We need your opinion. What's better, a wooden house or a stone one?",
+            "IntroEs": "¡Hola, {farmer}! Necesitamos tu opinión. ¿Qué es mejor, una casa de madera o una de piedra?",
+            "Opt1En": "A wooden one, of course!",
+            "Opt1Es": "¡Una de madera, claro!",
             "Opt2En": "Stone, so that no storm can knock it down!",
             "Opt2Es": "¡Piedra, para que ninguna tormenta la tire!",
             "Reply1Speaker": "Robin",
-            "Reply1En": "Yes!! Nothing beats natural wood grain in a cozy building!",
-            "Reply1Es": "¡¡Sí!! ¡Nada supera la veta natural de la madera en una obra acogedora!",
+            "Reply1En": "Yes! That's the right answer!",
+            "Reply1Es": "¡Sí! ¡Esa es la respuesta correcta!",
             "Reply1Emote": 20,
             "Reply2Speaker": "Demetrius",
-            "Reply2En": "Stone keeps a house cool in summer and warm in winter. Very practical, {farmer}.",
-            "Reply2Es": "La piedra mantiene la casa fresca en verano y tibia en invierno. Muy práctico, {farmer}.",
+            "Reply2En": "And stone keeps the house cool in summer. Very practical, {farmer}.",
+            "Reply2Es": "Y la piedra mantiene fresca la casa en verano. Muy práctico, {farmer}.",
             "Reply2Emote": 32
           }
         },
@@ -1666,41 +1666,41 @@
           "Lines": [
             {
               "Speaker": "Demetrius",
-              "En": "I'm cataloging mushroom spores from the cave ecosystem this morning.",
-              "Es": "Estoy catalogando esporas de hongos del ecosistema de la cueva esta mañana.",
+              "En": "I'm studying the mushrooms I found in a cave.",
+              "Es": "Estoy estudiando los hongos que encontré en una cueva.",
               "PauseMs": 250,
               "Emote": 8
             },
             {
               "Speaker": "Robin",
-              "En": "Just promise none of those glow-in-the-dark samples end up in the soup pot!",
-              "Es": "¡Solo promete que ninguna muestra brillante terminará en la olla de sopa!",
+              "En": "Promise me that none of them will end up in the soup!",
+              "Es": "¡Prométeme que ninguno va a acabar en la sopa!",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Demetrius",
-              "En": "Of course not, that's strictly labeled shelf three! Oh, hi {farmer}!",
-              "Es": "Por supuesto que no... ¡eso va etiquetado en el estante tres! ¡Oh, hola {farmer}!",
+              "En": "Of course not! They're on another shelf. Oh, hello, {farmer}!",
+              "Es": "¡Claro que no! Están en otro estante. ¡Oh, hola, {farmer}!",
               "PauseMs": 250,
               "Emote": 16
             }
           ],
           "FarmerNotice": {
             "Noticer": "Demetrius",
-            "IntroEn": "Good timing, {farmer}! Are you researching farm ecosystems or building new projects lately?",
-            "IntroEs": "¡Justo a tiempo, {farmer}! ¿Andas explorando la naturaleza o planeando nuevas construcciones?",
-            "Opt1En": "Studying nature and wildlife around the farm!",
-            "Opt1Es": "¡Observando la naturaleza y fauna cerca de la granja!",
-            "Opt2En": "I'm planning some changes at the farm!",
-            "Opt2Es": "¡Estoy planeando unos cambios en la granja!",
+            "IntroEn": "You're just in time, {farmer}! What have you been doing lately?",
+            "IntroEs": "¡Llegas justo a tiempo, {farmer}! ¿Qué has estado haciendo últimamente?",
+            "Opt1En": "I've been looking at the plants and animals near my farm!",
+            "Opt1Es": "¡Mirar las plantas y los animales que hay cerca de mi granja!",
+            "Opt2En": "I'm planning some changes on my farm!",
+            "Opt2Es": "¡Planear unos cambios en mi granja!",
             "Reply1Speaker": "Demetrius",
-            "Reply1En": "Splendid! Share any unusual flora notes with me anytime!",
-            "Reply1Es": "¡Espléndido! ¡Comparte cualquier nota de flora curiosa conmigo cuando quieras!",
+            "Reply1En": "How interesting! If you see anything unusual, come and tell me.",
+            "Reply1Es": "¡Qué interesante! Si ves algo raro, ven a contármelo.",
             "Reply1Emote": 20,
             "Reply2Speaker": "Robin",
-            "Reply2En": "Ooh! You know where to find my hammer whenever those upgrades are ready!",
-            "Reply2Es": "¡Ohh! ¡Ya sabes dónde está mi martillo en cuanto quieras construir!",
+            "Reply2En": "Ooh! If you want to build something, you know where to find me!",
+            "Reply2Es": "¡Oh! ¡Si quieres construir algo, ya sabes dónde encontrarme!",
             "Reply2Emote": 32
           }
         }
@@ -1726,29 +1726,29 @@
           "Lines": [
             {
               "Speaker": "Evelyn",
-              "En": "I baked fresh raisin cookies, George, don't try pretending you don't smell them.",
-              "Es": "Horneé galletas de pasas frescas, George... no finjas que no las hueles.",
+              "En": "I made raisin cookies, George. Don't tell me you can't smell them.",
+              "Es": "Hice galletas de pasas, George. No me digas que no las hueles.",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "George",
-              "En": "Hmph! Maybe I'll have just one... to inspect the texture.",
-              "Es": "¡Jum! Quizá pruebe solo una... para revisar la textura.",
+              "En": "Hmph! Maybe I'll try one... just to see if they came out right.",
+              "Es": "¡Hmph! Quizá pruebe una... solo para ver si salieron bien.",
               "PauseMs": 250,
               "Emote": 12
             },
             {
               "Speaker": "Evelyn",
-              "En": "Take three, dear. You worked hard organizing your stamp box this morning.",
-              "Es": "Toma tres, querido. Trabajaste mucho ordenando tu caja de sellos esta mañana.",
+              "En": "Have three, dear. You hardly ate anything today.",
+              "Es": "Toma tres, querido. Hoy casi no comiste nada.",
               "PauseMs": 250,
               "Emote": 20
             },
             {
               "Speaker": "George",
-              "En": "...Fine. Three it is. They really are decent, Evie.",
-              "Es": "...Bueno. Que sean tres. De verdad quedaron buenas, Evie.",
+              "En": "...Fine, three. They're very good, Evie.",
+              "Es": "...Bueno, tres. Te quedaron muy buenas, Evie.",
               "PauseMs": 250,
               "Emote": 20
             }
@@ -1761,29 +1761,29 @@
           "Lines": [
             {
               "Speaker": "George",
-              "En": "The television static acted up right during the weather forecast again.",
-              "Es": "La estática del televisor volvió a molestar justo en el pronóstico del clima.",
+              "En": "The TV stopped working right in the middle of the weather report!",
+              "Es": "¡La tele se cortó justo cuando daban el tiempo!",
               "PauseMs": 250,
               "Emote": 12
             },
             {
               "Speaker": "Evelyn",
-              "En": "Probably just a breeze nudging the antenna on the roof, dear.",
-              "Es": "Seguramente solo es una brisa moviendo la antena en el tejado, querido.",
+              "En": "It must be the wind moving the antenna, dear.",
+              "Es": "Debe de ser el viento, que mueve la antena, querido.",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "George",
-              "En": "Hmph! In my day, forecasts came straight from looking at your knees!",
-              "Es": "¡Jum! ¡En mis tiempos, el pronóstico se sabía mirando las rodillas!",
+              "En": "Hmph! My knee tells me when it's going to rain anyway.",
+              "Es": "¡Hmph! De todos modos, a mí me avisa la rodilla cuando va a llover.",
               "PauseMs": 250,
               "Emote": 28
             },
             {
               "Speaker": "Evelyn",
-              "En": "And yours still predict rain better than the TV, George!",
-              "Es": "¡Y las tuyas siguen prediciendo la lluvia mejor que la tele, George!",
+              "En": "And your knee is right more often than the TV, George!",
+              "Es": "¡Y tu rodilla acierta más que la tele, George!",
               "PauseMs": 250,
               "Emote": 20
             }
@@ -1796,22 +1796,22 @@
           "Lines": [
             {
               "Speaker": "Evelyn",
-              "En": "The geraniums on the windowsill opened two bright blossoms today!",
-              "Es": "¡Los geranios de la ventana abrieron dos flores brillantes hoy!",
+              "En": "Two new flowers opened by the window today!",
+              "Es": "¡Hoy se abrieron dos flores nuevas en la ventana!",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "George",
-              "En": "You have a gift with flowers, Evelyn. Always have.",
-              "Es": "Tienes un don con las flores, Evelyn. Siempre lo tuviste.",
+              "En": "Nobody takes care of plants like you do, Evelyn.",
+              "Es": "Nadie cuida las plantas como tú, Evelyn.",
               "PauseMs": 250,
               "Emote": 20
             },
             {
               "Speaker": "Evelyn",
-              "En": "Oh, George! You still know how to make me blush after all these decades.",
-              "Es": "¡Oh, George! Todavía sabes hacerme sonrojar después de tantas décadas.",
+              "En": "Oh, George! After so many years, you still make me blush.",
+              "Es": "¡Oh, George! Después de tantos años todavía haces que me ponga roja.",
               "PauseMs": 250,
               "Emote": 20
             },
@@ -1831,41 +1831,41 @@
           "Lines": [
             {
               "Speaker": "Evelyn",
-              "En": "Let me fluff your cushion before you settle into your afternoon reading.",
-              "Es": "Déjame acomodarte el cojín antes de que te sientes a leer.",
+              "En": "Let me fix your cushion before you start reading, dear.",
+              "Es": "Déjame arreglarte el cojín antes de que empieces a leer, querido.",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "George",
-              "En": "Careful now, no wait, I hear footsteps by the door.",
-              "Es": "Con cuidado... espera, escucho pasos junto a la puerta.",
+              "En": "I'm fine, I'm fine... Wait, somebody's at the door.",
+              "Es": "Estoy bien, estoy bien... Espera, hay alguien en la puerta.",
               "PauseMs": 250,
               "Emote": 8
             },
             {
               "Speaker": "Evelyn",
-              "En": "Oh my, look who came to visit us!",
-              "Es": "¡Vaya, mira quién vino a visitarnos!",
+              "En": "Oh, look who came to visit us!",
+              "Es": "¡Oh, mira quién vino a visitarnos!",
               "PauseMs": 250,
               "Emote": 16
             }
           ],
           "FarmerNotice": {
             "Noticer": "Evelyn",
-            "IntroEn": "Come on in, {farmer}, dear! Would you like a warm cookie from the kitchen?",
-            "IntroEs": "¡Pasa adelante, {farmer}, cariño! ¿Te apetece una galleta tibia de la cocina?",
-            "Opt1En": "Yes please, nothing beats Granny Evelyn's baking!",
-            "Opt1Es": "¡Sí por favor, nada supera las galletas de la abuela Evelyn!",
-            "Opt2En": "Just stopping by to check on you two today!",
-            "Opt2Es": "¡Solo pasaba a saludarlos y ver cómo están hoy!",
+            "IntroEn": "Come in, {farmer}, dear! Would you like a cookie? They're still warm.",
+            "IntroEs": "¡Pasa, {farmer}, cariño! ¿Quieres una galleta? Todavía están calientes.",
+            "Opt1En": "Yes, please! I love your cookies!",
+            "Opt1Es": "¡Sí, por favor! ¡Me encantan sus galletas!",
+            "Opt2En": "I just came to say hello and see how you're both doing.",
+            "Opt2Es": "Solo vine a saludar y a ver cómo están.",
             "Reply1Speaker": "Evelyn",
-            "Reply1En": "Oh, bless your heart! Take plenty for the road, dear!",
-            "Reply1Es": "¡Oh, bendito seas! ¡Llévate varias para el camino, cariño!",
+            "Reply1En": "Oh, that makes me so happy! Take a few with you, dear.",
+            "Reply1Es": "¡Ay, qué alegría me das! Llévate unas cuantas, cariño.",
             "Reply1Emote": 20,
             "Reply2Speaker": "George",
-            "Reply2En": "Hmph... nice of a busy young farmer to check on old folks like us.",
-            "Reply2Es": "Jum... es buen detalle que un granjero ocupado pase a saludar a un par de mayores.",
+            "Reply2En": "Hmph... It's nice of you to visit two old people when you have so much work.",
+            "Reply2Es": "Hmph... Es bonito que vengas a ver a dos viejos con todo el trabajo que tienes.",
             "Reply2Emote": 32
           }
         },
@@ -1876,41 +1876,41 @@
           "Lines": [
             {
               "Speaker": "George",
-              "En": "Back in the old coal days, winters seemed twice as snowy around here.",
-              "Es": "En los viejos tiempos, los inviernos parecían el doble de nevados por aquí.",
+              "En": "When we were young, it snowed twice as much around here.",
+              "Es": "Cuando éramos jóvenes, aquí nevaba el doble.",
               "PauseMs": 250,
               "Emote": 8
             },
             {
               "Speaker": "Evelyn",
-              "En": "And you still walked all the way down to the square just to bring me hot cocoa!",
-              "Es": "¡Y aun así caminabas hasta la plaza solo para traerme chocolate caliente!",
+              "En": "And you still walked to the square to bring me hot chocolate!",
+              "Es": "¡Y aun así ibas caminando hasta la plaza para traerme chocolate caliente!",
               "PauseMs": 250,
               "Emote": 20
             },
             {
               "Speaker": "George",
-              "En": "Shh, company's at the door, Evie!",
-              "Es": "¡Chist... hay visita en la puerta, Evie!",
+              "En": "Shh... we have a visitor, Evie!",
+              "Es": "¡Shh... tenemos visita, Evie!",
               "PauseMs": 250,
               "Emote": 16
             }
           ],
           "FarmerNotice": {
             "Noticer": "George",
-            "IntroEn": "Ah, {farmer}. Tell Evelyn the truth, do old stories still matter to young folks today?",
-            "IntroEs": "Ah, {farmer}. Dile la verdad a Evelyn... ¿las historias de antes aún importan a los jóvenes?",
-            "Opt1En": "Of course! Valley history teaches us so much.",
-            "Opt1Es": "¡Por supuesto! La historia del valle nos enseña muchísimo.",
-            "Opt2En": "Always, especially hearing them over tea!",
-            "Opt2Es": "¡Siempre! ¡Y más escuchándolas con un buen té!",
+            "IntroEn": "Ah, {farmer}. Tell Evelyn the truth. Do young people still like to hear old stories?",
+            "IntroEs": "Ah, {farmer}. Dile la verdad a Evelyn. ¿A los jóvenes todavía les gusta oír historias de antes?",
+            "Opt1En": "Of course! I learn a lot from yours.",
+            "Opt1Es": "¡Claro! Yo aprendo mucho con las suyas.",
+            "Opt2En": "Yes! Especially with a cup of tea.",
+            "Opt2Es": "¡Sí! Sobre todo con una taza de té.",
             "Reply1Speaker": "George",
-            "Reply1En": "Hmph! See, Evie? {farmer} actually listens!",
-            "Reply1Es": "¡Jum! ¿Ves, Evie? ¡{farmer} sí sabe escuchar!",
+            "Reply1En": "Hmph! See, Evie? {farmer} knows how to listen!",
+            "Reply1Es": "¡Hmph! ¿Ves, Evie? ¡{farmer} sí sabe escuchar!",
             "Reply1Emote": 20,
             "Reply2Speaker": "Evelyn",
-            "Reply2En": "Of course they do, dear. Warm hearts always remember their roots.",
-            "Reply2Es": "Claro que sí, cariño. Los corazones cálidos siempre recuerdan sus raíces.",
+            "Reply2En": "Then I'll go and make some tea, dear. George can tell you one while you wait.",
+            "Reply2Es": "Entonces voy a preparar té, cariño. George te cuenta una mientras tanto.",
             "Reply2Emote": 32
           }
         }
@@ -1937,30 +1937,30 @@
           "Lines": [
             {
               "Speaker": "Jodi",
-              "En": "Sam, honey, why is there a skateboard wheel inside the fruit bowl?",
-              "Es": "Sam, cariño, ¿por qué hay una rueda de patineta dentro del frutero?",
+              "En": "Sam, why is there a skateboard wheel in the fruit bowl?",
+              "Es": "Sam, ¿por qué hay una rueda de patineta en el frutero?",
               "PauseMs": 250,
               "Emote": 8
             },
             {
               "Speaker": "Sam",
-              "En": "Whoa, I looked everywhere for that bearing! Wait... how did it get there?",
-              "Es": "¡Uau! ¡Busqué ese rodamiento por todas partes! Espera... ¿cómo llegó ahí?",
+              "En": "Whoa! I looked for that everywhere! How did it get there?",
+              "Es": "¡Guau! ¡La busqué por todas partes! ¿Cómo llegó ahí?",
               "PauseMs": 250,
               "Emote": 16,
               "Jump": true
             },
             {
               "Speaker": "Jodi",
-              "En": "Probably right after you practiced ollies beside the kitchen counter.",
-              "Es": "Seguramente justo después de practicar trucos junto al mostrador de la cocina.",
+              "En": "Maybe because you were skating in the kitchen yesterday.",
+              "Es": "A lo mejor porque ayer estuviste patinando en la cocina.",
               "PauseMs": 250,
               "Emote": 12
             },
             {
               "Speaker": "Sam",
-              "En": "My bad, Mom! I'll move my gear to the bedroom!",
-              "Es": "¡Mala mía, mamá! ¡Ya llevo mis cosas al cuarto!",
+              "En": "Sorry, Mom! I'll take my things to my room.",
+              "Es": "¡Perdón, mamá! Ya me llevo mis cosas al cuarto.",
               "PauseMs": 250,
               "Emote": 28
             }
@@ -1973,30 +1973,30 @@
           "Lines": [
             {
               "Speaker": "Sam",
-              "En": "Check out this acoustic chord progression I'm working on, no amp, I promise!",
-              "Es": "Escucha esta progresión acústica que estoy practicando... ¡sin amplificador, lo prometo!",
+              "En": "Listen to this, Mom! I'm not using the amplifier, I promise.",
+              "Es": "¡Escucha esto, mamá! No estoy usando el amplificador, lo prometo.",
               "PauseMs": 250,
               "Emote": 32,
               "Sound": "dwop"
             },
             {
               "Speaker": "Jodi",
-              "En": "Oh, that actually sounds really sweet and gentle, Sam!",
-              "Es": "¡Oh, eso de verdad suena muy dulce y tranquilo, Sam!",
+              "En": "Oh, that's very pretty, Sam! And so quiet!",
+              "Es": "¡Oh, qué bonito, Sam! ¡Y qué tranquilo!",
               "PauseMs": 250,
               "Emote": 20
             },
             {
               "Speaker": "Sam",
-              "En": "Really? Maybe I can play it softly during dinner sometime!",
-              "Es": "¿En serio? ¡Quizá pueda tocarlo bajito en la cena algún día!",
+              "En": "Really? I could play it during dinner one night!",
+              "Es": "¿En serio? ¡Podría tocarla una noche durante la cena!",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Jodi",
-              "En": "I would love that so much, sweetheart.",
-              "Es": "Me encantaría muchísimo, tesoro.",
+              "En": "I'd love that, honey.",
+              "Es": "Me encantaría, cariño.",
               "PauseMs": 250,
               "Emote": 20
             }
@@ -2009,29 +2009,29 @@
           "Lines": [
             {
               "Speaker": "Jodi",
-              "En": "Did anyone finish the last jar of spicy cheese puffs?",
-              "Es": "¿Alguien se terminó el último frasco de bocaditos de queso?",
+              "En": "Did somebody finish the cheese snacks?",
+              "Es": "¿Alguien se acabó los bocaditos de queso?",
               "PauseMs": 250,
               "Emote": 8
             },
             {
               "Speaker": "Sam",
-              "En": "Wasn't me! Well... okay, maybe fifty percent me during band rehearsal.",
-              "Es": "¡No fui yo! Bueno... tal vez cincuenta por ciento yo durante el ensayo.",
+              "En": "It wasn't me! Well... I only ate half of them.",
+              "Es": "¡Yo no fui! Bueno... solo me comí la mitad.",
               "PauseMs": 250,
               "Emote": 28
             },
             {
               "Speaker": "Jodi",
-              "En": "Haha, I bought an extra bag anyway, just don't spill crumbs on the rug!",
-              "Es": "¡Jaja, igual compré una bolsa extra... solo no tires migajas en la alfombra!",
+              "En": "Haha, I bought another bag. But don't get crumbs on the carpet!",
+              "Es": "Jaja, compré otra bolsa. ¡Pero no tires migas en la alfombra!",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Sam",
-              "En": "You're officially the coolest mom in Pelican Town!",
-              "Es": "¡Eres oficialmente la mamá más genial de Pueblo Pelícano!",
+              "En": "You're the best mom in the whole town!",
+              "Es": "¡Eres la mejor mamá de todo el pueblo!",
               "PauseMs": 250,
               "Emote": 20
             }
@@ -2044,15 +2044,15 @@
           "Lines": [
             {
               "Speaker": "Sam",
-              "En": "Wait, let me tune the top string, it slipped half a step!",
-              "Es": "Espera, déjame afinar la primera cuerda... ¡se desafinó medio tono!",
+              "En": "Wait, let me tune this string. It sounds terrible!",
+              "Es": "Espera, déjame afinar esta cuerda. ¡Suena horrible!",
               "PauseMs": 250,
               "Emote": 8
             },
             {
               "Speaker": "Jodi",
-              "En": "Take your time, dear. Wait, who's at the front hall?",
-              "Es": "Tómate tu tiempo, cariño. Espera... ¿quién llegó a la entrada?",
+              "En": "Take your time, honey. Oh, is somebody at the door?",
+              "Es": "Sin prisa, cariño. Oh, ¿hay alguien en la puerta?",
               "PauseMs": 250,
               "Emote": 16
             },
@@ -2068,13 +2068,13 @@
             "Noticer": "Sam",
             "IntroEn": "Hey, {farmer}! What music should we play at dinner, something loud or something quiet?",
             "IntroEs": "¡Hola, {farmer}! ¿Qué música ponemos en la cena, algo ruidoso o algo tranquilo?",
-            "Opt1En": "Chill acoustic, let the dinner table breathe!",
-            "Opt1Es": "¡Acústico tranquilo para disfrutar la cena!",
+            "Opt1En": "Something quiet, so you can all talk.",
+            "Opt1Es": "Algo tranquilo, para que puedan hablar.",
             "Opt2En": "Play one very loud note, just for fun!",
             "Opt2Es": "¡Toca una sola nota muy fuerte, solo por diversión!",
             "Reply1Speaker": "Jodi",
-            "Reply1En": "Thank you, {farmer}! My eardrums salute your wisdom!",
-            "Reply1Es": "¡Gracias, {farmer}! ¡Mis oídos agradecen tu sabiduría!",
+            "Reply1En": "Thank you, {farmer}! My ears are very grateful!",
+            "Reply1Es": "¡Gracias, {farmer}! ¡Mis oídos te lo agradecen!",
             "Reply1Emote": 20,
             "Reply2Speaker": "Sam",
             "Reply2En": "Haha, all right! One loud note, and then we eat!",
@@ -2089,41 +2089,41 @@
           "Lines": [
             {
               "Speaker": "Jodi",
-              "En": "I'm sorting grocery coupons before dinner prep gets chaotic.",
-              "Es": "Estoy ordenando cupones antes de que la cena se vuelva un caos.",
+              "En": "I'm cutting out these coupons before I start making dinner.",
+              "Es": "Estoy recortando estos cupones antes de ponerme a hacer la cena.",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Sam",
-              "En": "Hey Mom, want me to chop the carrots? Only bruised one thumb last time!",
-              "Es": "Oye mamá, ¿quieres que pique las zanahorias? ¡La última vez solo me machuqué un pulgar!",
+              "En": "Do you want me to cut the carrots, Mom? Last time I only cut one finger!",
+              "Es": "¿Quieres que corte las zanahorias, mamá? ¡La última vez solo me corté un dedo!",
               "PauseMs": 250,
               "Emote": 16
             },
             {
               "Speaker": "Jodi",
-              "En": "Sweet offer, dear, oh! Look who just stepped in!",
-              "Es": "Lindo gesto, cariño... ¡oh, mira quién acaba de entrar!",
+              "En": "That's sweet of you, but... Oh, look who came!",
+              "Es": "Qué amable, pero... ¡Oh, mira quién vino!",
               "PauseMs": 250,
               "Emote": 32
             }
           ],
           "FarmerNotice": {
             "Noticer": "Jodi",
-            "IntroEn": "Hi {farmer}! Tell Sam honestly, is cooking harder than playing guitar?",
-            "IntroEs": "¡Hola {farmer}! Dile la verdad a Sam... ¿cocinar es más difícil que tocar la guitarra?",
+            "IntroEn": "Hi, {farmer}! Tell Sam the truth. What's harder, cooking or playing the guitar?",
+            "IntroEs": "¡Hola, {farmer}! Dile la verdad a Sam. ¿Qué es más difícil, cocinar o tocar la guitarra?",
             "Opt1En": "Both of them take practice and patience!",
             "Opt1Es": "¡Las dos cosas necesitan práctica y paciencia!",
-            "Opt2En": "Careful, a kitchen timer won't forgive missed beats!",
-            "Opt2Es": "¡Cuidado, que el horno no perdona un compás atrasado!",
+            "Opt2En": "Cooking! If you stop paying attention, everything burns.",
+            "Opt2Es": "¡Cocinar! Si te distraes, se te quema todo.",
             "Reply1Speaker": "Sam",
-            "Reply1En": "See, Mom? Cooking is basically kitchen rhythm!",
-            "Reply1Es": "¿Ves, mamá? ¡Cocinar es básicamente ritmo de cocina!",
+            "Reply1En": "See, Mom? I just need more practice!",
+            "Reply1Es": "¿Ves, mamá? ¡Solo me falta práctica!",
             "Reply1Emote": 32,
             "Reply2Speaker": "Jodi",
-            "Reply2En": "True enough! Keep your eyes on the pan and you'll do fine, Sam.",
-            "Reply2Es": "¡Muy cierto! Pon ojo en la sartén y lo harás genial, Sam.",
+            "Reply2En": "Exactly! So keep your eyes on the pan, Sam!",
+            "Reply2Es": "¡Exacto! ¡Así que no le quites los ojos a la sartén, Sam!",
             "Reply2Emote": 20
           }
         }
@@ -2149,30 +2149,30 @@
           "Lines": [
             {
               "Speaker": "Marnie",
-              "En": "Shane, did Charlie lay an extra speckled egg in the warm straw box today?",
-              "Es": "Shane, ¿Charlie puso hoy un huevo moteado extra en la caja de paja?",
+              "En": "Shane, did Charlie lay another egg today?",
+              "Es": "Shane, ¿Charlie puso otro huevo hoy?",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Shane",
-              "En": "Yeah, she puffed up twice her size guarding it until I brought cracked corn.",
-              "Es": "Sí, se infló al doble de su tamaño cuidándolo hasta que le traje maíz partido.",
+              "En": "Yeah. She wouldn't let me near it until I gave her some corn.",
+              "Es": "Sí. No me dejó acercarme hasta que le di maíz.",
               "PauseMs": 250,
               "Emote": 32,
               "Sound": "cluck"
             },
             {
               "Speaker": "Marnie",
-              "En": "Blue hens sure know how to run this ranch!",
-              "Es": "¡Las gallinas azules sí saben quién manda en este rancho!",
+              "En": "That hen thinks she owns the ranch!",
+              "Es": "¡Esa gallina se cree la dueña del rancho!",
               "PauseMs": 250,
               "Emote": 20
             },
             {
               "Speaker": "Shane",
-              "En": "Hey, she earns her keep around here.",
-              "Es": "Oye, se gana muy bien su comida por aquí.",
+              "En": "Well, she works harder than some people.",
+              "Es": "Bueno, trabaja más que algunas personas.",
               "PauseMs": 250,
               "Emote": 20
             }
@@ -2185,29 +2185,29 @@
           "Lines": [
             {
               "Speaker": "Shane",
-              "En": "Hay bales are stacked high in the loft, won't run low even if storms hit.",
-              "Es": "Las pacas de heno están bien apiladas... no faltará aunque llegue tormenta.",
+              "En": "All the hay is inside now. It'll stay dry even if there's a storm.",
+              "Es": "Ya metí todo el heno. No se va a mojar aunque haya tormenta.",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Marnie",
-              "En": "Thank goodness you hauled those early, Shane. My back appreciates it!",
-              "Es": "Menos mal que las cargaste temprano, Shane. ¡Mi espalda te lo agradece!",
+              "En": "Thank you, Shane! My back can't do that anymore.",
+              "Es": "¡Gracias, Shane! Mi espalda ya no está para eso.",
               "PauseMs": 250,
               "Emote": 20
             },
             {
               "Speaker": "Shane",
-              "En": "I'm just checking on the animals. The cows are very calm today.",
-              "Es": "Solo estoy revisando a los animales. Hoy las vacas están muy tranquilas.",
+              "En": "It's nothing. The cows are very calm today.",
+              "Es": "No es nada. Hoy las vacas están muy tranquilas.",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Marnie",
-              "En": "Happy barns make a happy home!",
-              "Es": "¡Establos contentos hacen un hogar feliz!",
+              "En": "That's because you brushed them this morning!",
+              "Es": "¡Es porque las cepillaste esta mañana!",
               "PauseMs": 250,
               "Emote": 32
             }
@@ -2220,29 +2220,29 @@
           "Lines": [
             {
               "Speaker": "Marnie",
-              "En": "Wait, why is there a chicken feather tucked behind your ear, Shane?",
-              "Es": "Espera... ¿por qué tienes una pluma de gallina detrás de la oreja, Shane?",
+              "En": "Shane, why do you have a feather behind your ear?",
+              "Es": "Shane, ¿por qué tienes una pluma detrás de la oreja?",
               "PauseMs": 250,
               "Emote": 8
             },
             {
               "Speaker": "Shane",
-              "En": "What? Oh... Charlie hopped right on my shoulder during feeding.",
-              "Es": "¿Qué? Oh... Charlie saltó directo a mi hombro mientras repartía grano.",
+              "En": "What? Oh... Charlie jumped on my shoulder while I was feeding the hens.",
+              "Es": "¿Qué? Ah... Charlie me saltó al hombro mientras les daba de comer a las gallinas.",
               "PauseMs": 250,
               "Emote": 28
             },
             {
               "Speaker": "Marnie",
-              "En": "Haha! Don't take it off, it's basically your ranch badge of honor!",
-              "Es": "¡Jaja! ¡No te la quites, es tu medalla de honor del rancho!",
+              "En": "Haha! Leave it there, it looks good on you!",
+              "Es": "¡Jaja! ¡Déjatela puesta, te queda bien!",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Shane",
-              "En": "Heh... guess I'll wear it till lunch then.",
-              "Es": "Je... supongo que la dejaré puesta hasta el almuerzo.",
+              "En": "Heh... all right. But only until lunch.",
+              "Es": "Je... está bien. Pero solo hasta el almuerzo.",
               "PauseMs": 250,
               "Emote": 20
             }
@@ -2277,19 +2277,19 @@
           ],
           "FarmerNotice": {
             "Noticer": "Marnie",
-            "IntroEn": "Welcome to the ranch, {farmer}! How are all your farm critters doing today?",
-            "IntroEs": "¡Bienvenido al rancho, {farmer}! ¿Cómo se están portando tus animalitos hoy?",
-            "Opt1En": "They're happy, they eat well, and I spoil them!",
-            "Opt1Es": "¡Están felices, comen bien y los consiento mucho!",
-            "Opt2En": "Busy keeping me running around the barn!",
-            "Opt2Es": "¡Manteniéndome corriendo por todo el corral!",
+            "IntroEn": "Hi, {farmer}! Do you like taking care of animals?",
+            "IntroEs": "¡Hola, {farmer}! ¿Te gusta cuidar animales?",
+            "Opt1En": "Yes! They always put me in a good mood.",
+            "Opt1Es": "¡Sí! Siempre me ponen de buen humor.",
+            "Opt2En": "Yes, but it's a lot of work!",
+            "Opt2Es": "¡Sí, pero es mucho trabajo!",
             "Reply1Speaker": "Marnie",
-            "Reply1En": "Aww! Nothing warms my heart like hearing about pampered animals!",
-            "Reply1Es": "¡Aww! ¡Nada me alegra más que saber de animales bien cuidados!",
+            "Reply1En": "I'm so glad to hear that! Animals can tell when somebody loves them.",
+            "Reply1Es": "¡Qué alegría oír eso! Los animales notan cuando alguien los quiere.",
             "Reply1Emote": 20,
             "Reply2Speaker": "Shane",
-            "Reply2En": "Heh, that's how it should be. Keep it up, {farmer}.",
-            "Reply2Es": "Je, así tiene que ser. Sigue así, {farmer}.",
+            "Reply2En": "Tell me about it. But it's worth it, {farmer}.",
+            "Reply2Es": "Dímelo a mí. Pero vale la pena, {farmer}.",
             "Reply2Emote": 32
           }
         },
@@ -2300,41 +2300,41 @@
           "Lines": [
             {
               "Speaker": "Shane",
-              "En": "Alright, I made extra pepper poppers, don't tell Jas before dinner though.",
-              "Es": "Listo, preparé bocadillos de chile extra... pero no le digas a Jas antes de cenar.",
+              "En": "I made something spicy to eat. Don't tell Jas before dinner.",
+              "Es": "Hice algo picante para comer. No le digas a Jas antes de la cena.",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Marnie",
-              "En": "My lips are sealed! Oh, wait, our favorite neighbor just walked in!",
-              "Es": "¡Mis labios están sellados! ¡Oh, mira qué vecino favorito acaba de entrar!",
+              "En": "I won't say a word! Oh, look who's coming!",
+              "Es": "¡No digo nada! ¡Oh, mira quién viene!",
               "PauseMs": 250,
               "Emote": 16
             },
             {
               "Speaker": "Shane",
-              "En": "Hey, {farmer}. Perfect timing.",
-              "Es": "Ey, {farmer}. Llegas en buen momento.",
+              "En": "Come in. You came at a good time.",
+              "Es": "Pasa. Llegas en buen momento.",
               "PauseMs": 250,
               "Emote": 32
             }
           ],
           "FarmerNotice": {
             "Noticer": "Shane",
-            "IntroEn": "Yo, {farmer}. Settle something quick, do blue chickens have the best attitude on a farm?",
-            "IntroEs": "Ey, {farmer}. Resuelve algo rápido... ¿las gallinas azules tienen la mejor actitud de la granja?",
+            "IntroEn": "Hey, {farmer}. I have a question. Blue chickens are the best, right?",
+            "IntroEs": "Hola, {farmer}. Una pregunta. ¿Verdad que las gallinas azules son las mejores?",
             "Opt1En": "Blue chickens are the best, no doubt about it!",
             "Opt1Es": "¡Las gallinas azules son las mejores, sin duda!",
-            "Opt2En": "I love all of my animals the same!",
-            "Opt2Es": "¡Yo quiero igual a todos mis animales!",
+            "Opt2En": "I like all animals the same!",
+            "Opt2Es": "¡A mí me gustan todos los animales por igual!",
             "Reply1Speaker": "Shane",
-            "Reply1En": "Right?! Nobody messes with a blue hen. Good taste, {farmer}.",
-            "Reply1Es": "¡¿Verdad?! Nadie se mete con una gallina azul. Buen gusto, {farmer}.",
+            "Reply1En": "See? You have good taste, {farmer}.",
+            "Reply1Es": "¿Ves? Tienes buen gusto, {farmer}.",
             "Reply1Emote": 20,
             "Reply2Speaker": "Marnie",
-            "Reply2En": "Every single duck, cow, and chick has its own sweet charm!",
-            "Reply2Es": "¡Cada pato, vaca y pollito tiene su propio encanto especial!",
+            "Reply2En": "Me too! Hens, cows, ducks... I can't choose!",
+            "Reply2Es": "¡A mí también! Gallinas, vacas, patos... ¡No puedo elegir!",
             "Reply2Emote": 32
           }
         }
@@ -2358,29 +2358,29 @@
           "Lines": [
             {
               "Speaker": "Haley",
-              "En": "Emily, please tell me my coral scarf isn't mixed in with your fabric dye pile!",
-              "Es": "Emily, ¡dime por favor que mi bufanda coral no terminó entre tus tintes de tela!",
+              "En": "Emily, please tell me you didn't dye my scarf!",
+              "Es": "¡Emily, por favor, dime que no teñiste mi bufanda!",
               "PauseMs": 250,
               "Emote": 12
             },
             {
               "Speaker": "Emily",
-              "En": "Relax, sis! It's neatly folded on the hall chair, right next to your camera bag.",
-              "Es": "¡Tranquila, hermana! Está doblada en la silla... justo junto a tu bolso de cámara.",
+              "En": "Relax, Haley! It's on the chair, next to your camera.",
+              "Es": "¡Tranquila, Haley! Está en la silla, junto a tu cámara.",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Haley",
-              "En": "Oh... whew. Thanks, Em. Actually, could you teach me that scarf knot later?",
-              "Es": "Oh... uf. Gracias, Em. De hecho, ¿luego me enseñas ese nudo de bufanda?",
+              "En": "Oh... good. Hey, can you show me how you tie yours?",
+              "Es": "Ah... menos mal. Oye, ¿me enseñas cómo te atas tú la tuya?",
               "PauseMs": 250,
               "Emote": 20
             },
             {
               "Speaker": "Emily",
-              "En": "Of course! I'll show you after we have tea!",
-              "Es": "¡Claro! ¡Te enseño después de tomar el té!",
+              "En": "Of course! After we have some tea.",
+              "Es": "¡Claro! Después de tomar el té.",
               "PauseMs": 250,
               "Emote": 20
             }
@@ -2393,30 +2393,30 @@
           "Lines": [
             {
               "Speaker": "Emily",
-              "En": "I found a gorgeous rainbow shell down by the tidepools this morning!",
-              "Es": "¡Encontré una concha arcoíris preciosa en las pozas esta mañana!",
+              "En": "Look at the shell I found on the beach this morning! It has so many colors!",
+              "Es": "¡Mira la concha que encontré esta mañana en la playa! ¡Tiene muchísimos colores!",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Haley",
-              "En": "Ooh, wait, let me photograph it in the afternoon window light!",
-              "Es": "¡Uhh, espera... déjame fotografiarla con la luz de la ventana de tarde!",
+              "En": "Ooh, let me take a picture of it next to the window!",
+              "Es": "¡Oh, déjame tomarle una foto junto a la ventana!",
               "PauseMs": 250,
               "Emote": 16,
               "Jump": true
             },
             {
               "Speaker": "Emily",
-              "En": "Yes! Your photos always capture colors nobody else notices!",
-              "Es": "¡¡Sí!! ¡Tus fotos siempre capturan colores que nadie más nota!",
+              "En": "Yes! Everything looks better in your pictures!",
+              "Es": "¡Sí! ¡Todo se ve mejor en tus fotos!",
               "PauseMs": 250,
               "Emote": 20
             },
             {
               "Speaker": "Haley",
-              "En": "Because my sister keeps bringing home the coolest things to shoot!",
-              "Es": "¡Porque mi hermana siempre trae las cosas más geniales para fotografiar!",
+              "En": "That's because you always find the prettiest things!",
+              "Es": "¡Es que tú siempre encuentras las cosas más bonitas!",
               "PauseMs": 250,
               "Emote": 20
             }
@@ -2429,29 +2429,29 @@
           "Lines": [
             {
               "Speaker": "Haley",
-              "En": "Okay, who put shimmering crystals along the kitchen spice rack?",
-              "Es": "A ver, ¿quién puso cristales brillantes en el estante de especias?",
+              "En": "Emily, why are there crystals next to the salt?",
+              "Es": "Emily, ¿por qué hay cristales al lado de la sal?",
               "PauseMs": 250,
               "Emote": 8
             },
             {
               "Speaker": "Emily",
-              "En": "They balance the morning energy while breakfast cooks!",
-              "Es": "¡Equilibran la energía de la mañana mientras se hace el desayuno!",
+              "En": "They bring good energy to breakfast!",
+              "Es": "¡Le dan buena energía al desayuno!",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Haley",
-              "En": "As long as I don't accidentally grate amethyst over my toast, I guess it's cute.",
-              "Es": "Mientras no ralle amatista por error sobre mi pan tostado, supongo que se ve lindo.",
+              "En": "All right, as long as I don't put one on my toast by mistake.",
+              "Es": "Está bien, mientras no me ponga uno en el pan por error.",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Emily",
-              "En": "Purple toast would look trendy, though! Think of the colors!",
-              "Es": "¡Aunque un pan morado se vería muy chic! ¡Piensa en los colores!",
+              "En": "Haha! Purple toast would look very pretty!",
+              "Es": "¡Jaja! ¡Un pan morado se vería muy bonito!",
               "PauseMs": 250,
               "Emote": 32
             }
@@ -2464,41 +2464,41 @@
           "Lines": [
             {
               "Speaker": "Emily",
-              "En": "Look at how bright the sunroom feels today, perfect crafting light!",
-              "Es": "¡Mira qué luminosa se siente la casa hoy... luz perfecta para coser!",
+              "En": "I'm going to sew next to the window today. The light is better there.",
+              "Es": "Hoy voy a coser junto a la ventana. Ahí hay mejor luz.",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Haley",
-              "En": "Wait, someone's at the front rug!",
-              "Es": "¡Espera... hay alguien en la entrada!",
+              "En": "Wait, there's somebody at the door!",
+              "Es": "¡Espera, hay alguien en la puerta!",
               "PauseMs": 250,
               "Emote": 8
             },
             {
               "Speaker": "Emily",
-              "En": "Oh yay, {farmer} dropped by!",
-              "Es": "¡Oh qué bien, vino {farmer}!",
+              "En": "Oh, good! It's {farmer}!",
+              "Es": "¡Oh, qué bien, vino {farmer}!",
               "PauseMs": 250,
               "Emote": 16
             }
           ],
           "FarmerNotice": {
             "Noticer": "Haley",
-            "IntroEn": "Hey {farmer}! Help me out, should I shoot outdoor farm sunrises or cozy town portraits today?",
-            "IntroEs": "¡Ey {farmer}! Ayúdame a elegir: ¿hoy fotografío amaneceres en el campo o retratos en el pueblo?",
-            "Opt1En": "Golden sunrises over the valley!",
-            "Opt1Es": "¡Amaneceres dorados sobre el valle!",
-            "Opt2En": "I'd take pictures of the people in town!",
-            "Opt2Es": "¡Yo le sacaría fotos a la gente del pueblo!",
+            "IntroEn": "Hi, {farmer}! Help me choose. Should I take pictures of the countryside or of people?",
+            "IntroEs": "¡Hola, {farmer}! Ayúdame a elegir. ¿Tomo fotos del campo o de la gente?",
+            "Opt1En": "The countryside, early in the morning!",
+            "Opt1Es": "¡Del campo, por la mañana temprano!",
+            "Opt2En": "People! Every face is different.",
+            "Opt2Es": "¡De la gente! Cada cara es diferente.",
             "Reply1Speaker": "Haley",
-            "Reply1En": "Ooh, golden morning light is unbeatable! Maybe I'll visit your farm soon!",
-            "Reply1Es": "¡Ohh, la luz dorada de la mañana es insuperable! ¡Quizá visite tu granja!",
+            "Reply1En": "Good idea! Maybe I'll come to your farm one morning!",
+            "Reply1Es": "¡Buena idea! ¡A lo mejor voy a tu granja una mañana!",
             "Reply1Emote": 20,
             "Reply2Speaker": "Emily",
-            "Reply2En": "I love photos of people laughing! Good choice, {farmer}!",
-            "Reply2Es": "¡Me encantan las fotos de gente riéndose! ¡Buena elección, {farmer}!",
+            "Reply2En": "Yes! I love pictures of people laughing!",
+            "Reply2Es": "¡Sí! ¡Me encantan las fotos de gente riéndose!",
             "Reply2Emote": 32
           }
         },
@@ -2509,41 +2509,41 @@
           "Lines": [
             {
               "Speaker": "Emily",
-              "En": "I stitched sunflower trim onto this blue apron, what do you think?",
-              "Es": "Cosí un borde de girasoles en este delantal azul... ¿qué te parece?",
+              "En": "I sewed some sunflowers on this apron. What do you think?",
+              "Es": "Le cosí unos girasoles a este delantal. ¿Qué te parece?",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Haley",
-              "En": "Actually, Em? That looks boutique-level gorgeous! Wait, look at the door!",
-              "Es": "¿La verdad, Em? ¡Parece de boutique! ¡Espera, mira la puerta!",
+              "En": "Honestly? You could sell it in a store! Wait, who's there?",
+              "Es": "¿La verdad? ¡Podrías venderlo en una tienda! Espera, ¿quién llegó?",
               "PauseMs": 250,
               "Emote": 16
             },
             {
               "Speaker": "Emily",
-              "En": "Hello, {farmer}! Right in time for a fashion verdict!",
-              "Es": "¡Hola, {farmer}! ¡Justo a tiempo para un veredicto de moda!",
+              "En": "Hi, {farmer}! You're just in time to give us your opinion!",
+              "Es": "¡Hola, {farmer}! ¡Llegas justo a tiempo para darnos tu opinión!",
               "PauseMs": 250,
               "Emote": 32
             }
           ],
           "FarmerNotice": {
             "Noticer": "Emily",
-            "IntroEn": "Come in, {farmer}! Tell us the truth: do you like bright colors or soft ones?",
-            "IntroEs": "¡Pasa, {farmer}! Dinos la verdad: ¿te gustan los colores vivos o los suaves?",
-            "Opt1En": "Bright cheerful colors all the way!",
-            "Opt1Es": "¡Colores vivos y alegres siempre!",
-            "Opt2En": "Soft cozy pastels, timeless and clean!",
-            "Opt2Es": "¡Tonos pastel suaves, elegantes y tranquilos!",
+            "IntroEn": "Tell us the truth, {farmer}. Do you like bright colors or soft ones?",
+            "IntroEs": "Dinos la verdad, {farmer}. ¿Te gustan los colores vivos o los suaves?",
+            "Opt1En": "Bright ones! They're more cheerful.",
+            "Opt1Es": "¡Los vivos! Son más alegres.",
+            "Opt2En": "Soft ones. They're more elegant.",
+            "Opt2Es": "Los suaves. Son más elegantes.",
             "Reply1Speaker": "Emily",
             "Reply1En": "Yes! A bright color makes any room happier!",
             "Reply1Es": "¡Sí! ¡Un color vivo alegra cualquier habitación!",
             "Reply1Emote": 20,
             "Reply2Speaker": "Haley",
-            "Reply2En": "Pastels always photograph cleanly! You've got great style sense, {farmer}!",
-            "Reply2Es": "¡Los tonos pastel salen perfectos en cámara! ¡Tienes buen ojo, {farmer}!",
+            "Reply2En": "And they look great in pictures! You have a good eye, {farmer}!",
+            "Reply2Es": "¡Y en las fotos salen muy bien! ¡Tienes buen ojo, {farmer}!",
             "Reply2Emote": 32
           }
         }
@@ -2572,29 +2572,29 @@
           "Lines": [
             {
               "Speaker": "Sam",
-              "En": "No way! Natural one again?! This twenty-sided die is cursed!",
-              "Es": "¡No puede ser! ¿Uno natural otra vez? ¡Este dado de veinte caras está maldito!",
+              "En": "No way! I rolled a one again? This die hates me!",
+              "Es": "¡No puede ser! ¿Otra vez un uno? ¡Este dado me odia!",
               "PauseMs": 250,
               "Emote": 16
             },
             {
               "Speaker": "Sebastian",
-              "En": "Sam, you tried to backflip over a lava pit wearing plate armor. The die just respects physics.",
-              "Es": "Sam, intentaste dar una voltereta sobre lava con armadura pesada. El dado solo respeta la física.",
+              "En": "Sam, you tried to jump over lava in heavy armor.",
+              "Es": "Sam, intentaste saltar por encima de la lava con una armadura pesada.",
               "PauseMs": 250,
               "Emote": 28
             },
             {
               "Speaker": "Sam",
-              "En": "Rule of cool, Seb! My bard had at least a ten percent chance of looking awesome!",
-              "Es": "¡Regla de lo épico, Seb! ¡Mi bardo tenía al menos un diez por ciento de verse genial!",
+              "En": "But it would've looked so cool!",
+              "Es": "¡Pero se habría visto genial!",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Sebastian",
-              "En": "Fine. Your lute catches fire, and the goblin applauds before knocking you out.",
-              "Es": "Bien. Tu laúd se incendia y el duende aplaude antes de noquearte.",
+              "En": "All right. Your guitar catches fire, and the goblin laughs at you.",
+              "Es": "Está bien. Se te quema la guitarra y el duende se ríe de ti.",
               "PauseMs": 250,
               "Emote": 20
             }
@@ -2607,22 +2607,22 @@
           "Lines": [
             {
               "Speaker": "Sebastian",
-              "En": "Hold on, who wrote 'infinite snacks' under my wizard's inventory sheet?",
-              "Es": "Espera, ¿quién escribió 'botanas infinitas' en la hoja de inventario de mi mago?",
+              "En": "Who wrote 'pizza' on my wizard's list of items?",
+              "Es": "¿Quién escribió 'pizza' en la lista de objetos de mi mago?",
               "PauseMs": 250,
               "Emote": 8
             },
             {
               "Speaker": "Sam",
-              "En": "Hey, a dungeon crawl without pizza slices is basically a tragedy.",
-              "Es": "Oye, una mazmorra sin rebanadas de pizza es prácticamente una tragedia.",
+              "En": "Your wizard has to eat something down there!",
+              "Es": "¡Tu mago tiene que comer algo ahí abajo!",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Sebastian",
-              "En": "Fair enough. Roll for stealth before the Necromancer smells the pepperoni.",
-              "Es": "Tiene sentido. Tira sigilo antes de que el Nigromante huela el pepperoni.",
+              "En": "Great. Now the Necromancer is going to smell us before we get there.",
+              "Es": "Genial. Ahora el Nigromante nos va a oler antes de que lleguemos.",
               "PauseMs": 250,
               "Emote": 20
             }
@@ -2650,29 +2650,29 @@
           "Lines": [
             {
               "Speaker": "Shane",
-              "En": "Aunt Marnie, hear me out: one tiny velvet pillow by the fireplace. Just for Charlie.",
-              "Es": "Tía Marnie, escúchame: un cojincito de terciopelo junto a la chimenea. Solo para Charlie.",
+              "En": "Aunt Marnie, what if we put a cushion next to the fire? Just for Charlie.",
+              "Es": "Tía Marnie, ¿y si ponemos un cojín junto al fuego? Solo para Charlie.",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Marnie",
-              "En": "Shane, sweetie, last time Charlie came indoors she laid an egg inside my knitting basket.",
-              "Es": "Shane, cariño, la última vez que Charlie entró puso un huevo en mi canasta de tejido.",
+              "En": "Shane, the last time Charlie came inside, she laid an egg in my knitting basket.",
+              "Es": "Shane, la última vez que Charlie entró, puso un huevo en la canasta donde guardo la lana.",
               "PauseMs": 250,
               "Emote": 28
             },
             {
               "Speaker": "Shane",
-              "En": "That was a sign of high architectural taste! She respects craftsmanship.",
-              "Es": "¡Eso fue señal de buen gusto arquitectónico! Ella respeta la artesanía.",
+              "En": "That means she likes your knitting!",
+              "Es": "¡Eso es que le gusta lo que tejes!",
               "PauseMs": 250,
               "Emote": 20
             },
             {
               "Speaker": "Marnie",
-              "En": "She stays in the coop, Shane. Though I might knit her a winter scarf.",
-              "Es": "Se queda en el gallinero, Shane. Aunque tal vez le teja una bufanda de invierno.",
+              "En": "She's staying in the coop, Shane. But I'll knit her a scarf for the winter.",
+              "Es": "Se queda en el gallinero, Shane. Pero le voy a tejer una bufanda para el invierno.",
               "PauseMs": 250,
               "Emote": 32
             }
@@ -2685,22 +2685,22 @@
           "Lines": [
             {
               "Speaker": "Marnie",
-              "En": "Did you really buy organic sweet corn just for Charlie while eating frozen pizza yourself?",
-              "Es": "¿De verdad compraste maíz orgánico solo para Charlie mientras tú cenas pizza congelada?",
+              "En": "You bought Charlie the most expensive corn, and you're having frozen pizza for dinner?",
+              "Es": "¿Le compraste a Charlie el maíz más caro y tú cenas pizza congelada?",
               "PauseMs": 250,
               "Emote": 8
             },
             {
               "Speaker": "Shane",
-              "En": "Charlie has a championship sheen to maintain. I do not.",
-              "Es": "Charlie tiene un brillo de campeona que mantener. Yo no.",
+              "En": "Charlie has to stay healthy. I don't care what I eat.",
+              "Es": "Charlie tiene que estar sana. A mí me da igual lo que como.",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Marnie",
-              "En": "Oh, Shane... you are a big softie under that grumble.",
-              "Es": "Ay, Shane... eres un pan de Dios bajo ese gruñido.",
+              "En": "Oh, Shane... you have such a big heart. But please eat some vegetables.",
+              "Es": "Ay, Shane... tienes un corazón muy grande. Pero come alguna verdura, por favor.",
               "PauseMs": 250,
               "Emote": 20
             }
@@ -2729,29 +2729,29 @@
           "Lines": [
             {
               "Speaker": "Pierre",
-              "En": "Look at this! 'Pierre's Special Turnip Seeds'. They only cost three times as much!",
-              "Es": "¡Mira esto! 'Semillas especiales de nabo de Pierre'. ¡Solo cuestan el triple!",
+              "En": "Look at this! 'Pierre's Special Seeds.' They only cost three times more!",
+              "Es": "¡Mira esto! 'Semillas especiales de Pierre'. ¡Solo cuestan el triple!",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Caroline",
-              "En": "Pierre, dear, those are literally the exact same packets from yesterday with gold tape on them.",
-              "Es": "Pierre, cariño, son literalmente los mismos sobres de ayer con cinta dorada encima.",
+              "En": "Pierre, those are yesterday's seeds with a gold ribbon on them.",
+              "Es": "Pierre, son las mismas semillas de ayer con una cinta dorada encima.",
               "PauseMs": 250,
               "Emote": 28
             },
             {
               "Speaker": "Pierre",
-              "En": "Presentation is ninety percent of retail magic, Caroline!",
-              "Es": "¡La presentación es el noventa por ciento de la magia comercial, Caroline!",
+              "En": "But they look so much better, Caroline!",
+              "Es": "¡Pero así se ven mucho mejor, Caroline!",
               "PauseMs": 250,
               "Emote": 16
             },
             {
               "Speaker": "Caroline",
-              "En": "Take the tape off before I make you sleep in the sunroom tonight.",
-              "Es": "Quita esa cinta antes de que te mande a dormir al invernadero esta noche.",
+              "En": "Take off that ribbon, or tonight you're sleeping with my plants.",
+              "Es": "Quítales esa cinta o esta noche duermes con mis plantas.",
               "PauseMs": 250,
               "Emote": 32
             }
@@ -2764,22 +2764,22 @@
           "Lines": [
             {
               "Speaker": "Pierre",
-              "En": "If I call this parsnip 'mountain-foraged boutique produce', Zuzu tourists will pay extra!",
-              "Es": "Si llamo a esta chirivía 'cosecha boutique de montaña', ¡los turistas de Zuzu pagarán extra!",
+              "En": "If I write 'mountain parsnips' on the box, people from Zuzu City will pay more!",
+              "Es": "Si escribo 'chirivías de montaña' en la caja, ¡la gente de Ciudad Zuzu va a pagar más!",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Caroline",
-              "En": "Pierre, just sell normal seeds and have a cup of tea.",
-              "Es": "Pierre, vende semillas normales y tómate un té.",
+              "En": "Pierre, sell them as normal parsnips and come have some tea.",
+              "Es": "Pierre, véndelas como chirivías normales y ven a tomar té.",
               "PauseMs": 250,
               "Emote": 28
             },
             {
               "Speaker": "Pierre",
-              "En": "Fine, fine... though 'boutique parsnip' really had a nice ring to it.",
-              "Es": "Está bien, está bien... aunque 'chirivía boutique' sí sonaba elegante.",
+              "En": "All right, all right... But it sounded so elegant.",
+              "Es": "Está bien, está bien... Pero sonaba muy elegante.",
               "PauseMs": 250,
               "Emote": 20
             }
@@ -2808,22 +2808,22 @@
           "Lines": [
             {
               "Speaker": "Penny",
-              "En": "Maru, listen to this line from my history book: ancient sailors navigated by glowing sea algae!",
-              "Es": "Maru, escucha esta línea de mi libro de historia: ¡los antiguos marinos se guiaban con algas brillantes!",
+              "En": "Maru, listen to this! My book says there are places where the sea glows at night.",
+              "Es": "¡Maru, escucha esto! Mi libro dice que hay lugares donde el mar brilla de noche.",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Maru",
-              "En": "Bioluminescence! If I replicate that enzyme, I could build a lantern that never needs batteries!",
-              "Es": "¡Bioluminiscencia! ¡Si replico esa enzima, podría armar una linterna que nunca use pilas!",
+              "En": "It's true! Tiny creatures in the water make that light. I'd love to build a lamp like that!",
+              "Es": "¡Es verdad! Esa luz la hacen unos animales diminutos. ¡Me encantaría hacer una lámpara así!",
               "PauseMs": 250,
               "Emote": 16
             },
             {
               "Speaker": "Penny",
-              "En": "Just promise it will not start humming loudly during quiet reading hour, alright?",
-              "Es": "Solo promete que no empezará a zumbar fuerte en la hora de lectura silenciosa, ¿sí?",
+              "En": "As long as it doesn't make any noise in the library!",
+              "Es": "¡Mientras no haga ruido en la biblioteca!",
               "PauseMs": 250,
               "Emote": 20
             }
@@ -2836,22 +2836,22 @@
           "Lines": [
             {
               "Speaker": "Maru",
-              "En": "I brought two thermoses of chamomile tea, Penny. Figured we both earned a quiet chapter.",
-              "Es": "Traje dos termos de té de manzanilla, Penny. Pensé que ambas merecíamos un capítulo en paz.",
+              "En": "I brought tea for both of us, Penny. We deserve a break.",
+              "Es": "Traje té para las dos, Penny. Nos merecemos un descanso.",
               "PauseMs": 250,
               "Emote": 20
             },
             {
               "Speaker": "Penny",
-              "En": "You are a lifesaver, Maru! After teaching multiplication all morning, tea and books feel like heaven.",
-              "Es": "¡Eres un ángel, Maru! Tras enseñar multiplicaciones toda la mañana, té y libros saben a gloria.",
+              "En": "Thank you, Maru! I've been teaching multiplication all morning.",
+              "Es": "¡Gracias, Maru! Llevo toda la mañana enseñando a multiplicar.",
               "PauseMs": 250,
               "Emote": 32
             },
             {
               "Speaker": "Maru",
-              "En": "Agreed. Science and poetry both run better on warm tea.",
-              "Es": "Totalmente. Tanto la ciencia como la poesía funcionan mejor con té caliente.",
+              "En": "Then no more numbers today. What are you reading?",
+              "Es": "Entonces, por hoy no más números. ¿Qué estás leyendo?",
               "PauseMs": 250,
               "Emote": 20
             }

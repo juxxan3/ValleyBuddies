@@ -594,7 +594,7 @@ public sealed class SocialCircleIntelligenceService
             AmbientTownBanterService.Instance.RecordExternalTranscriptLine(
                 $"[{stamp} @ {loc.NameOrUniqueName} ({tag})] {speaker.displayName}: {line}");
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         if (ModEntry.Config?.EchoNpcConversationsToChat == false || string.Equals(ModEntry.Config?.BubbleDisplayMode, "OverheadOnly", StringComparison.OrdinalIgnoreCase))
             return;

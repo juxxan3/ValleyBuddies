@@ -19,7 +19,7 @@ public sealed class RainyChillBreakEvent : ILivingEvent
 
         npc.shake(260);
         LivingVisualFxService.SpawnRainSplashAndSteam(npc.currentLocation, npc.Position);
-        try { npc.currentLocation?.playSound("waterSlosh"); } catch { }
+        try { npc.currentLocation?.playSound("waterSlosh"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         npc.doEmote(28);
 
         LivingEventManager.Instance.TriggerPrompt(
@@ -45,7 +45,7 @@ public sealed class RainyChillBreakEvent : ILivingEvent
                 npc.currentLocation?.playSound("gulp");
                 npc.currentLocation?.playSound("healSound");
             }
-            catch { }
+            catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
             // +20 Energía al dueño
             if (owner.UniqueMultiplayerID == Game1.player.UniqueMultiplayerID)

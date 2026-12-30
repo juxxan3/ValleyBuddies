@@ -66,6 +66,33 @@ public sealed class GrownChildSpriteBaker
         return buf != null && buf.Height > 0 ? buf.Height : 24;
     }
 
+    /// <summary>The three colors of a skin: the line around it, its shade and its light. Null when the game file cannot be read.</summary>
+    internal static Color[]? SkinTones(int index)
+    {
+        var skins = Instance.LoadSourcePixels("Characters\\Farmer\\skinColors");
+        if (skins == null || skins.Width < 3 || skins.Height <= 0)
+            return null;
+        int at = Math.Clamp(index, 0, skins.Height - 1) * skins.Width;
+        return new[] { skins.Pixels[at], skins.Pixels[at + 1], skins.Pixels[at + 2] };
+    }
+
+    /// <summary>The skin of the game that looks most like a color.</summary>
+    internal static int NearestSkin(Color light)
+    {
+        var skins = Instance.LoadSourcePixels("Characters\\Farmer\\skinColors");
+        if (skins == null || skins.Width < 3)
+            return 0;
+        int best = 0, least = int.MaxValue;
+        for (int row = 0; row < skins.Height; row++)
+        {
+            Color skin = skins.Pixels[row * skins.Width + 2];
+            int red = skin.R - light.R, green = skin.G - light.G, blue = skin.B - light.B, away = red * red + green * green + blue * blue;
+            if (skin.A > 200 && away < least)
+                (least, best) = (away, row);
+        }
+        return best;
+    }
+
     public static int GetShoeColorCount()
     {
         var buf = Instance.LoadSourcePixels("Characters\\Farmer\\shoeColors");

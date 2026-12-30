@@ -93,7 +93,8 @@ public sealed partial class GrownChildRanchService
     {
         OpenDoor,
         PetOutdoorAnimal,
-        SellAtBin
+        SellAtBin,
+        CloseDoor
     }
 
     private sealed class RanchWorkOrder
@@ -108,12 +109,14 @@ public sealed partial class GrownChildRanchService
         public Vector2 LastTile;
         public int StuckTicks;
         public ulong PauseUntilTick;
+        public bool HasCalled;
     }
 
     private readonly Dictionary<string, Queue<RanchWorkOrder>> _orderQueues = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, RanchWorkOrder> _activeOrders = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _ranMorningRoutineToday = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _closedDoorsTonight = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, int> _eveningRounds = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _didMarnieShopToday = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _expansionMarnieVisitDoneToday = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _didCollectedToday = new(StringComparer.OrdinalIgnoreCase);
@@ -184,6 +187,7 @@ public sealed partial class GrownChildRanchService
         _activeOrders.Clear();
         _ranMorningRoutineToday.Clear();
         _closedDoorsTonight.Clear();
+        _eveningRounds.Clear();
         _didMarnieShopToday.Clear();
         _expansionMarnieVisitDoneToday.Clear();
         _didCollectedToday.Clear();
@@ -240,6 +244,7 @@ public sealed partial class GrownChildRanchService
         _activeOrders.Clear();
         _ranMorningRoutineToday.Clear();
         _closedDoorsTonight.Clear();
+        _eveningRounds.Clear();
         _didMarnieShopToday.Clear();
         _expansionMarnieVisitDoneToday.Clear();
         _didCollectedToday.Clear();
@@ -265,6 +270,7 @@ public sealed partial class GrownChildRanchService
         _activeOrders.Clear();
         _ranMorningRoutineToday.Clear();
         _closedDoorsTonight.Clear();
+        _eveningRounds.Clear();
         _didMarnieShopToday.Clear();
         _expansionMarnieVisitDoneToday.Clear();
         _didCollectedToday.Clear();
@@ -467,6 +473,18 @@ public sealed partial class GrownChildRanchService
             if (npc == null || npc.IsInvisible)
                 continue;
 
+            // v13.0.0 With somebody there to see it, the child calls the animals home and closes each door (see StartEveningRound).
+            // Otherwise it is simply done, also when the child is on the way back from somewhere or out with the player.
+            bool isRaining = Game1.IsRainingHere(farm);
+            bool isWinter = string.Equals(Game1.currentSeason, "winter", StringComparison.OrdinalIgnoreCase);
+            if (!_closedDoorsTonight.Contains(profile.ChildNpcId)
+                && (isRaining || isWinter || Game1.timeOfDay >= LastRound || Game1.timeOfDay >= 1800 && !GrownChildTerritoryHelper.HasAnyOnlineFarmerInTerritoryOrHome(profile, farm)))
+            {
+                CloseOwnAnimalDoors(profile);
+                if (Game1.timeOfDay >= 1730)
+                    _closedDoorsTonight.Add(profile.ChildNpcId);
+            }
+
             if (!GrownChildControlArbiter.CanTakeWorkControl(profile.ChildNpcId, ChildWorkEngineKind.RanchWork))
             {
                 // v9.3.11: the produce was already collected; whoever takes control, its pending sale is never dropped
@@ -509,15 +527,8 @@ public sealed partial class GrownChildRanchService
                 EnsureAllOwnedAnimalsCaredForToday(farm, profile, npc, gameTick, collectAndShip: !_didCollectedToday.Contains(profile.ChildNpcId));
             }
 
-            // Close animal doors in evening (>= 17:30) or rain/winter
-            bool isRaining = Game1.IsRainingHere(farm);
-            bool isWinter = string.Equals(Game1.currentSeason, "winter", StringComparison.OrdinalIgnoreCase);
-            if ((Game1.timeOfDay >= 1730 || isRaining || isWinter) && !_closedDoorsTonight.Contains(profile.ChildNpcId))
-            {
-                CloseOwnAnimalDoors(profile);
-                if (Game1.timeOfDay >= 1730)
-                    _closedDoorsTonight.Add(profile.ChildNpcId);
-            }
+            if (Game1.timeOfDay >= FirstRound && npc.currentLocation == farm && !HasActivePhysicalOrder(profile.ChildNpcId) && NeedsEveningRound(profile))
+                StartEveningRound(farm, profile);
 
             // Rain / Winter indoor ranch care even while child stays inside their cottage (07:30-10:30)
             if ((isRaining || isWinter) && Game1.timeOfDay >= 730 && Game1.timeOfDay < 1030
@@ -593,6 +604,86 @@ public sealed partial class GrownChildRanchService
                 _orderQueues.Remove(profile.ChildNpcId);
             }
         }
+    }
+
+    /// <summary>
+    /// v13.0.0 The round before the night: from five on the child goes round the animals, calls home the ones that are still outside and closes the
+    /// doors. The game leaves an animal without supper when its door is closed before it comes in, so the last ones are waited for, and at
+    /// <see cref="LastCall"/> the child takes in whoever has not found the way.
+    /// </summary>
+    private const int FirstRound = 1700, LastCall = 1840, LastRound = 2030, RoundsPerNight = 2;
+
+    internal bool NeedsEveningRound(GrownChildProfile profile)
+    {
+        string id = profile.ChildNpcId;
+        return Game1.timeOfDay is >= FirstRound and < LastRound && !_closedDoorsTonight.Contains(id)
+            && (_eveningRounds.GetValueOrDefault(id) < RoundsPerNight || HasActivePhysicalOrder(id))
+            && GrownChildTerritoryHelper.CanPerformRanching(profile)
+            && GrownChildTerritoryHelper.ResolveTerritoryLocation(profile) is { } farm && !farm.IsRainingHere() && Game1.season != Season.Winter
+            && OpenAnimalHouses(farm, profile).Count > 0
+            && GrownChildTerritoryHelper.HasAnyOnlineFarmerInTerritoryOrHome(profile, farm);
+    }
+
+    private static List<Building> OpenAnimalHouses(GameLocation farm, GrownChildProfile profile)
+    {
+        var open = new List<Building>(2);
+        foreach (Building? house in new[] { FindOwnedCoop(profile), FindOwnedBarn(profile) })
+        {
+            if (house != null && house.daysOfConstructionLeft.Value <= 0 && house.animalDoorOpen.Value && farm.buildings.Contains(house))
+                open.Add(house);
+        }
+        return open;
+    }
+
+    private void StartEveningRound(GameLocation farm, GrownChildProfile profile)
+    {
+        string id = profile.ChildNpcId;
+        _eveningRounds[id] = _eveningRounds.GetValueOrDefault(id) + 1;
+        var round = new Queue<RanchWorkOrder>();
+        foreach (FarmAnimal animal in farm.animals.Values)
+        {
+            if (IsOwnedChildAnimal(animal, id) && !animal.wasPet.Value && !_skippedOutdoorAnimalsToday.Contains(animal.myID.Value))
+                round.Enqueue(new RanchWorkOrder { Kind = RanchOrderKind.PetOutdoorAnimal, TargetAnimalId = animal.myID.Value, TargetTile = animal.TilePoint });
+        }
+        foreach (Building house in OpenAnimalHouses(farm, profile))
+            round.Enqueue(new RanchWorkOrder { Kind = RanchOrderKind.CloseDoor, TargetBuilding = house, TargetTile = InFrontOfAnimalDoor(house) });
+        _activeOrders.Remove(id);
+        _orderQueues[id] = round;
+    }
+
+    private static Point InFrontOfAnimalDoor(Building house) =>
+        new(house.tileX.Value + Math.Max(0, house.animalDoor.X), house.tileY.Value + Math.Max(0, house.animalDoor.Y) + 1);
+
+    /// <summary>Beside the door and not in front of it, so that the animals can get in.</summary>
+    private static Point BesideAnimalDoor(GameLocation farm, Building house, NPC npc)
+    {
+        Point front = InFrontOfAnimalDoor(house);
+        foreach (Point side in new[] { new Point(front.X + 1, front.Y), new Point(front.X - 1, front.Y), new Point(front.X, front.Y + 1) })
+        {
+            if (GrownChildMiniFarmService.IsLocationTileStaticPassable(farm, side.X, side.Y, npc, allowFarmGrassAndFlatDirt: true))
+                return side;
+        }
+        return front;
+    }
+
+    /// <summary>Standing by the door, the child calls the animals of that house. True while somebody is still on the way.</summary>
+    private static bool IsCallingThemHome(GameLocation farm, NPC npc, RanchWorkOrder order, ulong gameTick)
+    {
+        if (order.TargetBuilding is not { } house || Game1.timeOfDay >= LastCall)
+            return false;
+        List<FarmAnimal> outside = farm.animals.Values.Where(animal => ReferenceEquals(animal.home, house)).ToList();
+        if (outside.Count == 0)
+            return false;
+        if (!order.HasCalled)
+        {
+            order.HasCalled = true;
+            npc.doEmote(56);
+        }
+        // one at a time: each of them looks for its own way
+        FarmAnimal next = outside[(int)(gameTick / RoutineTickInterval % (ulong)outside.Count)];
+        if (next.controller == null && !DevicePieces.IsGrazing(next))
+            next.controller = new StardewValley.Pathfinding.PathFindController(next, farm, new Point(house.tileX.Value + house.animalDoor.X, house.tileY.Value + house.animalDoor.Y), 0);
+        return true;
     }
 
     /// <summary>

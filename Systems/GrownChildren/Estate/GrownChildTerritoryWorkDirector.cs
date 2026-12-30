@@ -9,6 +9,7 @@ using StardewValley.Pathfinding;
 using StardewValley.TerrainFeatures;
 using ValleyBuddies.Config;
 using ValleyBuddies.Execution;
+using ValleyBuddies.Systems.GrownChildren.Storefront;
 using ValleyBuddies.Systems.LivingEvents;
 using ValleyBuddies.Utilities;
 
@@ -3303,7 +3304,11 @@ public sealed class GrownChildTerritoryWorkDirector
         string itemName = !string.IsNullOrWhiteSpace(held.DisplayName)
             ? held.DisplayName
             : I18n.Get("grown_child.ledger.kind.sale_artisan");
-        string detailText = stack > 1 ? $"{stack}x {itemName}" : itemName;
+        // v13.1.0 the shop of the child goes first: only the rest is sold now
+        stack -= ShopStore.Put(profile, held);
+        goldEarned = unitPrice * stack;
+        ShopStore.Say(profile, npc, loc, gameTick);
+        string detailText = LedgerWords.Thing(held.QualifiedItemId, stack);
 
         // Clear machine state cleanly so it can be reused
         machine.heldObject.Value = null;

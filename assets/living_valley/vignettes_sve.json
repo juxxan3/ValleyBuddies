@@ -21,8 +21,8 @@
           "speaker": "B",
           "delayTicks": 200,
           "emote": 32,
-          "en": "Slap it once on side B and stack those boxes, old pro trick, Claire.",
-          "es": "Golpecito leve al costado y listo... viejo truco de turno, Claire.",
+          "en": "Hit it once on the side, that always works. I'll pick up the boxes, Claire.",
+          "es": "Dale un golpe en el costado, eso siempre funciona. Yo recojo las cajas, Claire.",
           "otherEmote": 20,
           "sound": "dwop",
           "fx": "sparkle"
@@ -75,15 +75,15 @@
           "delayTicks": 0,
           "emote": 16,
           "en": "Whoa, coupon reel unwound straight down counter aisle!",
-          "es": "Uau... el rollo de cupones rodo directo al pasillo!",
+          "es": "¡Uy! ¡El rollo de cupones rodó directo al pasillo de la caja!",
           "sound": "leafrustle"
         },
         {
           "speaker": "B",
           "delayTicks": 195,
           "emote": 32,
-          "en": "Stepping right ahead cleanly, let's rewind spool smoothly before patrons trip, Claire.",
-          "es": "Permiteme... enrollemos esto con orden antes que tropiecen clientes, Claire.",
+          "en": "Allow me, Claire. We should pick it up before a customer trips on it.",
+          "es": "Permítame, Claire. Hay que recogerlo antes de que un cliente se tropiece.",
           "sound": "dwop"
         }
       ],
@@ -103,16 +103,16 @@
           "speaker": "A",
           "delayTicks": 0,
           "emote": 16,
-          "en": "Kyaa! My limited-edition manga sketches slipped straight out of my bag!",
-          "es": "Kyaa! Mis bocetos edicion limitada volaron fuera de la bolsa!",
+          "en": "Oh no! All my manga drawings fell out of my bag!",
+          "es": "¡Ay, no! ¡Se me cayeron de la bolsa todos mis dibujos de manga!",
           "fx": "leaf"
         },
         {
           "speaker": "B",
           "delayTicks": 195,
           "emote": 20,
-          "en": "Snatched every loose page mid-air!! Wait, that cel shading linework looks incredible, Soph!",
-          "es": "Atrape cada hoja al vuelo!! Oye... ese trazo esta increible, Soph!",
+          "en": "I've got them! Wait... did you draw these, Soph? They're really good!",
+          "es": "¡Ya los tengo! Espera... ¿los hiciste tú, Soph? ¡Son muy buenos!",
           "otherEmote": 52,
           "sound": "shiny4",
           "fx": "sparkle"
@@ -135,16 +135,16 @@
           "speaker": "A",
           "delayTicks": 0,
           "emote": 16,
-          "en": "Yikes, my library history stack nearly toppled across marble tiles!",
-          "es": "Uy... mi pila de libros casi se cae sobre el marmol!",
+          "en": "Whoa! I almost dropped this whole pile of books!",
+          "es": "¡Uy! ¡Casi se me cae toda esta pila de libros!",
           "sound": "thudStep"
         },
         {
           "speaker": "B",
           "delayTicks": 195,
           "emote": 32,
-          "en": "Steady elbow catch, young scholar! Good balance counts among archivists.",
-          "es": "Buen reflejo, joven estudiante! El pulso firme salva pergaminos.",
+          "en": "Good catch, young man! Some of those books are older than I am!",
+          "es": "¡Buenos reflejos, joven! ¡Algunos de esos libros son más viejos que yo!",
           "otherEmote": 20,
           "sound": "dwop"
         }
@@ -166,16 +166,16 @@
           "speaker": "A",
           "delayTicks": 0,
           "emote": 32,
-          "en": "Victor, swear those new Blue Moon crates smell sweet enough from two streets over!",
-          "es": "Victor, juro que esas uvas dulces huelen hasta dos cuadras!",
+          "en": "Victor, you can smell these grapes from two streets away!",
+          "es": "¡Victor, estas uvas se huelen desde dos calles más allá!",
           "fx": "sparkle"
         },
         {
           "speaker": "B",
           "delayTicks": 205,
           "emote": 20,
-          "en": "A good wine and a little piano music. I don't miss the city at all!",
-          "es": "Un buen vino y un poco de piano. ¡No extraño nada la ciudad!",
+          "en": "You really can! In the city, everything smelled like smoke.",
+          "es": "¡Es verdad! En la ciudad todo olía a humo.",
           "otherEmote": 20
         }
       ],
@@ -196,15 +196,15 @@
           "speaker": "A",
           "delayTicks": 0,
           "emote": 32,
-          "en": "Did you hear how well {farm} crops fared at market this week, Victor?",
-          "es": "Oiste que bien le fue a la cosecha de {farm} esta semana, Victor?"
+          "en": "Victor, did you hear? Everybody at the market was talking about {farm}!",
+          "es": "Victor, ¿te enteraste? ¡En el mercado todos hablaban de {farm}!"
         },
         {
           "speaker": "B",
           "delayTicks": 205,
           "emote": 20,
-          "en": "Honestly inspiring watching {farmer} transform old soil into valley pride, Mom.",
-          "es": "Inspira mucho ver a {farmer} volver oro esa vieja tierra, mama.",
+          "en": "I'm not surprised, Mom. Nobody works as hard as {farmer}.",
+          "es": "No me sorprende, mamá. Nadie trabaja tanto como {farmer}.",
           "otherEmote": 20,
           "fx": "sparkle"
         }
@@ -233,8 +233,8 @@
           "speaker": "B",
           "delayTicks": 205,
           "emote": 32,
-          "en": "Steel polished, shield oiled, and {farmer} watching our flank, zero worries!",
-          "es": "Acero pulido, escudo firme y {farmer} cubriendo flanco... cero dudas!",
+          "en": "I packed plenty. And if {farmer} comes along, I'm not worried at all.",
+          "es": "Ya llevo bastante. Y si viene {farmer}, no me preocupa nada.",
           "otherEmote": 20,
           "sound": "clank"
         }
@@ -257,8 +257,8 @@
           "speaker": "A",
           "delayTicks": 0,
           "emote": 32,
-          "en": "Phew, made it under awnings half a second before skies soaked my script notes!",
-          "es": "Uf... llegue bajo el alero medio segundo antes de mojar mis guiones!",
+          "en": "Phew! One more second out there and the rain would have ruined my movie scripts!",
+          "es": "¡Uf! ¡Un segundo más y la lluvia me moja los guiones!",
           "sound": "dwop",
           "fx": "splash"
         },
@@ -316,7 +316,7 @@
           "delayTicks": 0,
           "emote": 32,
           "en": "There is something magical in the air today, Razmodius.",
-          "es": "Hoy hay algo mágico en el aire, Razmodius.",
+          "es": "Hoy hay algo mágico en el aire, Rasmodius.",
           "sound": "wand",
           "fx": "sparkle"
         },
@@ -365,15 +365,15 @@
           "speaker": "A",
           "delayTicks": 0,
           "emote": 32,
-          "en": "Even tight city books gotta tip hats to how clean {farmer} runs {farm}, eh?",
-          "es": "Hasta libros de ciudad reconocen lo bien que {farmer} lleva {farm}, no?"
+          "en": "Come on, Morris. Even you have to admit that {farmer} is doing a good job at {farm}.",
+          "es": "Vamos, Morris. Hasta tú tienes que reconocer que {farmer} hace un buen trabajo en {farm}."
         },
         {
           "speaker": "B",
           "delayTicks": 205,
           "emote": 32,
-          "en": "Metrics never lie, Andrew, {farm} produces remarkable yield curves!",
-          "es": "Los numeros no mienten, Andrew... {farm} entrega resultados notables!",
+          "en": "I have seen the numbers, Andy. They are a little too good for my taste.",
+          "es": "He visto las cifras, Andy. Son demasiado buenas para mi gusto.",
           "otherEmote": 20,
           "fx": "sparkle"
         }
@@ -394,15 +394,15 @@
           "speaker": "A",
           "delayTicks": 0,
           "emote": 32,
-          "en": "Even tight city books gotta tip hats to how clean {farmer} runs {farm}, eh?",
-          "es": "Hasta libros de ciudad reconocen lo bien que {farmer} lleva {farm}, no?"
+          "en": "Come on, Morris. Even you have to admit that {farmer} is doing a good job at {farm}.",
+          "es": "Vamos, Morris. Hasta tú tienes que reconocer que {farmer} hace un buen trabajo en {farm}."
         },
         {
           "speaker": "B",
           "delayTicks": 205,
           "emote": 32,
-          "en": "Metrics never lie, Andrew, {farm} produces remarkable yield curves!",
-          "es": "Los numeros no mienten, Andrew... {farm} entrega resultados notables!",
+          "en": "I have seen the numbers, Andy. They are a little too good for my taste.",
+          "es": "He visto las cifras, Andy. Son demasiado buenas para mi gusto.",
           "otherEmote": 20,
           "fx": "sparkle"
         }
@@ -424,7 +424,7 @@
           "delayTicks": 0,
           "emote": 20,
           "en": "Aww, look at {pet}! What a happy little tail!",
-          "es": "¡Ay, miren a {pet}! ¡Cómo mueve la colita!",
+          "es": "¡Ay, miren a {pet}! ¡Cómo mueve la cola!",
           "sound": "dwop",
           "fx": "hearts"
         }

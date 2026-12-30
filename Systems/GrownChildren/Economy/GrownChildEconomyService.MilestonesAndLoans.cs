@@ -6,6 +6,7 @@ using StardewModdingAPI;
 using StardewValley;
 using StardewValley.Buildings;
 using ValleyBuddies.Execution;
+using ValleyBuddies.Systems.GrownChildren.Storefront;
 using ValleyBuddies.Systems.LivingEvents;
 using ValleyBuddies.Utilities;
 
@@ -373,9 +374,9 @@ public sealed partial class GrownChildEconomyService
 
         cottage.upgradeName.Value = GrownChildBuildingCatalogService.BigChildCottageBuildingId;
         cottage.daysUntilUpgrade.Value = 2;
-        Game1.netWorldState.Value?.UpdateUnderConstruction();
+        RobinWork.Send(cottage);
         if (paid > 0)
-            RecordLedgerTransaction(profile, -paid, "buy_upgrade", I18n.Get("grown_child.big_cottage.name"), notifyParentIfSale: false);
+            RecordLedgerTransaction(profile, -paid, "buy_upgrade", LedgerWords.Of("grown_child.big_cottage.name"), notifyParentIfSale: false);
         else
             GrownChildRegistryService.Instance.SaveAndSyncProfileMutation(profile, refreshAssetsAndNpc: false);
 

@@ -37,18 +37,18 @@ public sealed class GrownChildLiveQaService
 
     private static readonly string[] StepDescriptions =
     {
-        "Paso 1/12: Infante listo en casa -> 'vb_gc_live next' para abrir la Cinemática de Crecimiento y el Creador.",
-        "Paso 2/12: Crecimiento y Año 1 en casa cuidando la granja -> 'vb_gc_live next' para que pida su Casita Inicial.",
-        "Paso 3/12: Petición de Casita Inicial con Robin (o Isla Jengibre) -> acepta y construye o ejecuta 'vb_gc_live next'.",
-        "Paso 4/12: Casita lista + Escena de Agradecimiento + arranque físico de vocación (Huerto, Gallinero o Pesca).",
-        "Paso 5/12: Crecimiento a Etapa 3, cosecha/ventas/compras, decoración inicial y progreso de vocación (Establo o Caña Fibra).",
-        "Paso 6/12: Meta de ahorros alcanzada -> el hijo camina hacia ti para pedir su Casita Grande con Cocina.",
-        "Paso 7/12: Ampliación real a Casita Grande (FarmHouse1) con cocina funcional y decoración completa de las 4 zonas.",
-        "Paso 8/12: Visita sorpresa de cortejo ayudando y siguiendo a tu hijo en su territorio.",
-        "Paso 9/12: Anuncio de amor y petición de bendición para casarse.",
-        "Paso 10/12: Boda Real en la Plaza de Pueblo Pelícano con Lewis y vida de casados.",
-        "Paso 11/12: Acto 3 'La Gran Expansión' (112 días) -> propuesta de multitarea y selector aéreo de TerritoryBounds.",
-        "Paso 12/12: Obras Autónomas (Estanque de peces / Cobertizo / Patio artesanal), carta al buzón y motor dual 60 FPS."
+        "Step 1/12: The toddler is at home -> 'vb_gc_live next' opens the growing up scene and the creator.",
+        "Step 2/12: They have grown up and spend their first year at home, helping on the farm -> 'vb_gc_live next' makes them ask for their cottage.",
+        "Step 3/12: They ask for their first cottage, with Robin or on Ginger Island -> say yes and build it, or use 'vb_gc_live next'.",
+        "Step 4/12: The cottage is ready, they thank you, and they begin their work (garden, coop or fishing).",
+        "Step 5/12: Stage 3: harvest, sales, purchases, first furniture and the next thing of their work (barn or fiberglass rod).",
+        "Step 6/12: They have saved enough -> they walk to you to ask for the big cottage with a kitchen.",
+        "Step 7/12: The big cottage (FarmHouse1), with a kitchen that works and its four areas furnished.",
+        "Step 8/12: Their sweetheart comes to visit, helps them and follows them around their land.",
+        "Step 9/12: They tell you that they are in love and ask for your blessing to get married.",
+        "Step 10/12: The wedding in the town square, with Lewis, and their life as a married couple.",
+        "Step 11/12: Act 3, 'The Great Expansion' (112 days) -> they ask to do several jobs, and you choose their land from above.",
+        "Step 12/12: They build on their own (fish pond, shed, artisan yard), the letter in the mailbox and the work far away from you."
     };
 
     /// <summary>
@@ -183,11 +183,11 @@ public sealed class GrownChildLiveQaService
         int finished = AccelerateChildConstructions();
         if (finished <= 0)
         {
-            report = "No hay obras ni mejoras de hijos en construcción actualmente.";
+            report = "No building or upgrade of a grown child is under way.";
             return true;
         }
 
-        report = $"Se finalizaron manualmente {finished} obra(s)/mejora(s) de hijos y se reconciliaron edificios y animales.";
+        report = $"Finished {finished} building(s) or upgrade(s) of grown children, and checked their buildings and animals.";
         return true;
     }
 
@@ -321,7 +321,7 @@ public sealed class GrownChildLiveQaService
         GrownChildRegistryService.Instance.SaveLiveQaState();
 
         AnnounceDayStep(1, null, state);
-        report = $"[LiveQA Paso 1/{TotalSteps}] Infante temporal '{name}' creado en FarmHouse ({(isMale ? "Male" : "Female")}, {state.PreferredCareer}). Verás al pequeño en casa -> escribe 'vb_gc_live next' para el Paso 2 (Cinemática de Crecimiento y Creador).";
+        report = $"[LiveQA Step 1/{TotalSteps}] The temporary toddler '{name}' is in the FarmHouse ({(isMale ? "Male" : "Female")}, {state.PreferredCareer}). You can see them at home -> 'vb_gc_live next' for Step 2 (growing up scene and creator).";
         return true;
     }
 
@@ -336,7 +336,7 @@ public sealed class GrownChildLiveQaService
         var state = GrownChildRegistryService.Instance.GetLiveQaState();
         if (!state.IsActive)
         {
-            report = "La campaña LiveQA no está activa. Iníciala con: vb_gc_live start <Nombre> <male|female> <farmer|rancher|fisher>";
+            report = "The live QA campaign is not active. Start it with: vb_gc_live start <Name> <male|female> <farmer|rancher|fisher>";
             return false;
         }
 
@@ -356,10 +356,10 @@ public sealed class GrownChildLiveQaService
         {
             if (GrownChildGrowthTriggerService.Instance.TryTriggerGrowthCutsceneForQa(out string cutRep))
             {
-                report = $"[LiveQA Paso 1/{TotalSteps}] {cutRep} Personaliza apariencia y vocación en el Creador y confirma; después escribe 'vb_gc_live next' para entrar al Paso 2 (Año 1 en casa).";
+                report = $"[LiveQA Step 1/{TotalSteps}] {cutRep} Choose their looks and their work in the creator and confirm; then use 'vb_gc_live next' for Step 2 (first year at home).";
                 return true;
             }
-            report = $"[LiveQA Paso 1/{TotalSteps}] No se pudo abrir la cinemática de crecimiento: {cutRep}";
+            report = $"[LiveQA Step 1/{TotalSteps}] The growing up scene could not be opened: {cutRep}";
             return false;
         }
 
@@ -411,7 +411,7 @@ public sealed class GrownChildLiveQaService
                 GrownChildMiniFarmService.Instance.ArmYear1PostPromotionHelpSession(profile.ChildNpcId);
                 if (!fromMorningSleep)
                     AnnounceDayStep(2, profile, state);
-                report = $"[LiveQA Paso 2/{TotalSteps}] ({careerLabel}) '{profile.DisplayName}' activo en Año 1 en casa ayudando en la granja. Escribe 'vb_gc_live next' cuando quieras pasar al Paso 3 (Casita Inicial).";
+                report = $"[LiveQA Step 2/{TotalSteps}] ({careerLabel}) '{profile.DisplayName}' spends their first year at home, helping on the farm. Use 'vb_gc_live next' when you want Step 3 (first cottage).";
                 return true;
             }
 
@@ -421,14 +421,14 @@ public sealed class GrownChildLiveQaService
                 state.CurrentDayStep = 3;
                 state.LastAppliedActionStep = 3;
                 reg.SaveLiveQaState();
-                string indRep = "Independencia ya aprobada.";
+                string indRep = "They may already live on their own.";
                 if (!profile.IsIndependent)
                 {
                     GrownChildIndependenceService.Instance.TriggerIndependencePromptForQa(profile.ChildNpcId, out indRep);
                 }
                 if (!fromMorningSleep)
                     AnnounceDayStep(3, profile, state);
-                report = $"[LiveQA Paso 3/{TotalSteps}] ({careerLabel}) {indRep} Acepta su petición (Robin o Isla Jengibre) -> escribe 'vb_gc_live next' para el Paso 4.";
+                report = $"[LiveQA Step 3/{TotalSteps}] ({careerLabel}) {indRep} Say yes to them (Robin or Ginger Island) -> 'vb_gc_live next' for Step 4.";
                 return true;
             }
 
@@ -461,7 +461,7 @@ public sealed class GrownChildLiveQaService
                         profile.RanchDeferredUntilTotalDay = 0;
                         profile.CoopRequested = false;
                         reg.SaveAndSyncProfileMutation(profile, refreshAssetsAndNpc: false);
-                        liveWorkRep = "Al cerrar el Agradecimiento te preguntará dónde ubicar su Gallinero en el mapa aéreo (y caminará con Robin a encargarlo).";
+                        liveWorkRep = "When the thank you scene closes, they ask where to put their coop on the map, and walk to Robin to order it.";
                     }
                 }
                 else if (profile.IsFisher)
@@ -477,8 +477,8 @@ public sealed class GrownChildLiveQaService
                         GrownChildFisherService.Instance.HandleQaCommand(new[] { "fish_now", profile.ChildNpcId }, out fishSummary);
                     }
                     liveWorkRep = string.IsNullOrWhiteSpace(fishSummary)
-                        ? "Caña Nivel 1 lista para pescar en vivo y entregar en la Caja de Envíos tras el Agradecimiento."
-                        : $"Pesca en vivo activada: {fishSummary}";
+                        ? "The first rod is ready: they fish and put it in the shipping bin after the thank you scene."
+                        : $"Fishing now: {fishSummary}";
                 }
                 else
                 {
@@ -490,17 +490,17 @@ public sealed class GrownChildLiveQaService
                             childNpc, profile, Game1.player, terrLoc, ModEntry.CurrentTick,
                             out _, out int spent, out string summary, forceForQa: true))
                         {
-                            seedBuyInfo = $" Compra inicial real: {summary} (-{spent}g, Saldo={profile.SavingsGold}g).";
+                            seedBuyInfo = $" First purchase: {summary} (-{spent}g, savings={profile.SavingsGold}g).";
                         }
                     }
                     if (profile.FarmZonePrompted)
                     {
                         GrownChildMiniFarmService.Instance.KickstartImmediateGardenRoutine(profile);
-                        liveWorkRep = $"Mini-huerto activado al instante (arar -> sembrar -> regar).{seedBuyInfo}";
+                        liveWorkRep = $"The small garden begins now (hoe -> plant -> water).{seedBuyInfo}";
                     }
                     else
                     {
-                        liveWorkRep = $"Al cerrar el Agradecimiento te preguntará dónde hacer su mini-huerto (cámara aérea o frente a la casita).{seedBuyInfo}";
+                        liveWorkRep = $"When the thank you scene closes, they ask where to put their small garden (from above, or in front of the cottage).{seedBuyInfo}";
                     }
                 }
 
@@ -509,7 +509,7 @@ public sealed class GrownChildLiveQaService
                 if (!fromMorningSleep && !profile.ThankYouScenePlayed)
                 {
                     GrownChildIndependenceService.Instance.PlayThankYouScene(profile, Game1.player);
-                    thankYouNote = " Escena de Agradecimiento lanzada ahora.";
+                    thankYouNote = " The thank you scene has begun.";
                 }
 
                 state.CurrentDayStep = 4;
@@ -517,7 +517,7 @@ public sealed class GrownChildLiveQaService
                 reg.SaveLiveQaState();
                 if (!fromMorningSleep)
                     AnnounceDayStep(4, profile, state);
-                report = $"[LiveQA Paso 4/{TotalSteps}] ({careerLabel}) {buildRep} {liveWorkRep}{thankYouNote} Completa el Agradecimiento y mira a '{profile.DisplayName}' trabajar -> luego ejecuta 'vb_gc_live next' para el Paso 5.".Trim();
+                report = $"[LiveQA Step 4/{TotalSteps}] ({careerLabel}) {buildRep} {liveWorkRep}{thankYouNote} Finish the thank you scene and watch '{profile.DisplayName}' work -> then 'vb_gc_live next' for Step 5.".Trim();
                 return true;
             }
 
@@ -566,7 +566,7 @@ public sealed class GrownChildLiveQaService
                                     },
                                     fromQuestionDialogue: false);
                             }
-                            details.Add("Petición real de Establo lanzada (elige o confirma la ubicación ordenada junto al Gallinero).");
+                            details.Add("They have asked for the barn (choose its place, or accept the one next to the coop).");
                         }
                     }
                 }
@@ -618,7 +618,7 @@ public sealed class GrownChildLiveQaService
                 }
                 else
                 {
-                    details.Add($"{buyRep} | IslandFarmHouse intacta.");
+                    details.Add($"{buyRep} | IslandFarmHouse was left as it is.");
                 }
 
                 state.CurrentDayStep = 5;
@@ -626,7 +626,7 @@ public sealed class GrownChildLiveQaService
                 reg.SaveLiveQaState();
                 if (!fromMorningSleep)
                     AnnounceDayStep(5, profile, state);
-                report = $"[LiveQA Paso 5/{TotalSteps}] ({careerLabel}) {string.Join(" | ", details)} -> escribe 'vb_gc_live next' para el Paso 6 (Casita Grande).";
+                report = $"[LiveQA Step 5/{TotalSteps}] ({careerLabel}) {string.Join(" | ", details)} -> 'vb_gc_live next' for Step 6 (big cottage).";
                 return true;
             }
 
@@ -671,7 +671,7 @@ public sealed class GrownChildLiveQaService
                 if (profile.Territory?.UsesExistingHouse == true)
                 {
                     GrownChildEconomyService.Instance.EvaluateGrowthStageProgression(profile, announce: false);
-                    report = $"[LiveQA Paso 6/{TotalSteps}] ({careerLabel}) '{profile.DisplayName}' vive en IslandFarmHouse (no requiere Casita Grande; saldo={profile.SavingsGold:N0}g) -> escribe 'vb_gc_live next' para el Paso 7.";
+                    report = $"[LiveQA Step 6/{TotalSteps}] ({careerLabel}) '{profile.DisplayName}' lives in IslandFarmHouse and needs no big cottage (savings={profile.SavingsGold:N0}g) -> 'vb_gc_live next' for Step 7.";
                     return true;
                 }
 
@@ -685,18 +685,18 @@ public sealed class GrownChildLiveQaService
                             GrownChildEconomyService.Instance.ShowBigCottageUpgradeRequestDialogue(profile, localFarmer);
                     });
 
-                report = $"[LiveQA Paso 6/{TotalSteps}] ({careerLabel}) Ahorros al día ({profile.SavingsGold:N0}g >= {goal:N0}g). '{profile.DisplayName}' camina hacia ti para pedir permiso de ampliar a la Casita Grande con Cocina -> aprueba y escribe 'vb_gc_live next' para el Paso 7.";
+                report = $"[LiveQA Step 6/{TotalSteps}] ({careerLabel}) They have saved enough ({profile.SavingsGold:N0}g >= {goal:N0}g). '{profile.DisplayName}' walks to you to ask for the big cottage with a kitchen -> say yes and use 'vb_gc_live next' for Step 7.";
                 return true;
             }
 
             // ── PASO 7: Completar Casita Grande (FarmHouse1) + Decoración 4 Zonas ──
             case 7:
             {
-                string upRep = "Hogar listo.";
-                string fullDecRep = "IslandFarmHouse respetada intacta.";
+                string upRep = "The home is ready.";
+                string fullDecRep = "IslandFarmHouse was left as it is.";
                 if (profile.Territory?.UsesExistingHouse != true)
                 {
-                    upRep = "Casita Grande ya ampliada.";
+                    upRep = "The cottage is already the big one.";
                     if (!profile.BigCottageUpgraded)
                     {
                         GrownChildEconomyService.Instance.HandleQaCommand(new[] { "upgrade_now", profile.ChildNpcId }, out upRep);
@@ -710,7 +710,7 @@ public sealed class GrownChildLiveQaService
                 reg.SaveLiveQaState();
                 if (!fromMorningSleep)
                     AnnounceDayStep(7, profile, state);
-                report = $"[LiveQA Paso 7/{TotalSteps}] ({careerLabel}) {upRep} | {fullDecRep} Entra a ver el interior decorado -> escribe 'vb_gc_live next' para el Paso 8 (Visita de Cortejo).";
+                report = $"[LiveQA Step 7/{TotalSteps}] ({careerLabel}) {upRep} | {fullDecRep} Go in to see the furniture -> 'vb_gc_live next' for Step 8 (courtship visit).";
                 return true;
             }
 
@@ -728,7 +728,7 @@ public sealed class GrownChildLiveQaService
                     if (string.IsNullOrWhiteSpace(profile.PartnerNpcId))
                         GrownChildMarriageService.Instance.TrySelectSurprisePartner(profile, Game1.player, out _);
 
-                    visRep = "Cortejo preparado.";
+                    visRep = "The courtship is ready.";
                     if (profile.CourtshipStage == 1 && !string.IsNullOrWhiteSpace(profile.PartnerNpcId))
                     {
                         var childNpc = Game1.getCharacterFromName(profile.ChildNpcId, mustBeVillager: false);
@@ -736,7 +736,7 @@ public sealed class GrownChildLiveQaService
                         if (terrLoc != null && childNpc != null && partnerNpc != null)
                         {
                             GrownChildMarriageService.Instance.BeginCourtshipVisitNow(terrLoc, childNpc, partnerNpc, profile, ModEntry.CurrentTick);
-                            visRep = $"Visita de cortejo iniciada con '{profile.PartnerNpcId}'.";
+                            visRep = $"'{profile.PartnerNpcId}' has come to visit.";
                         }
                     }
                 }
@@ -750,7 +750,7 @@ public sealed class GrownChildLiveQaService
                 reg.SaveLiveQaState();
                 if (!fromMorningSleep)
                     AnnounceDayStep(8, profile, state);
-                report = $"[LiveQA Paso 8/{TotalSteps}] ({careerLabel}) {visRep} Verás a la pareja sorpresa visitando y ayudando -> escribe 'vb_gc_live next' para el Paso 9 (Bendición de Boda).";
+                report = $"[LiveQA Step 8/{TotalSteps}] ({careerLabel}) {visRep} You will see them visit and help -> 'vb_gc_live next' for Step 9 (your blessing).";
                 return true;
             }
 
@@ -763,7 +763,7 @@ public sealed class GrownChildLiveQaService
                 reg.SaveLiveQaState();
                 if (!fromMorningSleep)
                     AnnounceDayStep(9, profile, state);
-                report = $"[LiveQA Paso 9/{TotalSteps}] ({careerLabel}) {propRep} Concede tu bendición -> escribe 'vb_gc_live next' para el Paso 10 (Boda Real en la Plaza).";
+                report = $"[LiveQA Step 9/{TotalSteps}] ({careerLabel}) {propRep} Give them your blessing -> 'vb_gc_live next' for Step 10 (the wedding in the square).";
                 return true;
             }
 
@@ -783,7 +783,7 @@ public sealed class GrownChildLiveQaService
                     reg.SaveLiveQaState();
                     if (!fromMorningSleep)
                         AnnounceDayStep(10, profile, state);
-                    report = $"[LiveQA Paso 10/{TotalSteps}] ({careerLabel}) {wedRep} ¡Disfruta la Boda Real y la vida de casados! -> escribe 'vb_gc_live next' para el Paso 11 (Acto 3: La Gran Expansión).";
+                    report = $"[LiveQA Step 10/{TotalSteps}] ({careerLabel}) {wedRep} Enjoy the wedding and their life together -> 'vb_gc_live next' for Step 11 (Act 3: The Great Expansion).";
                     return true;
                 }
 
@@ -793,7 +793,7 @@ public sealed class GrownChildLiveQaService
                 reg.SaveLiveQaState();
                 if (!fromMorningSleep)
                     AnnounceDayStep(10, profile, state);
-                report = $"[LiveQA Paso 10/{TotalSteps}] ({careerLabel}) Vida de casados activa con '{profile.PartnerNpcId}'. {helpRep} -> escribe 'vb_gc_live next' para el Paso 11 (Acto 3: La Gran Expansión).";
+                report = $"[LiveQA Step 10/{TotalSteps}] ({careerLabel}) Married life with '{profile.PartnerNpcId}'. {helpRep} -> 'vb_gc_live next' for Step 11 (Act 3: The Great Expansion).";
                 return true;
             }
 
@@ -830,7 +830,7 @@ public sealed class GrownChildLiveQaService
                     }
                 }
 
-                report = $"[LiveQA Paso 11/{TotalSteps}] ({careerLabel}) Acto 3 listo (112 días independientes simulados). Acepta 'La Gran Expansión' para desbloquear Multitarea y definir TerritoryBounds -> luego ejecuta 'vb_gc_live next' para el Paso 12 (Obras Autónomas + 60 FPS).";
+                report = $"[LiveQA Step 11/{TotalSteps}] ({careerLabel}) Act 3 is ready (as if 112 days on their own had passed). Say yes to 'The Great Expansion' and choose their land -> then 'vb_gc_live next' for Step 12 (they build on their own).";
                 return true;
             }
 
@@ -881,7 +881,7 @@ public sealed class GrownChildLiveQaService
                 }
 
                 var simRes = GrownChildOffscreenSimService.Instance.RunImmediateSimTickForQa(profile);
-                string simSummary = $"Sim60FPS(Cultivos W{simRes.CropsWatered}/H{simRes.CropsHarvested}, Pesca={simRes.FishCaught}, Madera+={simRes.WoodAdded}, Piedra+={simRes.StoneAdded}, Artesanal={simRes.ArtisanHarvested}, Estanque={simRes.FishPondsHarvested}, Oro={simRes.GoldEarned:N0}g)";
+                string simSummary = $"Work far away (watered={simRes.CropsWatered}, harvested={simRes.CropsHarvested}, fish={simRes.FishCaught}, wood+={simRes.WoodAdded}, stone+={simRes.StoneAdded}, artisan={simRes.ArtisanHarvested}, ponds={simRes.FishPondsHarvested}, gold={simRes.GoldEarned:N0}g)";
 
                 state.CurrentDayStep = 12;
                 state.LastAppliedActionStep = 12;
@@ -889,7 +889,7 @@ public sealed class GrownChildLiveQaService
                 if (!fromMorningSleep)
                     AnnounceDayStep(12, profile, state);
 
-                report = $"[LiveQA Paso 12/{TotalSteps} Completo] ({careerLabel}) {estateBuildRep} | {simSummary}. Revisa la carta en el buzón, abre el Hub Familiar -> Negocio (Ver finca, Tareas, Donar, Mover edificio) y limpia al terminar con 'vb_gc_live revert all' (o 'vb_gc_live sibling [Nombre2]').";
+                report = $"[LiveQA Step 12/{TotalSteps}, the last one] ({careerLabel}) {estateBuildRep} | {simSummary}. Read the letter in the mailbox and open the family book -> business. When you finish, clean everything with 'vb_gc_live revert all' (or go on with 'vb_gc_live sibling [Name2]').";
                 return true;
             }
         }
@@ -907,7 +907,7 @@ public sealed class GrownChildLiveQaService
         var primary = ResolveLiveProfile(state);
         if (primary == null)
         {
-            report = "Promueve primero al hijo principal (Paso 2) antes de usar 'vb_gc_live sibling'.";
+            report = "The first child has to grow up (Step 2) before using 'vb_gc_live sibling'.";
             return false;
         }
 
@@ -931,7 +931,7 @@ public sealed class GrownChildLiveQaService
         GrownChildSiblingService.Instance.HandleQaCommand(new[] { playCmd }, out string playRep);
         sb.Append(playRep);
 
-        report = $"[LiveQA Sibling] {sb} (Vocación='{careerArg}', etiquetado QA para que 'vb_gc_live revert' también lo limpie.)";
+        report = $"[LiveQA Sibling] {sb} (work='{careerArg}', marked so that 'vb_gc_live revert' cleans it too.)";
         return true;
     }
 
@@ -944,7 +944,7 @@ public sealed class GrownChildLiveQaService
             : GrownChildCareerRegistry.NormalizeCareerId(state.PreferredCareer);
 
         var sb = new StringBuilder();
-        sb.AppendLine($"=== Grown Children Live QA Campaign (Active={state.IsActive}, Paso={state.CurrentDayStep}/{TotalSteps}, LastApplied={state.LastAppliedActionStep}) ===");
+        sb.AppendLine($"=== Grown Children Live QA Campaign (Active={state.IsActive}, Step={state.CurrentDayStep}/{TotalSteps}, LastApplied={state.LastAppliedActionStep}) ===");
         sb.AppendLine($"  Target: '{profile?.DisplayName ?? state.TargetChildName}' (Id={profile?.ChildNpcId ?? "pending"}, Career={effCareer})");
         if (profile != null)
         {
@@ -1365,28 +1365,28 @@ public sealed class GrownChildLiveQaService
 
         return clamped switch
         {
-            1 => $"Modo en vivo (Paso 1/{TotalSteps}): ¡{childName} ({careerLabel}) ya está en casa! Usa 'vb_gc_live next' para la Cinemática y el Creador.",
-            2 => $"Modo en vivo (Paso 2/{TotalSteps}): Cinemática y Creador para {childName} ({careerLabel}). Confirma para iniciar Año 1 y usa 'vb_gc_live next'.",
-            3 => $"Modo en vivo (Paso 3/{TotalSteps}): {childName} ({careerLabel}) pide su Casita Inicial (o Isla Jengibre). Acepta y construye o usa 'vb_gc_live next'.",
+            1 => $"Live mode (Step 1/{TotalSteps}): {childName} ({careerLabel}) is at home! Use 'vb_gc_live next' for the growing up scene and the creator.",
+            2 => $"Live mode (Step 2/{TotalSteps}): growing up scene and creator for {childName} ({careerLabel}). Confirm to begin the first year and use 'vb_gc_live next'.",
+            3 => $"Live mode (Step 3/{TotalSteps}): {childName} ({careerLabel}) asks for their first cottage (or Ginger Island). Say yes and build it, or use 'vb_gc_live next'.",
             4 => profile != null && !profile.ThankYouScenePlayed
-                ? $"Modo en vivo (Paso 4/{TotalSteps}): Casita lista para {childName} ({careerLabel}) — Escena de Agradecimiento pendiente (sal a su mapa, háblale o usa 'vb_gc_live next')."
+                ? $"Live mode (Step 4/{TotalSteps}): the cottage of {childName} ({careerLabel}) is ready, and they want to thank you. Go to their map, talk to them, or use 'vb_gc_live next'."
                 : isRancher
-                    ? $"Modo en vivo (Paso 4/{TotalSteps}): Casita lista para {childName} ({careerLabel}). Disfruta el Gallinero en vivo y luego usa 'vb_gc_live next'."
+                    ? $"Live mode (Step 4/{TotalSteps}): the cottage of {childName} ({careerLabel}) is ready. See them with their coop, and then use 'vb_gc_live next'."
                     : isFisher
-                        ? $"Modo en vivo (Paso 4/{TotalSteps}): Casita lista para {childName} ({careerLabel}). Míralo pescar y vender en la Caja de Envíos; luego usa 'vb_gc_live next'."
-                        : $"Modo en vivo (Paso 4/{TotalSteps}): Casita lista para {childName} ({careerLabel}). Míralo trabajar su Mini-Huerto en vivo; luego usa 'vb_gc_live next'.",
+                        ? $"Live mode (Step 4/{TotalSteps}): the cottage of {childName} ({careerLabel}) is ready. See them fish and sell in the shipping bin, and then use 'vb_gc_live next'."
+                        : $"Live mode (Step 4/{TotalSteps}): the cottage of {childName} ({careerLabel}) is ready. See them work in their small garden, and then use 'vb_gc_live next'.",
             5 => isRancher
-                ? $"Modo en vivo (Paso 5/{TotalSteps}): Etapa 3, Gallinero + Establo, ventas y decoración inicial listos para {childName} ({careerLabel}). Usa 'vb_gc_live next' para el Paso 6."
+                ? $"Live mode (Step 5/{TotalSteps}): stage 3, coop and barn, sales and first furniture are ready for {childName} ({careerLabel}). Use 'vb_gc_live next' for Step 6."
                 : isFisher
-                    ? $"Modo en vivo (Paso 5/{TotalSteps}): Etapa 3, pesca, mejora de Caña de Fibra con Willy y decoración inicial listos para {childName} ({careerLabel}). Usa 'vb_gc_live next' para el Paso 6."
-                    : $"Modo en vivo (Paso 5/{TotalSteps}): Etapa 3, cosecha, ventas, compras y decoración inicial listos para {childName} ({careerLabel}). Usa 'vb_gc_live next' para el Paso 6.",
-            6 => $"Modo en vivo (Paso 6/{TotalSteps}): {childName} ({careerLabel}) alcanzó su meta de ahorros para la Casita Grande con Cocina. Aprueba y usa 'vb_gc_live next'.",
-            7 => $"Modo en vivo (Paso 7/{TotalSteps}): Casita Grande con cocina y 4 zonas decoradas lista para {childName} ({careerLabel}). Usa 'vb_gc_live next' para el Paso 8.",
-            8 => $"Modo en vivo (Paso 8/{TotalSteps}): Visita sorpresa de cortejo junto a {childName} ({careerLabel}). Usa 'vb_gc_live next' para el Paso 9.",
-            9 => $"Modo en vivo (Paso 9/{TotalSteps}): {childName} ({careerLabel}) pide tu bendición para casarse. Aprueba y usa 'vb_gc_live next' para el Paso 10.",
-            10 => $"Modo en vivo (Paso 10/{TotalSteps}): ¡Boda Real en la Plaza y vida de casados para {childName} ({careerLabel})! Usa 'vb_gc_live next' para Acto 3 (Paso 11).",
-            11 => $"Modo en vivo (Paso 11/{TotalSteps}): Acto 3 'La Gran Expansión' (112 días) listo para {childName} ({careerLabel}). Acepta multitarea y TerritoryBounds; luego usa 'vb_gc_live next'.",
-            _ => $"Modo en vivo (Paso 12/{TotalSteps}): ¡Imperio Familiar completo para {childName} ({careerLabel})! Revisa carta, Hub -> Negocio y limpia con 'vb_gc_live revert all'."
+                    ? $"Live mode (Step 5/{TotalSteps}): stage 3, fishing, a better rod from Willy and first furniture are ready for {childName} ({careerLabel}). Use 'vb_gc_live next' for Step 6."
+                    : $"Live mode (Step 5/{TotalSteps}): stage 3, harvest, sales, purchases and first furniture are ready for {childName} ({careerLabel}). Use 'vb_gc_live next' for Step 6.",
+            6 => $"Live mode (Step 6/{TotalSteps}): {childName} ({careerLabel}) has saved enough for the big cottage with a kitchen. Say yes and use 'vb_gc_live next'.",
+            7 => $"Live mode (Step 7/{TotalSteps}): the big cottage of {childName} ({careerLabel}) is ready, with a kitchen and four furnished areas. Use 'vb_gc_live next' for Step 8.",
+            8 => $"Live mode (Step 8/{TotalSteps}): somebody has come to visit {childName} ({careerLabel}). Use 'vb_gc_live next' for Step 9.",
+            9 => $"Live mode (Step 9/{TotalSteps}): {childName} ({careerLabel}) asks for your blessing to get married. Say yes and use 'vb_gc_live next' for Step 10.",
+            10 => $"Live mode (Step 10/{TotalSteps}): the wedding of {childName} ({careerLabel}) in the square, and their life together! Use 'vb_gc_live next' for Act 3 (Step 11).",
+            11 => $"Live mode (Step 11/{TotalSteps}): Act 3, 'The Great Expansion' (112 days), is ready for {childName} ({careerLabel}). Say yes, choose their land and use 'vb_gc_live next'.",
+            _ => $"Live mode (Step 12/{TotalSteps}): {childName} ({careerLabel}) has everything! Read the letter, open the family book and clean with 'vb_gc_live revert all'."
         };
     }
 
@@ -1394,7 +1394,7 @@ public sealed class GrownChildLiveQaService
     {
         int clamped = Math.Clamp(step, 1, TotalSteps);
         string hudText = BuildStepSummaryLine(clamped, profile, state);
-        ModEntry.ModMonitor?.Log($"[LiveQA Paso {clamped}/{TotalSteps}] {hudText}", LogLevel.Info);
+        ModEntry.ModMonitor?.Log($"[LiveQA Step {clamped}/{TotalSteps}] {hudText}", LogLevel.Info);
         if (Context.IsWorldReady && Game1.player != null)
         {
             Game1.addHUDMessage(new HudNotice(hudText, HUDMessage.newQuest_type));

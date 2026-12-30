@@ -311,13 +311,20 @@ internal sealed class Cockpit
         _near = Math.Clamp(_near + (near != null && !trip.IsDriven && open > 0.9f ? dt : -dt) * 5f, 0f, 1f);
         if (_near <= 0f || _strip == null)
             return;
-        string key = Game1.options.gamepadControls ? "A" : ButtonOf(Game1.options.actionButton);
-        Ask(b, key, I18n.Get(Strips.WhyClosed(_strip.Place) is { } why ? "air.closed." + why : _strip.IsPost ? "air.moor" : "air.land", new { place = Name(_strip.Place).Name }), _near, 0.8f, now);
+        // on a phone there is no key for it: the words are what is touched
+        string? key = Game1.options.gamepadControls ? "A" : PhoneScreen.IsPhone ? null : ButtonOf(Game1.options.actionButton);
+        _landing = Ask(b, key, I18n.Get(Strips.WhyClosed(_strip.Place) is { } why ? "air.closed." + why : _strip.IsPost ? "air.moor" : "air.land", new { place = Name(_strip.Place).Name }), _near, 0.8f, now);
     }
+
+    /// <summary>Whether a finger is on the words that say one can land here.</summary>
+    internal bool IsOnLanding(int x, int y) => _near > 0.5f && _landing.Contains(x, y);
+
+    private Rectangle _landing;
 
     /// <summary>A key and what it does right now, on a cloud of their own; or only some words, when there is nothing to press.</summary>
     /// <param name="high">How far down it is: 1 is the bottom of the window.</param>
-    public void Ask(SpriteBatch b, string? key, string text, float shown, float high, double now)
+    /// <returns>Where it is on the screen, with room around it for a finger.</returns>
+    public Rectangle Ask(SpriteBatch b, string? key, string text, float shown, float high, double now)
     {
         CloudText words = Fit(text, Wide - 160);
         float cap = key == null ? 0f : Math.Max(40f, Game1.smallFont.MeasureString(key).X + 22f), all = (key == null ? 0f : cap + 18f) + words.Width, hop = MathF.Abs(MathF.Sin((float)now * 0.005f)) * 5f, y = Tall * high + (1f - GameBoard.Ease(shown)) * 30f;
@@ -325,6 +332,8 @@ internal sealed class Cockpit
         if (key != null)
             DuoModule.DrawCap(b, key, new Vector2(Wide / 2f - all / 2f + cap / 2f, y - 3f - hop), 1f, shown);
         words.Draw(b, GameBoard.Snap(new Vector2(Wide / 2f + all / 2f - words.Width / 2f, y - 2f)), CloudMoods.Ink(CloudMood.Sunny).Text * shown);
+        int half = (int)(all / 2f) + 40;
+        return new Rectangle(Wide / 2 - half, (int)y - 44, half * 2, 88);
     }
 
     /// <summary>What a button of the game is called on this computer.</summary>

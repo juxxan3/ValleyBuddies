@@ -486,7 +486,7 @@ public sealed partial class NpcActionExecutor
                 if (distToEdge > 1.4f)
                 {
                     HumanNavigateToTarget(job, npc, loc, dryEdgeTile, gameTick, arrivalChebyshev: 0, maxStuckTicks: 240, tickStep: 1);
-                    try { npc.animateInFacingDirection(Game1.currentGameTime); } catch { }
+                    try { npc.animateInFacingDirection(Game1.currentGameTime); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                 }
                 else
                 {
@@ -497,7 +497,7 @@ public sealed partial class NpcActionExecutor
                         dir.Normalize();
                         npc.Position += dir * 1.8f;
                         npc.faceGeneralDirection(targetPos);
-                        try { npc.animateInFacingDirection(Game1.currentGameTime); } catch { }
+                        try { npc.animateInFacingDirection(Game1.currentGameTime); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                     }
 
                     if (Bridge.PathfindingSafetyPatches.IsTileInBathHousePoolWater(loc, npc.TilePoint))
@@ -525,7 +525,7 @@ public sealed partial class NpcActionExecutor
                     {
                         npc.Position = nextPos;
                         npc.faceGeneralDirection(ownerPos);
-                        try { npc.animateInFacingDirection(Game1.currentGameTime); } catch { }
+                        try { npc.animateInFacingDirection(Game1.currentGameTime); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                     }
                 }
                 else if (distToOwner < 1.8f * 64f)
@@ -538,7 +538,7 @@ public sealed partial class NpcActionExecutor
                     if (Bridge.PathfindingSafetyPatches.IsTileInBathHousePoolWater(loc, nextTile))
                     {
                         npc.Position = nextPos;
-                        try { npc.animateInFacingDirection(Game1.currentGameTime); } catch { }
+                        try { npc.animateInFacingDirection(Game1.currentGameTime); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                     }
                 }
                 else
@@ -573,7 +573,7 @@ public sealed partial class NpcActionExecutor
                     {
                         npc.Position = nextPos;
                         npc.faceGeneralDirection(dryPos);
-                        try { npc.animateInFacingDirection(Game1.currentGameTime); } catch { }
+                        try { npc.animateInFacingDirection(Game1.currentGameTime); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                     }
                     else
                     {
@@ -764,9 +764,10 @@ public sealed partial class NpcActionExecutor
         if (comp.OutdoorWeatherFlavorTicks >= 2700 && !ValleyBuddies.Systems.LivingEvents.BubbleBreathingDirector.HasActiveBubble(npc)) // ~45 segundos juntos al aire libre
         {
             comp.TriggeredHangoutLocationsToday.Add("SeasonWeatherFlavor");
+            string line = NpcPersonalityDialogueService.GetSeasonWeatherFlavorLine(npc, owner, loc);
+            if (line.Length == 0) return;
             npc.faceGeneralDirection(owner.Position);
             npc.doEmote(20);
-            string line = NpcPersonalityDialogueService.GetSeasonWeatherFlavorLine(npc, owner, loc);
             ModEntry.ConversationBridge.ShowCompanionBubble(npc, line, 3800);
             ValleyBuddies.Systems.LivingEvents.BubbleBreathingDirector.Instance.RecordSpeech(loc, npc, gameTick, 3800);
         }
@@ -792,9 +793,11 @@ public sealed partial class NpcActionExecutor
             {
                 comp.BondingTiersPaidToday++;
                 owner.changeFriendship(15, npc);
-                try { loc.playSound("dwop"); } catch { }
+                try { loc.playSound("dwop"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                 npc.doEmote(20); // Heart
                 string tierKey = $"hangout.bonding.tier{comp.BondingTiersPaidToday}";
+                if (!LineMoment.Fits(tierKey, npc))
+                    return;             // the heart says it all: the day is not over yet
                 string msg = I18n.Get(tierKey, new { playerName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, owner), npcName = npc.displayName });
                 ModEntry.ConversationBridge.ShowCompanionBubble(npc, msg, 3200);
             }
@@ -863,7 +866,7 @@ public sealed partial class NpcActionExecutor
 
             npc.jumpWithoutSound(3.8f);
             npc.doEmote(16); // Exclamation
-            try { loc.playSound("getNewSpecialItem"); } catch { }
+            try { loc.playSound("getNewSpecialItem"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
             int v = Game1.random.Next(1, 3);
             string line = I18n.Get($"{baseI18nKey}.v{v}", new { playerName = Systems.GrownChildren.GrownChildRegistryService.ResolveFarmerAddressName(npc, owner), npcName = npc.displayName });

@@ -8,6 +8,7 @@ using StardewValley.Characters;
 using StardewValley.Locations;
 using StardewValley.Objects;
 using ValleyBuddies.Systems;
+using ValleyBuddies.Systems.Evenings;
 using ValleyBuddies.Utilities;
 
 namespace ValleyBuddies.Execution;
@@ -30,7 +31,6 @@ public sealed partial class NpcActionExecutor
         state.ChoresPhase = 7;
         state.IsBreakfastBurned = false;
         state.PreparedBreakfastItem = null;
-        state.CurrentWaypoint = null;
         state.CurrentNavTarget = null;
         state.Phase = SpouseHomePhase.Idle;
 
@@ -73,7 +73,6 @@ public sealed partial class NpcActionExecutor
         state.NextAmbientEffectTick = 0;
         state.RealStuckTicks = 0;
         state.StuckRetryCount = 0;
-        state.CurrentWaypoint = null;
         state.CurrentNavTarget = null;
         state.PhaseStartedTick = gameTick;
         state.NextActionTick = gameTick + 30;
@@ -125,7 +124,6 @@ public sealed partial class NpcActionExecutor
         state.RealStuckTicks = 0;
         state.StuckCounter = 0;
         state.StuckRetryCount = 0;
-        state.CurrentWaypoint = null;
         state.CurrentNavTarget = null;
         state.NextActionTick = 0;
 
@@ -135,7 +133,9 @@ public sealed partial class NpcActionExecutor
         bool isOutdoorsFarm = loc is Farm;
 
         spouse.faceGeneralDirection(owner.Position);
-        spouse.showTextAboveHead(Utilities.I18n.Get("bubble.leave_farewell"), duration: 3800);
+        // nobody goes back to their things in the middle of the night
+        if (Utilities.LineMoment.Fits("bubble.leave_farewell", spouse))
+            spouse.showTextAboveHead(Utilities.I18n.Get("bubble.leave_farewell"), duration: 3800);
         spouse.doEmote(20);
 
         if (isInsideHome)
@@ -213,7 +213,7 @@ public sealed partial class NpcActionExecutor
                             if (safeTarget == Point.Zero || safeTarget.Y < 4) safeTarget = new Point(house.getKitchenStandingSpot().X, 5);
 
                             SafeWarpNpc(spouse, house, safeTarget.ToVector2());
-                            try { house.playSound("wand"); } catch { }
+                            try { house.playSound("wand"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
                             if (Game1.timeOfDay >= 2230 && !state.WokeUpByPlayerTonight)
                             {
@@ -245,28 +245,25 @@ public sealed partial class NpcActionExecutor
     /// </summary>
     private static void EmitIndoorBlockBubble(Farmer owner, NPC spouse, int blockType)
     {
+        if (Systems.Clouds.TalkAmount.SpokeLately(spouse))
+            return;
+        // they do the same things several times a day, but each line is said once: after that they do it in silence
         int v = Game1.random.Next(1, 3);
-        string bubbleMsg = string.Empty;
-        switch (blockType)
+        string? key = null;
+        for (int tries = 0; tries < 4 && key == null; tries++, v = 3 - v)
         {
-            case 0:
-                bubbleMsg = I18n.Get($"spouse.home.dishes.v{v}", new { playerName = owner.displayName ?? owner.Name, npcName = spouse.displayName });
-                break;
-            case 1:
-                bubbleMsg = I18n.Get($"spouse.home.tidy.v{v}", new { playerName = owner.displayName ?? owner.Name, npcName = spouse.displayName });
-                break;
-            case 2:
-                string roomKey = ResolveSpouseRoomActivityKey(spouse);
-                bubbleMsg = I18n.Get(roomKey, new { playerName = owner.displayName ?? owner.Name, npcName = spouse.displayName });
-                break;
-            case 3:
-                bubbleMsg = I18n.Get($"spouse.home.relax.v{v}", new { playerName = owner.displayName ?? owner.Name, npcName = spouse.displayName });
-                break;
+            string one = blockType switch
+            {
+                0 => $"spouse.home.dishes.v{v}",
+                1 => $"spouse.home.tidy.v{v}",
+                2 => ResolveSpouseRoomActivityKey(spouse),
+                _ => $"spouse.home.relax.v{v}"
+            };
+            if (LineMoment.Fits(one, spouse, owner.currentLocation) && LineMoment.IsNewToday(spouse.Name, one))
+                key = one;
         }
-        if (!string.IsNullOrEmpty(bubbleMsg))
-        {
-            ModEntry.ConversationBridge.ShowCompanionBubble(spouse, bubbleMsg, 4000);
-        }
+        if (key != null)
+            ModEntry.ConversationBridge.ShowCompanionBubble(spouse, I18n.Get(key, new { playerName = owner.displayName ?? owner.Name, npcName = spouse.displayName }), 4000);
     }
 
     /// <summary>
@@ -384,7 +381,9 @@ public sealed partial class NpcActionExecutor
         if (!StardewModdingAPI.Context.IsMainPlayer) return;
         if (_config?.EnableSpouseLivingHome == false) return;
         // (between one day and the next nobody goes back to the bed they were just taken out of to save the game)
-        if (Game1.newDay || Utility.isFestivalDay() || Game1.weddingToday) return;
+        if (Game1.newDay || Game1.weddingToday) return;
+        // (on the day of a festival everybody is out; whoever is at home at six has dinner like on any other day)
+        if (Game1.isFestival() || Utility.isFestivalDay() && Game1.timeOfDay < 1800) return;
 
         foreach (var farmer in Game1.getAllFarmers())
         {
@@ -490,7 +489,6 @@ public sealed partial class NpcActionExecutor
             {
                 spouse.controller = null;
                 state.CurrentNavTarget = null;
-                state.CurrentWaypoint = null;
             }
 
             // Sub-handler: Entregar cosecha retenida si el jugador dueño entra a la misma localización
@@ -508,6 +506,10 @@ public sealed partial class NpcActionExecutor
                 TickDeliveringPendingHarvest(farmer, spouse, state, gameTick);
                 continue;
             }
+
+            // Lo que prometió anoche, antes de dormir, va antes que lo demás
+            if (KeepPromise(farmer, spouse, state))
+                continue;
 
             // FASE 1: Mañana cariñosa (06:00 - 07:00 AM)
             if (_config?.EnableSpouseMorningKiss != false && Game1.timeOfDay >= 600 && Game1.timeOfDay < 700)
@@ -587,7 +589,7 @@ public sealed partial class NpcActionExecutor
                                 spouse.doEmote(20);
                             }
                         }
-                        catch { }
+                        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                     }, 4200);
                 }
 
@@ -666,7 +668,7 @@ public sealed partial class NpcActionExecutor
             }
 
             // FASE 4: Vida doméstica interior (08:00 - 22:30 si completó quehaceres/lluvia, o después de 17:30 PM)
-            if (Game1.timeOfDay >= 800 && Game1.timeOfDay < 2230)
+            if (Game1.timeOfDay >= 800 && (Game1.timeOfDay < 2230 || state.Evening is { IsUp: true }))
             {
                 if (isInSubBuilding)
                 {
@@ -775,7 +777,8 @@ public sealed partial class NpcActionExecutor
             string greetingKey = isOwnerBirthday
                 ? $"birthday.spouse.morning.v{Game1.random.Next(1, 4)}"
                 : ResolveSpouseMorningGreetingKey(spouse, isRoommate);
-            string greetingText = I18n.Get(greetingKey, new { playerName = owner.displayName ?? owner.Name, npcName = spouse.displayName });
+            string greetingText = (isOwnerBirthday ? null : Systems.Mishaps.MishapModule.Memory(owner, spouse, isMorning: true))
+                ?? I18n.Get(greetingKey, new { playerName = owner.displayName ?? owner.Name, npcName = spouse.displayName });
             ModEntry.ConversationBridge.ShowCompanionBubble(spouse, greetingText, 4500);
 
             state.HasDoneMorningKissToday = true;
@@ -922,6 +925,11 @@ public sealed partial class NpcActionExecutor
                 chosenDish = SafeItemResolver.TryCreateValidItem(cakeQid) ?? ItemRegistry.Create(cakeQid, 1);
             }
 
+            // lo que quedaron en que haría hoy
+            Promise promise = Tomorrow.Of(owner, spouse.Name);
+            if (chosenDish == null && Tomorrow.DishFor(promise) is { } agreed && (chosenDish = SafeItemResolver.TryCreateValidItem(agreed)) != null)
+                state.Kept = promise;
+
             Item? ResolveRecipeItem(string recipeName)
             {
                 if (cookingData != null && cookingData.TryGetValue(recipeName, out var rawData))
@@ -1015,6 +1023,12 @@ public sealed partial class NpcActionExecutor
 
     private void TickSpouseBreakfast(Farmer owner, NPC spouse, SpouseHomeState state, ulong gameTick)
     {
+        // something is going on in the kitchen: the breakfast waits, and its clocks too
+        if (TogetherModule.Holds(spouse.Name))
+        {
+            state.PhaseStartedTick = gameTick;
+            return;
+        }
         if (gameTick < state.NextActionTick) return;
 
         var house = spouse.currentLocation as FarmHouse;
@@ -1051,11 +1065,21 @@ public sealed partial class NpcActionExecutor
             spouse.faceDirection(0); // Mirar estufa
 
             // Verificación de micro-evento: Desayuno quemado (Pity Timer 7% -> 15% tras 14 días)
-            double burnChance = ValleyBuddies.Systems.LivingEvents.ValleyPacingDirector.Instance.ComputeBurnedBreakfastChance(owner.UniqueMultiplayerID, Game1.Date.TotalDays);
+            // (lo que se promete no se quema)
+            string? promised = Tomorrow.DishFor(Tomorrow.Of(owner, spouse.Name));
+            double burnChance = promised != null ? 0 : ValleyBuddies.Systems.LivingEvents.ValleyPacingDirector.Instance.ComputeBurnedBreakfastChance(owner.UniqueMultiplayerID, Game1.Date.TotalDays);
             if (owner.currentLocation == house &&
                 ValleyBuddies.Systems.LivingEvents.LivingEventManager.Instance.CanTriggerNow("burned_breakfast", owner, spouse) &&
                 Game1.random.NextDouble() < burnChance)
             {
+                if (Systems.Mishaps.MishapModule.Begin("burned_breakfast", spouse, owner))
+                {
+                    // the flames, the hand and what to eat afterwards are told right there
+                    state.HasPreparedBreakfastToday = true;
+                    state.BreakfastPhase = 3;
+                    state.PhaseStartedTick = gameTick;
+                    return;
+                }
                 state.IsBreakfastBurned = true;
                 state.BurnedBreakfastPromptShown = false;
                 state.BurnedBreakfastWalkStartTick = gameTick;
@@ -1080,12 +1104,13 @@ public sealed partial class NpcActionExecutor
                 ValleyBuddies.Systems.LivingEvents.LivingEventManager.Instance.CanTriggerNow("kitchen_taste_test", owner, spouse) &&
                 Game1.random.NextDouble() < tasteChance)
             {
-                ValleyBuddies.Systems.LivingEvents.Events.KitchenTasteTestEvent.Instance.TriggerTasteTest(spouse, owner, state.PreparedBreakfastItem);
+                if (!Systems.Mishaps.MishapModule.Begin("kitchen_taste_test", spouse, owner))
+                    ValleyBuddies.Systems.LivingEvents.Events.KitchenTasteTestEvent.Instance.TriggerTasteTest(spouse, owner, state.PreparedBreakfastItem);
             }
             else
             {
                 int bubbleIdx = Game1.random.Next(1, 4);
-                string breakfastMsg = I18n.Get($"spouse.breakfast.ready.v{bubbleIdx}", new { playerName = owner.displayName ?? owner.Name, npcName = spouse.displayName, itemName = state.PreparedBreakfastItem?.DisplayName ?? "Breakfast" });
+                string breakfastMsg = I18n.Get(promised != null ? "promise.start.breakfast" : $"spouse.breakfast.ready.v{bubbleIdx}", new { playerName = owner.displayName ?? owner.Name, npcName = spouse.displayName, itemName = state.PreparedBreakfastItem?.DisplayName ?? "Breakfast" });
                 ModEntry.ConversationBridge.ShowCompanionBubble(spouse, breakfastMsg, 3500);
                 if (!spouse.IsEmoting) spouse.doEmote(20);
             }
@@ -1280,14 +1305,12 @@ public sealed partial class NpcActionExecutor
                 var friendship = owner.friendshipData.TryGetValue(spouse.Name, out var f) ? f : null;
                 bool isRoommate = friendship != null && friendship.IsRoommate();
 
-                ToolAnimationService.PlayAffectionBurst(house, spouse, owner, isKiss: !isRoommate, playPlayerLean: !owner.isMoving());
-
-                int fv = Game1.random.Next(1, 3);
-                string farewellKey = $"spouse.chores.farewell_kiss.v{fv}";
-                string farewellMsg = I18n.Get(farewellKey, new { playerName = owner.displayName ?? owner.Name, npcName = spouse.displayName });
-                ModEntry.ConversationBridge.ShowCompanionBubble(spouse, farewellMsg, 4000);
-
-                state.DidFarewellKissToday = true;
+                // whoever goes out to work says goodbye later, at the door
+                if (!GoesOutToWork(owner, spouse, state, Game1.getFarm()))
+                {
+                    ToolAnimationService.PlayAffectionBurst(house, spouse, owner, isKiss: !isRoommate, playPlayerLean: !owner.isMoving());
+                    state.DidFarewellKissToday = true;
+                }
                 state.NextActionTick = gameTick + 120;
             }
 
@@ -1348,6 +1371,14 @@ public sealed partial class NpcActionExecutor
 
         // Protección anti-atasco en nicho de puerta: Si el cónyuge está parado en el umbral, dos pasos hacia el interior
         if (StepOffTheDoormat(spouse, state, house))
+            return;
+
+        // En mitad de un baile, de un juego o de un gesto de los dos nadie más lo mueve
+        if (TogetherModule.Holds(spouse.Name))
+            return;
+
+        // Desde las seis de la tarde la casa se enciende y se cena
+        if (TickSpouseEvening(owner, spouse, state, house, gameTick))
             return;
 
         // Acariciar mascota dentro de FarmHouse si está presente y no ha sido acariciada hoy
@@ -1423,7 +1454,6 @@ public sealed partial class NpcActionExecutor
                 ModEntry.ModMonitor?.Log($"[SpouseHome] {spouse.Name} could not reach IndoorBlock {blockIdx} at {targetSpot}, skipping to next block.", LogLevel.Debug);
                 state.IndoorBlockIndex++;
                 state.IndoorStage = IndoorBlockStage.WalkingToSpot;
-                state.CurrentWaypoint = null;
                 state.CurrentNavTarget = null;
                 return;
             }
@@ -1466,24 +1496,14 @@ public sealed partial class NpcActionExecutor
                 PlayIndoorBlockAmbientEffect(house, spouse, blockIdx, targetSpot);
             }
 
-            // Verificación de micro-eventos domésticos cada 3600 ticks (60s reales) dentro de FarmHouse / Cabin
-            if (gameTick % 3600 == 0 &&
+            // the little disasters of a house: every ten seconds or so, with both of them at home
+            if (gameTick % 600 == 0 &&
                 _config?.EnableLivingMicroEvents != false &&
                 owner.currentLocation == house &&
-                Vector2.Distance(spouse.Tile, owner.Tile) <= 7f)
+                Vector2.Distance(spouse.Tile, owner.Tile) <= 12f &&
+                Systems.Mishaps.MishapModule.Chance(owner, spouse, house))
             {
-                double pf = ValleyBuddies.Systems.LivingEvents.ValleyPacingDirector.Instance.MicroEventProbabilityFactor;
-                if (Game1.timeOfDay >= 1500 && Game1.timeOfDay <= 2130 &&
-                    ValleyBuddies.Systems.LivingEvents.LivingEventManager.Instance.CanTriggerNow("home_snack_craving", owner, spouse) &&
-                    Game1.random.NextDouble() < 0.03 * pf)
-                {
-                    ValleyBuddies.Systems.LivingEvents.Events.HomeSnackCravingEvent.Instance.TriggerSnackCraving(spouse, owner);
-                }
-                else if (ValleyBuddies.Systems.LivingEvents.LivingEventManager.Instance.CanTriggerNow("house_bug_scare", owner, spouse) &&
-                         Game1.random.NextDouble() < 0.04 * pf)
-                {
-                    ValleyBuddies.Systems.LivingEvents.Events.HouseBugScareEvent.Instance.TriggerBugScare(spouse, owner);
-                }
+                return;
             }
 
             // Comprobar si concluyó el bloque de 30 minutos de juego
@@ -1495,7 +1515,6 @@ public sealed partial class NpcActionExecutor
                 NpcAnimationService.StopAnimationCleanly(spouse);
                 state.IndoorBlockIndex++;
                 state.IndoorStage = IndoorBlockStage.WalkingToSpot;
-                state.CurrentWaypoint = null;
                 state.CurrentNavTarget = null;
                 state.IndoorBlockEndTime = 0;
                 state.IndoorBlockMinEndTick = 0;
@@ -1515,7 +1534,7 @@ public sealed partial class NpcActionExecutor
     private void TickSpouseBed(Farmer owner, NPC spouse, SpouseHomeState state, ulong gameTick)
     {
         var house = GetOwnerHouse(owner);
-        if (house == null || spouse.currentLocation != house || state.WokeUpByPlayerTonight || gameTick < state.NextActionTick) return;
+        if (house == null || spouse.currentLocation != house || state.WokeUpByPlayerTonight || gameTick < state.NextActionTick || TogetherModule.Holds(spouse.Name)) return;
 
         spouse.speed = 2;
         spouse.addedSpeed = 0;

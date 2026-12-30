@@ -867,44 +867,7 @@ public sealed partial class GrownChildMiniFarmService
                 continue;
 
             npc.faceGeneralDirection(new Vector2(tile.X * 64f + 32f, tile.Y * 64f + 32f));
-
-            // v9.3.9 Weeds on the child's own territory map use the same unified 3x3 scythe sweep as ZoneClearing
-            // (twigs / stones stay single-tile; any other map keeps the safe single-weed removal below).
-            if (!isTwig && !isStone
-                && string.Equals(farm.NameOrUniqueName, profile.EffectiveTerritoryLocationName, StringComparison.OrdinalIgnoreCase))
-            {
-                int swept = GrownChildTerritoryWorkDirector.ExecuteUnifiedScytheSweep3x3(
-                    farm, tile, profile, npc, playVisualAndAudio: true, out int sweptFiber, respectZoneBounds: false);
-                if (swept > 0)
-                {
-                    if (sweptFiber > 0)
-                    {
-                        profile.AddMaterialToBackpack(GrownChildProfile.MaterialFiber, sweptFiber);
-                        GrownChildRegistryService.Instance.SaveAndSyncProfileMutation(profile, refreshAssetsAndNpc: false);
-                    }
-                    return true;
-                }
-            }
-
-            try
-            {
-                if (isTwig)
-                {
-                    ToolAnimationService.PlayAxeSwing(farm, npc, tile.ToPoint());
-                }
-                else if (isStone)
-                {
-                    ToolAnimationService.PlayPickaxeSwing(farm, npc, tile.ToPoint());
-                }
-                else
-                {
-                    farm.playSound("cut", tile);
-                }
-            }
-            catch (Exception swallowedEx) { GrownChildDiag.Ignored("MiniFarm", swallowedEx); }
-
-            farm.objects.Remove(tile);
-            NpcActionExecutor.InvalidateWalkabilityTile(farm, tile.ToPoint());
+            ClearDebrisTileForChild(farm, npc, profile, tile, isTwig, isStone);
 
             if (!Instance._didDebrisBubbleToday.Contains(profile.ChildNpcId)
                 && BubbleBreathingDirector.Instance.CanStartAmbientSpeech(farm, npc, gameTick))
@@ -919,6 +882,49 @@ public sealed partial class GrownChildMiniFarmService
         }
 
         return false;
+    }
+
+    /// <summary>One natural weed, twig or small stone out of the child's way, with its swing; what it gives goes to the child's backpack.</summary>
+    internal static void ClearDebrisTileForChild(GameLocation farm, NPC npc, GrownChildProfile profile, Vector2 tile, bool isTwig, bool isStone)
+    {
+        // v9.3.9 Weeds on the child's own territory map use the same unified 3x3 scythe sweep as ZoneClearing
+        // (twigs / stones stay single-tile; any other map keeps the safe single-weed removal below).
+        if (!isTwig && !isStone
+            && string.Equals(farm.NameOrUniqueName, profile.EffectiveTerritoryLocationName, StringComparison.OrdinalIgnoreCase))
+        {
+            int swept = GrownChildTerritoryWorkDirector.ExecuteUnifiedScytheSweep3x3(
+                farm, tile, profile, npc, playVisualAndAudio: true, out int sweptFiber, respectZoneBounds: false);
+            if (swept > 0)
+            {
+                if (sweptFiber > 0)
+                {
+                    profile.AddMaterialToBackpack(GrownChildProfile.MaterialFiber, sweptFiber);
+                    GrownChildRegistryService.Instance.SaveAndSyncProfileMutation(profile, refreshAssetsAndNpc: false);
+                }
+                return;
+            }
+        }
+
+        try
+        {
+            if (isTwig)
+            {
+                ToolAnimationService.PlayAxeSwing(farm, npc, tile.ToPoint());
+            }
+            else if (isStone)
+            {
+                ToolAnimationService.PlayPickaxeSwing(farm, npc, tile.ToPoint());
+            }
+            else
+            {
+                farm.playSound("cut", tile);
+            }
+        }
+        catch (Exception swallowedEx) { GrownChildDiag.Ignored("MiniFarm", swallowedEx); }
+
+        farm.objects.Remove(tile);
+        NpcActionExecutor.InvalidateWalkabilityTile(farm, tile.ToPoint());
+        profile.AddMaterialToBackpack(isTwig ? GrownChildProfile.MaterialWood : isStone ? GrownChildProfile.MaterialStone : GrownChildProfile.MaterialFiber, 1);
     }
 
     internal static bool HasImmediateWalkableNeighbor(GameLocation farm, Point tile)

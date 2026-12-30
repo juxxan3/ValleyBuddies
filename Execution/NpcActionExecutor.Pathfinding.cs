@@ -137,6 +137,8 @@ public sealed partial class NpcActionExecutor
         return false;
     }
 
+    internal static bool IsClosedToPeople(GameLocation loc, Point p) => loc is AnimalHouse && loc.doesTileHaveProperty(p.X, p.Y, "NPCBarrier", "Back") != null;
+
     private static bool EvaluateStaticTileWalkable(GameLocation loc, Point p)
     {
         Vector2 tileVec = new(p.X, p.Y);
@@ -149,6 +151,10 @@ public sealed partial class NpcActionExecutor
 
         string? bPass = loc.doesTileHaveProperty(p.X, p.Y, "Passable", "Buildings");
         if (bPass != null && bPass.Equals("F", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        // the first tile of a coop or a barn is closed to the people of the game: whoever is put there cannot take a step
+        if (IsClosedToPeople(loc, p))
             return false;
 
         Rectangle fullTileRect = new(p.X * 64 + 1, p.Y * 64 + 1, 62, 62);
@@ -263,7 +269,7 @@ public sealed partial class NpcActionExecutor
         return false;
     }
 
-    private static bool IsAdjacentToWarp(GameLocation loc, Point p)
+    internal static bool IsAdjacentToWarp(GameLocation loc, Point p)
     {
         if (loc.warps == null || loc.warps.Count == 0) return false;
         for (int i = 0; i < loc.warps.Count; i++)

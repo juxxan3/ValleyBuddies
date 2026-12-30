@@ -43,7 +43,7 @@ public sealed class KitchenTasteTestEvent : ILivingEvent
         if (choiceId.Equals("delicious", StringComparison.OrdinalIgnoreCase))
         {
             NpcAnimationService.TryPlayEmotionGesture(npc, "happy");
-            try { npc.currentLocation?.playSound("dwop"); } catch { }
+            try { npc.currentLocation?.playSound("dwop"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
             owner.changeFriendship(20, npc);
 

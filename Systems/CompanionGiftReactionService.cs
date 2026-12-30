@@ -269,7 +269,7 @@ public sealed class CompanionGiftReactionService
         if (string.IsNullOrWhiteSpace(text))
             return false;
 
-        ModEntry.Memory?.RecordGiftWitnessed(companion.Name, loc.DisplayName ?? loc.NameOrUniqueName);
+        ModEntry.Memory?.RecordGiftWitnessed(companion.Name, loc.NameOrUniqueName);
 
         int delayMs = isTestOverride ? 50 : 650;
         DelayedAction.functionAfterDelay(() =>
@@ -289,7 +289,7 @@ public sealed class CompanionGiftReactionService
                     4200,
                     isPrioritySpeech: true);
             }
-            catch { }
+            catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         }, delayMs);
 
         return true;

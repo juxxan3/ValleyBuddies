@@ -366,7 +366,7 @@ public sealed class LivingTownPerformancesService
             if (Game1.soundBank.Exists("drum"))
                 return "drum";
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         return "flute";
     }
 }

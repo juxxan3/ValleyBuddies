@@ -68,10 +68,14 @@ internal sealed class TravelPassportMenu : IClickableMenu
 
     public override void gameWindowSizeChanged(Rectangle oldBounds, Rectangle newBounds) => Layout();
 
+    /// <summary>v12.1.3 Always 1 on a computer. A phone is not as tall as this window, so there it is drawn as large as it fits.</summary>
+    private static float Size => PhoneScreen.SizeFor(W, H);
+
     private void Layout()
     {
-        xPositionOnScreen = (Game1.uiViewport.Width - W) / 2;
-        yPositionOnScreen = (Game1.uiViewport.Height - H) / 2;
+        (int wide, int tall) = PhoneScreen.View(Size);
+        xPositionOnScreen = (wide - W) / 2;
+        yPositionOnScreen = (tall - H) / 2;
         initializeUpperRightCloseButton();
         _leftPage = new Rectangle(xPositionOnScreen + 36, yPositionOnScreen + 36, 500, H - 72);
         _rightPage = new Rectangle(xPositionOnScreen + 540, yPositionOnScreen + 36, W - 576, H - 72);
@@ -162,6 +166,7 @@ internal sealed class TravelPassportMenu : IClickableMenu
 
     public override void receiveLeftClick(int x, int y, bool playSound = true)
     {
+        (x, y) = (PhoneScreen.In(x, Size), PhoneScreen.In(y, Size));
         base.receiveLeftClick(x, y, playSound);
         if (_prev.Contains(x, y))
             Turn(-1);
@@ -192,6 +197,7 @@ internal sealed class TravelPassportMenu : IClickableMenu
 
     public override void performHoverAction(int x, int y)
     {
+        (x, y) = (PhoneScreen.In(x, Size), PhoneScreen.In(y, Size));
         base.performHoverAction(x, y);
         _hover = string.Empty;
         for (int i = 0; i < PerPage; i++)
@@ -258,6 +264,8 @@ internal sealed class TravelPassportMenu : IClickableMenu
     public override void draw(SpriteBatch b)
     {
         Fill(b, new Rectangle(0, 0, Game1.uiViewport.Width, Game1.uiViewport.Height), Color.Black * .55f);
+        float phone = Size;
+        PhoneScreen.Open(b, phone);
 
         // the cover (dark green cloth with a golden line), then two pages and the fold between them
         var cover = new Rectangle(xPositionOnScreen, yPositionOnScreen, W, H);
@@ -282,6 +290,7 @@ internal sealed class TravelPassportMenu : IClickableMenu
         DrawStamps(b);
 
         base.draw(b);
+        PhoneScreen.Close(b, phone);
         if (_hover.Length > 0)
             drawHoverText(b, _hover, Game1.smallFont);
         drawMouse(b);

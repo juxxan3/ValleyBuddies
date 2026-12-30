@@ -49,7 +49,7 @@ public sealed partial class NpcActionExecutor
                 var loc = player.currentLocation ?? Game1.currentLocation;
                 loc?.debris.Add(new Debris(item, player.Position));
             }
-            catch { }
+            catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         }
     }
 
@@ -68,8 +68,8 @@ public sealed partial class NpcActionExecutor
                 bool delivered = carrier.DeliverPendingItems(npc, player, Instance.FarmWorld);
                 if (delivered)
                 {
-                    try { player.currentLocation?.playSound("coin"); } catch { }
-                    try { player.changeFriendship(15, npc); } catch { }
+                    try { player.currentLocation?.playSound("coin"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
+                    try { player.changeFriendship(15, npc); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
                 }
             }
         }

@@ -81,7 +81,10 @@ public sealed class CharacterVoicePackService
                 CustomLoadedCount += LoadPackFile(customFile, monitor);
             }
         }
-        catch { }
+        catch (Exception ex)
+        {
+            monitor?.Log($"[VoicePacks] Could not look for custom_*.json files: {ex.Message}", LogLevel.Warn);
+        }
 
         monitor?.Log(
             $"[VoicePacks] Loaded {_voices.Count} cinematic character voices (Vanilla={VanillaLoadedCount}, SVE={SveLoadedCount} [installed={IsSveDetected}], Custom={CustomLoadedCount}).",

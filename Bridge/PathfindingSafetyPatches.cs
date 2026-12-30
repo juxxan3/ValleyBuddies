@@ -176,7 +176,7 @@ public static class PathfindingSafetyPatches
                 }
             }
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
     }
 
     internal static void IsCollidingPosition_Finalizer(
@@ -307,7 +307,7 @@ public static class PathfindingSafetyPatches
                 }
             }
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
     }
 
     private static bool IsAnimalPassthroughLocation(GameLocation loc)
@@ -565,7 +565,7 @@ public static class PathfindingSafetyPatches
         }
         catch (Exception ex)
         {
-            _monitor?.Log($"Error en WearNormalClothes_Prefix: {ex}", LogLevel.Trace);
+            _monitor?.Log($"Error in WearNormalClothes_Prefix: {ex}", LogLevel.Trace);
         }
         return true;
     }
@@ -586,7 +586,7 @@ public static class PathfindingSafetyPatches
         }
         catch (Exception ex)
         {
-            _monitor?.Log($"Error en ChooseAppearance_Prefix: {ex}", LogLevel.Trace);
+            _monitor?.Log($"Error in ChooseAppearance_Prefix: {ex}", LogLevel.Trace);
         }
         return true;
     }
@@ -611,20 +611,21 @@ public static class PathfindingSafetyPatches
         }
         catch (Exception ex)
         {
-            _monitor?.Log($"Error en ReturnHomeFromFarm_Prefix: {ex}", LogLevel.Trace);
+            _monitor?.Log($"Error in ReturnHomeFromFarm_Prefix: {ex}", LogLevel.Trace);
         }
         return true;
     }
 
+    /// <remarks>The far edges count like the game counts them (<c>Right / 64</c>): leaving them out froze a walker whose side was exactly on the line of a barrier tile.</remarks>
     private static bool DoesRectTouchNpcBarrier(GameLocation loc, Rectangle rect)
     {
         var backLayer = loc.map?.GetLayer("Back");
         if (backLayer == null) return false;
 
         int minX = Math.Clamp(rect.Left / 64, 0, backLayer.LayerWidth - 1);
-        int maxX = Math.Clamp((rect.Right - 1) / 64, minX, backLayer.LayerWidth - 1);
+        int maxX = Math.Clamp(rect.Right / 64, minX, backLayer.LayerWidth - 1);
         int minY = Math.Clamp(rect.Top / 64, 0, backLayer.LayerHeight - 1);
-        int maxY = Math.Clamp((rect.Bottom - 1) / 64, minY, backLayer.LayerHeight - 1);
+        int maxY = Math.Clamp(rect.Bottom / 64, minY, backLayer.LayerHeight - 1);
 
         for (int tx = minX; tx <= maxX; tx++)
         {
@@ -647,9 +648,9 @@ public static class PathfindingSafetyPatches
         var b2Layer = loc.map?.GetLayer("Buildings2");
 
         int minX = Math.Clamp(rect.Left / 64, 0, backLayer.LayerWidth - 1);
-        int maxX = Math.Clamp((rect.Right - 1) / 64, minX, backLayer.LayerWidth - 1);
+        int maxX = Math.Clamp(rect.Right / 64, minX, backLayer.LayerWidth - 1);
         int minY = Math.Clamp(rect.Top / 64, 0, backLayer.LayerHeight - 1);
-        int maxY = Math.Clamp((rect.Bottom - 1) / 64, minY, backLayer.LayerHeight - 1);
+        int maxY = Math.Clamp(rect.Bottom / 64, minY, backLayer.LayerHeight - 1);
 
         for (int tx = minX; tx <= maxX; tx++)
         {
@@ -742,7 +743,7 @@ public static class PathfindingSafetyPatches
         }
         catch (Exception ex)
         {
-            _monitor?.Log($"Error en ShouldCollideWithBuildingLayer_Postfix: {ex}", LogLevel.Trace);
+            _monitor?.Log($"Error in ShouldCollideWithBuildingLayer_Postfix: {ex}", LogLevel.Trace);
         }
     }
 
@@ -766,7 +767,7 @@ public static class PathfindingSafetyPatches
         }
         catch (Exception ex)
         {
-            _monitor?.Log($"Error en CheckSchedule_Prefix: {ex}", LogLevel.Trace);
+            _monitor?.Log($"Error in CheckSchedule_Prefix: {ex}", LogLevel.Trace);
         }
         return true;
     }
@@ -790,7 +791,7 @@ public static class PathfindingSafetyPatches
         }
         catch (Exception ex)
         {
-            _monitor?.Log($"Error en Prefix_HandleWarps: {ex}", LogLevel.Trace);
+            _monitor?.Log($"Error in Prefix_HandleWarps: {ex}", LogLevel.Trace);
             return true;
         }
     }
@@ -814,7 +815,7 @@ public static class PathfindingSafetyPatches
         }
         catch (Exception ex)
         {
-            _monitor?.Log($"Error en Postfix_IsPlayerPresent: {ex}", LogLevel.Trace);
+            _monitor?.Log($"Error in Postfix_IsPlayerPresent: {ex}", LogLevel.Trace);
         }
     }
 
@@ -863,7 +864,7 @@ public static class PathfindingSafetyPatches
             {
                 _swimShadowTexture = Game1.content.Load<Texture2D>(@"LooseSprites\swimShadow");
             }
-            catch { }
+            catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
         }
         return _swimShadowTexture;
     }

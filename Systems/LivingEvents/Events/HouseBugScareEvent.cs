@@ -44,7 +44,7 @@ public sealed class HouseBugScareEvent : ILivingEvent
                 npc.currentLocation?.playSound("cut");
                 npc.currentLocation?.playSound("dwop");
             }
-            catch { }
+            catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
             npc.doEmote(20);
             owner.changeFriendship(20, npc);

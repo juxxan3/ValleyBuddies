@@ -38,7 +38,7 @@ public sealed class FarmWorkCheeringEvent : ILivingEvent
 
         if (choiceId.Equals("breather", StringComparison.OrdinalIgnoreCase))
         {
-            try { npc.currentLocation?.playSound("healSound"); } catch { }
+            try { npc.currentLocation?.playSound("healSound"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
             if (owner.UniqueMultiplayerID == Game1.player.UniqueMultiplayerID)
             {
@@ -56,7 +56,7 @@ public sealed class FarmWorkCheeringEvent : ILivingEvent
         }
         else
         {
-            try { npc.currentLocation?.playSound("crystal"); } catch { }
+            try { npc.currentLocation?.playSound("crystal"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
             if (ModEntry.MultiplayerSync != null)
             {

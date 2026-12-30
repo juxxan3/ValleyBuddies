@@ -7,6 +7,7 @@ using StardewValley;
 using StardewValley.Buildings;
 using ValleyBuddies.Config;
 using ValleyBuddies.Execution;
+using ValleyBuddies.Systems.GrownChildren.Storefront;
 using ValleyBuddies.Systems.LivingEvents;
 using ValleyBuddies.Utilities;
 
@@ -377,6 +378,43 @@ public sealed class GrownChildEstateBuilderService
         return moved;
     }
 
+    /// <summary>What has happened to the shop of a child who lives on another map now.</summary>
+    internal enum ShopMove { None, Moved, NoPlace, SomebodyInside }
+
+    /// <summary>
+    /// The shop always stands on the map where the child lives. It is the same building, so its box, its shelves and
+    /// whoever works in it go along. It is asked for after a move and every morning, on the host only.
+    /// </summary>
+    internal static ShopMove BringShop(GrownChildProfile? profile, out GameLocation? home)
+    {
+        home = null;
+        if (!Context.IsMainPlayer || profile is not { IsIndependent: true } || ShopHouse.Of(profile) is not { } shop || !ShopHouse.IsFinished(shop.House))
+            return ShopMove.None;
+        home = ShopHouse.HomeMap(profile);
+        if (home == null && profile.Territory?.UsesExistingHouse == true)
+            home = GrownChildTerritoryHelper.ResolveTerritoryLocation(profile);
+        if (home == null || ReferenceEquals(home, shop.Place) || string.Equals(home.NameOrUniqueName, shop.Place.NameOrUniqueName, StringComparison.OrdinalIgnoreCase))
+            return ShopMove.None;
+        if (!home.IsBuildableLocation())
+            return ShopMove.NoPlace;
+        if (shop.House.GetIndoors()?.farmers.Any() == true)
+            return ShopMove.SomebodyInside;
+        const int wide = ShopHouse.Cols, tall = ShopHouse.Rows;
+        // on their land, as close to the house as a sensible place allows, and otherwise wherever it fits near the house
+        if (!TryFindClearEstateSpot(home, profile, wide, tall, out Point at, ignoreBuilding: shop.House, preferredZoneKind: TerritoryColoredZone.KindBuildings)
+            && !GrownChildRanchService.TryFindClearRanchSpot(home, GrownChildIndependenceService.GetCottageDoorExteriorTile(profile), wide, tall, out at, ignoreCharactersAndAnimals: true, profile: profile))
+        {
+            ModEntry.ModMonitor?.Log($"[Shop] {profile.DisplayName}: no room for the shop in {home.NameOrUniqueName}, it stays in {shop.Place.NameOrUniqueName}.", LogLevel.Info);
+            return ShopMove.NoPlace;
+        }
+        if (!GrownChildRanchService.TryRelocateRanchBuildingAcrossMaps(profile, shop.House, shop.Place, home, at))
+            return ShopMove.NoPlace;
+        ShopHouse.HasMoved(shop.House);
+        GrownChildBuildingCatalogService.Instance.InvalidateBuildingsCache();
+        GrownChildYard.Tidy(profile);
+        return ShopMove.Moved;
+    }
+
     /// <summary>
     /// v9.1.1 (Q03) The child's own Shed / Big Shed, Fish Pond and Shipping Bin standing outside the current territory
     /// map (e.g. left on the Farm after moving to a map without buildings).
@@ -426,7 +464,7 @@ public sealed class GrownChildEstateBuilderService
         string bt = (b.buildingType.Value ?? string.Empty).Trim();
         if (bt.Contains("Coop", StringComparison.OrdinalIgnoreCase) || bt.Contains("Barn", StringComparison.OrdinalIgnoreCase))
             return TerritoryColoredZone.KindRanch;
-        if (IsRelocatableEstateBuilding(b))
+        if (IsRelocatableEstateBuilding(b) || ShopHouse.IsOne(b))
             return TerritoryColoredZone.KindBuildings;
         return null;
     }
@@ -454,7 +492,8 @@ public sealed class GrownChildEstateBuilderService
             if (b.daysOfConstructionLeft.Value > 0 || b.daysUntilUpgrade.Value > 0)
                 continue;
             var indoors = b.GetIndoors();
-            if (indoors != null && (indoors.farmers.Any() || indoors.characters.Any()))
+            // the child spends every afternoon in their shop: it moves with whoever works in it
+            if (indoors != null && (indoors.farmers.Any() || indoors.characters.Any() && !ShopHouse.IsOne(b)))
                 continue;
 
             int footW = Math.Max(1, b.tilesWide.Value);
@@ -712,6 +751,8 @@ public sealed class GrownChildEstateBuilderService
             gold = FishPondCostGold / 2;
         else if (bt.Equals("Big Shed", StringComparison.OrdinalIgnoreCase))
             gold = (ShedCostGold + BigShedCostGold) / 2;
+        else if (ShopHouse.IsOne(b))
+            gold = ShopHouse.Price / 2;
         else
             gold = ShedCostGold / 2;
 
@@ -851,6 +892,8 @@ public sealed class GrownChildEstateBuilderService
             return I18n.Get("grown_child.big_cottage.name");
         if (GrownChildBuildingCatalogService.IsChildCottage(b))
             return I18n.Get("grown_child.estate.building.cottage");
+        if (ShopHouse.IsOne(b))
+            return I18n.Get("shop.child.name");
 
         string bt = (b.buildingType.Value ?? string.Empty).Trim();
         if (b is ShippingBin || bt.Equals("Shipping Bin", StringComparison.OrdinalIgnoreCase))
@@ -877,23 +920,25 @@ public sealed class GrownChildEstateBuilderService
         return string.IsNullOrWhiteSpace(bt) ? I18n.Get("grown_child.estate.building.shed") : bt;
     }
 
-    public static string GetLocalizedKindName(string estateKind)
+    public static string GetLocalizedKindName(string estateKind) => I18n.Get(KeyOfKind(estateKind));
+
+    private static string KeyOfKind(string estateKind)
     {
         return (estateKind ?? string.Empty).Trim().ToLowerInvariant() switch
         {
-            "shippingbin" or "shipping bin" => I18n.Get("grown_child.estate.building.shipping_bin"),
-            "fishpond" or "fish pond" => I18n.Get("grown_child.estate.building.fish_pond"),
-            "shed" => I18n.Get("grown_child.estate.building.shed"),
-            "bigshed" or "big shed" => I18n.Get("grown_child.estate.building.big_shed"),
-            "bigchildcottage" or "juxxan.valleybuddies_bigchildcottage" => I18n.Get("grown_child.big_cottage.name"),
-            "childcottage" or "juxxan.valleybuddies_childcottage" => I18n.Get("grown_child.estate.building.cottage"),
-            "coop" => I18n.Get("grown_child.ranch_place.building.coop"),
-            "bigcoop" or "big coop" => I18n.Get("grown_child.ledger.detail.big_coop"),
-            "deluxecoop" or "deluxe coop" => I18n.Get("grown_child.ledger.detail.deluxe_coop"),
-            "barn" => I18n.Get("grown_child.ranch_place.building.barn"),
-            "bigbarn" or "big barn" => I18n.Get("grown_child.ledger.detail.big_barn"),
-            "deluxebarn" or "deluxe barn" => I18n.Get("grown_child.ledger.detail.deluxe_barn"),
-            _ => I18n.Get("grown_child.estate.building.shed")
+            "shippingbin" or "shipping bin" => "grown_child.estate.building.shipping_bin",
+            "fishpond" or "fish pond" => "grown_child.estate.building.fish_pond",
+            "bigshed" or "big shed" => "grown_child.estate.building.big_shed",
+            "childshop" or "juxxan.valleybuddies_childshop" => "shop.child.name",
+            "bigchildcottage" or "juxxan.valleybuddies_bigchildcottage" => "grown_child.big_cottage.name",
+            "childcottage" or "juxxan.valleybuddies_childcottage" => "grown_child.estate.building.cottage",
+            "coop" => "grown_child.ranch_place.building.coop",
+            "bigcoop" or "big coop" => "grown_child.ledger.detail.big_coop",
+            "deluxecoop" or "deluxe coop" => "grown_child.ledger.detail.deluxe_coop",
+            "barn" => "grown_child.ranch_place.building.barn",
+            "bigbarn" or "big barn" => "grown_child.ledger.detail.big_barn",
+            "deluxebarn" or "deluxe barn" => "grown_child.ledger.detail.deluxe_barn",
+            _ => "grown_child.estate.building.shed"
         };
     }
 
@@ -1011,8 +1056,9 @@ public sealed class GrownChildEstateBuilderService
                 return true;
         }
 
-        // Case A: Strict search inside assigned TerritoryBounds (or painted ColoredZones when present)
-        if (hasBounds)
+        // Case A: Strict search inside assigned TerritoryBounds (or painted ColoredZones when present).
+        // The bounds are places of the territory map: on any other map they would mean nothing.
+        if (hasBounds && onTerrMap)
         {
             Rectangle territory = OriginsInside(profile.Territory!.GetBoundsRect());
             if (onTerrMap && GrownChildTerritoryHelper.HasColoredZones(profile))
@@ -1267,6 +1313,47 @@ public sealed class GrownChildEstateBuilderService
             || GrownChildResourceGatheringService.IsStoneOutOfReach(profile, FishPondCostStone - profile.Territory.StoneCount);
     }
 
+    /// <summary>The shop of a child: where the parent has chosen, or beside their home. Nothing when there is no room for it.</summary>
+    internal Building? RaiseShop(GrownChildProfile profile, GameLocation place, Point? chosen, int days)
+    {
+        const int wide = ShopHouse.Cols, tall = ShopHouse.Rows;
+        Point at;
+        if (chosen is { } spot
+            && GrownChildRanchService.IsPatchClearForRanchBuilding(place, spot.X, spot.Y, wide, tall, ignoreCharactersAndAnimals: true, ownerChildNpcId: profile.ChildNpcId)
+            && !GrownChildTerritoryHelper.DoesRectOverlapAnySiblingTerritory(place.NameOrUniqueName, new Rectangle(spot.X, spot.Y, wide, tall + 1), profile.ChildNpcId, out _))
+        {
+            at = spot;
+        }
+        else if (!GrownChildRanchService.TryFindClearRanchSpot(place, GrownChildIndependenceService.GetCottageDoorExteriorTile(profile), wide, tall, out at, ignoreCharactersAndAnimals: true, profile: profile)
+            && !TryFindClearEstateSpot(place, profile, wide, tall, out at, preferredZoneKind: TerritoryColoredZone.KindBuildings))
+        {
+            return null;
+        }
+
+        GrownChildRanchService.ClearNaturalDebrisUnderRanchFootprint(place, at.X, at.Y, wide, tall, creditBackpackProfile: profile);
+        if (Building.CreateInstanceFromId(ShopHouse.BuildingId, new Vector2(at.X, at.Y)) is not { } house)
+            return null;
+        house.owner.Value = profile.OwnerFarmerId;
+        house.parentLocationName.Value = place.NameOrUniqueName;
+        house.daysOfConstructionLeft.Value = days;
+        house.modData[EstateOwnerModDataKey] = profile.ChildNpcId;
+        house.modData[EstateKindModDataKey] = ShopHouse.Kind;
+        house.modData[EstateNotifiedModDataKey] = "true";
+        house.modData[GrownChildSitePlanner.SiteCheckedModDataKey] = "true";
+        ShopHouse.Dress(house, profile);
+        place.buildings.Add(house);
+        house.load();
+        house.updateInteriorWarps();
+        GrownChildRanchService.EvacuateEntitiesFromRanchFootprint(place, at.X, at.Y, wide, tall);
+        InvalidateFootprintWalkability(place, at.X, at.Y, wide, tall);
+        GrownChildTerritoryHelper.InvalidateReachabilityCache(place.NameOrUniqueName);
+        if (days > 0)
+            RobinWork.Send(house);
+        GrownChildYard.Tidy(profile);
+        ModEntry.ModMonitor?.Log($"[Shop] The shop of {profile.DisplayName} goes at ({at.X},{at.Y}) in {place.NameOrUniqueName}, ready in {days} days", LogLevel.Trace);
+        return house;
+    }
+
     private bool ConstructVanillaEstateBuilding(
         GrownChildProfile profile,
         GameLocation terrLoc,
@@ -1501,7 +1588,7 @@ public sealed class GrownChildEstateBuilderService
         terrLoc.objects[tile] = machine;
         NpcActionExecutor.InvalidateWalkabilityTile(terrLoc, tile.ToPoint());
 
-        DeductFundsAndMaterials(profile, PatioMachineCostGold, PatioMachineCostWood, 0, "ArtisanPatio", instantComplete, machine.DisplayName);
+        DeductFundsAndMaterials(profile, PatioMachineCostGold, PatioMachineCostWood, 0, "ArtisanPatio", instantComplete, machine.QualifiedItemId);
         profile.Territory.LastAutonomousBuildTotalDay = Game1.Date.TotalDays;
 
         int newCount = existingCount + 1;
@@ -1583,6 +1670,13 @@ public sealed class GrownChildEstateBuilderService
             if (string.IsNullOrWhiteSpace(kind) || !reg.TryGetProfile(ownerId, out var profile) || profile == null)
                 continue;
 
+            if (kind == ShopHouse.Kind)
+            {
+                ShopHouse.Demolished(profile);
+                reg.SaveAndSyncProfileMutation(profile, refreshAssetsAndNpc: false);
+                continue;
+            }
+
             profile.Territory ??= new ChildTerritoryData();
             if (profile.Territory.AddPlayerRemovedEstateKind(kind))
             {
@@ -1613,6 +1707,7 @@ public sealed class GrownChildEstateBuilderService
         if (bt.Equals("Shed", StringComparison.OrdinalIgnoreCase)) return "Shed";
         if (bt.Contains("Coop", StringComparison.OrdinalIgnoreCase)) return "Coop";
         if (bt.Contains("Barn", StringComparison.OrdinalIgnoreCase)) return "Barn";
+        if (ShopHouse.IsOne(b)) return ShopHouse.Kind;
         return string.Empty;
     }
 
@@ -2069,7 +2164,11 @@ public sealed class GrownChildEstateBuilderService
         string itemName = !string.IsNullOrWhiteSpace(output.DisplayName)
             ? output.DisplayName
             : I18n.Get("grown_child.ledger.kind.sale_artisan");
-        string detailText = stack > 1 ? $"{stack}x {itemName}" : itemName;
+        // v13.1.0 the shop of the child goes first: only the rest is sold now
+        stack -= ShopStore.Put(profile, output);
+        goldEarned = unitPrice * stack;
+        ShopStore.Say(profile, npc, loc, gameTick);
+        string detailText = LedgerWords.Thing(output.QualifiedItemId, stack);
 
         pond.output.Value = null;
 
@@ -2807,12 +2906,17 @@ public sealed class GrownChildEstateBuilderService
             if (!GrownChildRegistryService.Instance.TryGetProfile(kv.Key, out var profile) || profile == null)
                 continue;
 
+            // v13.1.0 the shop of the child goes first
+            int all = kv.Value.Count;
+            kv.Value.RemoveAll(each => ShopStore.Put(profile, each) > 0);
+            profile.TotalAnimalProductsSold += all - kv.Value.Count;
             int gold = 0;
             for (int i = 0; i < kv.Value.Count; i++)
             {
                 gold += GrownChildHarvestMath.GetNeutralSellPrice(kv.Value[i]);
             }
             int count = kv.Value.Count;
+            string things = LedgerWords.Things(kv.Value.GroupBy(static each => each.QualifiedItemId).ToDictionary(static each => each.Key, static each => each.Count()));
             kv.Value.Clear();
             if (gold <= 0)
                 continue;
@@ -2821,7 +2925,7 @@ public sealed class GrownChildEstateBuilderService
             profile.TotalGoldEarned += gold;
             profile.TotalAnimalProductsSold += count;
             GrownChildEconomyService.Instance.RecordLedgerTransaction(
-                profile, gold, "sale_ranch", I18n.Get("grown_child.ledger.kind.sale_ranch"), notifyParentIfSale: false);
+                profile, gold, "sale_ranch", things, notifyParentIfSale: false);
         }
         _workshopPantry.Clear();
     }
@@ -3483,10 +3587,7 @@ public sealed class GrownChildEstateBuilderService
             destLoc.buildings.Add(building);
             try
             {
-                if (crossIndoors != null)
-                    building.updateInteriorWarps(crossIndoors);
-                else
-                    building.updateInteriorWarps();
+                GrownChildRanchService.PointExitsHere(building, hostLoc);
             }
             catch (Exception vbEx) { ModEntry.ModMonitor?.Log($"[GrownChildren][Estate] Non-critical step skipped: {vbEx.Message}", LogLevel.Trace); }
 
@@ -3551,6 +3652,7 @@ public sealed class GrownChildEstateBuilderService
         {
             GrownChildRanchService.Instance.ReconcileRanchBuildingsOnFarm();
         }
+        GrownChildYard.Tidy(profile);
 
         GrownChildHouseholdRoutineService.Instance.ClearScheduleBlockForChild(profile.ChildNpcId);
         GrownChildCareerRegistry.ClearAllActiveWorkForChild(profile.ChildNpcId);
@@ -3670,7 +3772,7 @@ public sealed class GrownChildEstateBuilderService
         int stone,
         string estateKind,
         bool instantComplete,
-        string? patioMachineName = null)
+        string? patioMachineId = null)
     {
         if (instantComplete)
             return;
@@ -3682,9 +3784,8 @@ public sealed class GrownChildEstateBuilderService
 
         if (spentGold > 0)
         {
-            string label = estateKind == "ArtisanPatio"
-                ? $"{I18n.Get("grown_child.ledger.kind.estate_build")}: {(string.IsNullOrWhiteSpace(patioMachineName) ? I18n.Get("grown_child.qol.forecast.patio_machine") : patioMachineName)}"
-                : $"{I18n.Get("grown_child.ledger.kind.estate_build")}: {GetLocalizedKindName(estateKind)}";
+            string label = estateKind == "ArtisanPatio" ? (patioMachineId == null ? LedgerWords.Of("grown_child.qol.forecast.patio_machine") : LedgerWords.Thing(patioMachineId))
+                : LedgerWords.Pair("grown_child.ledger.kind.estate_build", LedgerWords.Of(KeyOfKind(estateKind)));
             GrownChildEconomyService.Instance.RecordLedgerTransaction(
                 profile, -spentGold, "estate_build", label, notifyParentIfSale: false);
         }

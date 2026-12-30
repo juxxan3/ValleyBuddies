@@ -37,13 +37,15 @@ internal static partial class TownLifeModule
 
     private static bool TryWeekTalk(GameLocation here)
     {
+        if (here is StardewValley.Locations.FarmHouse)
+            return false;
         bool lastWeek = Game1.dayOfMonth % 7 is >= 1 and <= 3;   // Monday to Wednesday people still talk about last week
         WeekFacts facts = lastWeek ? _state.LastWeek : _state.ThisWeek;
-        List<string> topics = TopicsOf(facts);
+        List<string> topics = NewsNow(facts, here);
         if (topics.Count == 0 && lastWeek)
         {
             facts = _state.ThisWeek;
-            topics = TopicsOf(facts);
+            topics = NewsNow(facts, here);
         }
         if (topics.Count == 0 && facts.Shipped.Count == 0)
             return false;
@@ -52,7 +54,8 @@ internal static partial class TownLifeModule
         Near.Clear();
         foreach (NPC npc in here.characters)
         {
-            if (CanAct(npc) && !SaidToday.Contains("week:" + npc.Name) && Vector2.Distance(npc.Tile, player.Tile) <= 7f)
+            // whoever lives on the farm does not hear about it from others
+            if (CanAct(npc) && !npc.isMarried() && !IsOfTheFamily(npc) && !SaidToday.Contains("week:" + npc.Name) && Vector2.Distance(npc.Tile, player.Tile) <= 7f)
                 Near.Add(npc);
         }
         if (Near.Count == 0)
@@ -61,22 +64,21 @@ internal static partial class TownLifeModule
         NPC speaker = Near[Game1.random.Next(Near.Count)];
         TownLine? line = null;
         string? loved = LovedAmong(speaker, facts.Shipped.Keys);    // somebody who loves what the farm sent says so first
-        if (loved != null && !SaidToday.Contains("sold:" + speaker.Name) && (topics.Count == 0 || Game1.random.NextDouble() < 0.6))
+        if (loved != null && !SaidToday.Contains("sold:" + speaker.Name) && (topics.Count == 0 || Game1.random.NextDouble() < 0.6)
+            && Fresh("townlife.sold", 3, loved) is { } praise)
         {
             SaidToday.Add("sold:" + speaker.Name);
-            line = NewLine(here, speaker, Pick("townlife.sold", 3), 5200);
+            line = NewLine(here, speaker, praise, 5200);
             line.Item = loved;
         }
         else if (topics.Count > 0)
         {
             string topic = topics[Game1.random.Next(Math.Min(4, topics.Count))];
-            if (topic is "birthday" or "birthday_gift")          // nobody gossips about their own birthday
-            {
-                string whose = topic == "birthday" ? facts.Birthdays[0] : facts.BirthdayGifts[0];
-                if (whose == speaker.Name)
-                    return false;
-            }
-            line = About(NewLine(here, speaker, Pick($"townlife.week.{topic}", 3), 5200), facts, topic);
+            string about = SubjectOf(topic, facts);
+            if (about == speaker.Name)                            // nobody gossips about their own birthday
+                return false;
+            if (Fresh($"townlife.week.{topic}", 3, about) is { } news)
+                line = About(NewLine(here, speaker, news, 5200), facts, topic);
         }
         if (line == null)
             return false;
@@ -202,16 +204,20 @@ internal static partial class TownLifeModule
         return best;
     }
 
+    /// <summary>v13.0.0 Whoever lives or works in a place is not a customer there.</summary>
+    private static bool IsOfTheHouse(NPC npc, GameLocation here) =>
+        npc.DefaultMap == here.NameOrUniqueName || (npc.Name, here.Name) is ("Emily", "Saloon") or ("Maru", "Hospital") or ("Sebastian", "ScienceHouse") or ("Sam" or "Shane", "JojaMart");
+
     private static bool TryCounter(GameLocation here)
     {
         Farmer player = Game1.player;
         NPC? keeper = KeeperOf(here, mustServeFood: false);
-        if (keeper == null || !CanAct(keeper) || Vector2.Distance(keeper.Tile, player.Tile) > HearingTiles)
+        if (keeper == null || !CanAct(keeper) || Vector2.Distance(keeper.Tile, player.Tile) > HearingTiles || !Clouds.TalkAmount.IsCalm(here))
             return false;
         NPC? customer = null;
         foreach (NPC npc in here.characters)
         {
-            if (npc != keeper && CanAct(npc) && !npc.isMoving() && !SaidToday.Contains($"counter:{npc.Name}|{keeper.Name}")
+            if (npc != keeper && CanAct(npc) && !npc.isMoving() && !IsOfTheHouse(npc, here) && !SaidToday.Contains($"counter:{npc.Name}|{keeper.Name}")
                 && Vector2.Distance(npc.Tile, keeper.Tile) <= 3.3f)
             {
                 customer = npc;
@@ -261,7 +267,7 @@ internal static partial class TownLifeModule
 
         foreach (NPC npc in here.characters)
         {
-            if (npc == keeper || npc == null || !npc.IsVillager || string.IsNullOrEmpty(npc.Name) || npc is TravelGuestNpc
+            if (npc == keeper || npc == null || !npc.IsVillager || string.IsNullOrEmpty(npc.Name) || npc is TravelGuestNpc || IsOfTheHouse(npc, here)
                 || NpcActionExecutor.Instance.IsManagedCompanion(npc.Name))
                 continue;
             if (!Patrons.TryGetValue(npc.Name, out Patron? patron))
@@ -319,7 +325,7 @@ internal static partial class TownLifeModule
                 patron.Holding = true;
                 OrdersToday[patron.ItemId] = (OrdersToday.TryGetValue(patron.ItemId, out int had) ? had : 0) + 1;
                 Emit(new TownAct { Where = here.NameOrUniqueName, Npc = npc.Name, ItemId = patron.ItemId, Kind = ActHold });
-                if (_ordersSpoken < OrdersSpokenPerDay && !LivingEvents.BubbleBreathingDirector.HasActiveBubble(npc)
+                if (_ordersSpoken < OrdersSpokenPerDay && !LivingEvents.BubbleBreathingDirector.HasActiveBubble(npc) && Clouds.TalkAmount.IsCalm(here)
                     && Vector2.Distance(npc.Tile, Game1.player.Tile) <= HearingTiles && Game1.random.NextDouble() < 0.5)
                 {
                     _ordersSpoken++;
@@ -345,7 +351,7 @@ internal static partial class TownLifeModule
         Emit(new TownAct { Where = here.NameOrUniqueName, Npc = npc.Name, ItemId = patron.ItemId, Kind = ActTake, Drink = patron.Drink, Last = last });
         patron.Holding = !last;
         patron.NextTick = ticks + (ulong)(last ? Game1.random.Next(7200, 14400) : Game1.random.Next(480, 960));
-        if (last && _ordersSpoken < OrdersSpokenPerDay && Game1.random.NextDouble() < 0.4 && Vector2.Distance(npc.Tile, Game1.player.Tile) <= HearingTiles)
+        if (last && _ordersSpoken < OrdersSpokenPerDay && Clouds.TalkAmount.IsCalm(here) && Game1.random.NextDouble() < 0.4 && Vector2.Distance(npc.Tile, Game1.player.Tile) <= HearingTiles)
         {
             _ordersSpoken++;
             TownLine says = NewLine(here, npc, Pick("townlife.table.done", 4), 3400, 900);
@@ -356,6 +362,8 @@ internal static partial class TownLifeModule
 
     private static bool TryToast(GameLocation here, NPC npc, Patron patron, ulong ticks)
     {
+        if (!Clouds.TalkAmount.IsCalm(here))
+            return false;
         foreach (NPC other in here.characters)
         {
             if (other == npc || !Patrons.TryGetValue(other.Name, out Patron? theirs) || theirs.Left <= 0 || !theirs.Holding
@@ -641,7 +649,7 @@ internal static partial class TownLifeModule
 
     private static bool TryBirthday(GameLocation here)
     {
-        NPC? today = Utility.getTodaysBirthdayNPC();
+        NPC? today = ValleyBuddies.Utilities.Birthday.Today();
         if (today == null || here.getCharacterFromName(today.Name) is not { } birthday || !CanAct(birthday) || birthday.isMoving()
             || Vector2.Distance(birthday.Tile, Game1.player.Tile) > HearingTiles + 3f)
             return false;

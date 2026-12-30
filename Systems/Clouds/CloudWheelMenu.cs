@@ -119,7 +119,11 @@ internal sealed class CloudWheelMenu : IClickableMenu
     }
 
     /// <summary>Whether a window has room for this many clouds.</summary>
-    internal static bool Fits(int count) => (count + 1) / 2 * 58 <= Game1.uiViewport.Height - 110 && Game1.uiViewport.Width >= 800;
+    internal static bool Fits(int count)
+    {
+        (int wide, int tall) = PhoneScreen.View(PhoneScreen.Size);
+        return (count + 1) / 2 * 58 <= tall - 110 && wide >= 800;
+    }
 
     private void Add(string key, string text, Response? answer, Action? act)
     {
@@ -150,8 +154,9 @@ internal sealed class CloudWheelMenu : IClickableMenu
     // ------------------------------------------------------------------ where everything goes
     private void Arrange()
     {
-        int w = Game1.uiViewport.Width, h = Game1.uiViewport.Height;
-        (xPositionOnScreen, yPositionOnScreen, width, height) = (0, 0, w, h);
+        (xPositionOnScreen, yPositionOnScreen, width, height) = (0, 0, Game1.uiViewport.Width, Game1.uiViewport.Height);
+        // on a phone the wheel keeps its size at any zoom; on a computer these are the same numbers
+        (int w, int h) = PhoneScreen.View(PhoneScreen.Size);
 
         // the friends one can talk to instead, in the corner
         for (int i = 0; i < _friends.Count; i++)
@@ -264,12 +269,13 @@ internal sealed class CloudWheelMenu : IClickableMenu
     private void Connect(int left)
     {
         allClickableComponents = new List<ClickableComponent>();
+        float size = PhoneScreen.Size;
         int right = _petals.Count - left;
         for (int i = 0; i < _petals.Count; i++)
         {
             bool isLeft = i < left;
             int row = isLeft ? i : i - left, rows = isLeft ? left : right;
-            allClickableComponents.Add(new ClickableComponent(_petals[i].Body, _petals[i].Key)
+            allClickableComponents.Add(new ClickableComponent(PhoneScreen.Out(_petals[i].Body, size), _petals[i].Key)
             {
                 myID = i,
                 upNeighborID = row > 0 ? i - 1 : -1,
@@ -279,7 +285,7 @@ internal sealed class CloudWheelMenu : IClickableMenu
             });
         }
         int r = (int)(34 * _scale);
-        allClickableComponents.Add(new ClickableComponent(new Rectangle((int)_center.X - r, (int)_center.Y - r, r * 2, r * 2), "middle")
+        allClickableComponents.Add(new ClickableComponent(PhoneScreen.Out(new Rectangle((int)_center.X - r, (int)_center.Y - r, r * 2, r * 2), size), "middle")
         {
             myID = Middle,
             leftNeighborID = left > 0 ? left / 2 : -1,
@@ -288,7 +294,7 @@ internal sealed class CloudWheelMenu : IClickableMenu
         });
         for (int i = 0; i < _friends.Count; i++)
         {
-            allClickableComponents.Add(new ClickableComponent(_friends[i].Place, "friend")
+            allClickableComponents.Add(new ClickableComponent(PhoneScreen.Out(_friends[i].Place, size), "friend")
             {
                 myID = Friends + i,
                 leftNeighborID = i > 0 ? Friends + i - 1 : -1,
@@ -336,8 +342,11 @@ internal sealed class CloudWheelMenu : IClickableMenu
     /// <summary>A quiet sound at a pitch of its own, 1200 being the sound as it was recorded.</summary>
     private static void Sound(string cue, int pitch, float volume) => LiveSound.Once(cue, volume, Math.Clamp(pitch, 0, 2400));
 
+    /// <summary>What is under a point of the interface.</summary>
     private int At(int x, int y)
     {
+        float size = PhoneScreen.Size;
+        (x, y) = (PhoneScreen.In(x, size), PhoneScreen.In(y, size));
         for (int i = 0; i < _petals.Count; i++)
         {
             Rectangle body = _petals[i].Body;
@@ -531,8 +540,9 @@ internal sealed class CloudWheelMenu : IClickableMenu
     public override void draw(SpriteBatch b)
     {
         double now = Now;
-        float open = Open;
+        float open = Open, size = PhoneScreen.Size;
         CloudVeil.Draw(b, _sky, open, now);
+        PhoneScreen.Open(b, size);
         if (_before != null && _age - MedallionMs < LeaveMs)
             _before.DrawPetalsLeaving(b, _age - MedallionMs, now);
 
@@ -548,6 +558,7 @@ internal sealed class CloudWheelMenu : IClickableMenu
         float words = (float)Math.Clamp((_age - (_before == null ? 200 : MedallionMs)) / 160, 0, 1);
         DrawHint(b, words, now);
         DrawFriends(b, words, now);
+        PhoneScreen.Close(b, size);
         drawMouse(b);
     }
 
@@ -617,7 +628,7 @@ internal sealed class CloudWheelMenu : IClickableMenu
         CloudIcons.Draw(b, petal.Look.Picture, new Vector2(x, home.Y - Optical - 5f * petal.Swell * MathF.Abs(MathF.Sin((float)now * 0.006f))), _picture, tint, 1f + 0.14f * petal.Swell, turn);
         if (petal.Checked)
             CloudBits.Draw(b, CloudBit.Check, new Vector2(x - side * (_picture / 2f - 4f), home.Y - _picture / 2f + 4f), tint, 3f);
-        if (i < 10 && !Game1.options.SnappyMenus)
+        if (i < 10 && !Game1.options.SnappyMenus && !PhoneScreen.IsPhone)      // the number that chooses it, for whoever has a keyboard
             CloudBits.Draw(b, (CloudBit)((int)CloudBit.Key0 + (i + 1) % 10), new Vector2(x + side * (_picture / 2f + 7f), home.Y + petal.Body.Height / 2f - 3f), tint, 2f);
 
         float words = petal.Body.Width - _picture - Gap;
@@ -668,9 +679,12 @@ internal sealed class CloudWheelMenu : IClickableMenu
     internal void DrawLeaving(SpriteBatch b, double since, bool middleStays, double fading, double now)
     {
         float left = middleStays ? 1f : 1f - (float)Math.Clamp(fading / (LeaveMs * 0.8), 0, 1);
+        float size = PhoneScreen.Size;
         CloudVeil.Draw(b, _sky, left, now);
+        PhoneScreen.Open(b, size);
         DrawMiddle(b, left >= 1f ? 1f : 0.35f + left * 0.6f, left, now);
         DrawPetalsLeaving(b, since, now);
+        PhoneScreen.Close(b, size);
         if (!Game1.displayHUD)
             drawMouse(b);                       // the game does not draw it while everything else is hidden
     }

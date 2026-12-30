@@ -5,6 +5,7 @@ using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewValley;
 using ValleyBuddies.Execution;
+using ValleyBuddies.Systems.GrownChildren.Storefront;
 using ValleyBuddies.Systems.LivingEvents;
 using ValleyBuddies.Utilities;
 
@@ -54,6 +55,18 @@ public sealed partial class GrownChildEconomyService
         if (!Context.IsMainPlayer || profile == null || !IsEconomyEnabled() || qualifiedCropIds == null || qualifiedCropIds.Count == 0)
             return 0;
 
+        // v13.1.0 the shop of the child goes first: only what it does not need is sold now
+        List<string> rest = ShopStore.Put(profile, qualifiedCropIds);
+        profile.TotalCropsHarvested += qualifiedCropIds.Count - rest.Count;
+        ShopStore.Say(profile, npc, farm, gameTick);
+        if (rest.Count == 0)
+        {
+            EvaluateGrowthStageProgression(profile, announce: true);
+            GrownChildRegistryService.Instance.SaveAndSyncProfileMutation(profile, refreshAssetsAndNpc: false);
+            return 0;
+        }
+        qualifiedCropIds = rest;
+
         int totalEarned = 0;
         var cropCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
@@ -62,12 +75,13 @@ public sealed partial class GrownChildEconomyService
             if (string.IsNullOrWhiteSpace(qid))
                 continue;
 
-            int exactPrice = ResolveExactItemSalePrice(qid, profile.GrowthStage, out string cropName, out _);
+            int exactPrice = ResolveExactItemSalePrice(qid, profile.GrowthStage, out _, out _);
             if (exactPrice <= 0)
                 continue;
 
             totalEarned += exactPrice;
-            cropCounts[cropName] = (cropCounts.TryGetValue(cropName, out int prev) ? prev : 0) + 1;
+            string cropId = GrownChildHarvestMath.TryParseEntry(qid, out string plain, out _) ? plain : qid;
+            cropCounts[cropId] = cropCounts.GetValueOrDefault(cropId) + 1;
         }
 
         int totalCount = cropCounts.Values.Sum();
@@ -78,19 +92,8 @@ public sealed partial class GrownChildEconomyService
         profile.TotalGoldEarned += totalEarned;
         profile.TotalCropsHarvested += totalCount;
 
-        string detailText;
-        if (cropCounts.Count == 1)
-        {
-            var only = cropCounts.First();
-            detailText = only.Value > 1 ? $"{only.Value}x {only.Key}" : only.Key;
-        }
-        else
-        {
-            detailText = $"{totalCount}x {I18n.Get("grown_child.ledger.kind.sale_crop")}";
-        }
-
         EvaluateGrowthStageProgression(profile, announce: true);
-        RecordLedgerTransaction(profile, totalEarned, "sale_crop", detailText, notifyParentIfSale: true);
+        RecordLedgerTransaction(profile, totalEarned, "sale_crop", LedgerWords.Things(cropCounts), notifyParentIfSale: true);
 
         if (npc != null && farm != null)
         {
@@ -139,7 +142,7 @@ public sealed partial class GrownChildEconomyService
         if (!Context.IsMainPlayer || profile == null || !IsEconomyEnabled())
             return 0;
 
-        int earned = ResolveExactItemSalePrice(qualifiedCropId, profile.GrowthStage, out string cropDisplayName, out _);
+        int earned = ResolveExactItemSalePrice(qualifiedCropId, profile.GrowthStage, out _, out _);
         if (earned <= 0)
             return 0;
 
@@ -148,7 +151,7 @@ public sealed partial class GrownChildEconomyService
         profile.TotalCropsHarvested++;
 
         EvaluateGrowthStageProgression(profile, announce: true);
-        RecordLedgerTransaction(profile, earned, "sale_crop", cropDisplayName, notifyParentIfSale: true);
+        RecordLedgerTransaction(profile, earned, "sale_crop", LedgerWords.Thing(GrownChildHarvestMath.TryParseEntry(qualifiedCropId, out string cropId, out _) ? cropId : qualifiedCropId), notifyParentIfSale: true);
 
         if (npc != null && farm != null)
         {
@@ -204,24 +207,24 @@ public sealed partial class GrownChildEconomyService
         if (profile.FishBasketIds == null || profile.FishBasketIds.Count == 0)
             return 0;
 
-        var rawItems = new List<string>(profile.FishBasketIds);
+        // v13.1.0 the shop of the child goes first
+        List<string> rawItems = ShopStore.Put(profile, profile.FishBasketIds);
         profile.FishBasketIds.Clear();
+        ShopStore.Say(profile, npc, farm, gameTick);
 
         // v9.3.11 (D1/D8): every real fish sells at its neutral price with its real caught quality. The physical
         // Fish Smoker is a real machine (EstateBuilder smokes real fish into real Smoked Fish): no virtual x2 bonus here.
         int totalEarned = 0;
-        var countsByName = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         foreach (string entry in rawItems)
         {
             if (!GrownChildHarvestMath.TryParseEntry(entry, out string qid, out int quality))
                 continue;
-            int unitPrice = GrownChildHarvestMath.GetNeutralUnitPrice(qid, quality, out string disp);
+            int unitPrice = GrownChildHarvestMath.GetNeutralUnitPrice(qid, quality, out _);
             if (unitPrice <= 0)
                 continue;
-            if (string.IsNullOrWhiteSpace(disp))
-                disp = qid;
             totalEarned += unitPrice;
-            countsByName[disp] = countsByName.TryGetValue(disp, out int c) ? c + 1 : 1;
+            counts[qid] = counts.GetValueOrDefault(qid) + 1;
         }
 
         if (totalEarned <= 0)
@@ -230,15 +233,10 @@ public sealed partial class GrownChildEconomyService
             return 0;
         }
 
-        string detailText = string.Join(", ", countsByName
-            .OrderByDescending(kv => kv.Value)
-            .Take(3)
-            .Select(kv => $"{kv.Value}x {kv.Key}"));
-
         profile.SavingsGold += totalEarned;
         profile.TotalGoldEarned += totalEarned;
         EvaluateGrowthStageProgression(profile, announce: true);
-        RecordLedgerTransaction(profile, totalEarned, "sale_fish", detailText, notifyParentIfSale: true);
+        RecordLedgerTransaction(profile, totalEarned, "sale_fish", LedgerWords.Things(counts), notifyParentIfSale: true);
 
         if (npc != null && farm != null)
         {
@@ -307,11 +305,9 @@ public sealed partial class GrownChildEconomyService
         try
         {
             string qid = ItemRegistry.QualifyItemId(clean) ?? $"(O){clean}";
-            Item? item = ItemRegistry.Create(qid, 1);
-            if (item != null && item.salePrice() > 0)
-            {
+            // v13.0.0 The game says that strawberry seeds cost 0, because nobody sells them in a shop: the price of the festival counts
+            if (ItemRegistry.Create(qid, 1) is StardewValley.Object { Price: > 0 } item && item.salePrice() > 0)
                 basePrice = item.salePrice();
-            }
         }
         catch (Exception ex)
         {
@@ -327,6 +323,12 @@ public sealed partial class GrownChildEconomyService
         }
         return Math.Max(10, basePrice);
     }
+
+    private const string StrawberrySeeds = "745";
+
+    /// <summary>v13.0.0 Strawberry seeds only come to the valley with the Egg Festival. In a pot at home they are planted at any time.</summary>
+    private static bool IsSoldYet(string cleanSeedId, bool isIndoorPot) =>
+        cleanSeedId != StrawberrySeeds || isIndoorPot || Game1.season != Season.Spring || Game1.dayOfMonth >= 13;
 
     private readonly Dictionary<string, int> _lastSavingNextSeasonBubbleDayByChild = new(StringComparer.OrdinalIgnoreCase);
 
@@ -431,7 +433,7 @@ public sealed partial class GrownChildEconomyService
             string clean = GrownChildMiniFarmService.UnqualifySeedId(sid);
             if (string.Equals(clean, "486", StringComparison.OrdinalIgnoreCase) && growthStage < 3)
                 continue;
-            if (!CanSeedMatureBeforeSeasonEnd(clean, effectiveSeason, dayOfMonth, isIndoorPot, territoryLoc))
+            if (!CanSeedMatureBeforeSeasonEnd(clean, effectiveSeason, dayOfMonth, isIndoorPot, territoryLoc) || !IsSoldYet(clean, isIndoorPot))
                 continue;
             int p = GetRealSeedUnitPrice(clean, isJojaMart, owner);
             if (p < cheapest)
@@ -592,7 +594,8 @@ public sealed partial class GrownChildEconomyService
                 && (GrownChildTerritoryHelper.HasColoredZones(profile, TerritoryColoredZone.KindCrops)
                     || (profile.HasCustomMiniFarmZone && profile.GetCustomMiniFarmRect() != Rectangle.Empty))
                 ? Math.Max(4, GrownChildMiniFarmService.GetSafeMiniFarmTiles(farm, profile).Count)
-                : Math.Max(4, GrownChildMiniFarmService.GetMaxMiniFarmTilesForProfile(profile)));
+                // v13.0.0 only as many as fit in their garden: the ones left over used to stay in the bag for weeks
+                : Math.Max(1, farm != null ? GrownChildMiniFarmService.CountGardenRoom(farm, profile) : GrownChildMiniFarmService.GetMaxMiniFarmTilesForProfile(profile)));
         int alreadyPlanted = 0;
         if (isIndoorMode && !string.IsNullOrWhiteSpace(profile.AssignedCottageIndoorsName))
         {
@@ -621,7 +624,7 @@ public sealed partial class GrownChildEconomyService
         // Only consider seeds that can genuinely mature before season end (or all-season on IslandWest / Indoor Pots).
         var pricedCatalog = catalog
             .Select((sid, idx) => (SeedId: GrownChildMiniFarmService.UnqualifySeedId(sid), Price: GetRealSeedUnitPrice(sid, isJoja, owner), Order: idx))
-            .Where(x => CanSeedMatureBeforeSeasonEnd(x.SeedId, catalogSeason, Game1.dayOfMonth, isIndoorPot: isIndoorMode, territoryLoc: farm)
+            .Where(x => IsSoldYet(x.SeedId, isIndoorMode) && CanSeedMatureBeforeSeasonEnd(x.SeedId, catalogSeason, Game1.dayOfMonth, isIndoorPot: isIndoorMode, territoryLoc: farm)
                 && (!allSeason || farm == null || farm.CanPlantSeedsHere(x.SeedId, 0, 0, isGardenPot: false, out _)))
             // v9.4.1 What the plot really earns before the season ends, not the sticker price: blueberries that keep giving
             // beat a starfruit that costs five times more and is picked once.
@@ -639,6 +642,9 @@ public sealed partial class GrownChildEconomyService
         var boughtCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         bool starfruitAllowed = profile.GrowthStage >= 3 && profile.SavingsGold >= 1200;
         int tripBudget = GetSeedTripBudget(profile);
+        // v13.0.0 With little gold they buy a few of the best ones and fill the rest of the garden with cheaper ones, instead of
+        // leaving half of the soil they had already worked without anything
+        int cheapest = pricedCatalog.Where(x => starfruitAllowed || x.SeedId != "486").Select(static x => x.Price).DefaultIfEmpty(1).Min();
 
         foreach (var entry in pricedCatalog)
         {
@@ -650,8 +656,10 @@ public sealed partial class GrownChildEconomyService
             if (seedBudget < entry.Price)
                 continue;
 
-            int canAfford = seedBudget / entry.Price;
             int remainingNeeded = desiredQty - boughtQty;
+            int canAfford = seedBudget / entry.Price;
+            if (entry.Price > cheapest)
+                canAfford = Math.Min(canAfford, Math.Max(0, seedBudget - remainingNeeded * cheapest) / (entry.Price - cheapest));
             int take = Math.Min(canAfford, remainingNeeded);
             if (take <= 0)
                 continue;
@@ -719,7 +727,8 @@ public sealed partial class GrownChildEconomyService
             });
         }
 
-        RecordLedgerTransaction(profile, -totalSpent, "buy_seeds", seedSummary, notifyParentIfSale: false);
+        RecordLedgerTransaction(profile, -totalSpent, "buy_seeds", boughtCounts.Count <= 2 ? LedgerWords.Things(boughtCounts)
+            : LedgerWords.Of("grown_child.economy.seeds_mixed_summary", ("qty", boughtQty.ToString()), ("season", "#grown_child.season." + curSeason)), notifyParentIfSale: false);
 
         // v9.3.13 Same Pierre's trip: proportional real Speed-Gro for the seeds where it genuinely pays off
         if (!isJoja)
@@ -816,19 +825,7 @@ public sealed partial class GrownChildEconomyService
         int spend = added * bestPrice;
         profile.SavingsGold -= spend;
 
-        string name = bestQid;
-        try
-        {
-            Item? sample = ItemRegistry.Create(bestQid, 1, allowNull: true);
-            if (!string.IsNullOrWhiteSpace(sample?.DisplayName))
-                name = sample.DisplayName;
-        }
-        catch (Exception ex)
-        {
-            ModEntry.ModMonitor?.Log($"[GrownChildren][Economy] Could not resolve Speed-Gro display name: {ex.Message}", LogLevel.Trace);
-        }
-
-        RecordLedgerTransaction(profile, -spend, "buy_seeds", $"{added}x {name}", notifyParentIfSale: false);
+        RecordLedgerTransaction(profile, -spend, "buy_seeds", LedgerWords.Thing(bestQid, added), notifyParentIfSale: false);
         ModEntry.ModMonitor?.Log($"[GrownChildren][SpeedGro] '{profile.DisplayName}' bought {added}x {bestQid} for {spend}g ({bestUnits} profitable seed(s), {alreadyOwned} already owned).", LogLevel.Trace);
     }
 
@@ -917,7 +914,7 @@ public sealed partial class GrownChildEconomyService
         string parentTitle = GrownChildRegistryService.ResolveEffectiveParentTitle(profile, owner);
         string itemName = I18n.Get(nextItem.LabelI18nKey);
         string ledgerKind = nextItem.Id == "parent_gift_milestone" ? "buy_gift" : "buy_decor";
-        RecordLedgerTransaction(profile, -nextItem.CostGold, ledgerKind, itemName, notifyParentIfSale: false);
+        RecordLedgerTransaction(profile, -nextItem.CostGold, ledgerKind, LedgerWords.Of(nextItem.LabelI18nKey), notifyParentIfSale: false);
         string announceText = I18n.Get($"grown_child.economy.bought.{nextItem.Id}", new
         {
             parentTitle,

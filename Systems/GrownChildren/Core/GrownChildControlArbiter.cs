@@ -1,4 +1,5 @@
 using ValleyBuddies.Execution;
+using ValleyBuddies.Systems.GrownChildren.Storefront;
 
 namespace ValleyBuddies.Systems.GrownChildren;
 
@@ -15,9 +16,11 @@ public enum ChildControlOwner
     FamilyPortrait = 75,         // v9.5.0 GrownChildFamilyPortraitService.IsNpcInPortrait (season's end family photo)
     SiblingPlay = 70,            // GrownChildSiblingService.IsNpcInActiveSiblingPlay
     FamilyBondWalk = 65,         // GrownChildFamilyBondService.IsNpcInActiveBondWalk
+    WantsToTalk = 62,            // v13.0.0 FamilyLife.IsWaiting (they have something to tell and the farmer has come near)
     ValleyForagePick = 60,       // GrownChildEconomyService.IsActivelyPickingValleyForage
     DoorTransition = 55,         // GrownChildHouseholdRoutineService.HasPendingDoorTransition (single-door leg)
     MultiMapJourney = 50,        // GrownChildHouseholdRoutineService.HasActiveMultiMapJourney
+    ShopCounter = 45,            // v13.0.0 ShopHouse.IsDue (it is time to be behind the counter of their own shop)
     MiniFarmOrRanchWork = 40,    // GrownChildMiniFarmService / GrownChildRanchService / Fisher / TerritoryWork active order
     HouseholdRoutine = 20        // Rutina general / paseo interior
 }
@@ -69,6 +72,9 @@ public static class GrownChildControlArbiter
         if (GrownChildFamilyBondService.Instance.IsNpcInActiveBondWalk(childNpcId))
             return ChildControlOwner.FamilyBondWalk;
 
+        if (Stage.FamilyLife.IsWaiting(childNpcId))
+            return ChildControlOwner.WantsToTalk;
+
         if (GrownChildEconomyService.Instance.IsActivelyPickingValleyForage(childNpcId))
             return ChildControlOwner.ValleyForagePick;
 
@@ -78,6 +84,9 @@ public static class GrownChildControlArbiter
 
         if (routine.HasActiveMultiMapJourney(childNpcId))
             return ChildControlOwner.MultiMapJourney;
+
+        if (ShopHouse.IsDue(childNpcId))
+            return ChildControlOwner.ShopCounter;
 
         if (GrownChildCareerRegistry.HasAnyActivePhysicalWork(childNpcId)
             || GrownChildTerritoryWorkDirector.Instance.HasActivePhysicalWork(childNpcId)
@@ -151,6 +160,6 @@ public static class GrownChildControlArbiter
     /// </summary>
     public static bool IsBusyForWarpOrRespawn(string? childNpcId)
     {
-        return GetActiveOwner(childNpcId) >= ChildControlOwner.MiniFarmOrRanchWork;
+        return GetActiveOwner(childNpcId) is var owner && owner >= ChildControlOwner.MiniFarmOrRanchWork && owner != ChildControlOwner.ShopCounter;
     }
 }

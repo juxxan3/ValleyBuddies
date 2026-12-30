@@ -157,11 +157,11 @@ internal static class CloudWeather
         };
     }
 
-    /// <summary>How bright the lightning of an angry cloud is right now.</summary>
+    /// <summary>The little bolt under an angry cloud. The cloud itself never lights up: in a full room that was a lot of flashes.</summary>
     internal static float Flash(double now, int seed)
     {
         float t = Loop(now, 1900f, Dice(seed));
-        return t < 0.05f ? 1f : t is > 0.09f and < 0.13f ? 0.7f : 0f;
+        return t < 0.13f ? 1f : 0f;
     }
 
     /// <summary>A touched cloud: its weather flies off in a ring.</summary>

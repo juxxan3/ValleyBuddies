@@ -15,19 +15,9 @@ public sealed partial class GrownChildCreatorMenu : IClickableMenu
         int mx = Game1.getMouseX(true);
         int my = Game1.getMouseY(true);
 
-        if (_darkCinematicBackdrop)
+        if (_behind != null)
         {
-            int vw = Game1.uiViewport.Width;
-            int vh = Game1.uiViewport.Height;
-            b.Draw(Game1.staminaRect, new Rectangle(0, 0, vw, vh), new Color(8, 7, 14) * 0.94f);
-            foreach (var (pos, speed, size, phase) in _cinematicMotes)
-            {
-                float y = ((pos.Y - (float)(_cinematicElapsedSec * speed)) % vh + vh) % vh;
-                float x = pos.X + (float)Math.Sin(_cinematicElapsedSec * 0.8 + phase) * 14f;
-                float pulse = 0.35f + 0.45f * (float)(0.5 + 0.5 * Math.Sin(_cinematicElapsedSec * 1.9 + phase));
-                int sz = Math.Max(3, (int)size);
-                b.Draw(Game1.staminaRect, new Rectangle((int)x, (int)y, sz, sz), new Color(255, 226, 150) * pulse);
-            }
+            _behind.DrawBehind(b);
         }
         else
         {

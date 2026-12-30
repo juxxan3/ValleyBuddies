@@ -168,6 +168,22 @@ internal static class TidyTalk
         return false;
     }
 
+    /// <summary>The same for whoever the farmer has walked up to on a phone, where there is no pointer to look at any more.</summary>
+    internal static bool Meets(NPC who)
+    {
+        Farmer me = Game1.player;
+        if (Days.Value.Offer is { IsOver: false } offer && ReferenceEquals(offer.Who, who))
+        {
+            Close(offer);
+            Question(who, me, isAsked: false);
+            return true;
+        }
+        if (!TidyModule.IsOn || !TidyShow.IsWorking(who) || !IsMine(who, me))
+            return false;
+        HowIsItGoing(who, me);
+        return true;
+    }
+
     private static bool IsMine(NPC who, Farmer me) =>
         NpcActionExecutor.Instance.TryGetCompanionInfo(who.Name, out var with) ? with.FarmerId == me.UniqueMultiplayerID : TidyModule.IsFamily(who, me);
 

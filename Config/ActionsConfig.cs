@@ -186,6 +186,7 @@ public sealed class ActionsConfig
 
     // ── Pulido UI/UX y QoL (v6.7.0) ─────────────────────────────────────────
     public string      MiniHudPosition               { get; set; } = "TopLeft";
+    public int         PhoneCornerSize               { get; set; } = 100;      // v12.1.3 only used on a phone, in percent
     public KeybindList CompanionJournalKey           { get; set; } = KeybindList.Parse("None");
     public KeybindList CompanionBackpackKey          { get; set; } = KeybindList.Parse("None");
     public bool        EnableMorningValleySummary    { get; set; } = true;

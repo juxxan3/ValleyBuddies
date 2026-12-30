@@ -289,7 +289,7 @@ public sealed partial class GrownChildTravelService
         string id = FairNpcPrefix + slot.ToString(CultureInfo.InvariantCulture);
         _helper?.GameContent.InvalidateCache($"Characters/{id}");
         var bank = GrownChildPortraitBankService.Instance;
-        if (!bank.TryGetEntry(keeper.Look.PortraitId, out _))
+        if (!DrawnPortrait.IsHead(keeper.Look.PortraitId) && !bank.TryGetEntry(keeper.Look.PortraitId, out _))
             keeper.Look.PortraitId = bank.RankPortraitsForAppearance(keeper.Look).FirstOrDefault(p => !p.IsCustomUserFile)?.Id ?? string.Empty;
         var npc = new TravelGuestNpc(new AnimatedSprite($"Characters/{id}", 0, 16, 32), new Vector2(tile.X * 64f, tile.Y * 64f), field.NameOrUniqueName, id)
         {

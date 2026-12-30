@@ -1,0 +1,40 @@
+{
+  "Heads": {
+    "tidy": {"Neck": 32.5, "Chin": 45},
+    "swept": {"Neck": 30.3, "Chin": 47},
+    "locks": {"Neck": 26.7, "Chin": 43},
+    "curls": {"Neck": 33.4, "Chin": 44},
+    "spikes": {"Neck": 32.2, "Chin": 45},
+    "long": {"Neck": 35.0, "Chin": 44},
+    "fluffy": {"Neck": 31.9, "Chin": 44},
+    "bob": {"Neck": 33.0, "Chin": 45},
+    "braid": {"Neck": 30.4, "Chin": 44},
+    "crown": {"Neck": 32.4, "Chin": 46},
+    "updo": {"Neck": 32.8, "Chin": 44},
+    "band": {"Neck": 30.8, "Chin": 47},
+    "tail": {"Neck": 32.0, "Chin": 42},
+    "high": {"Neck": 32.6, "Chin": 43},
+    "straight": {"Neck": 31.8, "Chin": 44},
+    "afro": {"Neck": 30.7, "Chin": 47},
+    "wavy": {"Neck": 31.2, "Chin": 46},
+    "bun": {"Neck": 32.7, "Chin": 44}
+  },
+  "Clothes": {
+    "apron": {"At": 0, "Neck": 31.9, "Chin": 45},
+    "jacket": {"At": 1, "Neck": 30.8, "Chin": 47},
+    "scarf": {"At": 2, "Neck": 32.8, "Chin": 44},
+    "vest": {"At": 3, "Neck": 26.7, "Chin": 43},
+    "kerchief": {"At": 4, "Neck": 34.0, "Chin": 44},
+    "stripes": {"At": 5, "Neck": 32.1, "Chin": 45},
+    "tie": {"At": 6, "Neck": 32.1, "Chin": 44},
+    "cloak": {"At": 7, "Neck": 35.3, "Chin": 44},
+    "overalls": {"At": 8, "Neck": 31.4, "Chin": 46},
+    "pattern": {"At": 9, "Neck": 31.8, "Chin": 44},
+    "blazer": {"At": 10, "Neck": 28.9, "Chin": 44},
+    "straps": {"At": 11, "Neck": 30.8, "Chin": 47},
+    "blouse": {"At": 12, "Neck": 27.7, "Chin": 46},
+    "shearling": {"At": 13, "Neck": 32.8, "Chin": 44},
+    "hood": {"At": 14, "Neck": 32.9, "Chin": 43},
+    "pinafore": {"At": 15, "Neck": 32.2, "Chin": 43}
+  }
+}

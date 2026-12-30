@@ -80,7 +80,7 @@ public static class GrownChildRobinMaterialsService
             return false;
 
         profile.SavingsGold = Math.Max(0, profile.SavingsGold - cost);
-        string bought = GrownChildRanchService.FormatResourceList(0, woodAdded, stoneAdded);
+        string bought = LedgerWords.Things(new Dictionary<string, int> { ["(O)388"] = woodAdded, ["(O)390"] = stoneAdded });
         GrownChildEconomyService.Instance.RecordLedgerTransaction(profile, -cost, "buy_materials", bought, notifyParentIfSale: false);
         GrownChildRegistryService.Instance.MarkProfileDirtyForCoalescedSave(profile);
         GrownChildHouseholdRoutineService.Instance.ClearScheduleBlockForChild(profile.ChildNpcId);

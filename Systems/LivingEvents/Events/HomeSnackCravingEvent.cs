@@ -41,7 +41,7 @@ public sealed class HomeSnackCravingEvent : ILivingEvent
         bool choseTea = choiceId.Equals("tea", StringComparison.OrdinalIgnoreCase);
         string itemId = choseTea ? "(O)614" : "(O)223";
 
-        try { npc.currentLocation?.playSound(choseTea ? "gulp" : "coin"); } catch { }
+        try { npc.currentLocation?.playSound(choseTea ? "gulp" : "coin"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         if (owner.UniqueMultiplayerID == Game1.player.UniqueMultiplayerID)
         {

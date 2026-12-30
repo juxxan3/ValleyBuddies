@@ -45,10 +45,14 @@ public sealed class KeepsakeTinMenu : IClickableMenu
 
     public override void gameWindowSizeChanged(Rectangle oldBounds, Rectangle newBounds) => Layout();
 
+    /// <summary>v12.1.3 Always 1 on a computer. A phone is not as tall as this window, so there it is drawn as large as it fits.</summary>
+    private static float Size => PhoneScreen.SizeFor(W, H);
+
     private void Layout()
     {
-        xPositionOnScreen = (Game1.uiViewport.Width - W) / 2;
-        yPositionOnScreen = (Game1.uiViewport.Height - H) / 2;
+        (int wide, int tall) = PhoneScreen.View(Size);
+        xPositionOnScreen = (wide - W) / 2;
+        yPositionOnScreen = (tall - H) / 2;
         initializeUpperRightCloseButton();
         _slots.Clear();
         for (int i = 0; i < _entries.Length; i++)
@@ -88,8 +92,12 @@ public sealed class KeepsakeTinMenu : IClickableMenu
         _ageMs += time.ElapsedGameTime.TotalMilliseconds;
     }
 
+    public override void receiveLeftClick(int x, int y, bool playSound = true) =>
+        base.receiveLeftClick(PhoneScreen.In(x, Size), PhoneScreen.In(y, Size), playSound);
+
     public override void performHoverAction(int x, int y)
     {
+        (x, y) = (PhoneScreen.In(x, Size), PhoneScreen.In(y, Size));
         base.performHoverAction(x, y);
         int over = -1;
         for (int i = 0; i < _slots.Count; i++)
@@ -106,6 +114,8 @@ public sealed class KeepsakeTinMenu : IClickableMenu
     public override void draw(SpriteBatch b)
     {
         b.Draw(Game1.fadeToBlackRect, new Rectangle(0, 0, Game1.uiViewport.Width, Game1.uiViewport.Height), Color.Black * .5f);
+        float phone = Size;
+        PhoneScreen.Open(b, phone);
         drawTextureBox(b, Game1.menuTexture, new Rectangle(0, 256, 60, 60), xPositionOnScreen, yPositionOnScreen, W, H, Color.White);
         int cx = xPositionOnScreen + W / 2;
         SpriteText.drawStringHorizontallyCenteredAt(b, I18n.Get("keepsake.tin.title"), cx, yPositionOnScreen + Pad - 8);
@@ -119,6 +129,7 @@ public sealed class KeepsakeTinMenu : IClickableMenu
         Utility.drawTextWithShadow(b, progress, Game1.smallFont, new Vector2(cx - size.X * scale / 2f, yPositionOnScreen + H - FootTall - 4), Game1.textColor, scale);
 
         base.draw(b);
+        PhoneScreen.Close(b, phone);
         if (_hover >= 0)
             DrawNote(b, _entries[_hover]);
         drawMouse(b);

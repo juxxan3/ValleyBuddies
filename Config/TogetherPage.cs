@@ -37,10 +37,11 @@ internal static class TogetherPage
     private const double BirthMs = 460, NextMs = 170, SettleMs = 260;
 
     /// <summary>The name, among the neighbors, of the cloud with the straw hat.</summary>
-    private const string Cloud = "HatCloud";
+    private const string Cloud = "HatCloud", FirstKey = "hatcloud";
 
     private static readonly string[] Scenes = { TogetherOptions.SceneWhole, TogetherOptions.SceneShort, TogetherOptions.SceneOff };
     private static readonly string[] Details = { TogetherOptions.DetailBig, TogetherOptions.DetailFine, TogetherOptions.DetailTiny };
+    private static readonly string[] Companies = { TogetherOptions.CloudCorner, TogetherOptions.CloudOff }, Traffics = { TogetherOptions.SkyOff, TogetherOptions.SkyFew, TogetherOptions.SkyLots };
     private static readonly string[] Talks = { TogetherOptions.TalkLots, TogetherOptions.TalkNormal, TogetherOptions.TalkLittle, TogetherOptions.TalkOff };
     private static readonly string[] Gifts = { TogetherOptions.GiftsTwice, TogetherOptions.GiftsClick, TogetherOptions.GiftsKey, TogetherOptions.GiftsOff };
     private static readonly string[] Qualities = { TogetherOptions.QualityMine, TogetherOptions.QualityBest };
@@ -101,6 +102,11 @@ internal static class TogetherPage
 
     private static readonly Host[] Hosts =
     {
+        new("hatcloud", Cloud, Gender.Undefined, "own:hand",
+            new Choice(nameof(TogetherOptions.CloudCompany), "own:hand", new(CloudMood.Sunny, CloudIcons.Love), new(CloudMood.Sad, CloudIcons.Sad),
+                static o => o.CloudCompany, static (o, v) => o.CloudCompany = (string)v) { Values = Companies },
+            new Choice(nameof(TogetherOptions.SkyTraffic), "own:plane", new(CloudMood.Sunny, CloudIcons.Happy), new(CloudMood.Day, CloudIcons.Neutral),
+                static o => o.SkyTraffic, static (o, v) => o.SkyTraffic = (string)v) { Values = Traffics }),
         new("clouds", "Elliott", Gender.Male, "own:talk",
             new Choice(nameof(TogetherOptions.Chatter), "own:hand", new(CloudMood.Sunny, CloudIcons.Happy), new(CloudMood.Sleepy, CloudIcons.Sad),
                 static o => o.Chatter, static (o, v) => o.Chatter = (string)v) { Values = Talks },
@@ -141,6 +147,17 @@ internal static class TogetherPage
                 static o => o.TidyOffers, static (o, v) => o.TidyOffers = v),
             Flag(nameof(TogetherOptions.ChestLabels), "chest", new(CloudMood.Shiny, CloudIcons.Happy), new(CloudMood.Day, CloudIcons.Neutral),
                 static o => o.ChestLabels, static (o, v) => o.ChestLabels = v)),
+        new("evenings", "Penny", Gender.Female, "(O)224",
+            Flag(nameof(TogetherOptions.HomeEvenings), "(O)224", new(CloudMood.Yummy, CloudIcons.Happy), new(CloudMood.Day, CloudIcons.Neutral),
+                static o => o.HomeEvenings, static (o, v) => o.HomeEvenings = v),
+            Flag(nameof(TogetherOptions.PillowTalk), "own:couple", new(CloudMood.Night, CloudIcons.Love), new(CloudMood.Sleepy, CloudIcons.Neutral),
+                static o => o.PillowTalk, static (o, v) => o.PillowTalk = v),
+            Flag(nameof(TogetherOptions.BedtimeStories), "(O)102", new(CloudMood.Night, CloudIcons.Happy), new(CloudMood.Sleepy, CloudIcons.Neutral),
+                static o => o.BedtimeStories, static (o, v) => o.BedtimeStories = v),
+            Flag(nameof(TogetherOptions.ChildMoments), "own:steps", new(CloudMood.Love, CloudIcons.Love), new(CloudMood.Day, CloudIcons.Neutral),
+                static o => o.ChildMoments, static (o, v) => o.ChildMoments = v),
+            Flag(nameof(TogetherOptions.FamilyMoments), "(O)336", new(CloudMood.Love, CloudIcons.Love), new(CloudMood.Day, CloudIcons.Neutral),
+                static o => o.FamilyMoments, static (o, v) => o.FamilyMoments = v)),
         new("wishes", "Maru", Gender.Female, "keep:star_chart",
             Flag(nameof(TogetherOptions.Memories), "own:talk", new(CloudMood.Shiny, CloudIcons.Happy), new(CloudMood.Day, CloudIcons.Special),
                 static o => o.Memories, static (o, v) => o.Memories = v),
@@ -168,8 +185,6 @@ internal static class TogetherPage
         new("air", Cloud, Gender.Undefined, "own:plane",
             Flag(nameof(TogetherOptions.Flights), "own:plane", new(CloudMood.Sunny, CloudIcons.Happy), new(CloudMood.Sad, CloudIcons.Sad),
                 static o => o.Flights, static (o, v) => o.Flights = v),
-            Flag(nameof(TogetherOptions.SkyNeighbors), "own:hand", new(CloudMood.Sunny, CloudIcons.Love), new(CloudMood.Day, CloudIcons.Neutral),
-                static o => o.SkyNeighbors, static (o, v) => o.SkyNeighbors = v),
             Flag(nameof(TogetherOptions.FlightInverted), "own:lever", new(CloudMood.Breeze, CloudIcons.Special), new(CloudMood.Day, CloudIcons.Neutral),
                 static o => o.FlightInverted, static (o, v) => o.FlightInverted = v),
             Flag(nameof(TogetherOptions.FlightMusic), "cursors:516,1916,7,10", new(CloudMood.Music, CloudIcons.Love), new(CloudMood.Breeze, CloudIcons.Neutral),
@@ -192,12 +207,28 @@ internal static class TogetherPage
         menu.AddPage(mod, PageId, static () => I18n.Get("config.page.together.title"));
         foreach (Host host in Hosts)
         {
-            menu.AddSectionTitle(mod, () => I18n.Get("config.section.together." + host.Key));
-            stage?.AddComplexOption(mod, static () => string.Empty, (b, at) => Show(b, at, host), height: static () => RowTall * Times);
-            foreach (Choice choice in host.Choices)
-                AddChoice(menu, mod, choice);
+            if (host.Key != FirstKey)
+                AddSection(menu, stage, mod, host);
         }
         stage?.OnFieldChanged(mod, Changed);
+    }
+
+    /// <summary>What people look for the most, the cloud and the planes, is on the first page of the mod, where it can be found without looking for it.</summary>
+    internal static void AddFirst(IGenericModConfigMenuApi menu, IConfigStageApi? stage, IManifest mod)
+    {
+        foreach (Host host in Hosts)
+        {
+            if (host.Key == FirstKey)
+                AddSection(menu, stage, mod, host);
+        }
+    }
+
+    private static void AddSection(IGenericModConfigMenuApi menu, IConfigStageApi? stage, IManifest mod, Host host)
+    {
+        menu.AddSectionTitle(mod, () => I18n.Get("config.section.together." + host.Key));
+        stage?.AddComplexOption(mod, static () => string.Empty, (b, at) => Show(b, at, host), height: static () => RowTall * Times);
+        foreach (Choice choice in host.Choices)
+            AddChoice(menu, mod, choice);
     }
 
     private static void AddChoice(IGenericModConfigMenuApi menu, IManifest mod, Choice choice)
@@ -292,7 +323,7 @@ internal static class TogetherPage
 
     private static void Greet(Host host, bool isHeard)
     {
-        bool isBack = _wasReset && ReferenceEquals(host, Hosts[0]);
+        bool isBack = _wasReset && host.Key == "clouds";                 // it is Elliott who says it
         _wasReset &= !isBack;
         Say(host, isBack ? "config.host.clouds.reset" : $"config.host.{host.Key}.hello", new Look(CloudMood.Day, CloudIcons.Neutral), null, isOn: true, isHeard);
     }

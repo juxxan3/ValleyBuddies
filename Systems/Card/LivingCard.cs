@@ -44,7 +44,7 @@ internal static class LivingCard
         public Rectangle Head;
         public SkyKind Sky;
         public CloudMood Clouds;
-        public Rectangle Body, WishBox, StarBox, BagBox;
+        public Rectangle Body, WishBox, StarBox, BagBox, StrikeBox;
         public Part Over, Told = Part.Person;
 
         public string NameText = string.Empty;
@@ -57,7 +57,9 @@ internal static class LivingCard
     {
         public readonly List<Friend> Friends = new();
         public double Last = -9999;
-        public float Y = -1f;
+        public float X = -1f, Y = -1f;
+        public Point Touched;                                       // only on a phone: the last place that was touched, and when
+        public double TouchedAt = -9999;
         public Rectangle Area;
     }
 
@@ -68,6 +70,9 @@ internal static class LivingCard
     private static double Now => Game1.currentGameTime?.TotalGameTime.TotalMilliseconds ?? 0;
 
     internal static void Forget() => Corners.ResetAllScreens();
+
+    /// <summary>Whether a point of the interface is on the card.</summary>
+    internal static bool Has(int x, int y) => Enabled && Corners.Value.Area.Contains(x, y);
 
     // ------------------------------------------------------------------ the corner
     /// <summary>Draws everybody and returns the part of the screen they take, without the words that unfold for a moment.</summary>
@@ -81,35 +86,52 @@ internal static class LivingCard
         Meet(corner, people, now);
         if (corner.Friends.Count == 0)
         {
-            corner.Y = -1f;
+            corner.X = corner.Y = -1f;
             corner.Area = Rectangle.Empty;
             return Rectangle.Empty;
         }
 
         bool big = people.Count == 1 || people.Count == 0 && corner.Friends[0].Big;
-        int height = Game1.uiViewport.Height, wide = big ? BigWide : SmallWide, tall = big ? BigTall : SmallTall;
-        int y = bottom ? 0 : HudCorner.FirstFreeRow(HudCorner.CompanionCard, HudCorner.BelowToolbar(HudCorner.BelowGameSigns(underground ? 88 : Edge), Edge, wide), Edge, wide);
+        // on a phone everything here is drawn at the same size of the glass at any zoom; on a computer the size is always 1
+        float size = PhoneScreen.CornerSize;
+        int height = PhoneScreen.View(size).Y, wide = big ? BigWide : SmallWide, tall = big ? BigTall : SmallTall, x = Edge, top = underground ? 88 : Edge;
+        int y = bottom ? 0 : PhoneScreen.IsPhone ? top : HudCorner.FirstFreeRow(HudCorner.CompanionCard, HudCorner.BelowToolbar(HudCorner.BelowGameSigns(top), Edge, wide), Edge, wide);
         int rows = big ? 1 : Math.Clamp((height - (bottom ? 40 : y) - 110) / SmallTall, 1, Math.Max(1, people.Count)), columns = (Math.Max(1, people.Count) + rows - 1) / rows;
         if (bottom)
             y = Math.Max(16, height - rows * tall - 12);
+        if (PhoneScreen.IsPhone)
+            (x, y) = PhoneScreen.Corner(wide * columns, tall * rows, Edge, top, bottom, size);
+        corner.X = corner.X < 0f || away ? x : MathHelper.Lerp(x, corner.X, MathF.Exp(-past * 0.011f));
         corner.Y = corner.Y < 0f || away ? y : MathHelper.Lerp(y, corner.Y, MathF.Exp(-past * 0.011f));
 
         Point mouse = new(Game1.getMouseX(ui_scale: true), Game1.getMouseY(ui_scale: true));
+        if (PhoneScreen.IsPhone)
+            mouse = UnderFinger(corner, mouse, now, size);
         for (int i = 0; i < people.Count; i++)
         {
             Friend friend = Find(corner, people[i].PrimaryNpc)!;
-            var home = new Vector2(Edge + i / rows * wide + (big ? 62 : 45), corner.Y + i % rows * tall + (big ? 60 : 42));
+            var home = new Vector2(corner.X + i / rows * wide + (big ? 62 : 45), corner.Y + i % rows * tall + (big ? 60 : 42));
             friend.At = !friend.Placed || away || friend.Big != big ? home : Vector2.Lerp(home, friend.At, MathF.Exp(-past * 0.011f));
             friend.Big = big;
             friend.Placed = true;
             Look(friend, people[i], mouse, past, now, away);
         }
+        PhoneScreen.Open(b, size);
         foreach (Friend friend in corner.Friends)
             Paint(b, friend, now);
         foreach (Friend friend in corner.Friends)
-            Tell(b, friend, now, past);
+            Tell(b, friend, now, past, size);
+        PhoneScreen.Close(b, size);
 
-        return corner.Area = new Rectangle(Edge, (int)corner.Y, wide * columns, tall * rows);
+        return corner.Area = PhoneScreen.Out(new Rectangle((int)corner.X, (int)corner.Y, wide * columns, tall * rows), size);
+    }
+
+    /// <summary>The place that is being touched on a phone, in our pixels. Out of the screen when it was touched a while ago.</summary>
+    private static Point UnderFinger(Corner corner, Point touch, double now, float size)
+    {
+        if (touch != corner.Touched)
+            (corner.Touched, corner.TouchedAt) = (touch, now);
+        return now - corner.TouchedAt > PhoneScreen.RestMs ? new Point(-9999, -9999) : new Point(PhoneScreen.In(touch.X, size), PhoneScreen.In(touch.Y, size));
     }
 
     private static Friend? Find(Corner corner, NPC who)
@@ -303,7 +325,7 @@ internal static class LivingCard
 
         float reach = friend.Big ? CloudMedallion.Reach : CloudMedallion.SmallReach;
         friend.Body = new Rectangle((int)(at.X - reach), (int)(at.Y - reach), (int)(reach * 2f), (int)(reach * 2f) + (friend.Big ? 12 : 0));
-        friend.WishBox = friend.StarBox = friend.BagBox = Rectangle.Empty;
+        friend.WishBox = friend.StarBox = friend.BagBox = friend.StrikeBox = Rectangle.Empty;
         float grown = Math.Clamp((open - 0.62f) / 0.38f, 0f, 1f);
         if (grown <= 0f)
             return;
@@ -417,6 +439,15 @@ internal static class LivingCard
         if (friend.Lit >= DuoModule.Stars)
         {
             float beat = MathF.Abs(MathF.Sin((float)now * 0.0052f)) * 4f;
+            if (PhoneScreen.IsPhone)
+            {
+                // a phone has no keys: the sword is there to be touched
+                Vector2 middle = at + new Vector2(4f, 4f - beat);
+                DrawCloud(b, CloudSpeech.SheetFor(new Point(17, 13), friend.Clouds, 0), middle, grown, now, Pixel, 0.16f);
+                CloudIcons.Draw(b, "(W)4", middle, 32, Color.White * grown, 1f);
+                friend.StrikeBox = new Rectangle((int)at.X - 20, (int)at.Y - 18, 48, 44);
+                return;
+            }
             DuoModule.DrawKey(b, at + new Vector2(4f, 4f - beat), 0.9f, grown);
             return;
         }
@@ -436,7 +467,7 @@ internal static class LivingCard
 
     // ------------------------------------------------------------------ the words
     /// <summary>A cloud with words unfolds at their side: when something changes, and while the mouse is over them.</summary>
-    private static void Tell(SpriteBatch b, Friend friend, double now, float past)
+    private static void Tell(SpriteBatch b, Friend friend, double now, float past, float size)
     {
         bool speaks = friend.Gone < 0 && (friend.Over != Part.None || now < friend.Tells && now - friend.Born > BirthMs * 0.8);
         friend.Unfolded = Math.Clamp(friend.Unfolded + (speaks ? past : -past) / 190f, 0f, 1f);
@@ -453,7 +484,7 @@ internal static class LivingCard
         if (friend.Words == null || !ReferenceEquals(friend.WordsFont, Game1.smallFont) || stamp != friend.Stamp)
         {
             friend.WordsFont = Game1.smallFont;
-            friend.Words = CloudText.Fit(Game1.smallFont, TextOf(friend, friend.Told), Math.Min(330, Game1.uiViewport.Width / 3));
+            friend.Words = CloudText.Fit(Game1.smallFont, TextOf(friend, friend.Told), Math.Min(330, PhoneScreen.View(size).X / 3));
             friend.Stamp = stamp;
         }
         CloudText words = friend.Words;
@@ -466,8 +497,9 @@ internal static class LivingCard
         var at = new Vector2(from.X + 12f + body.X * Pixel / 2f + CloudSheet.Margin, from.Y);
         // under the row of tools when it is up here, and never out of the screen
         float half = body.Y * Pixel / 2f + 14f;
-        at.Y = Math.Clamp(at.Y, half + 2f, Game1.uiViewport.Height - half - 2f);
-        at.Y = Math.Max(at.Y, HudCorner.BelowToolbar((int)(at.Y - half), (int)(at.X - body.X * Pixel / 2f), body.X * Pixel) + half);
+        at.Y = Math.Clamp(at.Y, half + 2f, PhoneScreen.View(size).Y - half - 2f);
+        int row = (int)(at.Y - half), left = (int)(at.X - body.X * Pixel / 2f);
+        at.Y = Math.Max(at.Y, (PhoneScreen.IsPhone ? PhoneScreen.BelowTools(row, left, body.X * Pixel, size) : HudCorner.BelowToolbar(row, left, body.X * Pixel)) + half);
 
         CloudInk ink = CloudMoods.Ink(friend.Clouds);
         DrawCloud(b, sheet, at, friend.Unfolded, now, Pixel, 0.18f);
@@ -483,7 +515,7 @@ internal static class LivingCard
             case Part.Wish when friend.Wish is { } wish:
                 return friend.WishDone ? texts.ResolveCachedText("sky.wish.done") : I18n.Get("sky.wish", new { wish = wish.Text });
             case Part.Stars when friend.Lit >= DuoModule.Stars:
-                return I18n.Get("card.ready", new { key = DuoModule.KeyName() });
+                return PhoneScreen.IsPhone ? texts.ResolveCachedText("card.ready.phone") : I18n.Get("card.ready", new { key = DuoModule.KeyName() });
             case Part.Stars:
                 return I18n.Get("card.stars", new { count = friend.Lit, total = DuoModule.Stars });
             case Part.Bag:
@@ -506,7 +538,8 @@ internal static class LivingCard
     internal static void PointAt(SpriteBatch b, NPC who)
     {
         Friend? friend = Find(Corners.Value, who);
-        int wide = Game1.uiViewport.Width, tall = Game1.uiViewport.Height;
+        float size = PhoneScreen.CornerSize;
+        (int wide, int tall) = PhoneScreen.View(size);
         if (friend == null || wide < 240 || tall < 240 || who.Sprite?.Texture == null)
             return;
         double now = Now;
@@ -515,7 +548,7 @@ internal static class LivingCard
             friend.Pointing = 0f;
         friend.PointedAt = now;
 
-        Vector2 there = Utility.ModifyCoordinatesForUIScale(Game1.GlobalToLocal(Game1.viewport, who.getStandingPosition() - new Vector2(0f, 40f)));
+        Vector2 there = Utility.ModifyCoordinatesForUIScale(Game1.GlobalToLocal(Game1.viewport, who.getStandingPosition() - new Vector2(0f, 40f))) / size;
         float far = friend.Pointing > 0f ? -26f : 6f;               // it does not blink with one foot at each side of the edge
         bool hidden = there.X < -far || there.Y < -far || there.X > wide + far || there.Y > tall + far;
         friend.Pointing = Math.Clamp(friend.Pointing + (hidden ? past : -past) / 220f, 0f, 1f);
@@ -526,12 +559,13 @@ internal static class LivingCard
         var middle = new Vector2(wide / 2f, tall / 2f);
         Vector2 way = there - middle;
         float reach = Math.Min((middle.X - 52f) / Math.Max(1f, Math.Abs(way.X)), (middle.Y - 50f) / Math.Max(1f, Math.Abs(way.Y)));
-        Vector2 at = Clear(middle + way * Math.Min(1f, reach), wide, tall);
+        Vector2 at = Clear(middle + way * Math.Min(1f, reach), wide, tall, 1f / size);
         friend.PointsFrom = friend.PointsFrom == Vector2.Zero || friend.Pointing < 0.2f ? at : Vector2.Lerp(at, friend.PointsFrom, MathF.Exp(-past * 0.012f));
         at = friend.PointsFrom;
         way = there - at;
         way = way.LengthSquared() < 1f ? new Vector2(0f, 1f) : Vector2.Normalize(way);
 
+        PhoneScreen.Open(b, size);
         CloudSheet cloud = CloudSpeech.SheetFor(new Point(18, 15), friend.Clouds, 1);
         int puffs = Vector2.Distance(who.Tile, Game1.player.Tile) switch { < 14f => 1, < 26f => 2, _ => 3 };
         for (int i = 0; i < puffs; i++)
@@ -542,8 +576,13 @@ internal static class LivingCard
             b.Draw(cloud.Texture, new Vector2(MathF.Round(puff.X), MathF.Round(puff.Y)), part, Color.White * friend.Pointing, 0f, new Vector2(part.Width / 2f, part.Height / 2f), Pixel, SpriteEffects.None, 1f);
         }
         DrawCloud(b, cloud, at, friend.Pointing, now, Pixel, 0.18f);
-        if (friend.Pointing < 0.6f)
-            return;
+        if (friend.Pointing >= 0.6f)
+            DrawHead(b, friend, who, at, now);
+        PhoneScreen.Close(b, size);
+    }
+
+    private static void DrawHead(SpriteBatch b, Friend friend, NPC who, Vector2 at, double now)
+    {
         Rectangle head = HeadOf(friend, who);
         float hop = who.isMoving() ? MathF.Abs(MathF.Sin((float)now * 0.0085f)) * 2f : 0f;
         b.Draw(who.Sprite.Texture, new Vector2(MathF.Round(at.X - head.Width), MathF.Round(at.Y - head.Height - 1f - hop)), head, Color.White * ((friend.Pointing - 0.6f) / 0.4f), 0f, Vector2.Zero, 2f, SpriteEffects.None, 1f);
@@ -569,15 +608,15 @@ internal static class LivingCard
     }
 
     /// <summary>The nearest place to this point of the edge that is not behind the clock, the card, the tools or the bars.</summary>
-    private static Vector2 Clear(Vector2 at, int wide, int tall)
+    private static Vector2 Clear(Vector2 at, int wide, int tall, float scale)
     {
-        (Rectangle clock, Rectangle signs, Rectangle star) = CloudSpeech.SignAreas(wide, 1f);
+        (Rectangle clock, Rectangle signs, Rectangle star) = CloudSpeech.SignAreas(wide, scale);
         at = Beside(at, clock, wide, tall);
-        at = Beside(at, CloudSpeech.BuffsArea(wide, 1f), wide, tall);
+        at = Beside(at, CloudSpeech.BuffsArea(wide, scale), wide, tall);
         at = Beside(at, signs, wide, tall);
         at = Beside(at, star, wide, tall);
-        at = Beside(at, CloudSpeech.BarsArea(wide, tall, 1f), wide, tall);
-        return Beside(at, CloudSpeech.ToolbarArea(wide, 1f), wide, tall);
+        at = Beside(at, CloudSpeech.BarsArea(wide, tall, scale), wide, tall);
+        return Beside(at, CloudSpeech.ToolbarArea(wide, scale), wide, tall);
     }
 
     private static Vector2 Beside(Vector2 at, Rectangle taken, int wide, int tall)
@@ -604,6 +643,8 @@ internal static class LivingCard
     {
         if (friend.Gone >= 0 || friend.Open < 1f)
             return Part.None;
+        if (PhoneScreen.IsPhone)
+            return PartForFinger(friend, x, y);
         if (friend.WishBox.Contains(x, y))
             return Part.Wish;
         if (friend.BagBox.Contains(x, y))
@@ -613,12 +654,41 @@ internal static class LivingCard
         return friend.Body.Contains(x, y) ? Part.Person : Part.None;
     }
 
-    /// <summary>Whether something of the card is under this point of the screen.</summary>
+    /// <summary>A finger is wider than a mouse: small things can be touched around them too, and between two of them the nearest answers.</summary>
+    private static Part PartForFinger(Friend friend, int x, int y)
+    {
+        Part best = Part.None;
+        float least = float.MaxValue;
+        Try(friend.Body, Part.Person);
+        Try(friend.WishBox, Part.Wish);
+        Try(friend.BagBox, Part.Bag);
+        if (friend.Lit >= DuoModule.Stars)
+        {
+            Try(friend.StarBox, Part.Stars);
+            Try(friend.StrikeBox, Part.Stars);
+        }
+        return best;
+
+        void Try(Rectangle thing, Part part)
+        {
+            if (thing.IsEmpty)
+                return;
+            // 0 in the middle of the thing and 1 where the finger does not reach it any more
+            float dx = Math.Abs(x - thing.Center.X) * 2f / Math.Max(thing.Width, PhoneScreen.Finger), dy = Math.Abs(y - thing.Center.Y) * 2f / Math.Max(thing.Height, PhoneScreen.Finger);
+            float far = Math.Max(dx, dy);
+            if (far <= 1f && far < least)
+                (least, best) = (far, part);
+        }
+    }
+
+    /// <summary>Whether something of the card is under this point of the screen, in pixels of the interface.</summary>
     internal static bool IsOver(int x, int y)
     {
         Corner corner = Corners.Value;
         if (Now - corner.Last > 200)
             return false;
+        float size = PhoneScreen.CornerSize;
+        (x, y) = (PhoneScreen.In(x, size), PhoneScreen.In(y, size));
         foreach (Friend friend in corner.Friends)
         {
             if (PartAt(friend, x, y) != Part.None)
@@ -627,12 +697,14 @@ internal static class LivingCard
         return false;
     }
 
-    /// <summary>True when the click was for somebody in the corner.</summary>
+    /// <summary>True when the click was for somebody in the corner. The point is in pixels of the interface.</summary>
     internal static bool Touch(int x, int y)
     {
         Corner corner = Corners.Value;
         if (Now - corner.Last > 200)
             return false;
+        float size = PhoneScreen.CornerSize;
+        (x, y) = (PhoneScreen.In(x, size), PhoneScreen.In(y, size));
         foreach (Friend friend in corner.Friends)
         {
             Part part = PartAt(friend, x, y);

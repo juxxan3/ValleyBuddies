@@ -1315,7 +1315,7 @@ public sealed class GrownChildFisherService
                 profile,
                 -actualDeduct,
                 "buy_gear",
-                rodName,
+                LedgerWords.Of($"grown_child.fisher.rod_tier.{nextTier}"),
                 notifyParentIfSale: false);
         }
         else

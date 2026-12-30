@@ -11,7 +11,10 @@ namespace ValleyBuddies.Systems.Clouds;
 /// </summary>
 internal static class HatCloud
 {
-    private const int Side = 64;
+    private const int Side = 64, Faces = 10;
+
+    /// <summary>The faces that only she has, after those that every neighbor has.</summary>
+    internal const int Surprised = 6, Calm = 7, Wink = 8, Thinking = 9;
     private static Texture2D? _sheet;
 
     private static readonly uint[] Puff = { Of(74, 104, 164), Of(128, 164, 212), Of(172, 202, 234), Of(212, 230, 248), Of(238, 247, 254), Of(255, 255, 255) };
@@ -28,14 +31,14 @@ internal static class HatCloud
         {
             if (_sheet is { IsDisposed: false })
                 return _sheet;
-            var all = new uint[Side * 2 * Side * 3];
-            for (int face = 0; face < 6; face++)
+            var all = new uint[Side * 2 * Side * (Faces / 2)];
+            for (int face = 0; face < Faces; face++)
             {
                 uint[] one = Paint(face);
                 for (int y = 0; y < Side; y++)
                     Array.Copy(one, y * Side, all, (face / 2 * Side + y) * Side * 2 + face % 2 * Side, Side);
             }
-            _sheet = new Texture2D(Game1.graphics.GraphicsDevice, Side * 2, Side * 3);
+            _sheet = new Texture2D(Game1.graphics.GraphicsDevice, Side * 2, Side * (Faces / 2));
             _sheet.SetData(all);
             return _sheet;
         }
@@ -116,6 +119,20 @@ internal static class HatCloud
                     if (side == 0)
                         Box(art, 28, 43, 7, 2, Straw[1]);
                     break;
+                case Surprised:
+                    Rows(art, x - 1, 40, Eye, ".####.", "#ww###", "#ww###", "######", "######", ".####.");
+                    Rows(art, x - 1, 36, Eye, side == 0 ? "..###" : "###..");
+                    break;
+                case Calm:
+                    Rows(art, x - 1, 43, Eye, "#....#", "##..##", ".####.");
+                    break;
+                case Wink when side == 1:
+                    Rows(art, x - 1, 43, Eye, ".#####", "##....");
+                    break;
+                case Thinking:
+                    Rows(art, x, 41, Eye, ".##.", "#ww#", "#ww#", "####", "####", ".##.");
+                    Rows(art, x - 1, side == 0 ? 38 : 36, Eye, side == 0 ? ".####" : "####.");
+                    break;
                 default:
                     Rows(art, x, 41, Eye, ".##.", "#w##", "####", "####", "####", ".##.");
                     if (face == CloudIcons.Sad)
@@ -129,6 +146,15 @@ internal static class HatCloud
         {
             case CloudIcons.Happy or CloudIcons.Special or CloudIcons.Love:
                 Rows(art, 28, 50, Eye, "########", "#mmmmmm#", ".#mttm#.", "..####..");
+                break;
+            case Surprised:
+                Rows(art, 29, 50, Eye, ".####.", "#mmmm#", "#mttm#", ".####.");
+                break;
+            case Wink:
+                Rows(art, 28, 50, Eye, "#......#", ".######.", "..#tt#..", "...##...");
+                break;
+            case Thinking:
+                Rows(art, 31, 52, Eye, "######");
                 break;
             case CloudIcons.Sad:
                 Rows(art, 29, 52, Eye, ".####.", "#....#");

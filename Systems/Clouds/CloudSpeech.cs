@@ -6,6 +6,7 @@ using Microsoft.Xna.Framework.Graphics;
 using StardewModdingAPI.Utilities;
 using StardewValley;
 using ValleyBuddies.Config;
+using ValleyBuddies.Systems.LivingEvents;
 using ValleyBuddies.Systems.Sky;
 using ValleyBuddies.Utilities;
 
@@ -24,8 +25,11 @@ internal static class CloudSpeech
     internal const int TailRoom = 58;
 
     private const int BirthFrameMs = 48;
-    private const int BreathFrameMs = 190;
+    private const int BreathFrameMs = 260;
     private const int WordsWaitMs = 190;
+    private const int LongestWaitMs = 400;          // for the cloud to be painted before it is born
+    private const int HeadStartMs = BirthFrameMs * 3;
+    private const double CoveredForMs = 260, StaysForMs = 900;      // before it looks for a better place, and between two moves
 
     /// <summary>The crown of a cloud is taller than its belly, so the middle that one sees is this much higher, in world pixels.</summary>
     private const float CrownLift = 6f;
@@ -41,14 +45,18 @@ internal static class CloudSpeech
         public CloudMood Mood;
         public double Born, LastDrawn;
         public Vector2 At;
-        public bool Placed, Popped;
+        public Rectangle Goal;              // where it is going to rest, on the map
+        public bool Placed, Popped, Waits;
+        public CloudSheet? Before;          // the cloud of the words before these, that is still there
+        public double CoveredFor, MovedAt;
+        public int Moves;
+        public float Side;
         public int Shown = -1, ShownLine = -1;
         public readonly StringBuilder Partial = new();
         public Rectangle Box;
         public int LastTimer;
         public float Sight = 1f;
         public Point Seat;
-        public bool Moved;
     }
 
     private static readonly PerScreen<Dictionary<NPC, Life>> LivesPerScreen = new(() => new Dictionary<NPC, Life>(ReferenceEqualityComparer.Instance as IEqualityComparer<NPC>));
@@ -75,10 +83,25 @@ internal static class CloudSpeech
             NpcChatEcho.Hush(speaker);
             return;
         }
-        Began[speaker] = (rawText, CloudMoods.Read(speaker, rawText));
         if (LivesPerScreen.Value.TryGetValue(speaker, out Life? life))
-            life.Text = string.Empty;       // the same words again are a new cloud
+        {
+            if (IsSaying(speaker, rawText, life))
+            {
+                // somebody asked for the same words again: they stay a little longer, and the cloud is not born a second time
+                life.LastTimer = BubbleBreathingDirector.TimeLeft(speaker);
+                return;
+            }
+            life.Text = string.Empty;       // the same words after a while are a new cloud
+        }
+        Began[speaker] = (rawText, CloudMoods.Read(speaker, rawText));
     }
+
+    /// <summary>Whether these very words are over that head right now.</summary>
+    internal static bool IsSaying(NPC speaker, string rawText) => LivesPerScreen.Value.TryGetValue(speaker, out Life? life) && IsSaying(speaker, rawText, life);
+
+    private static bool IsSaying(NPC speaker, string rawText, Life life)
+        => life.Text.Length > 0 && !life.Popped && life.LastTimer > FarewellMs && Now - life.LastDrawn < 200
+            && Began.TryGetValue(speaker, out var before) && string.Equals(before.Text, rawText, StringComparison.Ordinal);
 
     /// <summary>The space the cloud needs for these words, puffs included, in world pixels.</summary>
     internal static Point SizeFor(float textWidth, float textHeight)
@@ -87,28 +110,24 @@ internal static class CloudSpeech
         return new Point((body.X + 10) * CloudSheet.Pixel, (body.Y + 9) * CloudSheet.Pixel);
     }
 
-    /// <summary>The clouds already placed in this frame of this screen.</summary>
-    private sealed class Sky
-    {
-        public long Frame = -1;
-        public readonly List<Rectangle> Taken = new(8);
-    }
-
-    private static readonly PerScreen<Sky> Skies = new(() => new Sky());
+    /// <summary>The places of the other clouds, on the screen. Only used while one of them is looking for its own.</summary>
+    private static readonly PerScreen<List<Rectangle>> Taken = new(() => new List<Rectangle>(8));
     private static readonly int[] Heights = { 0, -28, -56, -88, -124, -164, 28, 60, 96, 140, 200, 260, 330, 400 };
 
     /// <summary>
     /// The nearest free place for a cloud: over the head when it can, a little to one side when somebody else is talking there
-    /// or the screen ends, and over the face of its own speaker only when nothing else is left.
+    /// or the screen ends, and over the face of its own speaker only when nothing else is left. Once it has a place it stays
+    /// there while its words last: it only moves when something has really been covered for a moment.
     /// </summary>
-    internal static Rectangle Place(NPC speaker, Point size, Vector2 head, int viewWidth, int viewHeight)
+    private static Rectangle Place(NPC speaker, Life life, Point size, Vector2 head, int viewWidth, int viewHeight)
     {
-        Sky sky = Skies.Value;
-        long frame = Game1.currentGameTime?.TotalGameTime.Ticks ?? 0;
-        if (sky.Frame != frame)
+        double time = Now;
+        List<Rectangle> taken = Taken.Value;
+        taken.Clear();
+        foreach (var pair in LivesPerScreen.Value)
         {
-            sky.Frame = frame;
-            sky.Taken.Clear();
+            if (!ReferenceEquals(pair.Value, life) && pair.Value.Placed && time - pair.Value.LastDrawn < 100)
+                taken.Add(new Rectangle(pair.Value.Goal.X - Game1.viewport.X, pair.Value.Goal.Y - Game1.viewport.Y, pair.Value.Goal.Width, pair.Value.Goal.Height));
         }
 
         const int margin = 12, step = 28;
@@ -118,14 +137,47 @@ internal static class CloudSpeech
         var face = speaker.IsEmoting ? new Rectangle((int)head.X - 34, (int)head.Y - 98, 68, 152) : new Rectangle((int)head.X - 26, (int)head.Y - 2, 52, 56);
         Vector2 me = Game1.player.getLocalPosition(Game1.viewport);
         var myFace = new Rectangle((int)me.X + 2, (int)me.Y - 68, 60, 112);
-        LivesPerScreen.Value.TryGetValue(speaker, out Life? life);
-        Point seat = life?.Seat ?? Point.Zero;
-        if (life != null)
-            life.Moved |= speaker.IsEmoting;
-        float stays = life is { Moved: true } ? 170f : 26f;     // once it made room for a face it does not come back in the middle of a line
         (Rectangle clock, Rectangle signs, Rectangle star) = SignAreas(viewWidth, SignScale);
         Rectangle bars = BarsArea(viewWidth, viewHeight, SignScale), tools = ToolbarArea(viewWidth, SignScale), buffs = BuffsArea(viewWidth, SignScale);
         (Rectangle board, Rectangle rules, Rectangle busy) = Games.GameHost.Areas(viewWidth, viewHeight, SignScale);
+
+        Rectangle BoxAt(int dx, int dy) => new(Math.Clamp(homeX + dx, margin, maxX), Math.Clamp(homeY + dy, margin, maxY), size.X, size.Y);
+        float Far(Rectangle box, int dx, int dy) => Math.Abs(box.X - homeX) + Math.Abs(box.Y - homeY) * (box.Y < homeY ? 0.9f : 1.5f) + (Math.Abs(dx) + Math.Abs(dy)) * 0.02f;
+        float Covers(Rectangle box)
+        {
+            float cost = 0f;
+            if (box.Intersects(face))
+                cost += 900f;
+            if (box.Intersects(myFace))
+                cost += 170f;
+            if (box.Intersects(clock) || box.Intersects(signs) || box.Intersects(bars) || box.Intersects(tools))
+                cost += 420f;
+            if (box.Intersects(buffs))
+                cost += 260f;
+            if (box.Intersects(board) || box.Intersects(rules))
+                cost += 700f;
+            if (box.Intersects(busy))
+                cost += 520f;
+            if (box.Intersects(star))
+                cost += 760f;
+            foreach (Rectangle other in taken)
+            {
+                if (other.Intersects(box))
+                    cost += 1500f;
+            }
+            return cost;
+        }
+
+        float enough = float.MaxValue;
+        Rectangle here = BoxAt(life.Seat.X, life.Seat.Y);
+        if (life.Placed)
+        {
+            float covers = Covers(here);
+            life.CoveredFor = covers > 0f ? life.CoveredFor + Math.Clamp(time - life.LastDrawn, 0, 60) : 0;
+            if (covers <= 0f || life.CoveredFor < CoveredForMs || time - life.MovedAt < StaysForMs * (1 + life.Moves))
+                return here;
+            enough = covers + Far(here, life.Seat.X, life.Seat.Y) - 60f;        // a place that is hardly better is not worth the way
+        }
 
         var best = new Rectangle(Math.Clamp(homeX, margin, maxX), Math.Clamp(homeY, margin, maxY), size.X, size.Y);
         Point bestSeat = Point.Zero;
@@ -136,31 +188,13 @@ internal static class CloudSpeech
             for (int s = -sides; s <= sides; s++)
             {
                 int dx = s * step;
-                var box = new Rectangle(Math.Clamp(homeX + dx, margin, maxX), Math.Clamp(homeY + dy, margin, maxY), size.X, size.Y);
-                float cost = Math.Abs(box.X - homeX) + Math.Abs(box.Y - homeY) * (box.Y < homeY ? 0.9f : 1.5f) + (Math.Abs(dx) + Math.Abs(dy)) * 0.02f;
-                if (box.Intersects(face))
-                    cost += 900f;
-                if (box.Intersects(myFace))
-                    cost += 170f;
-                if (box.Intersects(clock) || box.Intersects(signs) || box.Intersects(bars) || box.Intersects(tools))
-                    cost += 420f;
-                if (box.Intersects(buffs))
-                    cost += 260f;
-                if (box.Intersects(board) || box.Intersects(rules))
-                    cost += 700f;
-                if (box.Intersects(busy))
-                    cost += 520f;
-                if (box.Intersects(star))
-                    cost += 760f;
-                if (seat.X == dx && seat.Y == dy)
-                    cost -= stays;      // it does not dance between two places that are as good
+                Rectangle box = BoxAt(dx, dy);
+                float cost = Far(box, dx, dy);
+                if (life.Placed)
+                    cost += (Math.Abs(box.X - here.X) + Math.Abs(box.Y - here.Y)) * 0.35f;      // and the shorter the way, the better
                 if (cost >= bestCost)
                     continue;
-                foreach (Rectangle other in sky.Taken)
-                {
-                    if (other.Intersects(box))
-                        cost += 1500f;
-                }
+                cost += Covers(box);
                 if (cost < bestCost)
                 {
                     bestCost = cost;
@@ -170,9 +204,12 @@ internal static class CloudSpeech
             }
         }
 
-        if (life != null)
-            life.Seat = bestSeat;
-        sky.Taken.Add(best);
+        if (bestCost >= enough)
+        {
+            life.CoveredFor = 0;
+            return here;
+        }
+        (life.Seat, life.CoveredFor, life.MovedAt, life.Moves) = (bestSeat, 0, life.Placed ? time : 0, life.Placed ? life.Moves + 1 : 0);
         return best;
     }
 
@@ -222,6 +259,11 @@ internal static class CloudSpeech
     {
         if (!Game1.displayHUD || Game1.eventUp || Game1.game1.takingMapScreenshot)
             return Rectangle.Empty;
+        if (PhoneScreen.IsPhone)
+        {
+            Rectangle tools = DevicePieces.PhoneTools();
+            return new Rectangle((int)(tools.X * scale), (int)(tools.Y * scale), (int)(tools.Width * scale), (int)(tools.Height * scale));
+        }
         for (int i = 0; i < Game1.onScreenMenus.Count; i++)
         {
             // the game keeps the lower edge of it, and draws it over that
@@ -285,11 +327,14 @@ internal static class CloudSpeech
         (float top, float bottom) = CloudText.LettersOf(font, life.Lines);
         life.FirstLine = ((top + bottom) * scale + life.LineHeight * (life.Lines.Length - 1)) / -2f;
         life.Mood = Began.TryGetValue(speaker, out var began) ? began.Mood : CloudMoods.Read(speaker, text);
+        life.Before = talking && !life.Popped ? life.Sheet : null;
         life.Sheet = SheetFor(BodyFor(size.X, size.Y), life.Mood, (text.Length + speaker.Name.Length) % 3);
         life.Born = Now;
+        life.Waits = true;
         life.Shown = life.ShownLine = -1;
         life.Partial.Clear();
-        life.Popped = life.Moved = false;
+        life.Popped = false;
+        life.Moves = 0;
         life.Placed = talking;
         return life;
     }
@@ -343,10 +388,27 @@ internal static class CloudSpeech
         life.Sight = life.Placed ? Math.Clamp(life.Sight + (inSight ? 1f : -1f) * (float)Math.Clamp(Now - life.LastDrawn, 0, 60) / 220f, 0f, 1f) : 1f;
         opacity *= life.Sight;
 
-        Rectangle box = Place(speaker, SizeFor(textSize.X, textSize.Y), head, viewWidth, viewHeight);
-        Color paper = DevicePieces.IsLit && life.Mood != CloudMood.Night ? new Color(226, 226, 242) : Color.White;
-        CloudSheet sheet = life.Sheet!;
         double now = Now;
+        CloudSheet sheet = life.Sheet!;
+        if (life.Waits)
+        {
+            // it is painted aside, and it is not born until there is nothing left to paint
+            if (!sheet.IsReady && now - life.Born < LongestWaitMs)
+            {
+                if (life.Before is not { IsGone: false } before)
+                    return;
+                sheet = before;
+            }
+            else
+            {
+                // after other words of the same person the cloud only changes: it does not begin again from nothing
+                (life.Waits, life.Born) = (false, life.Before != null ? now - HeadStartMs : now);
+                life.Before = null;
+            }
+        }
+
+        Rectangle box = Place(speaker, life, SizeFor(textSize.X, textSize.Y), head, viewWidth, viewHeight);
+        Color paper = DevicePieces.IsLit && life.Mood != CloudMood.Night ? new Color(226, 226, 242) : Color.White;
         float past = (float)Math.Clamp(now - life.LastDrawn, 0, 60);
         life.LastDrawn = now;
 
@@ -366,8 +428,9 @@ internal static class CloudSpeech
         else
             life.At += (goal - life.At) * (1f - MathF.Exp(-past * 0.011f));
         life.Placed = true;
+        life.Goal = new Rectangle((int)goal.X, (int)goal.Y, box.Width, box.Height);
 
-        int age = (int)(now - life.Born);
+        int age = life.Waits ? BirthFrameMs * CloudSheet.BirthFrames : (int)(now - life.Born);
         float sway = MathF.Sin((float)now * 0.0016f + speaker.Name.Length) * 2f;
         if (life.Mood == CloudMood.Breeze)
             sway += MathF.Sin((float)now * 0.0031f) * 3f - 2f;
@@ -392,24 +455,27 @@ internal static class CloudSpeech
         CloudWeather.Behind(b, life.Mood, inner, grown, strength, now);
         b.Draw(sheet.Texture, frameAt + new Vector2(4f, 8f), source, Color.Black * (0.13f * strength), 0f, Vector2.Zero, CloudSheet.Pixel, SpriteEffects.None, 1f);
         if (!speaker.IsEmoting || inner.Bottom + 6f >= head.Y)
-            DrawTail(b, sheet, inner, head, age, leaving ? gone : 0f, paper * strength, now);
+            DrawTail(b, sheet, life, inner, (int)MathF.Round(sway), head, age, leaving ? gone : 0f, paper * strength, now);
         b.Draw(sheet.Texture, frameAt, source, paper * strength, 0f, Vector2.Zero, CloudSheet.Pixel, SpriteEffects.None, 1f);
-        if (life.Mood == CloudMood.Storm && CloudWeather.Flash(now, speaker.Name.Length) is var flash and > 0f && !leaving)
-            b.Draw(sheet.Texture, frameAt, source, new Color(255, 255, 255, 0) * (flash * 0.45f * strength), 0f, Vector2.Zero, CloudSheet.Pixel, SpriteEffects.None, 1f);
 
-        if (age >= WordsWaitMs)
+        if (age >= WordsWaitMs && !life.Waits)
             DrawWords(b, speaker, life, font, scale, inner, age - WordsWaitMs, opacity * (leaving ? Math.Max(0f, 1f - gone * 2.2f) : 1f));
         CloudWeather.InFront(b, life.Mood, inner, grown, strength, now, speaker.Name.Length);
         if (life.Popped && leaving)
             CloudWeather.Burst(b, life.Mood, inner, gone, opacity);
     }
 
-    private static void DrawTail(SpriteBatch b, CloudSheet sheet, Rectangle inner, Vector2 head, int age, float gone, Color paper, double now)
+    private static void DrawTail(SpriteBatch b, CloudSheet sheet, Life life, Rectangle inner, int sway, Vector2 head, int age, float gone, Color paper, double now)
     {
-        // it leaves the cloud a little to one side and curls in towards the mouth
-        float side = inner.Center.X - head.X is > -6f and < 6f ? (inner.Width / CloudSheet.Pixel % 2 == 0 ? 1f : -1f) : Math.Sign(inner.Center.X - head.X);
+        // it leaves the cloud a little to one side and curls in towards the mouth. It only changes sides when the cloud has clearly gone to the other one
+        float aside = inner.Center.X - head.X;
+        if (life.Side == 0f || age < 60)
+            life.Side = aside is > -6f and < 6f ? (inner.Width / CloudSheet.Pixel % 2 == 0 ? 1f : -1f) : Math.Sign(aside);
+        else if (aside * life.Side < -40f)
+            life.Side = -life.Side;
+        float side = life.Side;
         Vector2 from, mouth;
-        if (inner.Bottom + 6f < head.Y)
+        if (inner.Bottom - sway + 6f < head.Y)
         {
             from = new Vector2(Math.Clamp(head.X + side * 32f, inner.Left + 14f, inner.Right - 14f), inner.Bottom + 28f);
             mouth = head + new Vector2(side * 4f, 2f);
@@ -584,5 +650,6 @@ internal static class CloudSpeech
         Began.Clear();
         LivesPerScreen.ResetAllScreens();
         CloudMoods.Forget();
+        Utilities.SpokenLine.Forget();
     }
 }

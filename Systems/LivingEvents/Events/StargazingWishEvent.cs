@@ -26,7 +26,7 @@ public sealed class StargazingWishEvent : ILivingEvent
                 LivingVisualFxService.SpawnShootingStars(loc, owner.Position);
             }
         }
-        catch { }
+        catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
 
         npc.doEmote(16);
 
@@ -48,14 +48,14 @@ public sealed class StargazingWishEvent : ILivingEvent
 
         if (choiceId.Equals("together", StringComparison.OrdinalIgnoreCase))
         {
-            try { npc.currentLocation?.playSound("yoba"); } catch { }
+            try { npc.currentLocation?.playSound("yoba"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
             npc.doEmote(20);
             owner.changeFriendship(35, npc);
             LivingEventManager.Instance.ShowReactionDialogue(npc, owner, "living.stargazing.reply_together", "$l");
         }
         else
         {
-            try { npc.currentLocation?.playSound("shiny4"); } catch { }
+            try { npc.currentLocation?.playSound("shiny4"); } catch (System.Exception vbQuiet) { ValleyBuddies.Utilities.Quiet.Note(vbQuiet); }
             LivingEventManager.GrantBuffCoopSafe(owner, "luck");
             npc.doEmote(32);
             owner.changeFriendship(20, npc);

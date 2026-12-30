@@ -316,6 +316,16 @@ public sealed partial class NpcActionExecutor
         {
             responses.Insert(0, new Response("pack_picnic", Utilities.I18n.Get("menu.picnic.pack")));
         }
+        // v13.1.1 a grown child who has something to tell today tells it first, also when one talks to them from the wheel
+        if (editableChildProfile != null && ReferenceEquals(npc.currentLocation, Game1.currentLocation) && Systems.GrownChildren.Stage.FamilyLife.IsAsking(editableChildProfile))
+        {
+            var news = new Response("child_asks", Utilities.I18n.Get("shop.child.answer.moment"));
+            int talk = responses.FindIndex(static one => one.responseKey is "chat" or "night_chat");
+            if (talk >= 0)
+                responses[talk] = news;
+            else
+                responses.Insert(0, news);
+        }
 
         GameLocation.afterQuestionBehavior hubCallback = (Farmer who, string answer) =>
         {
@@ -333,6 +343,7 @@ public sealed partial class NpcActionExecutor
                 || answer == "child_progress"
                 || answer == "spouse_family_hub"
                 || answer == "child_cottage_talk"
+                || answer == "child_asks"
                 || answer == "cancel"
                 || answer == "chat"
                 || answer == "night_chat"
@@ -615,6 +626,17 @@ public sealed partial class NpcActionExecutor
                                         _multiplayerSync?.SendChildProfileUpsertRequest(updated, isNewPromotion: false, slotIndex: updated.SlotIndex, sourceChildName: updated.SourceChildName);
                                 });
                         }, 60);
+                    }
+                    ResumeDefault();
+                    break;
+                case "child_asks":
+                    if (editableChildProfile is { } asking)
+                    {
+                        DelayedAction.functionAfterDelay(() =>
+                        {
+                            PrepareTransitionFromQuestionDialogue(activeFarmer, Game1.currentLocation);
+                            Systems.GrownChildren.Stage.FamilyLife.OpenAsked(asking);
+                        }, 100);
                     }
                     ResumeDefault();
                     break;

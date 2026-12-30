@@ -1,6 +1,6 @@
-# Valley Buddies 12.1.2
+# Valley Buddies 13.1.1
 
-**Spend the day with almost anybody in Pelican Town.** Invite them and they walk beside you, fish, help on the farm, fight in the mines, dance, row a boat and stay for coffee. You can fly over the valley together, race karts and drive around in 3D. Your children grow up, learn a trade and build a business. And the town notices all of it.
+**Spend the day with almost anybody in Pelican Town.** Invite them and they walk beside you, fish, help on the farm, fight in the mines, dance, row a boat and stay for coffee. You can fly over the valley together, race karts and drive around in 3D. Your children grow up, learn a trade and open a real shop. A little cloud with a straw hat moves in. And the town notices all of it.
 
 A SMAPI mod for Stardew Valley 1.6 (`Juxxan.ValleyBuddies`).
 
@@ -21,6 +21,18 @@ The only things I can't give away are the ones that aren't mine. The original ar
 If you are making your first mod and you are stuck, write to me on [Discord](https://discord.gg/gcvYVnprx). I will help you if I can. And if you make something with a little piece of this inside, please show me.
 
 ---
+
+## Version 13: A Home Full of Life
+
+- **A cloud on your farm.** One morning the little cloud with the straw hat knocks on your door. She sleeps on your roof, waters a few plants, tells very bad jokes and keeps you company on gray days. She has a calendar of the real world, and what you tell her never leaves your computer.
+- **Evenings at home.** Your spouse lights the fire, cooks with what you picked that day and calls you for dinner. After that you can watch a film, dance, play four in a row, or talk in bed about things that really happened in your game.
+- **Little ones.** Bedtime stories inside a cloud, the first word, the first steps, homework, hide and seek, and real school days with Penny, Vincent and Jas.
+- **A real shop for your grown child.** Robin builds it where you like, and the shelves hold what your child has really harvested, caught or collected. You can go in, buy, order something, leave your own things for sale and meet the neighbors who come to buy.
+- **New faces for grown children (13.1).** 18 portraits with six moods each. They keep the hair, the skin, the eyes and the clothes your child already has, they blink, and their mouth moves while they talk. Your own PNG portraits work too.
+- **More room for you (13.1).** You can turn off the cloud, and choose how often the neighbors fly over in their planes.
+- **Better on phones (13.1.1).** On Android, a tap now opens the talks with your family, the dinner, the workbench and many other things.
+- **Small troubles you can see.** Twenty scenes at home and on your walks. Breakfast catches fire, a hen walks into the kitchen, or somebody loses their keys, and you can help.
+- **Dialogue in plain words.** More than 10,000 texts written again in English and Spanish.
 
 ## Version 12: The Valley From The Air
 
@@ -57,7 +69,7 @@ If you are making your first mod and you are stuck, write to me on [Discord](htt
 - Stardew Valley 1.6 or later and SMAPI 4.0 or later.
 - Recommended: [Generic Mod Config Menu](https://www.nexusmods.com/stardewvalley/mods/5098), for the options.
 
-**Languages:** English and Spanish are complete. In German, French, Italian, Portuguese, Russian, Chinese, Japanese and Korean the older texts are translated, and the texts that are new or rewritten since version 12 are in English for now.
+**Languages:** English, Spanish, German, French, Italian, Portuguese, Russian and Chinese are complete. In Japanese and Korean, many texts are still in English for now.
 
 **Tested on:** PC with mouse and keyboard, alone and with two players. It has not been tested on a real phone. The newest features have not been tried with a gamepad, or with three or more players.
 
